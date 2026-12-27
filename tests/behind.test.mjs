@@ -90,3 +90,13 @@ test('Only the picture leaves things out: a shadow of what is hidden still falls
   behind.end(); assert.ok(mesh.intersectsFrustum(own));
   behind.on = false; behind.begin(cam); assert.ok(mesh.intersectsFrustum(own)); behind.on = true; behind.end(); behind.drop('test');
 });
+
+test('The four sides of a reflection leave out what is hidden from there, the views up and down nothing', () => {
+  const cube = new THREE.CubeCamera(.4, 5200, new THREE.WebGLCubeRenderTarget(8)); cube.coordinateSystem = THREE.WebGLCoordinateSystem; cube.updateCoordinateSystem(); cube.position.set(0, 1.4, 0); cube.updateMatrixWorld(true);
+  const at = (x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial()); m.position.set(x, y, z); m.updateMatrixWorld(); hideStill(m); return m; };
+  const low = at(0, 1, -40), tall = at(0, 60, -40), open = at(0, 1, 40); behind.stand('test', [front()]);
+  const seen = m => cube.children.filter(c => { const f = frustum(c); behind.begin(c); const yes = m.intersectsFrustum(f); behind.end(); return yes; }).length;
+  assert.equal(seen(low), 0); assert.ok(seen(tall) > 0); assert.equal(seen(open), 1);
+  const up = cube.children.filter(c => { behind.begin(c); const yes = behind.asks(frustum(c)); behind.end(); return !yes; }); assert.equal(up.length, 2);
+  behind.drop('test');
+});
