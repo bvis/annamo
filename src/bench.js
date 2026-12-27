@@ -1,6 +1,6 @@
 import {BENCH,CITY,START} from '#city/facts';
 import {graphicsURL} from './graphics.js';
-import {breakdown,hiddenReport,lapReport,lapsOf,makeWatch,worstStretch,LAP,LAPS,LAPS_TIME} from './benchWhy.js';
+import {breakdown,lapReport,lapsOf,makeWatch,turnsReport,worstStretch,LAP,LAPS,LAPS_TIME} from './benchWhy.js';
 /* A repeatable minute on one street (BENCH in the city's facts.js), for any phone or computer: open the game with ?bench.
    Same streets, traffic, light and picture size on every run, so two results can be set side by side. */
 export function routeFor(mode) {
@@ -58,7 +58,7 @@ export function makeBench(game,about) {
   function finish() {
     done=true;
     const r=summary(frames,busy);
-    const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (about.why==='hidden' ? hiddenReport : lapReport)(lapped) : [])], gpu:gpu ? 'WebGPU' : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (lapsOf(about.why)===LAPS ? lapReport(lapped) : turnsReport(lapped,about.why)) : [])], gpu:gpu ? 'WebGPU' : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
       width:game.renderer.domElement.width, height:game.renderer.domElement.height,
       memory:performance.memory ? Math.round(performance.memory.usedJSHeapSize/1048576)+' MB' : 'not reported'};
     window.__bench={...r,...all};
