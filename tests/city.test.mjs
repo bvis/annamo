@@ -67,10 +67,10 @@ test('Without a choice it is Barcelona, and a wrong one stops the build', () => 
 });
 
 test('A page that names another city is found out', () => {
-  const other = { facts: { CITY: 'Atlantis', GAME: 'SimAtlantis', FEEDBACK: 'hello@simatlantis.example' }, site: { url: 'https://ride-atlantis.example.dev/' } };
+  const other = { facts: { CITY: 'Atlantis', GAME: 'SimAtlantis' }, site: { url: 'https://ride-atlantis.example.dev/' } };
   const found = (name, text) => mentions([{ name, text }], [other]).length;
   assert.ok(found('index.html', '<a href="https://ride-atlantis.example.dev/">')); assert.ok(found('game.js', 'title="SimAtlantis"')); assert.ok(found('game.js', 'Bus Atlantis'));
-  assert.ok(found('world/places.json', 'hello@simatlantis.example'));
+  assert.ok(found('world/places.json', 'ride-atlantis.example.dev'));
   assert.equal(found('world/places.json', '["Carrer d’Atlantis",3,4]'), 0, 'a street may be called after a city');
   assert.equal(found('game.js', 'atlantisch'), 0);
   assert.equal(found('game.js', '`Europe/Atlantis`,`rne_r5_atlantis_main.m3u8`'), 0, 'time zones and streams are not mentions');
@@ -78,7 +78,7 @@ test('A page that names another city is found out', () => {
 });
 
 test('Only the note about the original game may name another city', () => {
-  const other = { facts: { CITY: 'Atlantis', GAME: 'SimAtlantis', FEEDBACK: 'hello@simatlantis.example' }, site: { url: 'https://ride-atlantis.example.dev/' } };
+  const other = { facts: { CITY: 'Atlantis', GAME: 'SimAtlantis' }, site: { url: 'https://ride-atlantis.example.dev/' } };
   const original = '<p>Made from <a href="https://simatlantis.example/">SimAtlantis</a>.</p>', found = text => mentions([{ name: 'index.html', text: withoutNote(text, { original }) }], [other]).length;
   assert.equal(found(`<h2>About</h2>${original}`), 0); assert.ok(found(`<h1>SimAtlantis</h1>${original}`)); assert.ok(found(original + original), 'once');
   assert.equal(all.find(c => c.id === 'barcelona').site.original, '');

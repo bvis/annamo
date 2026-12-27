@@ -98,7 +98,7 @@ Cloudflare publishes the game with [`cf`](https://developers.cloudflare.com/cf/)
 
 ## Versions
 
-Every push to `main` that passes the checks on GitHub becomes a [release](../../releases). Its number is the time of the commit in Barcelona: `2026.12.24.1953` was made at 19:53 on 24 December 2026. The pause menu shows it with the commit, and the feedback email and the speed test name it too. Previews and local builds say “test build”. There is no number to raise by hand; see `tools/version.mjs` and `tools/release.sh`.
+Every push to `main` that passes the checks on GitHub becomes a [release](../../releases). Its number is the time of the commit in Barcelona: `2026.12.24.1953` was made at 19:53 on 24 December 2026. The pause menu shows it with the commit, and feedback issues and the speed test name it too. Previews and local builds say “test build”. There is no number to raise by hand; see `tools/version.mjs` and `tools/release.sh`.
 
 ## Launch check
 

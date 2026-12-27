@@ -3,7 +3,7 @@
    Villarroel, x east, z south. Another city has a file like this one with the same names in it: see "More than one city" in the README. */
 export { STATIONS as RADIO } from './radio.js';
 
-export const CITY = 'Barcelona', GAME = 'SimBarna', FEEDBACK = 'feedback@simbarna.com';
+export const CITY = 'Barcelona', GAME = 'SimBarna';
 /** What the browser keeps for the player is filed under this. A change would lose everybody's settings and finds. */
 export const STORE = 'bcn.';
 

@@ -3,6 +3,7 @@
 import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {extname,join,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {REPO} from '../src/repo.js';
 
 export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';
 const CITIES=join(ROOT,'cities'), PUBLIC=join(ROOT,'public');
@@ -31,7 +32,7 @@ export async function load(id) {
 
 /** index.html with the city's words in it. */
 export function fill(html,{facts,site,credits}) {
-  const words={...site,credits,city:facts.CITY,game:facts.GAME,feedback:facts.FEEDBACK,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger};
+  const words={...site,credits,city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger};
   return html.replace(/\{\{(\w+)\}\}/g,(_,k)=>{
     if(typeof words[k]!=='string') throw Error(`index.html asks for {{${k}}}, which ${facts.CITY} does not have`);
     return words[k];
@@ -41,7 +42,7 @@ export function fill(html,{facts,site,credits}) {
 /** What gives a city away: its name, the game's, and its addresses. */
 export function traces({facts,site}) {
   const host=new URL(site.url).host;
-  return {names:[facts.CITY], marks:[facts.GAME,host,host.split('.')[0],facts.FEEDBACK,facts.FEEDBACK.split('@')[1]]};
+  return {names:[facts.CITY], marks:[facts.GAME,host,host.split('.')[0]]};
 }
 const letter='[\\p{L}\\p{N}]', word=(t,before=letter)=>new RegExp(`(?<!${before})${t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?!${letter})`,'iu');
 /** In a script, a name after a slash or an underscore belongs to a time zone or a stream's address: Europe/Madrid, r5_madrid. */
