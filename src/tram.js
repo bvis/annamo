@@ -6,11 +6,13 @@ import { stands, setRails } from './stands.js';
 import { buildStand } from './tramStop.js';
 import { transitNow } from './transitClock.js';
 import { drivenStep } from './rideLogic.js';
+import { insist, meets } from './solid.js';
 
 /* The trams are Alstom Citadis 302, as Barcelona's. The shape is MiguelRamos' model of Adelaide's (CC BY 4.0) made light by tools/models/tram.mjs;
    the livery is painted here after street photographs: a roof edge in the city's color (TRAM) that runs down round the windshield, white doors, light below. */
 const paint=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3});
 // Sections from the middle of the train: where each begins and ends, and the middle it was modeled round.
+const WIDE=2.65;
 const HALF=17.4, SECTIONS=[
   {part:'cab',from:-17.4,to:-9,mid:-14,section:0,front:3.1,back:4.98},
   {part:'door',from:-8.3,to:-2.7,mid:-5.5,section:1,front:2.8,back:2.8},
@@ -107,6 +109,7 @@ function rails(segments,ground) {
 
 export function trams(scene,ground,registerStops,solid) {
   let corridor=false, network,last=-Infinity,lastX=Infinity,lastZ=Infinity,active=[],shapes=null;
+  const bodies=[];
   const fleet=new Map(), labels=new Map(), built=new Map(), driven=new Map();
   const doorway=new THREE.MeshBasicMaterial({color:'#151a1c'}), leafs=new THREE.PlaneGeometry(1.3,2.05).rotateY(Math.PI/2);
   let stepped=null;
@@ -152,8 +155,29 @@ export function trams(scene,ground,registerStops,solid) {
   }
   // A section rests on the rails with both ends, so neighbors meet in curves.
   function between(points,a,b) { const [x,z]=pose(points,a),[u,v]=pose(points,b),l=Math.hypot(u-x,v-z)||1; return [x,z,(u-x)/l,(v-z)/l,l]; }
-  const update=(me,audio,paused=false)=>{
+  /** The box of the front end, `on` metres further along. */
+  function nose(points,d,on) {
+    const [x,z,dx,dz,l]=between(points,d+HALF+on,d+HALF+on-4);
+    return {x:x+dx*l/2,z:z+dz*l/2,yaw:Math.atan2(dx,dz),half:2,w:WIDE};
+  }
+  /** Would the front run into a vehicle or someone on the track? A tram brakes early and waits. */
+  function held(points,d,speed,road,folk) {
+    const reach=2+speed*speed/3, y=ground.height(...pose(points,d+HALF)), from=nose(points,d,0);
+    const ahead=road.near(from.x,from.z,y,reach+12,null);
+    const [fx,fz]=pose(points,d+HALF);
+    const people=folk.filter(f=>Math.abs(f.x-fx)<reach+3 && Math.abs(f.z-fz)<reach+3).map(f=>({x:f.x,z:f.z,yaw:0,half:.3,w:.6}));
+    if(!ahead.length && !people.length) return false;
+    for(let on=1.5;;on+=1.5) {
+      const to=nose(points,d,Math.min(on,reach));
+      const inWay=ahead.filter(o=>meets(from,to,o));
+      for(const o of inWay) if(o.owner) o.owner.tramWaits=true;
+      if(inWay.length || people.some(o=>meets(from,to,o,.1))) return true;
+      if(on>=reach) return false;
+    }
+  }
+  const update=(me,audio,paused=false,road,folk=[])=>{
     audio.length=0;
+    bodies.length=0;
     if(!network) return;
     if(Math.hypot(me.x-lastX,me.z-lastZ)>32) infrastructure(me);
     if(paused || !shapes){
@@ -186,9 +210,20 @@ export function trams(scene,ground,registerStops,solid) {
         fleet.set(r.id,train); scene.add(...train,train.wheels,train.folds);
       }
       const own=driven.get(r.id), train=fleet.get(r.id);
+      const clamp=s=>Math.min(r.points.at(-1)[2]-HALF,Math.max(HALF,s));
+      const s0=own?.s;
       if(own) drivenStep(own,step);
-      const speed=own ? own.v : r.speed;
-      const d=Math.min(r.points.at(-1)[2]-HALF,Math.max(HALF,own ? own.s : r.s+(now-last)*r.speed));
+      let speed=own ? own.v : r.speed;
+      let d=clamp(own ? own.s : r.s+(now-last)*r.speed);
+      // Where the timetable would have it, unless something is in the way; after a wait it makes up time gently.
+      const was=train.at;
+      if(!own && was!==undefined && Math.abs(d-was)<200) d=Math.max(was,Math.min(d,was+step*(speed+4)));
+      if(road && step && was!==undefined && d>was+.001) {
+        const stop=held(r.points,was,speed,road,folk);
+        if(stop && !insist(train,true,step,me)) { d=was; speed=0; if(own) { own.s=s0; own.v=0; } }
+        else if(!stop) insist(train,false,step,me);
+      }
+      train.at=d;
       // Doors open where it halts: dark doorways in the two door sections, on both sides.
       const open=own ? own.door : speed ? 0 : 1;
       for(const i of [1,3]) {
@@ -210,6 +245,7 @@ export function trams(scene,ground,registerStops,solid) {
         m.rotation.y=yaw+(s.turned?Math.PI:0);
         m.updateMatrix();
         train.frames.push({from:-s.to,to:-s.from,mid:-s.mid,x:X,y:m.position.y,z:Z,yaw});
+        bodies.push({k:'tram',owner:train,x:x+dx*l/2,y:m.position.y,z:z+dz*l/2,yaw,half:l/2+.4,w:WIDE,v:speed});
         m.visible=train.folds.visible=train.wheels.visible=!train.inside;
         for(const side of [-.76,.76]) for(const axle of AXLES[s.part]){
           local.makeRotationX((s.turned?d:-d)/.31).setPosition(side,.31,axle);
@@ -224,7 +260,7 @@ export function trams(scene,ground,registerStops,solid) {
     }
   };
   Object.defineProperty(update,'network',{get:()=>network?.timetable});
-  return Object.assign(update,{fleet,driven,
+  return Object.assign(update,{fleet,driven,bodies,
     /** From now on this tram is driven stop by stop instead of by the clock. */
     take(run) { let d=driven.get(run.id); if(!d) { d={run,s:run.s,v:run.speed,door:0,cruise:run.points,ridden:false}; driven.set(run.id,d); } return d; },
     drop(id) { driven.delete(id); },

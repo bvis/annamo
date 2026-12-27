@@ -6,6 +6,7 @@ import { side, signals } from './signals.js';
 import { cornering, room, steer } from './busDrive.js';
 import { THREE, canvas, merge } from './util.js';
 import { Transit, point } from './transit.js';
+import { Bodies, clearway, insist } from './solid.js';
 
 // Front, rear and kerb-side LED boards share one number texture per line.
 const panel=(w,h,x,y,z,yaw)=>new THREE.PlaneGeometry(w,h).rotateY(yaw).translate(x,y,z);
@@ -72,13 +73,24 @@ const CRUISE=11.5; // m/s, about 40 km/h
 export function buses(scene) {
   const vehicles=new Map(),plates=new Map(),status=document.querySelector('#transit');
   let network, checked=-Infinity, last=0;
+  const solid=new Bodies(), close=[];
   fetch('./world/buses.json').then(r=>r.json()).then(data=>{
     network=new Transit(data);
     status.textContent='Buses and trams follow a timetable snapshot';
   }).catch(()=>{status.textContent='Bus data unavailable';});
 
   /** cars: what else is on the road, each with its half length and width. */
-  function update(me,range,streets,ground,phase,cars=[],folk=[]) {
+  /** Metres the bus may go before its box would meet another: its route ahead, kept at the offset it drives at. */
+  function free(c,y) {
+    const {points}=c.run, reach=1.5+(c.v??0)*(c.v??0)/6;
+    const others=solid.near(c.x,c.z,y,reach+16,c,close);
+    if(!others.length) return Infinity;
+    const way=s=>{ const [a,b]=point(points,s-3), [u,v]=point(points,s+3); return Math.atan2(a-u,b-v); };
+    const [x,z]=point(points,c.s), h=way(c.s), now={x:c.x,z:c.z,yaw:c.yaw,half:c.trailer?3.6:c.half,w:c.w};
+    if(c.trailer) { now.x-=Math.sin(c.yaw)*2.4; now.z-=Math.cos(c.yaw)*2.4; }
+    return clearway(now,d=>{ const [u,v]=point(points,c.s+d); return {x:now.x+u-x,z:now.z+v-z,yaw:now.yaw+way(c.s+d)-h,half:now.half,w:now.w}; },others,reach);
+  }
+  function update(me,range,streets,ground,phase,cars=[],folk=[],trams=[]) {
     if(!network) return [];
     const now=transitNow(), dt=now-last;
     last=now;
@@ -112,7 +124,13 @@ export function buses(scene) {
     }
     const visible=[], buses=[...vehicles.values()];
     for(const c of buses) { c.half=6; c.w=2.5; }
-    const road=cars.concat(buses.flatMap(b=>b.trailer?[b,b.trailer]:[b])), others=c=>road.filter(o=>o!==c && o!==c.trailer && Math.abs(o.x-c.x)<42 && Math.abs(o.z-c.z)<42 && Math.abs((o.y??c.y??0)-(c.y??o.y??0))<3);
+    const road=cars.concat(trams,buses.flatMap(b=>b.trailer?[b,b.trailer]:[b])), others=c=>road.filter(o=>o!==c && o!==c.trailer && Math.abs(o.x-c.x)<42 && Math.abs(o.z-c.z)<42 && Math.abs((o.y??c.y??0)-(c.y??o.y??0))<3);
+    solid.clear();
+    for(const o of cars.concat(trams)) solid.add(o.half && o.w ? o : {...o,owner:o,half:o.half??2.2,w:o.w??1.8});
+    for(const c of buses) if(c.yaw!=null) {
+      solid.add(c);
+      if(c.trailer) { c.trailer.owner=c; c.trailer.y=c.y; solid.add(c.trailer); }
+    }
     for(const c of vehicles.values()) {
       const {points,speed}=c.run;
       const step=Math.min(.25,Math.max(0,dt)), fresh=dt>2;
@@ -140,12 +158,15 @@ export function buses(scene) {
       // and stays true to the arrivals shown there. One with a rider aboard does not wait.
       c.linger=c.ridden || c.nextStop==null ? 0 : Math.max(0,Math.min(90,c.run.time[c.nextStop]+5-now));
       const limit=boarding(c,step);
+      const gap=c.yaw===undefined || fresh ? Infinity : free(c,c.y??0), through=insist(c,gap<.6 && clear>3 && limit>.5 && (c.v??0)<.3,step,me);
+      if(!through) clear=Math.min(clear,gap+.3);
       const desired=Math.max(0,Math.min(limit,CRUISE,cornering(points,c.s),clear*.55));
       c.v ??= Math.min(speed,12);
       const was=c.v;
       c.v+=Math.max((clear<c.v*c.v/5 ? -6 : -2.8)*step,Math.min(1.3*step,desired-c.v));
       const [p,q]=[c.s-3,c.s+3].map(s=>point(points,s)), [u,v]=[c.s+15,c.s+23].map(s=>point(points,s));
       const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1, L=Math.hypot(u[0]-v[0],u[1]-v[1])||1;
+      if(!through && gap<=c.v*step+.05) c.v=0; // never into another
       signals(c,was,step,side((q[0]-p[0])/l,(q[1]-p[1])/l,(v[0]-u[0])/L,(v[1]-u[1])/L,.45));
       c.s+=step*c.v;
       c.rollStep=step;

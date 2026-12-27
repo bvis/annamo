@@ -693,7 +693,7 @@ async function boot(saved = {}) {
       if (physics.grab > .12) { pilot.off(me); showPilot(); say('Autopilot off', 'The wheel is yours'); }
     }
     if (pilot.on) {
-      if (!air) pilot.step(me, dt, { ...profile, fast: st || p.go > .5 || key.KeyW || key.ArrowUp, cars: traffic.cars.filter(c => c.x < 1e5).map(c => [c, traffic.kinds[c.m]]) });
+      if (!air) pilot.step(me, dt, { ...profile, fast: st || p.go > .5 || key.KeyW || key.ArrowUp, cars: traffic.cars.filter(c => c.x < 1e5).map(c => [c, traffic.kinds[c.m]]).concat(traffic.trams.bodies.map(c => [c, { w: c.w, l: 2 * c.half }])) });
       if (!pilot.on) { showPilot(); }
     } else if (id !== 'scooter') {
       me.braking = brake > .1;
@@ -710,10 +710,10 @@ async function boot(saved = {}) {
       if (imp > 3) { sound.thud(clamp(imp / 8, .35, 1)); shake = Math.max(shake, clamp(imp / 28, .12, .3)); vibrate(imp / 14, 150); }
     }
     for (const c of traffic.cars) if (c.honk && T - honk > .7) { honk = T; sound.horn(c, me, c.honk); c.honk = ''; }
-    if (!pilot.ghost) for (const vehicle of traffic.cars) for(let c=vehicle;c;c=c.trailer) {
+    if (!pilot.ghost) for (const vehicle of traffic.cars.concat(traffic.trams.bodies)) for(let c=vehicle;c;c=c.trailer) {
       const shift=c.trailer?(6-hinge)/2:0;
       const rx = me.x - c.x, rz = me.z - c.z; if (Math.abs(rx) + Math.abs(rz) > 14 || Math.abs((c.y ?? vehicle.y ?? me.y) - me.y) > 2.5) continue;
-      const k = traffic.kinds[c.m], s = Math.sin(c.yaw), q = Math.cos(c.yaw), X = rx * q - rz * s, Z = rx * s + rz * q + shift, extent = id === 'car' ? 1.02 : 0,
+      const k = traffic.kinds[c.m] ?? c, s = Math.sin(c.yaw), q = Math.cos(c.yaw), X = rx * q - rz * s, Z = rx * s + rz * q + shift, extent = id === 'car' ? 1.02 : 0,
         hw = k.w / 2 + profile.width / 2 + extent * Math.abs(Math.sin(c.yaw + a)),
         hl = (c.half ?? k.l / 2) - shift + profile.width / 2 + extent * Math.abs(Math.cos(c.yaw + a));
       if (Math.abs(X) < hw && Math.abs(Z) < hl && me.h < 1.2) {

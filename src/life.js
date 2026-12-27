@@ -16,6 +16,8 @@ import {streetLife} from './streetLife.js';
 import { chase } from './chase.js';
 import { approach, beside, ownSide, sight, mind, heed, SHY, BESIDE } from './courtesy.js';
 import { trams } from './tram.js';
+import { Bodies, clearway, insist, meets, tramDanger } from './solid.js';
+import { laid, onRails, walksRails } from './stands.js';
 import { busGap, dodge, walkingPace } from './spacing.js';
 import { buses } from './buses.js';
 import { flow, busiest, draw, present } from './flow.js';
@@ -213,7 +215,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
   // and those that drive: no car stands where the rider could see it appear
   const N = MOBILE?.cars ?? (hi ? 180 : 92), cars = [], FAR = MOBILE?.near ?? (hi ? 460 : 330); let fresh = true, coaches = [], room = Infinity, recount = 0;
   const start = (c, me) => { const fast = me.deck && Math.random() < .75; for (let t = 0; t < 14; t++) { spot ??= draw(all, e => e.lan.length && e.L >= 30 ? e.L * e.flow / e.pace : 0); // a car stands where cars are: long, busy, slow streets
-      const e = spot(Math.random()); if (!e || e.L < 30 || t < 9 && fast && !e.ys) continue; const s = 8 + Math.random() * (e.L - 16), q = on(e, s, off(e, c.lane)), d = Math.hypot(q[0] - me.x, q[1] - me.z); if (d > FAR - 40 || d < (fresh ? 24 : MOBILE ? 115 : 170) || cars.some(o => o !== c && o.e && Math.hypot(o.x - q[0], o.z - q[1]) < 11) || coaches.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 16)) continue; Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x: q[0], z: q[1], shift: 0, call:null, filter:0, from: -1, mind: null, honk: '' }); return true; } return false; };
+      const e = spot(Math.random()); if (!e || e.L < 30 || t < 9 && fast && !e.ys) continue; const s = 8 + Math.random() * (e.L - 16), q = on(e, s, off(e, c.lane)), d = Math.hypot(q[0] - me.x, q[1] - me.z); if (d > FAR - 40 || d < (fresh ? 24 : MOBILE ? 115 : 170) || cars.some(o => o !== c && o.e && Math.hypot(o.x - q[0], o.z - q[1]) < 11) || coaches.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 16) || updateTrams.bodies.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 10)) continue; Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x: q[0], z: q[1], shift: 0, call:null, filter:0, from: -1, mind: null, honk: '' }); return true; } return false; };
   for (let i = 0; i < N; i++) {
     const [k,m]=movingModel(i);
     const own=c=>[c[0]+(i*37%997)/57000,c[1],c[2]]; // too little to see: its plate and who sits in it
@@ -229,6 +231,16 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     return (x, z) => ground.height(x, z, y + .3);
   };
   const occupied = new Map();
+  const solids = new Bodies(), close = [];
+  const unseen = (c, me) => { const x = c.x - me.x, z = c.z - me.z, d = Math.hypot(x, z); return d > 120 || d > 30 && (x * Math.sin(me.yaw) - z * Math.cos(me.yaw)) / d < -.2; };
+  const bodyOf = c => ({ owner: c, x: c.x, y: c.y ?? 0, z: c.z, yaw: c.yaw, half: c.half, w: c.w });
+  /** Metres a car may go on its way before its box would meet another vehicle. */
+  const free = (c, L, w) => {
+    const reach = 1.2 + c.v * c.v / 7, others = solids.near(c.x, c.z, c.y ?? 0, reach + 14, c, close);
+    if (!others.length || c.yaw === null) return Infinity;
+    const now = { x: c.x, z: c.z, yaw: c.yaw, half: L / 2, w };
+    return clearway(now, d => { const p = later(c, d); return p && { x: p.x, z: p.z, yaw: Math.atan2(-p.dx, -p.dz), half: L / 2, w }; }, others, reach);
+  };
   const nth = (e, lane) => lane % e.lan.length, off = (e, lane) => e.lan[nth(e, lane)];
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(0, 0, 0, 'YXZ'), phase = [2, 0]; let T = 0;
   // Signal from 28 m before a turn until the car is through it.
@@ -310,10 +322,15 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
       if (T > recount || fresh) { recount = T + 1; room = Math.max(4, present(all, counts, me.x, me.z, FAR)); } // quiet quarters have fewer cars than the game can drive
       if (all.length) { let out = 0; for (const c of cars) { if (c.e && Math.hypot(c.x - me.x, c.z - me.z) > FAR) c.e = null; if (c.e) out++; }
         for (const c of cars) if (!c.e) { if (out < room && start(c, me)) out++; else c.x = 1e6; } fresh = false; }
-      updateTrams(me,this.rail);
       for (const c of cars) { c.half = K[c.m].l / 2; c.w = K[c.m].w; }
+      // Trams wait for what is on their track; cars and buses, moving after them, keep out of the trams.
+      solids.clear();
+      for (const c of cars) if (c.e && c.yaw !== null) solids.add(bodyOf(c));
+      for (const c of coaches) for (let o = c; o; o = o.trailer) solids.add({ owner: c, x: o.x, y: c.y ?? 0, z: o.z, yaw: o.yaw, half: o.half, w: o.w });
+      updateTrams(me,this.rail,false,solids,this.folk);
+      for (const o of updateTrams.bodies) solids.add(o);
       const riding = this.cyclists?.map(c => ({ x: c.x, z: c.z, yaw: c.yaw, half: .9, w: .6 })) ?? [];
-      coaches = transit.update(me,FAR,all,ground,phase,cars.filter(c => c.e).concat(riding,me.aboard ? [] : { x: me.x, y: me.gy, z: me.z, yaw: -me.yaw, half: player.length/2, w: me.yield ? Math.max(.1,player.width-1) : player.width }), this.folk); // one who gives way lets them squeeze past
+      coaches = transit.update(me,FAR,all,ground,phase,cars.filter(c => c.e).concat(riding,me.aboard ? [] : { x: me.x, y: me.gy, z: me.z, yaw: -me.yaw, half: player.length/2, w: me.yield ? Math.max(.1,player.width-1) : player.width }), this.folk, updateTrams.bodies); // one who gives way lets them squeeze past
       const folk = this.folk = [...(this.walkers ?? []), ...(this.cyclists ?? []).map(c => ({ x: c.x, z: c.z, vx: c.dx * c.v, vz: c.dz * c.v, bike: true, wide: .35 }))];
       // Only vehicles on this edge and its successor can lead this lane.
       occupied.clear();
@@ -373,7 +390,13 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
           if (go.turn && !stop && !c.filter) { const to = go.turn < 0 ? left : right; c.from = mine; c.shift = (c.shift ?? 0) + o - c.e.lan[to]; c.lane += to - mine; }
         }
         if (rem < 14 && c.n) { const q = c.n.p[1], p = c.n.p[0], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, al = ((q[0] - p[0]) * c.e.dx + (q[1] - p[1]) * c.e.dz) / l; if (al < .7) want = 4.2; }
-        want = Math.min(want, approach(gap)); const was = c.v; c.v += clamp(want - c.v, -8 * dt, 2.6 * dt); signals(c, was, dt, stop?.turn ?? (c.from >= 0 ? -Math.sign(c.shift) : bearing(c, rem)));
+        const clear = free(c, L, K[c.m].w), through = insist(c, clear < .4 && c.v < .3 && gap > 1, dt, me); // held by that alone, not by a light or a queue
+        // Out of sight, a car that is stuck for good, or in the way of a tram, simply leaves. Nobody drives through anybody there.
+        c.blocksTram = c.tramWaits && c.v < 1 ? (c.blocksTram ?? 0) + dt : 0; c.tramWaits = false;
+        if ((through || c.blocksTram > 3) && unseen(c, me)) { c.through = c.blocksTram = 0; const q = occupied.get(c.e); q?.splice(q.indexOf(c), 1); c.e = null; c.x = 1e6; continue; }
+        if (!through) gap = Math.min(gap, clear);
+        want = Math.min(want, approach(gap)); const was = c.v; c.v += clamp(want - c.v, -8 * dt, 2.6 * dt);
+        if (!through && clear <= Math.max(0, c.v) * dt + .02) c.v = 0; // never into another signals(c, was, dt, stop?.turn ?? (c.from >= 0 ? -Math.sign(c.shift) : bearing(c, rem)));
         stopSignals(c,stop); c.s += Math.max(0, c.v) * dt;
         if (c.s >= c.e.L) { c.call=null; c.filter=0; c.from = -1; if (c.n) { c.s -= c.e.L; c.prev = c.e; c.e = c.n; c.n = next(c); if (!occupied.has(c.e)) occupied.set(c.e,[]); occupied.get(c.e).push(c); } else { c.e = null; if (!start(c, me)) { c.x = 1e6; continue; } } }
         // a corner is one smooth curve from this street into the next, so nothing ever slides back or sideways
@@ -382,7 +405,13 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
         // Moving over: sideways no faster than the wheels allow, with the nose following.
         const before = c.shift ?? 0, aim = into || from ? 0 : stop?.shift ?? (c.filter || aside),
           pace = stop ? Math.min(1.7,c.v*.56) : Math.min(1.5, .25 + c.v * .22);
-        c.shift = before + clamp((aim - before) * 2.2, -pace, pace) * dt; if (c.from >= 0 && Math.abs(c.shift) < .7) c.from = -1;
+        c.shift = before + clamp((aim - before) * 2.2, -pace, pace) * dt;
+        if (c.shift !== before && !through && c.yaw !== null) { // nor sideways into one
+          const heading = Math.hypot(p[2], p[3]) || 1, at = s => ({ x: p[0] - p[3] / heading * s, z: p[1] + p[2] / heading * s, yaw: c.yaw, half: L / 2, w: K[c.m].w });
+          const now = at(before), to = at(c.shift);
+          if (solids.near(c.x, c.z, c.y ?? 0, 16, c, close).some(o => meets(now, to, o, .05))) c.shift = before;
+        }
+        if (c.from >= 0 && Math.abs(c.shift) < .7) c.from = -1;
         const run = Math.hypot(p[2], p[3]) || 1, nx = -p[3] / run, nz = p[2] / run, slip = dt > 0 && c.v > .5 ? (c.shift - before) / dt / Math.max(2, c.v) : 0;
         c.x = p[0] + nx * c.shift; c.z = p[1] + nz * c.shift; const y = Math.atan2(-(p[2] / run + nx * slip), -(p[3] / run + nz * slip)); if (c.yaw === null) c.yaw = y; const turnRate = Math.atan2(Math.sin(y-c.yaw),Math.cos(y-c.yaw))*14;
         c.yaw += turnRate*Math.min(dt,1/14);
@@ -445,7 +474,7 @@ export function buildPeople(scene, ground, tiles, hi) {
   const acrossPlazas = me => { const l = []; for (const t of tiles.at.values()) if (t.ready && t.W.flocks?.length) for (const r of t.strolls ??= strolls(t)) if (Math.hypot(r[0] - me.x, r[1] - me.z) < 170) l.push(r); return l; };
   // up and down the ramblas near the rider
   const alongRamblas = me => { const l = []; for (const t of tiles.at.values()) if (t.ready) for (const w of t.rambles ??= t.W.walks.map(([half, r]) => Object.assign(r.map((v, i) => v + (i % 2 ? t.oz : t.ox)), { half }))) if (Math.hypot(w[0] - me.x, w[1] - me.z) < 210) l.push(w); return l; };
-  const place = (q, me, far) => { q.r = null; q.jump = null; q.hunt=false; q.recoil=0; const B = tiles.blocks(me.x, me.z); if (!B.length) return; const X = me.x - SX, Z = me.z - SZ, walks = acrossPlazas(me), ramblas = alongRamblas(me); for (let t = 0; t < 12; t++) { const r = Math.random(), ramble = Math.random() < Math.min(.4, ramblas.length * .13), plaza = !ramble && Math.random() < Math.min(.3, walks.length * .06), b = ramble ? pick(ramblas, Math.random()) : plaza ? pick(walks, Math.random()) : r < .12 && Math.hypot(X, Z) < 260 ? site : r < .34 && Math.abs(X + 3) < 120 && Z < 60 && Z > -600 ? prom[(-Z / 95 | 0) + (Math.random() * 3 | 0) - 1] ?? prom[0] : pick(B, Math.random()); if (b !== site && !prom.includes(b)) { const d = Math.hypot(b[0] - me.x, b[1] - me.z); if (d > 210 || (far && d < 90)) continue; } if (ramble && P.filter(o => o !== q && o.r && o.block === b).length > 34) continue; if (plaza && P.filter(o => o !== q && o.r && o.block === b).length > 4) continue; const g = ring(b, b === site ? 1.5 + Math.random() * 5 : prom.includes(b) ? Math.random() * 3.4 : ramble ? -Math.random() * b.half * .7 : plaza ? Math.random() * 1.2 : 1 + Math.random() * 1.9); if (g.length < 3 || g.L < 5 || g.L > 900 || !dry(g)) continue; // Try several positions and prefer the largest gap along the same block.
+  const place = (q, me, far) => { q.r = null; q.jump = null; q.hunt=false; q.recoil=0; const B = tiles.blocks(me.x, me.z); if (!B.length) return; const X = me.x - SX, Z = me.z - SZ, walks = acrossPlazas(me), ramblas = alongRamblas(me); for (let t = 0; t < 12; t++) { const r = Math.random(), ramble = Math.random() < Math.min(.4, ramblas.length * .13), plaza = !ramble && Math.random() < Math.min(.3, walks.length * .06), b = ramble ? pick(ramblas, Math.random()) : plaza ? pick(walks, Math.random()) : r < .12 && Math.hypot(X, Z) < 260 ? site : r < .34 && Math.abs(X + 3) < 120 && Z < 60 && Z > -600 ? prom[(-Z / 95 | 0) + (Math.random() * 3 | 0) - 1] ?? prom[0] : pick(B, Math.random()); if (b !== site && !prom.includes(b)) { const d = Math.hypot(b[0] - me.x, b[1] - me.z); if (d > 210 || (far && d < 90)) continue; } if (ramble && P.filter(o => o !== q && o.r && o.block === b).length > 34) continue; if (plaza && P.filter(o => o !== q && o.r && o.block === b).length > 4) continue; const g = ring(b, b === site ? 1.5 + Math.random() * 5 : prom.includes(b) ? Math.random() * 3.4 : ramble ? -Math.random() * b.half * .7 : plaza ? Math.random() * 1.2 : 1 + Math.random() * 1.9); if (g.length < 3 || g.L < 5 || g.L > 900 || !dry(g) || walksRails(g)) continue; // Try several positions and prefer the largest gap along the same block.
     // Cast only solo walkers on short loops beside a hospital. Recheck
     // when a distant walker moves to a new block, never mid-stride.
     if (medic >= 0 && !q.mate && !q.dog) {
@@ -481,6 +510,7 @@ export function buildPeople(scene, ground, tiles, hi) {
     if (on) pack.cord(q.dog, hold.copy(leftHand(q.w, pose, phase)).applyMatrix4(m), on);
   }
   const open = (x, z) => ground.raised(x, z) && !tiles.world.solid.out({ x, z }, .22);
+  const restable = (x, z) => open(x, z) && !onRails(x, z, 1.8); // nobody stops to chat where a tram runs
   // Those who stand about near the rider: walkers go round them.
   // So do tables and kiosks, looked up again when the rider has moved on.
   let things = [], since = { x: 1e9, z: 0, changed: -1 };
@@ -499,7 +529,7 @@ export function buildPeople(scene, ground, tiles, hi) {
     if (q.dog || q.lead || (q.mate && !waits(q.mate.w)) || q.stop || d > 90 || q.yaw === null || !waits(q.w)) return;
     q.rest = (q.rest ?? 3 + Math.random() * 40) - dt; if (q.rest > 0 || wet.uRain.value > .25) return;
     q.hope ??= Math.random() < .75 ? 16 : 0; q.rest = .3; q.hope -= .3;
-    const stop = reason(q, tiles.tile(q.x, q.z)?.panes ?? none, open, taken(q)) ?? (q.hope <= 0 && open(q.x, q.z) ? pause(q) : null);
+    const stop = reason(q, tiles.tile(q.x, q.z)?.panes ?? none, restable, taken(q)) ?? (q.hope <= 0 && restable(q.x, q.z) ? pause(q) : null);
     if (stop) { q.stop = stop; q.hope = undefined; }
   }
   /** One who has stopped: goes there, stays, and comes back to where the walk was left. Returns the pose. */
@@ -542,11 +572,14 @@ export function buildPeople(scene, ground, tiles, hi) {
     }
     movers.length = n; return movers;
   }
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(); const tilt = new THREE.Matrix4(); let first = true, turn = 0, mixed = false;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(); const tilt = new THREE.Matrix4(); let first = true, turn = 0, mixed = false, tracks = laid;
   return { P, pack, birds, clearExtras(){ extras(null,null,null,true); }, T:0, zombies:false, impact(){}, again() { first = true; P.length = 0; pack.reset(); birds.reset(); }, update(dt, me, cam) { if (first) { if (!tiles.blocks(me.x, me.z).length) return; for (let i = 0; i < N; i++) { const lead = P[i - 1]?.mate === true ? P[i - 1] : null, dog = !lead && hash(i, 17) < DOGS ? pack.lead(i) : null, two = !lead && !dog && i < N - 1 && hash(i, 23) < PAIRS / (1 - DOGS), w = dog ? ownerBody(hash(i, 11)) % adults : lead ? companion(hash(i, 11)) : two ? hash(i, 11) * BODIES | 0 : hash(i, 11) * adults | 0, q = { dog, w, tone: .82 + hash(i, 12) * .3, yaw: null, ph: Math.random(), h: .95 + hash(i, 6) * .1, x: 0, z: 0, side: 0 }; if (lead) { q.lead = lead; lead.mate = q; q.x = null; q.r = null; if (q.w === lead.w) q.w = (q.w + 1) % BODIES; } else { if (two) q.mate = true; place(q, me); } P.push(q); } first = false; mixed = false; }
     // no two of the same face side by side
     const twin = q => P.some(o => o !== q && o.r && o.w === q.w && Math.abs(o.x - q.x) + Math.abs(o.z - q.z) < 16); if (!mixed && P[0].x) { mixed = true; for (const q of P) for (let k = 0; k < 6 && q.r && twin(q); k++) q.w = recast(q); }
     for (let k = 0; k < 3; k++) { turn = (turn + 1) % N; const q = P[turn]; if (q.lead) { if (q.x !== null && Math.hypot(q.x - me.x, q.z - me.z) > 45 && twin(q)) q.w = recast(q); continue; } if (!q.r || Math.hypot(q.x - me.x, q.z - me.z) > 215) { place(q, me, true); q.yaw = null; q.stop = null; q.vx = q.vz = 0; q.old = null; if (q.mate) { q.mate.x = null; q.mate.r = null; q.mate.jump = null; } } else if (Math.hypot(q.x - me.x, q.z - me.z) > 45 && twin(q)) q.w = recast(q); }
+    // Rails that arrive after the walkers: whoever was sent along them gets another walk.
+    if (tracks !== laid) { tracks = laid; for (const q of P) if (!q.lead && q.r && walksRails(q.r)) { q.r = null; q.stop = null; if (q.mate) { q.mate.x = null; q.mate.r = null; } } }
+    const trains = tiles.world.traffic?.trams?.bodies ?? [];
     const X = Math.floor(me.x / TILE) * TILE, Z = Math.floor(me.z / TILE) * TILE; const at = cam?.position ?? me; feet.begin(); crowd.begin(X, Z); pack.begin(me);
     standing.length = walking.length = 0; if (!this.zombies) { for (const q of P) if (q.x !== null && q.yaw !== null) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 60 && (q.lead ?? q).stop) standing.push(q); else if (d < 45) walking.push(q); } standing.push(...furniture(me)); }
     P.forEach(q => { if (q.lead) q.r = q.lead.r; if (!q.r) return;
@@ -580,7 +613,12 @@ export function buildPeople(scene, ground, tiles, hi) {
         const m = q.mate, behind = m && m.x !== null && !q.stop ? (q.x-m.x)*-Math.sin(q.yaw)+(q.z-m.z)*-Math.cos(q.yaw) : 0; // wait for the friend
         if (!q.stop || this.zombies) {
           q.pace = lerp(q.pace ?? 1,!this.zombies && q.dog?.holds ? 0 : walkingPace(q,me)*(behind > 1.5 ? .35 : 1),Math.min(1,dt*(q.mate ? 4 : 8)));
-          const stride = q.v*dt*q.pace;
+          let stride = q.v*dt*q.pace;
+          // Whoever is about to cross waits at the edge for the tram.
+          if (trains.length && !this.zombies && q.x !== null) {
+            const f = Math.sign(q.v), ux = -Math.sin(q.yaw ?? 0), uz = -Math.cos(q.yaw ?? 0);
+            if (f && tramDanger(trains, q.x + ux * 1.1, q.z + uz * 1.1) && !tramDanger(trains, q.x, q.z)) stride = 0;
+          }
           q.s = (q.s + stride + q.r.L) % q.r.L; q.ph = (q.ph + Math.abs(stride) / (CROWD.list[q.w].stride * q.h)) % 1;
         }
         const r = q.r; let k = r.length - 1; while (k > 0 && r[k][2] > q.s) k--;

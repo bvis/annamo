@@ -35,11 +35,29 @@ export function rise(x, z) {
   } return 0;
 }
 
-const rails = new Set(), cell = (x, z) => Math.round(x) * 65536 + Math.round(z);
+const rails = new Map(), cell = (x, z) => Math.round(x) * 65536 + Math.round(z);
 /** Remember where the trams run: paths of [x, z, …] points. */
 export function setRails(paths) {
-  rails.clear();
-  for (const p of paths) for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b))); for (let k = 0; k <= n; k++) rails.add(cell(a + (c - a) * k / n, b + (d - b) * k / n)); }
+  rails.clear(); laid++;
+  for (const p of paths) for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], l = Math.hypot(c - a, d - b) || 1, n = Math.max(1, Math.ceil(l)), way = [(c - a) / l, (d - b) / l]; for (let k = 0; k <= n; k++) rails.set(cell(a + (c - a) * k / n, b + (d - b) * k / n), way); }
+}
+/** Goes up each time the rails are laid anew. */
+export let laid = 0;
+/** Does a walk in this direction run along a track here, rather than across it? */
+export function alongRails(x, z, dx, dz, reach = 2) {
+  const n = Math.ceil(reach); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const way = i * i + j * j <= reach * reach && rails.get(cell(x + i, z + j)); if (way && Math.abs(way[0] * dx + way[1] * dz) > .82) return true; }
+  return false;
+}
+/** A walk round a ring of points [x, z, …] that keeps to a track for more than a few steps. */
+export function walksRails(ring) {
+  let run = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [a, b] = ring[i], [c, d] = ring[(i + 1) % ring.length], l = Math.hypot(c - a, d - b);
+    if (l < .1) continue;
+    const dx = (c - a) / l, dz = (d - b) / l;
+    for (let s = 0; s < l; s++) { run = alongRails(a + dx * s, b + dz * s, dx, dz) ? run + 1 : 0; if (run > 5) return true; }
+  }
+  return false;
 }
 /** Would a tram brush past someone standing here? */
 export function onRails(x, z, reach = 2) {
