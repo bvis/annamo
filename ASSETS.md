@@ -55,4 +55,4 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 
 ## Names and marks
 
-Annamo is an independent project. It is not affiliated with or endorsed by TMB, any other transport operator, vehicle maker, broadcaster, city council or institution that appears in the game. Their names, logos and liveries belong to their owners, and the MIT license grants no right to them.
+Annamo is an independent project. It is not affiliated with or endorsed by TMB, any other transport operator, vehicle maker, broadcaster, restaurant chain, city council or institution that appears in the game. Their names, logos and liveries belong to their owners, and the MIT license grants no right to them.

@@ -55,8 +55,9 @@ const nameOf = k => k.slice(k.lastIndexOf('/') + 1, -5), shared = k => /^(\.|\/s
 const all = Object.entries(import.meta.glob(['./tex/*.webp', '#city/tex/*.webp'], { eager: true, query: '?url', import: 'default' }));
 // A picture in the city's own tex/ takes the place of the shared one with its name.
 const urls = all.filter(([k]) => !shared(k) || !all.some(([o]) => !shared(o) && nameOf(o) === nameOf(k)));
-/** Relief and the like is not waited for: `late` brings it once something asks for it (later.js). */
-const LATE = /(_n\d?|road_h|shelterAds\d?)$/, prompt = urls.filter(([k]) => !LATE.test(nameOf(k))), links = new Map(urls.map(([k, u]) => [nameOf(k), u]));
+/** Relief and the like is not waited for: `late` brings it once something asks for it (later.js). The plaster's is: the house fronts have
+    it in one picture with the grain (plasterBoth in textures.js). */
+const LATE = /(?<!plaster)(_n\d?|road_h|shelterAds\d?)$/, prompt = urls.filter(([k]) => !LATE.test(nameOf(k))), links = new Map(urls.map(([k, u]) => [nameOf(k), u]));
 export const late = (n, stand, order = 2) => later(links.get(n), stand, order);
 export const loadImages = tick => Promise.all(prompt.map(([k, u]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[nameOf(k)] = i; tick?.(); ok(); }; i.onerror = () => no(Error('missing ' + k)); i.src = u; })));
 export const NIMG = prompt.length;

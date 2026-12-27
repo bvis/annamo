@@ -79,8 +79,8 @@ export function patch(m, painted = true, rooms = null) {
         ${N ? `if (pane>0.) for (int i=0;i<${N};i++) {
           vec2 st=(vMapUv-uShop[i].xy)*uShop[i].zw; if (any(lessThan(st,vec2(0.))) || any(greaterThan(st,vec2(1.)))) continue;
           vec3 ray=(vec4(-vViewPosition,0.)*viewMatrix).xyz, n=normalize((vec4(normal,0.)*viewMatrix).xyz); n=normalize(vec3(n.x,0.,n.z));
-          diffuseColor.rgb*=1.-.95*pane; shine=.085;
-          totalEmissiveRadiance+=pane*.95*displayInterior(st,ray,n,uShopIs[i].xy,uShopIs[i].z,fract(float(i)*.27+.21),uNight,picturedOpening(uShopIs[i].z))*letThrough(normal,normalize(vViewPosition));
+          diffuseColor.rgb*=1.-.95*pane; shine=shopShine(uNight);
+          totalEmissiveRadiance+=pane*.95*shopShows(uNight)*displayInterior(st,ray,n,uShopIs[i].xy,uShopIs[i].z,fract(float(i)*.27+.21),uNight,picturedOpening(uShopIs[i].z))*letThrough(normal,normalize(vViewPosition));
           break;
         }` : ''}
         if (pane*uNight>0. && shine>.1) {

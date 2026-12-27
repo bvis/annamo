@@ -45,10 +45,12 @@ The 16 alternate shops and 16 additional apartments in `tools/room_sources/` are
 
 ## Metro stations
 
-Looked at for shapes and colors only; no picture is part of the game. All are on Wikimedia Commons, where each page names its author and license.
+Looked at for shapes and colors only; no picture is part of the game. Those of the stations are on Wikimedia Commons, where each page names its author and license.
 
 - Colosseo, line B: [platform](https://commons.wikimedia.org/wiki/File:Rome_Metro_-_Line_B_-_Colosseo_-_Platform_01.jpg), [name and wall, December 2026](https://commons.wikimedia.org/wiki/File:202612_Metropolitana_di_Roma_linea_B_-_Colosseo_01.jpg)
 - Colosseo, line C: [walls of the platform](https://commons.wikimedia.org/wiki/File:Colosseo_%28linea_C_della_Metropolitana_di_Roma%29_-_pareti_della_banchina.jpg), [glass doors](https://commons.wikimedia.org/wiki/File:Colosseo_%28linea_C_della_Metropolitana_di_Roma%29_-_binari_e_porte_automatiche.jpg)
 - San Giovanni, line C: [platform](https://commons.wikimedia.org/wiki/File:San_Giovanni_%28line_C_platform%29.jpg)
 - Repubblica: [platform](https://commons.wikimedia.org/wiki/File:Repubblica_%28banchina%29.jpeg)
 - Spagna: [platform](https://commons.wikimedia.org/wiki/File:Station_M%C3%A9tro_Ligne_A_Spagna_-_Rome_%28IT62%29_-_2021-08-29_-_1.jpg)
+- Trains of lines A and B: the one standing in the photograph of Spagna, and photographs on [urbanrail.net](https://www.urbanrail.net/eu/it/rom/roma.htm) (Vittorio Emanuele and inside a train, both by Maurits Vink) and [RailPictures](https://railpictures.net/photo/828795/) (line B), all rights reserved
+- Trains of line C: photographs on [urbanrail.net](https://www.urbanrail.net/eu/it/rom/roma.htm) (front by Craig Moore, inside by Francesco Barberini) and on the page of its maker, [Hitachi Rail](https://www.hitachirail.com/products-and-solutions/rolling-stock/driverless-trains/rome/), all rights reserved

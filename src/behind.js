@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 /* In a street the houses hide most of the town, yet every tree, car and shop sign behind them was handed to the graphics card. Before a
    picture is drawn, looks go out from the eye all across the view, and each notes how far off and how high the house fronts are that it
-   meets. What stands wholly behind and below them is left out of that picture. Shadows and reflections are drawn as ever: what one
-   cannot see may still throw a shadow into the street. Nothing is remembered from the picture before, so nothing comes late round a corner. */
+   meets. What stands wholly behind and below them is left out of that picture. The reflections look out the same way, from where they are
+   taken. Shadows are drawn as ever: what one cannot see may still throw a shadow into the street. Nothing is remembered from the picture before, so nothing comes late round a corner. */
 const FULL = Math.PI * 2, RAYS = 2048, STEP = FULL / RAYS; // so many looks all round: one is about as wide as a dot and a half on a phone
 const DEEP = 6; // so many fronts are kept along one look
 const REACH = 170, STRIDE = 8; // metres: how far off a front still counts, and how far one rides before they are picked anew
@@ -15,6 +15,8 @@ const FRONT = 8;
 export class Behind {
   /** Off: everything in view is drawn, as before. */
   on = true;
+  /** Off: the same for the reflections alone. */
+  mirrors = true;
   skipped = 0;
   #fronts = new Map(); #near = []; #at = null; #active = false; #first = null;
   #x = 0; #y = 0; #z = 0; #mid = 0; #from = 0; #to = -1; #view = new THREE.Vector3(); #turn = new THREE.Quaternion();
@@ -38,7 +40,7 @@ export class Behind {
     if (!this.on || !this.#fronts.size) return;
     cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; this.#x = e[12]; this.#y = e[13]; this.#z = e[14];
     if (this.#y < ground - .5) return; // in a cutting or a tunnel one may look under the houses
-    const v = this.#view, h = Math.tan(cam.fov * Math.PI / 360) / cam.zoom, w = h * cam.aspect;
+    const v = this.#view, h = Math.abs(Math.tan(cam.fov * Math.PI / 360)) / cam.zoom, w = h * cam.aspect;
     // Straight up or down in the picture: then it holds every direction of the compass.
     this.#turn.setFromRotationMatrix(cam.matrixWorld).invert(); v.set(0, 1, 0).applyQuaternion(this.#turn);
     if (Math.abs(v.x) <= w * Math.abs(v.z) && Math.abs(v.y) <= h * Math.abs(v.z)) return;
