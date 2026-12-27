@@ -29,7 +29,7 @@ export function snap(points, dist, props) {
   return out;
 }
 
-if (import.meta.url === 'file://' + process.argv[1]) {
+if (import.meta.main) {
   const world = worldOf(chosen()), props = [];
   for (const f of readdirSync(world)) if (/^-?\d+_-?\d+\.json$/.test(f)) for (const [k, t] of Object.entries(JSON.parse(readFileSync(new URL(f, world))))) {
     const [a, b] = k.split('_').map(v => v * 400);
