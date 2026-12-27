@@ -6,7 +6,7 @@ import { wet } from './weather.js';
 import { brine } from './far.js';
 import { buildWaves, dressSea, lightWater, toneWater } from './water.js';
 import { LATITUDE } from '#city/facts';
-import { moonDirection } from './skyMath.js';
+import { haze, moonDirection } from './skyMath.js';
 const LAT = LATITUDE * Math.PI / 180, DEC = 14 * Math.PI / 180;
 
 export function buildSky(scene, renderer, hi) {
@@ -86,5 +86,5 @@ export function buildSky(scene, renderer, hi) {
     const v = night.value; if (cloud) { sun.intensity *= 1 - (up ? .94 : .6) * cloud; air.multiplyScalar(1 - .92 * cloud); fill.intensity += .22 * d * cloud; night.value = Math.max(v, .34 * cloud + .4 * storm); fill.intensity *= 1 - .45 * storm * d; sun.intensity *= 1 - .6 * storm; scene.environmentIntensity *= 1 - .2 * storm * d; } // shops switch their lights on
     fillBase = fill.intensity; toneWater(U.haze.value, air, d, cloud, night.value);
     return v;
-  }, follow(p, cam, ahead = [0, 0]) { dome.position.copy(cam); fill.intensity = fillBase + (renderer.isWebGPURenderer ? .2+U.day.value*1.65 : 0) + wet.uFlash.value * (.28 + 1.9 * wet.uStorm.value); scene.fog.density = (.00096 - .00065 * clamp((cam.y - p.y - 30) / 250)) * (1 + 1.9 * this.cloud + .24*U.gold.value*(1-this.cloud)); follow(p, dir, ahead); } };
+  }, follow(p, cam, ahead = [0, 0], up = 0, edge = Infinity) { dome.position.copy(cam); fill.intensity = fillBase + (renderer.isWebGPURenderer ? .2+U.day.value*1.65 : 0) + wet.uFlash.value * (.28 + 1.9 * wet.uStorm.value); scene.fog.density = Math.min(haze(cam.y - p.y), haze(up, edge)) * (1 + 1.9 * this.cloud + .24*U.gold.value*(1-this.cloud)); follow(p, dir, ahead); } };
 }
