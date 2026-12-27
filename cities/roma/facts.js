@@ -1,7 +1,7 @@
 /* Rome in numbers and words: Prati and Borgo, and the old city across the river as far as the University and San Giovanni, then Ostiense, Garbatella and the Appia to the end of Via Appia Pignatelli, and in the north Monte Mario, the Foro Italico, Flaminio, Parioli, Villa Ada and Trieste. Metres count from Piazza Cola di Rienzo, x east, z south.
    What each name is for is written in the other city's facts.js; "More than one city" in the README says how the files work together. */
 export { STATIONS as RADIO } from './radio.js';
-export const CITY = 'Roma', GAME = 'SimRoma', FEEDBACK = 'feedback@simroma.com';
+export const CITY = 'Roma', GAME = 'SimRoma';
 export const STORE = 'roma.';
 export const LATITUDE = 41.9;
 export const CLOCK = { timeZone: 'Europe/Rome', holidays: '1-1 1-6 4-25 5-1 6-2 6-29 8-15 11-1 12-8 12-25 12-26'.split(' ') };
