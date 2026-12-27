@@ -1,6 +1,7 @@
 import { THREE, merge, rod, box, ball, tint } from './util.js';
 import { along, fence, unpack } from './postPlaces.js';
 import { PROPS } from '#city/scenery';
+import { scuff } from './grime.js';
 /* Bollards, bike lane separators and the fences of dog areas, from the city's inventories or OpenStreetMap (tools/street_posts.py). */
 const turned = (profile, color, n = 12) => tint(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), n), color);
 const iron = '#24282a', steel = '#aeb4b6', stone = '#a59d8e';
@@ -41,7 +42,7 @@ const board = () => merge([rod([0, -.2, 0], [0, 1.95, 0], .03, '#7c8583'), box(.
 
 let kit = null;
 const makeKit = () => {
-  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: .25 }), dull = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
+  const metal = scuff(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: .25 })), dull = scuff(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }));
   return {
     posts: (PROPS.bollards ?? bollards)().map((g, i) => [g, i === 4 || i === 5 ? dull : metal, { cell: 100, far: 105 }]),
     seps: separators().map(g => [g, dull, { cell: 100, far: 80, shadow: false }]),

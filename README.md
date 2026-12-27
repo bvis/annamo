@@ -39,7 +39,7 @@ The game in `src/` is shared. What makes it Barcelona is in `cities/barcelona/`,
 
 | File | Holds |
 | --- | --- |
-| `facts.js` | Names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio, and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), windows and front doors drawn instead of the photographed ones (`WINDOWS`, `DOORS`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`); `null` where a city has none. No drawing |
+| `facts.js` | Names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, trains, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio, and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), windows and front doors drawn instead of the photographed ones (`WINDOWS`, `DOORS`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`); `null` where a city has none. No drawing |
 | `scenery.js` | Landmarks drawn by hand. Without any, one line is enough: `export * from '../../src/plainScenery.js';`. `PROPS` replaces single pieces of street furniture, such as the drinking fountain, street lamps, bus shelters or containers (`src/plainScenery.js` names them all), and `SWINGER` the body of whoever swings on lines (`WORDS.swinger` in `facts.js` is the name) |
 | `tex/` | Pictures that take the place of those with the same name in `src/tex/`, such as `shelterAds.webp`, the posters in bus shelters. Optional |
 | `site.js`, `credits.html` | The published page: address, name of its Worker (`worker`; without it the city cannot be published), domains of its own (`domains`), descriptions, visit counter, thanks for the data |
@@ -72,6 +72,24 @@ How busy the streets are is in `traffic.json` in the city's `world/`: by street 
 What shops and public buildings there are comes from `cities/roma/tools/town.py`. `lists` does it in a rebuild; `CITY=roma python cities/roma/tools/town.py places $R/ov cities/roma/public/world` does it again on finished squares, from the layers `place`, `building` and `land_use`.
 
 OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
+
+### A city's metro trains
+
+All cities share the shape of one train (`src/subway/train.js`); `METRO.cars` says how many cars it has and `METRO.trains(line)` gives the coat of a line's trains. Two lines that look alike should get the same object, so that nothing is made twice.
+
+| In a coat | Says |
+| --- | --- |
+| `side`, `top`, `low`, `door`, `nose`, `rail` | Colors of the side, of what is above and below it, of the doors, the front and the rail above the doors |
+| `edge`, `seam`, `outline` | The leaf's thickness, the gap between two leaves, and a dark line around each door (optional) |
+| `stripe` | `{ y0, y1, color }`: a stripe along the side, either below the windows or a band around all of them. Optional |
+| `window`, `pane` | The windows of the side and of the doors: bottom, top and corners in metres; `half` the width, `rim` and `sill` of the dark frame, `split` the height of a bar across. `ends: true` adds a small window at the ends of the cars |
+| `front` | One of the two in `FRONTS`. `mask` is complete in itself; `screen` also takes `mask` (bottom and top of its dark pane, and a thin `line` around it), `windscreen` (bottom and top), `lamps` (`[from the middle, height, radius]`), `driver` and `sign`, the words above the windscreen |
+| `arms` | The city's arms on the front and beside the cab |
+| `seat`, `kept`, `header`, `floor` | Colors of the seats, of those kept for who needs them, of the panels around the screens (optional) and of the floor, which can change `across` the train |
+| `room`, `ceiling` | A tint for the walls inside and the color of the ceiling. Optional |
+| `pole` | `loop` or `fork`: poles that part in two. Optional |
+| `number`, `numbers`, `word` | How high the cars' numbers stand and what they are (first, middle, last car), and a word on the stripe |
+| `lamp`, `vents` | A lamp above a window, and grilles at the ends of the cars |
 
 ### Metro, trams and buses of another city
 

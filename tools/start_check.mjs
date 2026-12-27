@@ -83,8 +83,27 @@ async function start(browser,url,label,strict) {
     if(settings.quality!=='mobile' || !settings.adaptive || settings.radius!==215)
       throw Error('Unexpected touch settings '+JSON.stringify(settings));
   }
+  const units=await page.evaluate(crowded,UNITS);
+  if(units) throw Error(`${label}: a shader reads ${units} textures. Macs and phones allow ${UNITS}, and what it paints turns black there.`);
   return {page,wrong,label};
 }
+
+/** The most textures any one fragment shader reads, if more than a Mac or a phone allows. The software card here allows
+    32, so nothing fails by itself. WebGPU is left out. */
+const UNITS=16;
+const crowded=limit=>{
+  const r=window.__game.renderer; if(!r.isWebGLRenderer) return 0;
+  const gl=r.getContext(), kinds=new Set(Object.getOwnPropertyNames(WebGL2RenderingContext).filter(n=>/SAMPLER_(2D|3D|CUBE)/.test(n)).map(n=>gl[n]));
+  let most=0;
+  for(const {program} of r.info.programs) {
+    const source=gl.getShaderSource(gl.getAttachedShaders(program).find(s=>gl.getShaderParameter(s,gl.SHADER_TYPE)===gl.FRAGMENT_SHADER));
+    let n=0;
+    for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++) { const u=gl.getActiveUniform(program,i);
+      if(kinds.has(u.type) && new RegExp(`uniform[^;]*sampler[^;]*\\b${u.name.replace('[0]','')}\\b`).test(source)) n+=u.size; }
+    most=Math.max(most,n);
+  }
+  return most>limit ? most : 0;
+};
 
 /** Press Start, then ride a little by every means, through day, night and storm.
     The full picture gets a short ride, as it draws slowly here. */

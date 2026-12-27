@@ -3,6 +3,10 @@
 // what is left of the view inside is tinted. The reflection is the street probe that
 // every material samples already, so stronger glass costs nothing extra.
 export const SHINE='.22';
+// Shop windows by day mirror the street more and show less of the room, which
+// is dim against the daylight outside. After dark the lit shop shows through.
+export const SHOP_SHINE={day:'.17',night:'.085'};
+export const SHOP_SHOWS={day:'.28',night:'1.'};
 
 /** Put after `lights_physical_fragment`; `amount` is a GLSL float, 1 on glass; `shine` says how much it throws back. */
 export const reflects=(amount,shine=SHINE)=>`#include <lights_physical_fragment>
@@ -14,4 +18,6 @@ export const through=`float letThrough(vec3 n,vec3 eye) {
   float slant=1.-clamp(abs(dot(n,eye)),0.,1.), s2=slant*slant;
   return (1.-${SHINE})*(1.-s2*s2*slant);
 }
+float shopShine(float night) { return mix(${SHOP_SHINE.day},${SHOP_SHINE.night},night); }
+float shopShows(float night) { return mix(${SHOP_SHOWS.day},${SHOP_SHOWS.night},night); }
 `;

@@ -27,7 +27,7 @@ function rooms(m,night,cell,id,shop,kind,pane){
   const store=sample(kind,vec2(6,8),U.uDisplayDepth,U.uDisplay,false);
   const flat=sample(id.mul(HOMES).floor(),vec2(ACROSS,DOWN),U.uHomesDepth,U.uHomes,true);
   const power=mix(step(.57,id),1,shop);
-  const light=mix(vec3(.48),mix(vec3(.026,.036,.057),vec3(1.3,1,.75),power),night);
+  const light=mix(mix(vec3(.48),vec3(.19),shop),mix(vec3(.026,.036,.057),vec3(1.3,1,.75),power),night);
   m.emissiveNode=mix(flat,store,shop).mul(light).mul(pane);
 }
 export function facades(m,{s,layout,night,kinds}){
