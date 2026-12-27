@@ -4,7 +4,6 @@
 import {spawnSync} from 'node:child_process';
 import {existsSync,mkdirSync,renameSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {chosen,cities,load,outDir} from './city.mjs';
 
 const others=env=>cities().filter(c=>c!==chosen(env));
@@ -30,4 +29,4 @@ function checkOthers() {
   const failed=others(process.env).filter(id=>{ console.log(`\n${id}`); return !(build(id) && node(['tools/start_check.mjs','--part=full'],id)); });
   if(failed.length) { console.error(`Failed: ${failed.join(', ')}`); process.exitCode=1; }
 }
-if(process.argv[1]===fileURLToPath(import.meta.url)) process.argv.includes('--check') ? checkOthers() : await addPreviews();
+if(import.meta.main) process.argv.includes('--check') ? checkOthers() : await addPreviews();

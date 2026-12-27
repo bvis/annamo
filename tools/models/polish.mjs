@@ -167,7 +167,7 @@ async function thin(mid, far, name) {
   const s0 = g.spots.length, c0 = g.corners.length; g.spots.push(...far.spots); g.corners.push(...far.corners.map(c => ({ ...c, at: c.at + s0 }))); far.tris.forEach((t, i) => { if (turning[i]) g.tris.push(t.map(k => k + c0)); });
   return g;
 }
-if (process.argv[1]?.endsWith('polish.mjs')) {
+if (import.meta.main) {
   const [, , from, to, names = Object.keys(FIXES).join()] = process.argv;
   for (const name of names.split(',')) {
     const d = JSON.parse(fs.readFileSync(`${from}/${name}.json`)), was = d.lods.map(l => l[0].t), [near, mid] = [0, 1].map(l => polish(open(d.lods[l][0], d.fine), name, l)), far = await thin(mid, open(d.lods[2][0], d.fine), name);
