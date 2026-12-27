@@ -4,6 +4,8 @@ Traffic follows the lanes of `edges` and, from one street into the next, the cur
   signals, lamps, signs, shelters, benches and the like    stand on the pavement and beside every lane, else they take the nearest free spot that does
   Bicing docks                                             lie wholly along the kerb or wholly on the pavement, across no lane line or crossing, else they move, get shorter, or go
   containers, bike racks, parked cars, trees               may stand on the roadway, but not in a lane
+  containers                                               keep to the edge of the street besides: on the roadway only along the kerb and outside all the
+                                                           lanes, on the pavement only by a kerb or a wall; a bank of them moves as one, or goes
 What finds no spot is left out. Signs move with the lamp or signal that holds them. Works on the finished squares, may be run again; run it last, after
 tools/street_posts.py. --check changes nothing and fails if anything is in a lane."""
 import collections as C,glob,json,math,os,sys
@@ -120,7 +122,66 @@ def rank(p,me,r0,k):
             elif not pave.contains(g): continue
             best=(cost[i],x,z,a,n); break
     return best
-moved={}; drop=set(); far=C.defaultdict(list); dirty=set(); docks={}; todo=np.flatnonzero(bad)
+
+# ---- containers: banks that keep to the edge of the street
+BIN=np.flatnonzero(KIND=='bins'); BINAT=np.array([spot('bins',OB[i][1],OB[i][2]) for i in BIN]).reshape(-1,2); HB=STRtree(shapely.boundary(HOUSE)); PB=STRtree(shapely.boundary(PAVE))
+def between(p):   # a lane on either side: the middle of a street, or a narrow strip within it
+    v=[]
+    for l in around(p,LT,lanes,8):
+        q=l.interpolate(l.project(p)); d=p.distance(q)
+        if .2<d<=8: v.append(((q.x-p.x)/d,(q.y-p.y)/d))
+    return any(a[0]*b[0]+a[1]*b[1]<-.9 for n,a in enumerate(v) for b in v[n+1:])
+def astray(j):
+    i=BIN[j]; p=Point(*BINAT[j])
+    if inlane[i] or inturn[i]: return True
+    kerb=min((b.distance(p) for b in around(p,PB,shapely.boundary(PAVE),3)),default=9)
+    if up[i]<.5 and soft[i]<.5: return kerb>1.05 or between(p)
+    return up[i]>.9 and soft[i]-up[i]<.1 and kerb>2.2 and min((h.distance(p) for h in around(p,HT,HOUSE,3)),default=9)>2.5
+banks=[]; seen=set(); near=shapely.STRtree(shapely.points(BINAT)) if len(BIN) else None
+for j in range(len(BIN)):
+    if j in seen: continue
+    bank=[j]; seen.add(j)
+    for m in bank:
+        for n in near.query(Point(*BINAT[m]),predicate='dwithin',distance=2.0):
+            if n not in seen: seen.add(n); bank.append(n)
+    if any(astray(m) for m in bank): banks.append(bank)
+def edge_spots(p,far):
+    """Places along kerbs and walls as (cost, x, z, way of the edge, way into the pavement or out of the house, on the roadway)."""
+    z=p.buffer(far); out=[]
+    for base,house in((unary_union(list(around(p,PT,PAVE,far))),False),(unary_union(list(around(p,HT,HOUSE,far))),True)):
+        for q in shapely.get_parts(base):
+            if q.geom_type!='Polygon': continue
+            for ring in(q.exterior,*q.interiors):
+                if not ring.intersects(z): continue
+                for s in np.arange(0,ring.length,1.0):
+                    a,b,m=(np.array(ring.interpolate(v%ring.length).coords[0]) for v in(s-.6,s+.6,s))
+                    d=math.dist(m,(p.x,p.y)); l=math.dist(a,b)
+                    if d>far or l<.9: continue
+                    t=(b-a)/l; n=np.array([-t[1],t[0]])
+                    if shapely.contains_xy(q,*(m+n*.3))==house: t,n=-t,-n
+                    if house: out.append((d+6,*(m+n*.75),t,n,False))
+                    else: out+=[(d,*(m-n*.65),t,n,True),(d+3,*(m+n*.75),t,n,False)]
+    return sorted(out,key=lambda c:c[0])
+def stand_bank(bank):
+    ids=[BIN[j] for j in bank]; p=Point(*BINAT[bank].mean(0)); gone[ids]=True
+    pave,block,lane,turn=room(p,48,-1,.12); paint=shapely.union_all(around(p,MT,PAINT,60)); stops=unary_union([G[i].buffer(2) for i in BT.query(p.buffer(45)) if KIND[i]=='bus' and not gone[i]])
+    for g in(pave,block,lane,turn,paint,stops): shapely.prepare(g)
+    C_=edge_spots(p,40)
+    for count in range(len(ids),0,-1):
+        for _,x,z,t,n,road in C_:
+            new=[]
+            for i in range(count):
+                k=OB[ids[i]][1]; q=np.round(np.array([x,z])+t*(i-(count-1)/2)*1.5,1); a=round(math.atan2(n[0],n[1]),2); row=[0,0,a]; g=shape('bins',row,*q); c=Point(*q)
+                if not inside(k,*q) or g.intersects(block) or g.intersects(stops) or g.intersects(paint) or lane.distance(g)<CAR: break
+                share=pave.intersection(g).area/g.area
+                if road:
+                    if share>.08 or pave.distance(g)>.35 or turn.distance(g)<CAR-.1 or between(c): break
+                elif share<.99: break
+                new.append((q,a,g))
+            else:
+                return new
+    return []
+moved={}; drop=set(); far=C.defaultdict(list); dirty=set(); docks={}; todo=np.flatnonzero(bad&(KIND!='bins'))
 if CHECK: todo=[]
 ORDER=dict(dock=0,bus=1,stairs=1,signal=2,lamp=3,tree=4); botany=json.load(open(WORLD+'botany.json'))
 for i in sorted(todo,key=lambda i:ORDER.get(OB[i][0],5)):
@@ -144,6 +205,16 @@ for i in sorted(todo,key=lambda i:ORDER.get(OB[i][0],5)):
         for s in W[k].get('signs',[]):
             if s[2]==(2 if kind=='lamp' else 3) and s[:2]==r[:2] and id(s) not in moved: moved[id(s)]=(s,None if q is None else [*new[:2],*s[2:]]); stat['signs that went along']+=1
     moved[id(r)]=(r,None if q is None else new); dirty.add(k)
+# each box keeps to its own square, so a bank stays within the one most of it is in
+for bank in([] if CHECK else banks):
+    ids=[BIN[j] for j in bank]; new=stand_bank(bank); stat['banks of containers moved']+=bool(new)
+    for n,i in enumerate(ids):
+        kind,k,r,l=OB[i]; dirty.add(k)
+        if n<len(new):
+            q,a,g=new[n]; moved[id(r)]=(r,[round((q[0]-org(k)[0])*10),round((q[1]-org(k)[1])*10),a,*r[3:]]); stat['moved: bins']+=1; far['bins'].append(math.dist(q,spot(kind,k,r)))
+            [CELL[c].append(len(LATE)) for c in cells(g)]; LATE.append(g)
+        else: moved[id(r)]=(r,None); stat['left out: bins']+=1
+if CHECK: stat['found: banks of containers off the edge of the street']+=len(banks)
 for r,new in moved.values():
     if new is None: drop.add(id(r))
 for k in dirty:

@@ -1,7 +1,9 @@
 """Sets the café terraces where the city has allowed them, and the street kiosks. Usage: python tools/terraces.py WORK [--write]
 Terraces  Open Data BCN, terrasses-comercos-vigents (CC BY 4.0): address, place and number of tables of every permit. The permit stands at the door
           of the café; its tables take the nearest free pavement, in rows along the house, clear of doors, lanes, bike lanes, crossings, trees and what
-          else stands there. A row of `things.table` is [x, z, turn, which terrace, parasol]. Towns outside Barcelona keep the tables they had.
+          else stands there. In a narrow street without a kerb they keep to the side, so that the middle stays open, and no terrace lies across a
+          roadway from its door, except on a rambla or
+          another strip of pavement wide enough for one. No table stands on a narrow strip with a roadway on both sides. A row of `things.table` is [x, z, turn, which terrace, parasol]. Towns outside Barcelona keep the tables they had.
 Kiosks    data/kiosks.json: press kiosks that go by a name in Overture Maps, and those of the Rambla, where the municipal map draws them.
 Walks     The long islands of pavement between two roadways, the ramblas: `walks` holds loops down their middle, [half the width, ring], for those
           who stroll there. Tables and kiosks keep to the sides.
@@ -18,8 +20,11 @@ WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(HERE,'..','pub
 T=400; M=40; R=4; N=(T+2*M)*R          # a tile, what is looked at round it, points a metre
 STEP=(2.15,2.05); MOST=36; REACH=26    # from table to table, tables of one terrace at most, how far from the door
 WALL,KERB,THING,LANE,BIKE=3.35,1.15,1.0,2.1,1.9
+NARROW,SIDE_OF,SIDEWAY,BROAD=7,(1.0,2.4),3.0,4   # half the width of a narrow street, how far off the wall its tables stand, no kerb this near
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}
 org=lambda k:np.array([int(v)*T for v in k.split('_')],float); run=lambda r:np.array(r,float).reshape(-1,2).cumsum(0)/10
+
+AROUND=np.array([np.outer(f(np.arange(16)*math.pi/8),np.arange(1,7.5,.25)) for f in(np.cos,np.sin)])   # rays of 7 m, 16 ways
 
 def permits():
     f=os.path.join(WORK,'terraces.json')
@@ -65,7 +70,7 @@ def isles():
 
 def fields(k):
     """How far it is from each point to a wall, to where the pavement ends, to the nearest thing, lane and bike lane."""
-    o=org(k); img={n:Image.new('1',(N,N)) for n in('house','pave','soft','thing','lane','bike','isle')}; D={n:ImageDraw.Draw(i) for n,i in img.items()}
+    o=org(k); img={n:Image.new('1',(N,N)) for n in('house','pave','soft','thing','lane','bike','isle','way')}; D={n:ImageDraw.Draw(i) for n,i in img.items()}
     px=lambda q,s:[tuple(v) for v in (np.asarray(q)+s+M)*R]
     def area(n,rings,s):
         q=[run(r) for r in rings if len(r)>5]
@@ -105,7 +110,7 @@ def fields(k):
             for v in off if e[2] else [w for v in off for w in(max(v,min(1.5,e[3]/40)),-max(v,min(1.5,e[3]/40)))]:
                 l=g.offset_curve(v) if v else g
                 for h in shapely.get_parts(l): 
-                    if not h.is_empty: line('lane',shapely.get_coordinates(h),.3,s)
+                    if not h.is_empty: line('lane',shapely.get_coordinates(h),.3,s); line('way',shapely.get_coordinates(h),.6,s)
     away=lambda p:(p[0]<o[0]-M or p[0]>o[0]+T+M or p[1]<o[1]-M or p[1]>o[1]+T+M)
     for r in METRO:
         for a in((r[0],r[1]),*(((r[5],r[6]),) if len(r)>5 else ())):
@@ -119,10 +124,12 @@ def fields(k):
         b=q.bounds
         if not(b[2]<o[0]-M or b[0]>o[0]+T+M or b[3]<o[1]-M or b[1]>o[1]+T+M): D['isle'].polygon(px(np.array(q.exterior.coords)-o,np.zeros(2)),fill=1)
     A={n:np.array(v,bool) for n,v in img.items()}; far=lambda a:np.minimum(cv2.distanceTransform((~a).astype(np.uint8),cv2.DIST_L2,5)/R,40) if a.any() else np.full(a.shape,40,np.float32)
-    return A['house'],far(A['house']),far(~(A['pave']|A['house'])|A['soft']),far(A['thing']),far(A['lane']),far(A['bike']),far(A['isle'])
+    # open ground that no disk of NARROW metres fits into, between the houses
+    disk=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*NARROW*R+1,)*2); narrow=~A['house']&~cv2.morphologyEx((~A['house']).astype(np.uint8),cv2.MORPH_OPEN,disk).astype(bool)
+    return A['house'],far(A['house']),far(~(A['pave']|A['house'])|A['soft']),far(A['thing']),far(A['lane']),far(A['bike']),far(A['isle']),narrow,A['way'],cv2.morphologyEx((A['pave']&~A['house']).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*BROAD*R+1,)*2)).astype(bool)
 
 def lay(a):
-    k,cafes,kiosks=a; house,wall,edge,thing,lane,bike,isle=fields(k); o=org(k); G=lambda x,z:(np.clip(((np.asarray(z)-o[1]+M)*R).astype(int),0,N-1),np.clip(((np.asarray(x)-o[0]+M)*R).astype(int),0,N-1))
+    k,cafes,kiosks=a; house,wall,edge,thing,lane,bike,isle,narrow,way,broad=fields(k); o=org(k); G=lambda x,z:(np.clip(((np.asarray(z)-o[1]+M)*R).astype(int),0,N-1),np.clip(((np.asarray(x)-o[0]+M)*R).astype(int),0,N-1))
     stands=[]; taken=[]; tables=[]; stat=C.Counter()
     inside=lambda x,z:(x>=o[0]+1)&(x<o[0]+T-1)&(z>=o[1]+1)&(z<o[1]+T-1)
     # kiosks first: near the kerb, with their back to it
@@ -142,12 +149,16 @@ def lay(a):
         ca,sa=math.cos(turn),math.sin(turn); I=np.arange(-13,14); u,v=(w.ravel() for w in np.meshgrid(I,I)); best=None
         for du,dv in((0,0),(.5,0),(0,.5),(.5,.5),(.25,.25),(.75,.25),(.25,.75),(.75,.75)):
             a,b=(u+du)*STEP[0],(v+dv)*STEP[1]; X,Z=np.round(x+a*ca-b*sa,1),np.round(z+a*sa+b*ca,1); d=np.hypot(X-x,Z-z); s=G(X,Z)
-            ok=(d<=REACH)&inside(X,Z)&(wall[s]>=WALL)&(edge[s]>=KERB)&(thing[s]>=THING)&(lane[s]>=LANE)&(bike[s]>=BIKE)&(isle[s]>=.9)
+            side=narrow[s]&(edge[s]>SIDEWAY); ok=(d<=REACH)&inside(X,Z)&np.where(side,(wall[s]>=SIDE_OF[0])&(wall[s]<=SIDE_OF[1]),wall[s]>=WALL)&(edge[s]>=KERB)&(thing[s]>=THING)&(lane[s]>=LANE)&(bike[s]>=BIKE)&(isle[s]>=.9)
             if stands: ok&=cKDTree([s_[:2] for s_ in stands]).query(np.c_[X,Z])[0]>3.6
             if taken: ok&=cKDTree(taken).query(np.c_[X,Z])[0]>2.0
             for e in np.flatnonzero(ok):      # no house between the door and the table; the permit itself may lie a little inside
                 f=np.linspace(0,1,int(d[e]*2)+2); w=house[G(X[e]+(x-X[e])*f,Z[e]+(z-Z[e])*f)]
                 if w.any() and d[e]*(1-f[np.argmax(w)])>4: ok[e]=False
+                if not(isle[s[0][e],s[1][e]]<=SIDE+1 or broad[s[0][e],s[1][e]] and wall[s[0][e],s[1][e]]>=6) and way[G(X[e]+(x-X[e])*f,Z[e]+(z-Z[e])*f)][d[e]*(1-f)>4].any(): ok[e]=False
+            for e in np.flatnonzero(ok&~broad[s]):      # nor on a narrow strip with a roadway on either side of it
+                hit=way[G(X[e]+AROUND[0],Z[e]+AROUND[1])].any(1)
+                if (hit&np.roll(hit,len(hit)//2)).any(): ok[e]=False
             e=np.flatnonzero(ok); e=e[np.argsort(d[e],kind='stable')][:n]
             if len(e): 
                 # close to the first table rather than round about the door
