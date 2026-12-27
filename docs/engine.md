@@ -40,6 +40,8 @@ The photograph and the paper map of the whole city come in pieces of at most 204
 
 The ride does not wait for every picture (`src/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
 
+The photograph and the photographed rooms come as KTX2 (`src/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails; WebGPU also uses those. After a change to one of these pictures run `tools/ktx2.py`; a test fails until then.
+
 The city is cut into 400 m tiles that are fetched and built round the rider (`src/tiles.js`); beyond them stands a plain skyline under the city's aerial photograph (`src/far.js`). `public/world/` holds the data: one file for every 800 m square, and those that `build_far.py` makes for the city as a whole.
 
 Light: two photographed skies turned to where the sun stands (`src/sky.js`), the street itself photographed now and then to light the shade, and the finish of the picture, from shaded corners to film tones (`src/post.js`). The road is worn in `src/ground.js`.

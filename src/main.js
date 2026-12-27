@@ -132,7 +132,7 @@ async function boot(saved = {}) {
   const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
   try { await gathered; } finally { clearInterval(count); }
   bringDisplays(native);
-  begin();
+  begin(native ? null : renderer);
   await step(.32, 'Raising the hills'); const far = world.far = buildFar(scene, city, hi, me), traffic = world.traffic = buildTraffic(scene, ground, solid, hi, stops=>{
     world.tramStops=stops;
     for(const {x,z,lines,name} of stops) if(tiles.open(x,z))
