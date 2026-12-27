@@ -69,7 +69,7 @@ class Tile {
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
     for (const end=performance.now()+1500; !world.hurry && this.pics && !this.pics.ready && performance.now()<end && Math.hypot(this.ox+TILE/2-world.camera.position.x,this.oz+TILE/2-world.camera.position.z)>TILE*.8;) yield 1;
     this.update(world.camera.position.x,world.camera.position.z);
-    if (world.renderer) yield* warm(world.renderer,this.group,world.sent??=new WeakSet());
+    if (world.renderer) yield* warm(world.renderer,this.group,world.sent??=new WeakSet(),world.shaders);
     if (REACH.hide) yield* hideAll(this.group);
     // Keep the distant mesh intact until the complete local replacement is ready.
     for(const o of this.mine) o.visible=true;

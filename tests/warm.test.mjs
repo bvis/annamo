@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { brings, brought, texturesOf, warm, weight } from '../src/warm.js';
+import { brings, brought, rehearse, texturesOf, unmade, warm, weight } from '../src/warm.js';
 
 const texture = (n=600) => { const t=new THREE.DataTexture(new Uint8Array(n*n*4),n,n); return t; };
 function card() {
@@ -37,4 +37,22 @@ test('Hidden textures stay with their own material only',()=>{
   assert.equal(brought(m).length,1);
   assert.equal(brought(m.clone()).length,0);
   assert.equal(texturesOf(new THREE.Group()).size,0);
+});
+
+test('A street asks once for each make of shader, and waits for them',()=>{
+  const root=new THREE.Group(), m=new THREE.MeshStandardMaterial(), g=new THREE.PlaneGeometry(), bare=g.clone().deleteAttribute('uv');
+  root.add(new THREE.Mesh(g,m),new THREE.Mesh(g.clone(),m),new THREE.Mesh(bare,m),new THREE.InstancedMesh(g,m,2));
+  const asked=[], gen=warm(card(),root,new WeakSet(),o=>{ asked.push(o); return Promise.resolve(); });
+  for(const _ of gen) if(asked.length===3) break;
+  assert.deepEqual(asked.map(o=>root.children.indexOf(o)),[0,2,3]);
+  assert.equal(unmade(root).length,0);
+});
+
+test('What is rehearsed casts a shadow, cannot be seen, and goes again',()=>{
+  const scene=new THREE.Scene(), o=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial(),1), away=rehearse(scene,[o]), at=new THREE.Matrix4();
+  o.getMatrixAt(0,at);
+  assert.equal(at.getMaxScaleOnAxis(),0);
+  assert.ok(o.castShadow && !o.frustumCulled && o.parent.parent===scene);
+  away();
+  assert.equal(scene.children.length,0);
 });
