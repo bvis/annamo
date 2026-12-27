@@ -33,7 +33,8 @@ for (const id of cities()) {
     for (const { line } of lines) {
       const c = METRO.trains(line); assert.equal(METRO.trains(line), c, 'the same coat each time'); assert.equal(c.numbers.length, 3);
       for (const k of ['side', 'top', 'low', 'door', 'nose', 'edge', 'seam', 'rail', 'seat', 'kept']) assert.match(c[k], /^#[0-9a-f]{6}$/, `${line} ${k}`);
-      assert.ok(['mask', 'screen'].includes(c.front)); if (c.stripe) assert.ok(c.stripe.y0 < c.stripe.y1 && c.stripe.y1 <= Math.min(c.window.y0, c.pane.y0), 'the stripe runs below the windows'); if (c.front === 'screen') assert.ok(c.stripe && c.sign);
+      assert.ok(['mask', 'screen'].includes(c.front)); assert.ok(c.floor.tone); if (c.front === 'screen') assert.ok(c.mask && c.windscreen && c.lamps.length);
+      if (c.stripe) for (const w of [c.window, c.pane]) assert.ok(c.stripe.y0 < c.stripe.y1 && (c.stripe.y1 <= w.y0 || c.stripe.y0 <= w.y0 && w.y1 <= c.stripe.y1), 'the stripe runs below the windows or around them');
       assert.ok(c.window.y1 < 1.94 && c.pane.y1 < 1.94);
     }
   });

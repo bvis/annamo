@@ -81,12 +81,15 @@ All cities share the shape of one train (`src/subway/train.js`); `METRO.cars` sa
 | --- | --- |
 | `side`, `top`, `low`, `door`, `nose`, `rail` | Colors of the side, of what is above and below it, of the doors, the front and the rail above the doors |
 | `edge`, `seam`, `outline` | The leaf's thickness, the gap between two leaves, and a dark line around each door (optional) |
-| `stripe` | `{ y0, y1, color }`: a stripe along the side, below the windows. Optional |
+| `stripe` | `{ y0, y1, color }`: a stripe along the side, either below the windows or a band around all of them. Optional |
 | `window`, `pane` | The windows of the side and of the doors: bottom, top and corners in metres; `half` the width, `rim` and `sill` of the dark frame, `split` the height of a bar across. `ends: true` adds a small window at the ends of the cars |
-| `front`, `driver`, `sign` | `mask` or `screen`, the two fronts in `FRONTS`; for `screen` whether somebody drives, and what is lit above the windscreen |
-| `seat`, `kept`, `header` | Colors of the seats, of those kept for who needs them, and of the panels around the screens (optional) |
+| `front` | One of the two in `FRONTS`. `mask` is complete in itself; `screen` also takes `mask` (bottom and top of its dark pane, and a thin `line` around it), `windscreen` (bottom and top), `lamps` (`[from the middle, height, radius]`), `driver` and `sign`, the words above the windscreen |
+| `arms` | The city's arms on the front and beside the cab |
+| `seat`, `kept`, `header`, `floor` | Colors of the seats, of those kept for who needs them, of the panels around the screens (optional) and of the floor, which can change `across` the train |
+| `room`, `ceiling` | A tint for the walls inside and the color of the ceiling. Optional |
+| `pole` | `loop` or `fork`: poles that part in two. Optional |
 | `number`, `numbers`, `word` | How high the cars' numbers stand and what they are (first, middle, last car), and a word on the stripe |
-| `lamp`, `twin` | A lamp above a window, and poles that part in two |
+| `lamp`, `vents` | A lamp above a window, and grilles at the ends of the cars |
 
 ### Metro, trams and buses of another city
 

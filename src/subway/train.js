@@ -37,9 +37,15 @@ function atlas() {
     g.fillStyle = '#7d8b96'; g.fillRect(0, 512, 1024, 512); // on the floor
     g.strokeStyle = '#f2c500'; g.lineWidth = 16; g.lineJoin = 'round'; g.strokeRect(20, 532, 440, 440); icon(g, 'chair', 90, 610, 290, '#f2c500'); box('floorChair', 0, 512, 480, 480); g.lineWidth = 16; g.strokeStyle = '#f2c500'; g.strokeRect(520, 532, 480, 440); icon(g, 'bike', 590, 590, 330, '#f2c500'); box('floorBike', 500, 512, 520, 480);
     for (let i = 0; i < 3; i++) { card('no' + i, i * 170, 270, 160, 60, C.side); text(g, C.numbers[i], i * 170 + 80, 302, 50, { align: 'center', color: '#1b1d20', weight: 600, max: 150 }); } card('ic', 520, 340, 200, 130, '#e9e9e5'); icon(g, 'chair', 560, 350, 110, '#25357e');
+    if (C.arms) { card('arms', 740, 440, 60, 60, C.stripe.color); shield(g, 770, 470, 54); }
     if (C.word) { card('word', 740, 340, 240, 80, C.stripe.color); text(g, C.word, 860, 378, 72, { align: 'center', weight: 500, max: 220 }); }
   }, { repeat: false });
   return marks = { map, at };
+}
+/** A red shield with a gold crown, h high, around a point. */
+function shield(g, x, y, h) {
+  g.save(); g.translate(x, y); g.scale(h / 100, h / 100); g.fillStyle = '#d9a92f'; g.beginPath(); g.moveTo(-32, -22); g.lineTo(-38, -46); g.lineTo(-20, -34); g.lineTo(0, -50); g.lineTo(20, -34); g.lineTo(38, -46); g.lineTo(32, -22); g.fill();
+  g.fillStyle = '#a81e27'; g.strokeStyle = '#d9a92f'; g.lineWidth = 3; g.beginPath(); g.moveTo(-32, -18); g.lineTo(32, -18); g.lineTo(32, 14); g.quadraticCurveTo(30, 38, 0, 50); g.quadraticCurveTo(-30, 38, -32, 14); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 /** The front as seen straight on, 3.4 m wide and high. */
 const MASK = [3.4, -.42], front = () => face ??= picture(1024, 1024, FRONTS[C.front], { repeat: false });
@@ -54,16 +60,15 @@ const FRONTS = {
     g.strokeStyle = '#08090a'; g.lineWidth = 7; g.beginPath(); g.moveTo(X(-.3), Y(1.02)); g.lineTo(X(-.95), Y(1.34)); g.moveTo(X(.4), Y(1.02)); g.lineTo(X(-.2), Y(1.3)); g.stroke();
     g.fillStyle = '#250405'; g.fillRect(X(-.2), Y(.52), S(.4), S(.16)); text(g, '0122', X(0), Y(.437), 44, { align: 'center', color: '#ff4a3d', weight: 700 }); g.fillStyle = '#23479b'; g.fillRect(X(-.1), Y(.28), S(.2), S(.2)); icon(g, 'chair', X(-.085), Y(.265), S(.17), '#fff');
   },
-  /** A wide windscreen in a pale nose, the stripe of the sides running on below it. */
+  /** A pale nose around one dark pane, which holds the windscreen, the lamps and, where the coat has a sign, the display above. */
   screen(g, w, h) {
-    const X = z => w / 2 + z / MASK[0] * w, Y = y => h - (y - MASK[1]) / MASK[0] * h, S = v => v / MASK[0] * w, { y0, y1, color } = C.stripe; g.fillStyle = C.nose; g.fillRect(0, 0, w, h);
+    const X = z => w / 2 + z / MASK[0] * w, Y = y => h - (y - MASK[1]) / MASK[0] * h, S = v => v / MASK[0] * w, { y0, y1, line } = C.mask, [p0, p1] = C.windscreen; g.fillStyle = C.nose; g.fillRect(0, 0, w, h);
     const slab = (z0, z1, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(X(z0), Y(b), S(z1 - z0), S(b - a), S(r)); g.fill(); };
-    g.fillStyle = color; g.fillRect(0, Y(y1), w, S(y1 - y0)); slab(-1.27, 1.27, .84, 2.5, .2, '#101214');
-    const pane = g.createLinearGradient(0, Y(2.1), 0, Y(.95)); pane.addColorStop(0, '#333c42'); pane.addColorStop(.55, '#556168'); pane.addColorStop(1, '#262c30'); slab(-1.17, 1.17, .95, 2.12, .1, pane);
-    if (C.driver) { g.fillStyle = '#1c2023'; g.beginPath(); g.arc(X(.35), Y(1.56), S(.13), 0, 7); g.fill(); g.beginPath(); g.ellipse(X(.35), Y(1.14), S(.3), S(.28), 0, PI, 0); g.fill(); }
-    slab(-.62, .62, 2.17, 2.41, .03, '#1a0f05'); text(g, C.sign, X(0), Y(2.285), 62, { align: 'center', color: '#ffa42e', weight: 700, max: S(1.1) });
-    g.strokeStyle = '#08090a'; g.lineWidth = 7; g.beginPath(); g.moveTo(X(-.15), Y(.93)); g.lineTo(X(-.8), Y(1.36)); g.stroke();
-    for (const s of [1, -1]) slab(s * .93 - .27, s * .93 + .27, .16, .42, .12, '#17191c'); slab(-.5, .5, -.02, .08, .02, '#8f9294');
+    if (line) slab(-1.31, 1.31, y0 - .035, y1, .2, line); slab(-1.3, 1.3, y0, y1, .2, '#101214');
+    const pane = g.createLinearGradient(0, Y(p1), 0, Y(p0)); pane.addColorStop(0, '#333c42'); pane.addColorStop(.55, '#556168'); pane.addColorStop(1, '#262c30'); slab(-1.2, 1.2, p0, p1, .06, pane);
+    if (C.driver) { g.fillStyle = '#1c2023'; g.beginPath(); g.arc(X(0), Y(p0 + .6), S(.13), 0, 7); g.fill(); g.beginPath(); g.ellipse(X(0), Y(p0 + .18), S(.3), S(.28), 0, PI, 0); g.fill(); g.fillStyle = '#a9aca8'; g.beginPath(); g.roundRect(X(-1.1), Y(p0 + .24), S(2.2), S(.22), S(.08)); g.fill(); }
+    if (C.sign) { slab(-1.1, 1.1, p1 + .06, p1 + .3, .02, '#1d1a14'); text(g, C.sign, X(0), Y(p1 + .175), 58, { align: 'center', color: '#ffa42e', weight: 700, max: S(2) }); }
+    g.strokeStyle = '#08090a'; g.lineWidth = 7; g.beginPath(); g.moveTo(X(-.75), Y(p0 - .06)); g.lineTo(X(.35), Y(p0 + .02)); g.stroke(); if (C.arms) shield(g, X(0), Y(C.lamps[0][1]), S(.24));
   },
 };
 /** What the polished sides mirror: dark, with the long rows of tubes. */
@@ -81,9 +86,10 @@ const bar = (K, points, r, more = {}) => K.tube('steel', points, r, { color: STE
 const mark = (K, key, o, u, v, to, glow = 0) => K.sheet('marks', o, u, v, { to, uv: atlas().at[key], step: .5, glow });
 /** A flat sign on the inner wall that reads the right way round. */
 const onWall = (K, key, d, x, y, w, h, z, glow) => mark(K, key, [x + d * w / 2, y, d * z], [-d * w, 0, 0], [0, h, 0], [x, y, 0], glow);
-/** A plate in the colors of the side: the stripe, where the coat has one, runs below every window. */
-function bands(K, mat, [x0, x1, y0, y1], hole, zed, d, color) {
-  const cuts = C.stripe ? [[y0, C.stripe.y0, color], [C.stripe.y0, C.stripe.y1, C.stripe.color], [C.stripe.y1, y1, color]] : [[y0, y1, color]]; cuts.forEach(([a, b, c], i) => K.plate(mat, [x0, x1, a, b], i === cuts.length - 1 ? hole : null, zed, d, { color: c }));
+/** A plate in the colors of the side: the stripe, where the coat has one, runs below the windows or around them. */
+function bands(K, mat, [x0, x1, y0, y1], hole, zed, d, color, stripe = C.stripe) {
+  const cuts = stripe ? [[y0, stripe.y0, color], [stripe.y0, stripe.y1, stripe.color], [stripe.y1, y1, color]] : [[y0, y1, color]];
+  for (const [a, b, c] of cuts) K.plate(mat, [x0, x1, a, b], hole && a <= hole.y0 && hole.y1 <= b ? hole : null, zed, d, { color: c });
 }
 /** One leaf of a door, closed. s: which half. Outside it stands a little proud, so that it can slide past the side. */
 function leaf(O, I, G, at, s, d, tag) {
@@ -111,29 +117,33 @@ function bench(I, x, d, kept) {
   for (const s of [-1, 1]) { bar(I, [[x + s * 1.2, .8, d * 1.4], [x + s * 1.2, .8, d * 1.12], [x + s * 1.2, .775, d * .97], [x + s * 1.2, .7, d * .905], [x + s * 1.2, .5, d * .9], [x + s * 1.2, .37, d * .905], [x + s * 1.2, .33, d * 1.0]], .017); bar(I, [[x + s * 1.2, .57, d * 1.4], [x + s * 1.2, .57, d * .9]], .012); }
   bar(I, [[x, .72, d * 1.38], [x, .72, d * 1.1], [x, .69, d * .98], [x, .6, d * .925], [x, .41, d * .92]], .014);
 }
+/** Poles that part in two: how far from the middle at which height. */
+const PARTED = { loop: [[0, .03], [0, 1.05], [.04, 1.2], [.075, 1.4], [.085, 1.7], [.06, 1.98], [0, 2.16], [0, 2.34]], fork: [[0, .03], [0, 1.1], [.03, 1.3], [.16, 1.95], [.2, 2.15], [.2, 2.34]] };
 /** One car. nose: -1 the cab is at its -x end, 1 at the other, 0 it has none. */
 function car(lamps, base, nose) {
   const O = new Kit().under(lamps, base), I = new Kit().under([1.06, -1.06].map(c => ({ along: 'x', a: -30, b: 30, y: 2.27, c, power: .8 })), .3), G = new Kit(), a = nose < 0 ? -BODY : -END, b = nose > 0 ? BODY : END;
   const ia = nose < 0 ? -CAB : -PORTAL, ib = nose > 0 ? CAB : PORTAL, holes = [...TRAIN.doors.map(x => ({ x, x0: x - TRAIN.door / 2, x1: x + TRAIN.door / 2, y0: 0, y1: HEAD, r: .02, door: 1 })), ...BAYS.map(x => ({ ...C.window, x, x0: x - C.window.half, x1: x + C.window.half, out: 1.02, in: .9 })), ...(C.ends ? [1, -1].filter(e => e !== nose).map(e => ({ ...C.window, x: e * 7.7, x0: e * 7.7 - .28, x1: e * 7.7 + .28, out: .4, in: .4 })) : [])].sort((p, q) => p.x - q.x);
   for (const d of [1, -1]) {
     // ---- the side outside, another color under the roof and below the doors
-    const tint = (x0, x1, y0, y1, color, up = 0) => O.plate('skin', [x0, x1, y0, y1], null, y => waist(y) + up, d, { color }), side = (x0, x1, hole) => bands(O, 'skin', [x0, x1, -.05, HEAD], hole, waist, d, C.side); let x = a, ix = ia;
+    const tint = (x0, x1, y0, y1, color, up = 0) => O.plate('skin', [x0, x1, y0, y1], null, y => waist(y) + up, d, { color }), side = (x0, x1, hole, stripe) => bands(O, 'skin', [x0, x1, -.05, HEAD], hole, waist, d, C.side, stripe); let x = a, ix = ia;
     for (const h of holes) {
-      const c0 = h.door ? h.x0 : h.x - h.out, c1 = h.door ? h.x1 : h.x + h.out; side(x, c0); if (!h.door) side(c0, c1, h); x = c1;
+      const c0 = h.door ? h.x0 : h.x - h.out, c1 = h.door ? h.x1 : h.x + h.out; side(x, c0, null, x === a && nose < 0 ? null : C.stripe); if (!h.door) side(c0, c1, h); x = c1;
       const i0 = h.door ? h.x0 : h.x - h.in, i1 = h.door ? h.x1 : h.x + h.in; I.plate('room', [ix, i0, 0, 2.02], null, inner, d, { inside: true, color: LINING, nx: 3 }); if (h.door) I.plate('room', [i0, i1, HEAD, 2.02], null, inner, d, { inside: true, color: LINING, nx: 3 }); else I.plate('room', [i0, i1, 0, 2.02], h, inner, d, { inside: true, color: LINING, nx: 3 }); ix = i1;
       const ring = h.door ? [[h.x1, 0], [h.x1, HEAD * .5], [h.x1, HEAD], [h.x0, HEAD], [h.x0, HEAD * .5], [h.x0, 0], [h.x1, 0]] : rounded(h); // the depth of the opening
       I.web(h.door ? 'trim' : 'room', ring.map(([u, y]) => [u, y, d * inner(y)]), ring.map(([u, y]) => [u, y, d * (waist(y) - .003)]), 1, { to: [h.x, 1.2, d * W], color: h.door ? '#8f969b' : '#d5d8d9' });
       if (h.door) continue; const r2 = rounded({ ...h, x0: h.x0 + h.rim, x1: h.x1 - h.rim, y0: h.y0 + h.sill, y1: h.y1 - h.rim, r: Math.max(.02, h.r - h.rim) }), wide = h.x1 - h.x0 - .06; for (const [s, f] of [['skin', y => waist(y) + .003], ['skin', y => waist(y) - .02]]) O.web(s, ring.map(([u, y]) => [u, y, d * f(y)]), r2.map(([u, y]) => [u, y, d * f(y)]), 1, { to: far(d), color: '#121416' });
       G.patch('glass', (u, v) => { const y = h.y0 + .03 + (h.y1 - h.y0 - .06) * v; return [h.x0 + .03 + wide * u, y, d * (waist(y) - .025)]; }, 1, 3, { to: far(d), color: '#20292d', glow: 1 }); if (h.split) { const split = h.split; O.patch('skin', (u, v) => { const y = split + .035 * v; return [h.x0 + .02 + 1.44 * u, y, d * (waist(y) - .012)]; }, 1, 1, { to: far(d), color: '#15171a' }); I.patch('trim', (u, v) => { const y = split + .035 * v; return [h.x0 + .02 + 1.44 * u, y, d * (waist(y) - .04)]; }, 1, 1, { to: [0, 1, 0], color: '#2a2d30' }); }
     }
-    side(x, b); I.plate('room', [ix, ib, 0, 2.02], null, inner, d, { inside: true, color: LINING, nx: 3 }); tint(a, b, HEAD, TOP, C.top); tint(a, b, LOW, -.05, C.low, -.006);
+    side(x, b, null, nose > 0 ? null : C.stripe); I.plate('room', [ix, ib, 0, 2.02], null, inner, d, { inside: true, color: LINING, nx: 3 }); tint(a, b, HEAD, TOP, C.top); tint(a, b, LOW, -.05, C.low, -.006);
     O.patch('skin', (u, v) => { const [z, y] = roofed(v * .42); return [a + (b - a) * u, y, d * z]; }, 6, 4, { to: far(d), color: C.top }); O.patch('roof', (u, v) => { const [z, y] = roofed(.42 + v * (PI / 2 - .42)); return [a + (b - a) * u, y, d * z]; }, 6, 7, { to: [0, 99, d * 9], color: '#8d9194' });
     O.patch('skin', (u, v) => { const y = 1.985 + .02 * v; return [a + (b - a) * u, y, d * (waist(y) + .012)]; }, 6, 1, { to: far(d), color: C.rail }); // the rail above the doors
     if (C.lamp) O.drum('dark', [d * BAYS[2], 2.02, d * (waist(2.02) + .03)], .035, .07, 'z', { color: '#1c1e20', sides: 12 });
     for (const x of TRAIN.doors) O.block('dark', x - .62, -.05, Math.min(d * 1.42, d * 1.545), x + .62, .012, Math.max(d * 1.42, d * 1.545), { color: '#a8adb0', step: .7, skip: '-y' });
     // number, dark slit and, by the cab, its own door
-    const e = nose || 1; mark(O, 'no' + (nose + 1), [e * 7.55 - d * .2, C.number, d * (waist(C.number) + .008)], [d * .4, 0, 0], [0, .15, d * (waist(C.number + .15) - waist(C.number))], far(d)); if (C.ends) for (const q of [1, -1]) { if (q !== nose) O.plate('skin', [q * 8.02 - .11, q * 8.02 + .11, .06, .3], null, y => waist(y) + .004, d, { color: '#3a3c3d' }); } else if (nose !== 1) O.plate('skin', [-7.9 * (nose || 1) - .07 * 1, -7.9 * (nose || 1) + .07, 1.0, 1.62], null, y => waist(y) + .004, d, { color: '#15181a' });
-    if (nose) { const c = nose * 7.52, q = { x0: c - .27, x1: c + .27, y0: .02, y1: 1.7, r: .06 }, A = rounded(q), B = rounded(q, .018); O.web('skin', A.map(([u, y]) => [u, y, d * (waist(y) + .003)]), B.map(([u, y]) => [u, y, d * (waist(y) + .003)]), 1, { to: far(d), color: '#5a5f63' }); O.plate('skin', [c - .15, c + .15, .8, 1.55], null, y => waist(y) + .005, d, { color: '#14181b' }); for (const s of [-1, 1]) bar(O, [[c + s * .34, .3, d * (waist(.3) - .01)], [c + s * .34, .34, d * (W + .035)], [c + s * .34, 1.3, d * (W + .025)], [c + s * .34, 1.34, d * (waist(1.34) - .01)]], .014); if (!C.stripe) O.plate('skin', [Math.min(nose * (BODY - .13), nose * BODY), Math.max(nose * (BODY - .13), nose * BODY), LOW + .3, HEAD], null, y => waist(y) + .002, d, { color: C.nose }); }
+    const e = nose || 1; mark(O, 'no' + (nose + 1), [e * 7.55 - d * .2, C.number, d * (waist(C.number) + .008)], [d * .4, 0, 0], [0, .15, d * (waist(C.number + .15) - waist(C.number))], far(d)); if (C.stripe) for (const q of [1, -1]) { if (C.vents && q !== nose) O.plate('skin', [q * 8.02 - .11, q * 8.02 + .11, .06, .3], null, y => waist(y) + .004, d, { color: '#3a3c3d' }); } else if (nose !== 1) O.plate('skin', [-7.9 * (nose || 1) - .07 * 1, -7.9 * (nose || 1) + .07, 1.0, 1.62], null, y => waist(y) + .004, d, { color: '#15181a' });
+    if (nose && C.arms) { // a dark panel with the city's arms beside the cab, a thin line below it
+      const c = nose * 7.57, { y0, line } = C.mask, y1 = C.stripe.y1, sign = (a, b, up, color) => O.plate('skin', [c - .38, c + .38, a, b], null, y => waist(y) + up, d, { color }); sign(y0 - .035, y0, .004, line); sign(y0, y1, .004, C.stripe.color); mark(O, 'arms', [c - d * .2, 1.2, d * (waist(1.2) + .012)], [d * .4, 0, 0], [0, .4, d * (waist(1.6) - waist(1.2))], far(d));
+    } else if (nose) { if (C.stripe) O.patch('skin', (u, v) => { const { y0, y1 } = C.stripe, y = y0 + (y1 - y0) * v; return [nose * (7.05 + .17 * v * u), y, d * (waist(y) + .003)]; }, 1, 1, { to: far(d), color: C.stripe.color }); const c = nose * 7.52, q = { x0: c - .27, x1: c + .27, y0: .02, y1: 1.7, r: .06 }, A = rounded(q), B = rounded(q, .018); O.web('skin', A.map(([u, y]) => [u, y, d * (waist(y) + .003)]), B.map(([u, y]) => [u, y, d * (waist(y) + .003)]), 1, { to: far(d), color: '#5a5f63' }); O.plate('skin', [c - .15, c + .15, .8, 1.55], null, y => waist(y) + .005, d, { color: '#14181b' }); for (const s of [-1, 1]) bar(O, [[c + s * .34, .3, d * (waist(.3) - .01)], [c + s * .34, .34, d * (W + .035)], [c + s * .34, 1.3, d * (W + .025)], [c + s * .34, 1.34, d * (waist(1.34) - .01)]], .014); if (!C.stripe) O.plate('skin', [Math.min(nose * (BODY - .13), nose * BODY), Math.max(nose * (BODY - .13), nose * BODY), LOW + .3, HEAD], null, y => waist(y) + .002, d, { color: C.nose }); }
     // ---- above the doors inside: screens on the slope, light beside it
     const slope = [[inner(2.02), 2.02], [1.14, 2.25]], cove = (key, p, q, x0, x1, o) => I.patch(key, (u, v) => [x0 + (x1 - x0) * u, p[1] + (q[1] - p[1]) * v, d * (p[0] + (q[0] - p[0]) * v)], Math.max(1, Math.round((x1 - x0) / 1.2)), 1, { to: [0, 1.2, 0], ...o });
     cove('room', slope[0], slope[1], ia, ib, { color: LINING }); cove('glow', [1.14, 2.25], [1.0, 2.285], ia, ib, { color: '#fff', glow: 2.3 }); cove('room', [1.0, 2.285], [.94, 2.31], ia, ib, { color: '#c9cccd' });
@@ -150,9 +160,9 @@ function car(lamps, base, nose) {
   }
   // ---- roof, floor, ceiling
   if (nose) O.block('dark', -2.4, 2.72, -.72, 2.4, 2.92, .72, { color: '#5f6468', step: 1, skip: '-y' }); else pantograph(O); for (const x of [-5.2, 5.2]) O.block('dark', x - .9, 2.7, -.55, x + .9, 2.86, .55, { color: '#6d7276', step: 1, skip: '-y' }); O.sheet('dark', [a, LOW, -waist(LOW)], [b - a, 0, 0], [0, 0, 2 * waist(LOW)], { to: [0, -9, 0], color: '#202326', step: 3 });
-  I.sheet('floor', [ia, 0, -W + .05], [ib - ia, 0, 0], [0, 0, 2 * W - .1], { to: [0, 9, 0], uv: [ia, 0, ib, 2.9], step: .8 }); I.sweep('room', [[.94, 2.31], [.6, 2.335], [0, 2.345], [-.6, 2.335], [-.94, 2.31]], ia, ib, { to: [0, 1], color: '#e3e5e6', step: 1.4 });
+  I.sheet('floor', [ia, 0, -W + .05], [ib - ia, 0, 0], [0, 0, 2 * W - .1], { to: [0, 9, 0], uv: [ia, 0, ib, 2.9], step: .8 }); I.sweep('room', [[.94, 2.31], [.6, 2.335], [0, 2.345], [-.6, 2.335], [-.94, 2.31]], ia, ib, { to: [0, 1], color: C.ceiling ?? '#e3e5e6', step: 1.4 });
   for (const s of [-1, 1]) for (let x = ia + 1; x < ib - 1.4; x += 2.15) for (let i = 0; i < 4; i++) I.sheet('trim', [x, 2.33 - i * .0015, s * (.42 + i * .045)], [1.5, 0, 0], [0, 0, s * .024], { to: [x, 0, 0], color: '#3b4044', step: 2 }); for (const x of BAYS) I.block('trim', x - .1, 2.27, -.06, x + .1, 2.34, .06, { color: '#25282b', skip: '+y' });
-  for (const x of POLES) if (!(nose && x === nose * 6.45)) { if (C.twin) for (const s of [-1, 1]) bar(I, [[0, .03], [0, .55], [.05, .72], [.105, .95], [.12, 1.35], [.105, 1.75], [.05, 2.0], [0, 2.14], [0, 2.34]].map(([u, y]) => [x + s * u, y, 0]), .017); else bar(I, [[x, .03, 0], [x, 2.34, 0]], .019, { sides: 10 }); I.drum('steel', [x, .02, 0], .075, .04, 'y', { sides: 14, color: STEEL }); I.drum('steel', [x, 2.32, 0], .05, .04, 'y', { sides: 12, color: STEEL }); }
+  for (const x of POLES) if (!(nose && x === nose * 6.45)) { if (C.pole) for (const s of [-1, 1]) bar(I, PARTED[C.pole].map(([u, y]) => [x, y, s * u]), .017); else bar(I, [[x, .03, 0], [x, 2.34, 0]], .019, { sides: 10 }); I.drum('steel', [x, .02, 0], .075, .04, 'y', { sides: 14, color: STEEL }); I.drum('steel', [x, 2.32, 0], .05, .04, 'y', { sides: 12, color: STEEL }); }
   // ---- the ends
   for (const e of [1, -1]) {
     if (e === nose) { cab(O, I, e); continue; } const x = e * PORTAL, out = [e * 1e4, 1, 0], in_ = [0, 1.2, 0];
@@ -178,7 +188,7 @@ function cab(O, I, e) {
   const on = (z, y, off = .012) => { let v = 1, best = 1e9, U = 0; for (let i = 0; i < 260; i++) { const a = at(i / 259, 1), da = Math.atan2(a[1] - mid[1], a[2]), dp = Math.atan2(y - mid[1], z), q = Math.abs(Math.atan2(Math.sin(da - dp), Math.cos(da - dp))); if (q < best) { best = q; U = i / 259; v = Math.hypot(z, y - mid[1]) / Math.hypot(a[2], a[1] - mid[1]); } } const p = at(U, Math.min(1, v)); return [p[0] + e * off, y, z]; };
   const strip = (pts, w) => { const L = pts.map(([z, y]) => on(z, y)); O.tube('lamps', L, w, { sides: 6, glow: 1 }); };
   if (C.front === 'screen') for (const s of [1, -1]) {
-    for (const z of [.81, 1.05]) { const p = on(s * z, .29, .004); O.drum('dark', p, .1, .05, 'x', { sides: 18, color: '#8b8f92', hub: '#2a2d30' }); O.drum('lamps', [p[0] + e * .02, p[1], p[2]], .078, .03, 'x', { sides: 18 }); }
+    for (const [z, y, r] of C.lamps) { const p = on(s * z, y, .004); O.drum('dark', p, r * 1.25, .05, 'x', { sides: 18, color: '#6b6f72', hub: '#2a2d30' }); O.drum('lamps', [p[0] + e * .02, p[1], p[2]], r, .03, 'x', { sides: 18 }); }
     if (C.driver) { const x = e * (BODY + .12), z = s * (W + .1); bar(O, [[e * (BODY - .02), 1.86, s * (W - .1)], [x, 1.86, z], [x, 1.74, z]], .016); O.block('dark', x - .05, 1.3, z - .07, x + .05, 1.76, z + .07, { color: C.side, step: .6 }); }
   } else for (const s of [1, -1]) { strip([[s * .62, 2.42], [s * .8, 2.41], [s * .98, 2.385], [s * 1.08, 2.34]], .028); strip([[s * 1.2, .98], [s * 1.2, .82], [s * 1.16, .6], [s * 1.09, .38], [s * 1.02, .2]], .026); }
   for (const s of [1, -1]) { // the two feet beside the coupler, with their combs
@@ -210,17 +220,20 @@ function shapes(...kits) {
   return all.meshes().map(m => [m.material, m.geometry]);
 }
 
+/** The floor, one metre of it or, with a second tone across, four. */
+function ground({ tone, dark, light, across }) {
+  const n = across ? 4 : 1, map = picture(256 * n, 256, (g, w, h) => { g.fillStyle = tone; g.fillRect(0, 0, w, h); if (across) { g.fillStyle = across; g.fillRect(0, 0, w / 2, h); } for (let i = 0; i < 1400 * n; i++) { g.fillStyle = hash(i, 3) < .5 ? dark : light; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, 2, 2); } }); map.repeat.set(1 / n, 1); return map;
+}
 let built = null, common = null;
 /** All that both trains and every car share. Worked out once for a coat, for the lamps of the first station somebody comes to. */
 function stock(coat, lamps, base) {
   if (C !== coat) { // another line's trains: the paint of the last ones goes
-    for (const { body, leaves } of built ?? []) for (const [, g] of [...body, ...leaves.flat()]) g.dispose(); marks?.map.dispose(); face?.dispose(); common?.marks.dispose(); built = marks = face = null; C = coat;
-    if (common) common.marks = basic({ map: atlas().map, side: THREE.DoubleSide });
+    for (const { body, leaves } of built ?? []) for (const [, g] of [...body, ...leaves.flat()]) g.dispose(); for (const m of Object.values(common ?? {})) { m.map?.dispose(); m.dispose(); } face?.dispose(); built = common = marks = face = null; C = coat;
     bendAt([C.window.y0, C.window.y1, C.pane.y0, C.pane.y1, ...(C.stripe ? [C.stripe.y0, C.stripe.y1] : [])]);
   }
   built ??= [-1, 0, 1].map(nose => car(lamps, base, nose)); const same = (more = {}) => basic(more);
-  common ??= { glow: basic(), glass: new THREE.MeshBasicMaterial({ color: '#2a363b', transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, envMap: shine(), combine: THREE.AddOperation, reflectivity: .3 }), room: same({ side: THREE.DoubleSide }), leafIn: same({ side: THREE.DoubleSide }), trim: same({ side: THREE.DoubleSide }), seat: gloss(.05, { side: THREE.DoubleSide }), steel: gloss(.3), marks: basic({ map: atlas().map, side: THREE.DoubleSide }),
-    floor: basic({ map: picture(256, 256, (g, w, h) => { g.fillStyle = '#7d8b96'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = hash(i, 3) < .5 ? '#68757f50' : '#97a4ae60'; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, 2, 2); } }) }), ribs: basic({ map: picture(8, 64, (g, w, h) => { g.fillStyle = '#c9cdd0'; g.fillRect(0, 0, w, h); g.fillStyle = '#26292c'; g.fillRect(0, 0, w, 26); }) }) };
+  common ??= { glow: basic(), glass: new THREE.MeshBasicMaterial({ color: '#2a363b', transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, envMap: shine(), combine: THREE.AddOperation, reflectivity: .3 }), room: same({ side: THREE.DoubleSide, color: C.room ?? '#ffffff' }), leafIn: same({ side: THREE.DoubleSide }), trim: same({ side: THREE.DoubleSide }), seat: gloss(.05, { side: THREE.DoubleSide }), steel: gloss(.3), marks: basic({ map: atlas().map, side: THREE.DoubleSide }),
+    floor: basic({ map: ground(C.floor) }), ribs: basic({ map: picture(8, 64, (g, w, h) => { g.fillStyle = '#c9cdd0'; g.fillRect(0, 0, w, h); g.fillStyle = '#26292c'; g.fillRect(0, 0, w, 26); }) }) };
   return { built, common };
 }
 /** lamps: how far the rows of tubes hang from the middle of this train, near and far side. */

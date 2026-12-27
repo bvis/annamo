@@ -97,7 +97,7 @@ export const LINES = {L1:'#cf1026',L2:'#93258d',L3:'#187c36',L4:'#e8ab00',L5:'#0
     of one hall apart (x, z: the way it lies), and what is written on trains, platforms and halls. */
 /** The series 8000 of line 1: white, red under the roof and on the doors. How to read it: "A city's metro trains" in the README. */
 const TRAIN = {
-  side: '#dcdcd8', top: '#c9151d', low: '#3a4047', door: '#c9151d', nose: '#c9151d', edge: '#8c1016', seam: '#2a0c0e', rail: '#a51218', front: 'mask', number: 1.77, numbers: ['8021', '8028', '8035'], seat: '#1f55ad', kept: '#c22a20',
+  side: '#dcdcd8', top: '#c9151d', low: '#3a4047', door: '#c9151d', nose: '#c9151d', edge: '#8c1016', seam: '#2a0c0e', rail: '#a51218', front: 'mask', number: 1.77, numbers: ['8021', '8028', '8035'], seat: '#1f55ad', kept: '#c22a20', floor: { tone: '#7d8b96', dark: '#68757f50', light: '#97a4ae60' },
   window: { half: .74, y0: .93, y1: 1.8, r: .1, rim: .035, sill: .035, split: 1.53 }, pane: { y0: .62, y1: 1.72, r: .08 },
 };
 export const METRO = {

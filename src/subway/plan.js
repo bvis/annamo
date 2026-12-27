@@ -14,7 +14,7 @@ export function plan(spec, line, ways = [], others = []) {
   // Where the map has both tracks on one line, or a tube for each, the spec says how far apart they are drawn.
   else if (spec.gap) { q.gap = spec.gap; q.decks = q.decks.map(() => ({ half: spec.half, edge: spec.gap / 2, wide: spec.wide })); }
   // The edge lies close to the train, whatever the outline on the map says: it is good to a hand's breadth or two, and one has to get in.
-  const half = q.decks[0]?.half ?? spec.half ?? 45, edge = q.gap / 2 + Math.min(TRAIN.wide / 2 + .1, Math.max(q.decks[0]?.edge ?? 1.5, TRAIN.wide / 2 + .08)), wall = edge + (q.decks[0]?.wide ?? 4), top = spec.hall ?? 4.6;
+  const half = q.decks[0]?.half ?? spec.half ?? Math.max(45, TRAIN.long / 2 + 1), edge = q.gap / 2 + Math.min(TRAIN.wide / 2 + .1, Math.max(q.decks[0]?.edge ?? 1.5, TRAIN.wide / 2 + .08)), wall = edge + (q.decks[0]?.wide ?? 4), top = spec.hall ?? 4.6;
   const far = half + PASS.flat + PASS.run, end = far + HALL.deep, zones = [], blocks = [], exits = [];
   const zone = (x0, x1, z0, z1, y = () => 0, more = {}) => zones.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y, ...more });
   const lane = Math.max(spec.style ? edge + .5 : 0, Math.min(PASS.from, wall - 2.7)), shut = lane + (PASS.to - PASS.from);
