@@ -388,7 +388,8 @@ export function* raise(t) {
             else if(r<.083) flag.push([X,y,Z,yaw,[.8+hash(key,f)*.36,1,e]]);
           }
           slab.push([X, y, Z, yaw, [w, 1, e]]); rail.push([X, y, Z, yaw, [w, 1, e], Math.max(1, Math.round(w / 1.9))]); }
-        else if (B === 'u') { slab.push([X, y, Z, yaw, [w, 1, e]]); for (let k = Math.max(1, Math.round(w / 1.1)), i = 0; i < k; i++) { const t = ((i + .5) / k - .5) * w; urns.push([X - dx * t + nx * (e - .12), y + .1, Z - dz * t + nz * (e - .12), yaw, [w / k / 1.2, 1, 1], '#' + pale.getHexString()]); } }
+        else if (B === 'u') { slab.push([X, y, Z, yaw, [w, 1, e]]); for (let k = Math.max(1, Math.round(w / 1.1)), i = 0; i < k; i++) { const t = ((i + .5) / k - .5) * w; urns.push([X - dx * t + nx * (e - .12), y + .1, Z - dz * t + nz * (e - .12), yaw, [w / k / 1.2, 1, 1], '#' + pale.getHexString()]); }
+          for (const t of [.12 - w / 2, w / 2 - .12]) urns.push([X - dx * t + nx * (e - .12) / 2, y + .1, Z - dz * t + nz * (e - .12) / 2, yaw + Math.PI / 2, [(e - .12) / 1.2, 1, 1], '#' + pale.getHexString()]); }
         else if (B === 'r') { slab.push([X, y, Z, yaw, [w, 1, e]]); glassy.push([X, y, Z, yaw, [w, 1, e]]); }
         else balc.push([X, y, Z, yaw, [w, 1, 1.1], '#' + (L.stuff === 1 ? c : pale).getHexString()]);
         if (plan.canvas && 'Ssr'.includes(B)) for (let k = Math.max(1, Math.round(w / 3.4)), i = 0; i < k; i++) if (hash(b, f * 31 + i, Math.round(s)) < .33) { const v = w / k, u = ((i + .5) / k - .5) * w; blinds.push([X - dx * u, y + fh * .93, Z - dz * u, yaw, [v * .92, 1, 1], plan.canvas]); } };
@@ -447,7 +448,7 @@ function stock() {
   { const post = [-.45, -.15, .15, .45].map(x => tint(new THREE.CylinderGeometry(.05, .075, .6, 6).translate(x, .42, 0), '#fff')); K.urns = [merge([...post, box(1.2, .12, .24, 0, .78, 0, '#fff'), box(1.2, .12, .24, 0, .08, 0, '#fff')]), m, { far: 280, cell: 100 }]; }
   { const sh = new THREE.Shape(); sh.moveTo(-.5, 0); sh.lineTo(-.5, .9); sh.quadraticCurveTo(-.3, 1, -.24, 1.6); sh.quadraticCurveTo(0, 2.9, .24, 1.6); sh.quadraticCurveTo(.3, 1, .5, .9); sh.lineTo(.5, 0); const g = new THREE.ExtrudeGeometry(sh, { depth: .35, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -.2); K.gables = [tint(g, '#fff'), m, { far: 420 }]; }
   K.dorm = [merge([box(1.5, 2.1, 1.5, 0, 1.05, -.4, '#fff'), box(1, 1.45, .04, 0, 1.05, .36, '#20272c'), box(.06, 1.45, .06, 0, 1.05, .37, '#eee'), tint(new THREE.CylinderGeometry(.85, .85, 1.7, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, .45, 1).translate(0, 2.1, -.4), '#5d6068')]), m, { far: 300 }];
-  K.balc = [merge([box(1, .16, 1, 0, .02, .5, '#ddd'), box(1, .85, .08, 0, .5, .96, '#fff'), box(.03, .85, .95, -.48, .5, .5, '#eee'), box(1, .04, .1, 0, 1.05, .96, '#777')]), m, { far: 330 }];
+  K.balc = [merge([box(1, .16, 1, 0, .02, .5, '#ddd'), box(1, .85, .08, 0, .5, .96, '#fff'), ...[-.48, .48].flatMap(x => [box(.03, .85, .95, x, .5, .5, '#eee'), box(.05, .04, .95, x, 1.05, .5, '#777')]), box(1, .04, .1, 0, 1.05, .96, '#777')]), m, { far: 330 }];
   K.tops = [box(1, 1, 1), m, { far: 500 }];
   K.tanks = [tint(new THREE.CylinderGeometry(.75, .75, 1.4, 12), '#b9b4a6'), m, { far: 260 }];
   K.aer = [merge([rod([0, -2.4, 0], [0, 1.6, 0], .03, '#777', .03, 4), ...[-.6, -.3, 0, .3, .6].map(x => box(.02, .02, .7 - Math.abs(x) * .4, x, 1.4, 0, '#888')), box(1.4, .03, .03, 0, 1.4, 0, '#888')]), m, { far: 200, shadow: false }];
