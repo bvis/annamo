@@ -26,7 +26,7 @@ The Fiat 500 and the Vespa are CC BY, as the table says. Their uploaders listed 
 | `sedan` | [Mercedes Benz S-class](https://www.blenderkit.com/asset-gallery-detail/d55ba252-83d6-409d-aca8-b6a3cdbc6485/), painted as the taxi | Jayrenn Reeve | BlenderKit |
 | `roadster` | [Aprilia Mana 850](https://blendswap.com/blend/19568) | astrowhiz | Blend Swap |
 
-The buses (`cityBus`, `bendy`) and vans (`van`, `highVan`) are our own models, drawn by `node tools/models/bus.mjs` and `node tools/models/vans.mjs`. They copy no downloaded mesh.
+The buses (`cityBus`, `bendy`) and vans (`van`, `highVan`) are our own models, drawn by `node tools/models/bus.mjs` and `node tools/models/vans.mjs`. They copy no downloaded mesh. Vans and buses are sculpted: `sculpt.mjs` takes a smooth field that says where the body is, paints windows, lamps and trim on it and thins it to each level of detail (needs `meshoptimizer`).
 
 No vehicle uses the BlenderKit Royalty Free license anymore.
 

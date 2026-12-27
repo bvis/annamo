@@ -39,11 +39,6 @@ export function makeSound() {
   const engine = () => { const o = c.createOscillator(), o2 = c.createOscillator(), lp = filter('lowpass', 300, .8), eg = gain(0), hs = filter('bandpass', 1100, .5), hg = gain(0), p = c.createStereoPanner(); o.type = 'sawtooth'; o2.type = 'square'; o.connect(lp); o2.connect(lp); lp.connect(eg).connect(p); loop().connect(hs).connect(hg).connect(p); p.connect(street); o.start(); o2.start(); return { o, o2, lp, eg, hg, p, car: null }; };
   const every = (k, a, b, now, f) => { timers[k] ??= now + rnd(a * .3, b); if (now > timers[k]) { timers[k] = now + rnd(a, b); f(); } };
   const calls = {
-    sparrow() { const d = place(rnd(-.8, .8)), n = rnd(2, 6) | 0; for (let i = 0; i < n; i++) ping(rnd(3600, 4700), .07, .018, 'sine', rnd(2900, 3600), d, i * rnd(.12, .2)); },
-    // the green monk parakeets that nest all over this part of town
-    parakeet() { const d = place(rnd(-.8, .8)), n = rnd(3, 8) | 0; for (let i = 0; i < n; i++) { ping(rnd(1900, 2300), .11, .011, 'sawtooth', rnd(2500, 2900), d, i * .15); puff(2600, 3, .1, .03, d, i * .15); } },
-    // Mediterranean yellow-legged gulls circling near the beaches and port
-    gull(v = 1) { const d = place(rnd(-.85, .85)), n = rnd(2, 4) | 0; for (let i = 0; i < n; i++) { const at = i * rnd(.44, .65), f = rnd(1480, 1850), dur = rnd(.32, .48); ping(f, dur, .013 * v, 'triangle', f * rnd(.56, .66), d, at); puff(f * .9, 5, dur * .85, .012 * v, d, at + .02); } },
     // nocturnal park and hillside crickets
     cricket(v = 1) { const d = place(rnd(-.85, .85)), f = rnd(4300, 4780), n = rnd(3, 6) | 0; for (let i = 0; i < n; i++) ping(f, .032, .0075 * v, 'sine', f * .995, d, i * .055); },
     // rolling thunder after a lightning flash
@@ -169,8 +164,6 @@ bell() { for (const k of [1, 1.26, 2.01]) ping(430 * k, .32, .07 / k, 'square', 
           e.hiss.g.setTargetAtTime(0,t+.13,.16);
         }
         e.o.frequency.setTargetAtTime(f*(1+.085*clamp(accel/3)), t, .08); e.o2.frequency.setTargetAtTime(f * (tram ? 1.502 : moto ? 2.01 : .5), t, .08); e.lp.frequency.setTargetAtTime((moto ? 900 : bus ? 260 : 320) + 1500 / (1 + d / 4), t, .1); e.eg.gain.setTargetAtTime(fall * (1+.45*clamp(accel/3))*(tram ? .043 : moto ? .075 : bus ? .13 : taxi ? .02 : .05), t, .08); e.hg.gain.setTargetAtTime(fall * clamp(o.v / 11) * (tram ? .62 : bus ? .5 : moto ? .12 : .36), t, .08); e.p.pan.setTargetAtTime(clamp(side * .85, -.85, .85), t, .06); }
-      if (at.trees > .1 && day > .2 && shower < .3) { every('sparrow', 1.5, 7, t, calls.sparrow); every('parakeet', 9, 28, t, calls.parakeet); }
-      if (sea > .15 && day > .1 && shower < .55) every('gull', 5, 16, t, () => calls.gull(sea));
       if (park > .15 && nightness > .25 && shower < .35) every('cricket', .9, 2.5, t, () => calls.cricket(park * nightness));
       if (at.tables > .1 && shower < .5) every('clink', 1, 5, t, calls.clink); if(!quiet){ every('siren', 90, 240, t, calls.siren); }
       if (day > .1) every('bells', 100, 220, t, () => calls.bells(at.bells(me)));

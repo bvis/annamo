@@ -26,3 +26,16 @@ for (const id of cities()) {
     for (const x of TRAIN.doors) { let gap = 0; for (let z = p.edge + .6; z > p.gap / 2 + .9; z -= .01) if (floor(p, x, z, 0) === null && !room(x, z - p.gap / 2, true)) gap++; assert.equal(gap, 0, `door at ${x}`); }
   });
 }
+for (const id of cities()) {
+  const { facts: { METRO, PLATFORMS } } = await load(id), lines = JSON.parse(readFileSync(new URL('subway.json', worldOf(id)))), long = METRO.cars * TRAIN.car;
+  test(`${id}: every line has trains, and they fit its platforms and windows`, () => {
+    for (const [key, p] of Object.entries(PLATFORMS)) if (p.half) assert.ok(long <= 2 * p.half + .1, key);
+    for (const { line } of lines) {
+      const c = METRO.trains(line); assert.equal(METRO.trains(line), c, 'the same coat each time'); assert.equal(c.numbers.length, 3);
+      for (const k of ['side', 'top', 'low', 'door', 'nose', 'edge', 'seam', 'rail', 'seat', 'kept']) assert.match(c[k], /^#[0-9a-f]{6}$/, `${line} ${k}`);
+      assert.ok(['mask', 'screen'].includes(c.front)); assert.ok(c.floor.tone); if (c.front === 'screen') assert.ok(c.mask && c.windscreen && c.lamps.length);
+      if (c.stripe) for (const w of [c.window, c.pane]) assert.ok(c.stripe.y0 < c.stripe.y1 && (c.stripe.y1 <= w.y0 || c.stripe.y0 <= w.y0 && w.y1 <= c.stripe.y1), 'the stripe runs below the windows or around them');
+      assert.ok(c.window.y1 < 1.94 && c.pane.y1 < 1.94);
+    }
+  });
+}
