@@ -11,6 +11,7 @@ import { sway } from './breeze.js';
 import { photo, relief } from './textures.js';
 import { parkedBike, bikeMat } from './bike.js';
 import { wet } from './weather.js';
+import { scuff } from './grime.js';
 import { PROPS, inPark, seafront, spots } from '#city/scenery';
 export { wind } from './breeze.js';
 let flora = null;
@@ -124,7 +125,7 @@ export const lit = { bulb: new THREE.MeshStandardMaterial({
 }) };
 let ware = null;
 function wares() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 }), g = '#3c4440', K = {};
+  const m = scuff(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 })), g = '#3c4440', K = {};
   const hoop = x => tint(new THREE.TorusGeometry(.36, .025, 5, 12, Math.PI).translate(x, .45, 0), '#a9adaf');
   const bulb = lit.bulb;
   K.lanternPost = [merge([rod([0,-.25,0],[0,.65,0],.105,g,.08), rod([0,.6,0],[0,5.25,0],.075,g,.05)]), m, { far: 800 }];

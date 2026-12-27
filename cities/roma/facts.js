@@ -165,3 +165,6 @@ export const GLASS = {
 };
 
 export const LAUNCHES = [];
+
+/* How worn each part of town is, for src/grime.js. */
+export const GRIT = { base: .45, places: [] };
