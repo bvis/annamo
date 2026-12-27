@@ -1,6 +1,7 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
-import { THREE, canvas, hash, SPARE, IMG } from './util.js';
+import { THREE, canvas, hash, late, SPARE, IMG } from './util.js';
+import { oneColor } from './later.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, PAVING, WINDOWS } from '#city/facts';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
@@ -109,7 +110,7 @@ export function facadeSheets() {
   const R = n => Array.from({ length: n }, () => new THREE.Vector4()), rec = R(n), dep = new Float32Array(n); tiles.forEach((t, k) => { if (t.deep) { const [x, y, w, h, d] = t.deep; rec[k].set(x / 100, 1 - (y + h) / 100, (x + w) / 100, 1 - y / 100); dep[k] = d; } });
   return { col: mk(col, true), mat: mk(mat), rec, dep, n };
 }
-export function tex(c, { srgb = true, rep = true, aniso = 8 } = {}) { const t = new THREE.Texture(c); t.needsUpdate = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
+export function tex(c, { srgb = true, rep = true, aniso = 8 } = {}) { const t = c.isTexture ? c : new THREE.Texture(c); t.needsUpdate = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
 export function speckle(size, base, amt, n = 0, f = null) { const c = canvas(size), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, size, size); f?.(g, size); const d = g.getImageData(0, 0, size, size); for (let i = 0; i < size * size; i++) { const x = i % size, y = i / size | 0, v = (hash(x, y, n) - .5) * amt + (hash(x >> 2, y >> 2, n) - .5) * amt * .6; for (let k = 0; k < 3; k++) d.data[i * 4 + k] += v; } g.putImageData(d, 0, 0); return c; }
 /** The flower of Barcelona: four round petals and a ring, twenty centimetres a side. */
 export function panot() {
@@ -124,7 +125,7 @@ export function panot() {
 export const reliefOf = (c, k = 2) => { const s = c.width, a = c.getContext('2d').getImageData(0, 0, s, s).data, o = canvas(s), g = o.getContext('2d'), d = g.createImageData(s, s), H = (x, y) => a[(((y + s) % s) * s + (x + s) % s) * 4]; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const i = (y * s + x) * 4; d.data[i] = 128 + (H(x - 1, y) - H(x + 1, y)) * k; d.data[i + 1] = 128 + (H(x, y + 1) - H(x, y - 1)) * k; d.data[i + 2] = 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return o; };
 // One copy each on the graphics card, whichever street asks. Shaders ask again for every tile.
 const shared = new Map(), once = (k, make) => { if (!shared.has(k)) shared.set(k, make()); return shared.get(k); };
-export const photo = n => once(n, () => tex(IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'], { srgb: false }));
+export const photo = n => once(n, () => tex(IMG[n])); export const relief = n => once(n + '_n', () => tex(late(n + '_n', oneColor(128, 128, 255)), { srgb: false })); // smooth until it is here
 /** Gives any smooth surface the grain of real plaster or stone, laid on from three sides. */
 export function grain(m, size = 2.4, amt = 1, bump = .7) { const c = photo('plaster'), n = relief('plaster'), was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was?.call(m, q, r); q.uniforms.gC = { value: c }; q.uniforms.gN = { value: n }; q.vertexShader = 'varying vec3 gP; varying vec3 gQ;\n' + q.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngP=position; gQ=normal;'); q.fragmentShader = `uniform sampler2D gC,gN; varying vec3 gP; varying vec3 gQ;\n` + q.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 gw=pow(abs(normalize(gQ)),vec3(4.)); gw/=gw.x+gw.y+gw.z; vec3 gp=gP/${size.toFixed(2)}; float gg=dot(vec3(texture2D(gC,gp.zy).g,texture2D(gC,gp.xz).g,texture2D(gC,gp.xy).g),gw); diffuseColor.rgb*=mix(1.,gg*1.62,${amt.toFixed(2)});\n#include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec2 gn=(texture2D(gN,gp.zy).xy*gw.x+texture2D(gN,gp.xz).xy*gw.y+texture2D(gN,gp.xy).xy*gw.z)*2.-1.; vec3 gt=normalize(cross(vec3(.31,.95,.05),normal)); normal=normalize(normal+(gt*gn.x+cross(normal,gt)*gn.y)*${bump.toFixed(2)}); }`); }; m.customProgramCacheKey = () => 'grain' + size + amt + bump + (was || ''); return m; }
 /** The mean colour of a scan, so that it can be laid over a house in the house's own colour. */

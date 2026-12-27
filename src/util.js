@@ -1,6 +1,7 @@
 import { indexProp } from './propGeometry.js';
 import { cullInstances } from './visibility.js';
 import * as THREE from 'three';
+import { later } from './later.js';
 export {tint,box,rod,ball,merge} from './propGeometry.js';
 export { THREE };
 import { hash, pick } from './hash.js';
@@ -48,11 +49,14 @@ export function scatter(scene, geo, mat, rows, { cell = 200, far = 300, shadow =
   return (x, z) => { for (const c of out) { const d = Math.hypot(x - c.x, z - c.z) - c.r, n = d < far * REACH.k; c.near.visible = n; if (small && shadow) c.near.castShadow = d < SHADE; if (c.low) c.low.visible = !n && d < (lod.far ?? 1e9); } };
 }
 
-/** The scanned surfaces, loaded once before anything is built. */
+/** The scanned surfaces that everything is built with. */
 export const IMG = {};
 const nameOf = k => k.slice(k.lastIndexOf('/') + 1, -5), shared = k => /^(\.|\/src)\/tex\//.test(k); // the city's folder makes Vite write every path from the root
 const all = Object.entries(import.meta.glob(['./tex/*.webp', '#city/tex/*.webp'], { eager: true, query: '?url', import: 'default' }));
 // A picture in the city's own tex/ takes the place of the shared one with its name.
 const urls = all.filter(([k]) => !shared(k) || !all.some(([o]) => !shared(o) && nameOf(o) === nameOf(k)));
-export const loadImages = tick => Promise.all(urls.map(([k, u]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[nameOf(k)] = i; tick?.(); ok(); }; i.onerror = () => no(Error('missing ' + k)); i.src = u; })));
-export const NIMG = urls.length;
+/** Relief and the like is not waited for: `late` brings it once something asks for it (later.js). */
+const LATE = /(_n\d?|road_h|shelterAds\d?)$/, prompt = urls.filter(([k]) => !LATE.test(nameOf(k))), links = new Map(urls.map(([k, u]) => [nameOf(k), u]));
+export const late = (n, stand, order = 2) => later(links.get(n), stand, order);
+export const loadImages = tick => Promise.all(prompt.map(([k, u]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[nameOf(k)] = i; tick?.(); ok(); }; i.onerror = () => no(Error('missing ' + k)); i.src = u; })));
+export const NIMG = prompt.length;

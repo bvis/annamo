@@ -4,7 +4,8 @@
    `tube`: a tunnel for each track, dark ribs behind it, colored panels over the platform.
    Each has its surfaces (`skins`), its board with the station's name (`names`) and the drawing; plan.js says what stands along the wall. */
 import { WORDS } from '#city/facts';
-import { THREE, IMG, hash } from '../util.js';
+import { THREE, late, hash } from '../util.js';
+import { oneColor } from '../later.js';
 import { bench, fire } from './fittings.js';
 import { dice, picture, short, text } from './signs.js';
 const D = [1, -1], pair = (a, b) => [Math.min(a, b), Math.max(a, b)], speck = (g, w, h, n, tones, seed) => { const roll = dice(seed); for (let i = 0; i < n; i++) { g.fillStyle = tones[Math.floor(roll() * tones.length)]; const s = 1 + 2 * roll(); g.fillRect(roll() * w, roll() * h, s, s); } };
@@ -72,7 +73,7 @@ const plans = (spec, { tone, chalk }) => picture(3072, 420, (g, w, h) => {
 const enameled = tone => picture(512, 512, (g, w, h) => { g.fillStyle = tone; g.fillRect(0, 0, w, h); speck(g, w, h, 500, ['#0000000c', '#ffffff30'], 97); g.fillStyle = '#4a4a48'; g.fillRect(0, 0, 2, h); for (let j = 1; j < 3; j++) { g.fillStyle = '#4c4d4e'; g.fillRect(0, j * h / 3 - 8, w, 14); g.fillStyle = '#ffffff50'; g.fillRect(0, j * h / 3 + 6, w, 2); } });
 const bent = tone => picture(256, 256, (g, w, h) => { g.fillStyle = tone; g.fillRect(0, 0, w, h); g.fillStyle = '#5b5a5666'; g.fillRect(0, 0, 2, h); g.fillRect(0, 0, w, 1); });
 const clad = tone => picture(512, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, shade(tone, 1.06)); q.addColorStop(.5, shade(tone, .94)); q.addColorStop(1, shade(tone, 1.02)); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#5d6360'; g.fillRect(0, 0, 3, h); g.fillRect(w / 2, 0, 2, h); });
-let ads = null; const posters = () => { if (!ads) { ads = new THREE.Texture(IMG.shelterAds); ads.colorSpace = THREE.SRGBColorSpace; ads.anisotropy = 4; ads.needsUpdate = true; ads.userData.shared = true; } return ads; }, poster = i => { const u = i % 5, v = 5 - Math.floor(i / 5); return [(u + .015) / 5, (v + .01) / 6, (u + .985) / 5, (v + .99) / 6]; }; // the made-up posters of the bus shelters
+let ads = null; const posters = () => { if (!ads) { ads = late('shelterAds', oneColor(205, 205, 200)); ads.colorSpace = THREE.SRGBColorSpace; ads.anisotropy = 4; ads.needsUpdate = true; ads.userData.shared = true; } return ads; }, poster = i => { const u = i % 5, v = 5 - Math.floor(i / 5); return [(u + .015) / 5, (v + .01) / 6, (u + .985) / 5, (v + .99) / 6]; }; // the made-up posters of the bus shelters
 
 // ---- what they share
 const strips = ({ K, p }, d) => (mat, a, b, tx, tz) => K.sheet(mat, [-p.half, 0, d * a], [2 * p.half, 0, 0], [0, 0, d * (b - a)], { to: [0, 9, d * 5], uv: [-p.half / tx, a / tz, p.half / tx, b / tz] });

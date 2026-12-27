@@ -26,7 +26,7 @@ import { claim } from './landmarks/index.js';
 import { Skins } from './skin.js';
 import PARTS from './parts.json';
 import { facadeSheets, shutterPart, LAY, GROUND, tex, photo, relief, meanOf, railing } from './textures.js';
-export { loadDisplays } from './displays.js';
+export { bringDisplays } from './displays.js';
 export const night = { value: 0 };
 /** Triangles with walls' coordinates: where on the sheet, which sheet, how many of it to choose from. */
 class Shell {

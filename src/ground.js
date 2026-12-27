@@ -7,7 +7,8 @@ import { laneWear, tracksGLSL } from './wear.js';
 import { drawShelter } from './roadFields.js';
 import { tileBotany } from './nature.js';
 import { brings, brought } from './warm.js';
-import { THREE, lerp, hash, IMG, canvas } from './util.js';
+import { THREE, lerp, hash, late, IMG, canvas } from './util.js';
+import { oneColor } from './later.js';
 import { tex, panot, photo, relief, reliefOf, grain } from './textures.js';
 import { soilAt, brine } from './far.js';
 import { trodden, SEA } from './beach.js';
@@ -75,7 +76,7 @@ const damped = q => { Object.assign(q.uniforms, wet); q.fragmentShader = q.fragm
 function materials() {
   let sett; const cobbles = offset => { sett ??= (c => [tex(c), tex(reliefOf(c, 1.3), { srgb: false })])(setts()); return lay(new THREE.MeshStandardMaterial({ map: sett[0], normalMap: sett[1], roughness: .74, polygonOffset: true, polygonOffsetFactor: -offset, polygonOffsetUnits: -offset }), 1 / 3.2, .3, damped); };
   const po = k => ({ polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k }), std = o => new THREE.MeshStandardMaterial(o), pan = panot(), keep = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-  const two = { uA: { value: photo('road_a') }, uB: { value: photo('road_b') }, uH: { value: tex(IMG.road_h, { srgb: false }) }, uBn: { value: relief('road_b') } };
+  const two = { uA: { value: photo('road_a') }, uB: { value: photo('road_b') }, uH: { value: tex(late('road_h', oneColor(151, 127, 17)), { srgb: false }) }, uBn: { value: relief('road_b') } };
   return { street: lay(std({ map: two.uA.value, normalMap: relief('road_a'), roughness: .9, color: '#fffaf2' }), 1 / 1.7, .3, q => { Object.assign(q.uniforms, two, wet); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvW=position.xz+modelMatrix[3].xz;');
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + WORN + 'uniform sampler2D uB,uBn,uShelter; uniform vec2 uShOrigin; float rK,rN,rG,rWear,rStone,rSh;')
         // two old asphalts run into one another; here and there it was dug up and closed again, cracked, or something dripped

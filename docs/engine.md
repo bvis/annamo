@@ -38,11 +38,13 @@ On a gamepad, press **R3** for the lift and **A / Cross** to launch, then bank a
 
 The photograph and the paper map of the whole city come in pieces of at most 2048 pixels, which every phone can hold (`tools/pieces.py`); `city.json` says where each lies.
 
+The ride does not wait for every picture (`src/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
+
 The city is cut into 400 m tiles that are fetched and built round the rider (`src/tiles.js`); beyond them stands a plain skyline under the city's aerial photograph (`src/far.js`). `public/world/` holds the data: one file for every 800 m square, and those that `build_far.py` makes for the city as a whole.
 
 Light: two photographed skies turned to where the sun stands (`src/sky.js`), the street itself photographed now and then to light the shade, and the finish of the picture, from shaded corners to film tones (`src/post.js`). The road is worn in `src/ground.js`.
 
-Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the shader in `src/interiors.js` traces a view ray through the glass into a box and samples a second layer for nearby objects. Procedural windows have explicit glass masks. On photographed façades, only likely panes detected offline in the image sheets get the effect. All room layouts are illustrative.
+Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the rooms stay plain. Procedural windows have explicit glass masks. On photographed façades, only likely panes detected offline in the image sheets get the effect. All room layouts are illustrative.
 
 The 48 shop interiors include 16 alternate layouts. Each occupied storefront picks a layout for its trade from its stable seed. The shader traces the view across 0.75 to 1.10 m of clear floor first. Rays that meet the sides, floor or ceiling stop there. Beyond the entrance, two depth layers let the viewer see behind nearby objects. The entrance is a visual effect and shops cannot be entered.
 
@@ -95,7 +97,7 @@ To check the native shaders in Chromium, run `node tools/check_gpu.mjs`. After `
 
 ## Speed test
 
-Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** under Pause, **Picture**. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride.
+Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** under Pause, **Picture**. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
 
 Use `?bench=start&q=high` to measure a minute standing still at the starting point in Full detail, with traffic and pedestrians moving. In Barcelona this faces El Corte Inglés in Plaça de Catalunya. Compare the same browser, window size and power setting, using the reported pixel dimensions to check that the resolution matches. Add `&why` for the diagnostic laps.
 

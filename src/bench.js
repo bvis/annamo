@@ -47,7 +47,7 @@ export function report(r,about) {
     `Stutters over 50 ms: ${r.stutters}, of which ${r.building} while streets were loading`,
     `Picture: ${about.quality}, ${about.width} x ${about.height}${about.edges ? ', smooth edges' : ''}${about.rain ? ', in the rain' : ''}`,
     `Graphics: ${about.gpu}`,
-    `Memory: ${about.memory}`,`Ready to ride after ${v(about.ready/1000)} s`,...(about.why ?? [])].join('\n');
+    `Memory: ${about.memory}`,`Ready to ride after ${v(about.ready/1000)} s`,...(about.arrived ? [`Every picture there after ${v(about.arrived/1000)} s`] : []),...(about.why ?? [])].join('\n');
 }
 
 export function makeBench(game,about) {
@@ -96,6 +96,8 @@ export function makeBench(game,about) {
     sample(ms,working) {
       if(done) return;
       if(document.hidden) return;
+      // What the ride does not wait for would disturb the count while it comes in.
+      if(!about.arrived) return;
       // The first frames still compile shaders and upload the starting streets.
       if(skip>0) { skip--; return; }
       // Coming back to a hidden page is no stutter.
