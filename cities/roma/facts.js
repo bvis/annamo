@@ -58,9 +58,11 @@ export const STOREY = 3.8, PAVING = 'slabs';
 export const WATER = [.62, .60, .36];
 export const FALLS = null;
 export const LINES = { A: '#e27a1f', B: '#0a6cb0', B1: '#0a6cb0', C: '#0b8a4a' }, HUBS = {};
+import { trains } from './trains.js';
 export { PLATFORMS } from './stations.js';
 /** A white M on an upright red square. */
 export const METRO = {
+  cars: 6, trains,
   turned: false, red: '#c8102e', voice: true, side: (x, z) => Math.abs(x) > Math.abs(z) ? x > 0 ? 'lato est' : 'lato ovest' : z > 0 ? 'lato sud' : 'lato nord',
   words: {
     direction: 'Direzione', next: 'Prossima fermata', end: 'Capolinea', side: 'Uscita lato destro', changes: 'Corrispondenze', change: 'Corrispondenza',

@@ -96,10 +96,12 @@ Kit.prototype.drum = function (mat, [x, y, z], r, long, axis = 'z', { sides = 18
   for (const [c, s] of [[A, -1], [C, 1]]) { const n = [0, 0, 0]; n[k] = s; const u = k === 1 ? [1, 0, 0] : [0, 1, 0], v = cross(n, u), B = this.bin(mat), at = B.p.length / 3; col.set(hub); const put = p => { const l = received(this.lamps, p, n, this.base); B.p.push(...p); B.n.push(...n); B.t.push(0, 0); B.c.push(col.r * l, col.g * l, col.b * l); }; put(c); for (let i = 0; i <= sides; i++) { const a = i / sides * 2 * Math.PI; put(c.map((q, j) => q + r * (u[j] * Math.cos(a) + v[j] * Math.sin(a)))); } for (let i = 1; i <= sides; i++) B.i.push(at, at + i, at + i + 1); }
   return this;
 };
-const LEVELS = [0, .3, .62, .7, .93, 1.03, 1.3, 1.64, 1.7, 1.72, 1.8]; // all plates bend at the same heights, so that no light shows between them
+let levels = []; // all plates bend at the same heights, so that no light shows between them
+/** Says at which heights the plates to come bend, besides the usual ones: where their windows and stripes begin and end. */
+export const bendAt = more => { levels = [...new Set([0, .3, .7, 1.03, 1.3, 1.64, 1.7, ...more])].sort((a, b) => a - b); };
 /** Added to Kit: a flat or bent plate in x and y with a rounded opening, z following from the height. d: which side it is on; inside: seen from the middle. */
 Kit.prototype.plate = function (mat, [x0, x1, y0, y1], hole, zed, d, { color = '#fff', nx = 1, uv, inside = false } = {}) {
-  const f = (a, b, c, e) => { if (b - a > .004 && e - c > .004) { const h = [c, ...LEVELS.filter(y => y > c + .004 && y < e - .004), e], n = h.length - 1; this.patch(mat, (u, v) => { const i = Math.min(n - 1, Math.floor(v * n)), y = h[i] + (h[i + 1] - h[i]) * (v * n - i); return [a + (b - a) * u, y, d * zed(y)]; }, Math.max(1, Math.ceil((b - a) / 2.2 * nx)), n, { to: [(a + b) / 2, (c + e) / 2, inside ? 0 : d * 1e4], color, uv }); } };
+  const f = (a, b, c, e) => { if (b - a > .004 && e - c > .004) { const h = [c, ...levels.filter(y => y > c + .004 && y < e - .004), e], n = h.length - 1; this.patch(mat, (u, v) => { const i = Math.min(n - 1, Math.floor(v * n)), y = h[i] + (h[i + 1] - h[i]) * (v * n - i); return [a + (b - a) * u, y, d * zed(y)]; }, Math.max(1, Math.ceil((b - a) / 2.2 * nx)), n, { to: [(a + b) / 2, (c + e) / 2, inside ? 0 : d * 1e4], color, uv }); } };
   if (!hole) { f(x0, x1, y0, y1); return this; } const { x0: a, x1: b, y0: c, y1: e, r = .07 } = hole; f(x0, a, y0, y1); f(b, x1, y0, y1); f(a, b, y0, c); f(a, b, e, y1);
   for (const [X, Y, sx, sy] of [[a, c, 1, 1], [b, c, -1, 1], [a, e, 1, -1], [b, e, -1, -1]]) this.patch(mat, (u, v) => { const t = u * Math.PI / 2, x = X + sx * r * (1 - Math.cos(t)) * v, y = Y + sy * r * (1 - Math.sin(t)) * v; return [x, y, d * zed(y)]; }, 4, 1, { to: [X, Y, inside ? 0 : d * 1e4], color, uv });
   return this;
