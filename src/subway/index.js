@@ -91,7 +91,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
       return leaving(here, you) ?? changing(here, you);
     },
     /** What one hears of the trains: how fast and near the nearest is, and whether its doors are about to close. */
-    get noise() { let roll = 0, brake = 0, warn = false; show.trains.forEach((t, i) => { if (!t.now) return; const x = Math.max(0, Math.abs(t.group.position.x - you.x) - 43), k = 1 / (1 + (x / 18) ** 2); if (t.now.v * k / 13 > roll) { roll = t.now.v * k / 13; brake = t.now.brake * k; } if (closing(age(i))) warn = true; }); return { roll, brake, warn }; },
+    get noise() { let roll = 0, brake = 0, warn = false; show.trains.forEach((t, i) => { if (!t.now) return; const x = Math.max(0, Math.abs(t.group.position.x - you.x) - TRAIN.long / 2), k = 1 / (1 + (x / 18) ** 2); if (t.now.v * k / 13 > roll) { roll = t.now.v * k / 13; brake = t.now.brake * k; } if (closing(age(i))) warn = true; }); return { roll, brake, warn }; },
     back() { ride = null; Object.assign(you, arrive(here, here.exits[0]), { v: 0 }); },
     eye(look) {
       const bob = Math.sin(you.stride * 4 * Math.PI) * Math.min(.038, Math.abs(you.v) * .012), yaw = you.yaw + look.x, pitch = -.06 - look.y;

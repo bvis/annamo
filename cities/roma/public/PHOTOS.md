@@ -52,3 +52,4 @@ Looked at for shapes and colors only; no picture is part of the game. All are on
 - San Giovanni, line C: [platform](https://commons.wikimedia.org/wiki/File:San_Giovanni_%28line_C_platform%29.jpg)
 - Repubblica: [platform](https://commons.wikimedia.org/wiki/File:Repubblica_%28banchina%29.jpeg)
 - Spagna: [platform](https://commons.wikimedia.org/wiki/File:Station_M%C3%A9tro_Ligne_A_Spagna_-_Rome_%28IT62%29_-_2021-08-29_-_1.jpg)
+- Trains of lines A and B: the one standing in the photograph of Spagna. It does not show the front, which is a guess. There was no photograph of a train of line C; it looks like the others for now

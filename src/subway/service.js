@@ -1,7 +1,9 @@
 /* When a train comes, how it brakes, when its doors open and when it is gone. Seconds and metres along the platform, 0 being the
    place where its middle stands still. No drawing here. */
+import { METRO } from '#city/facts';
 const clamp = t => Math.max(0, Math.min(1, t));
-export const TRAIN = { cars: 5, car: 17.2, long: 86, wide: 3.1, high: 2.79, doors: [-6.45, -2.15, 2.15, 6.45], door: 1.24 };
+const CAR = 17.2;
+export const TRAIN = { cars: METRO.cars, car: CAR, long: METRO.cars * CAR, wide: 3.1, high: 2.79, doors: [-6.45, -2.15, 2.15, 6.45], door: 1.24 };
 export const WIRE = 3.42; // how high the current rail hangs above the platforms' floor
 export const EVERY = 120, STAY = 26; // seconds between trains, sooner than in truth; seconds at the platform (a guess)
 const V = 13, A = 1, STOP = V * V / 2 / A, FROM = 145, ROLL = (FROM - STOP) / V;
