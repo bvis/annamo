@@ -1,4 +1,5 @@
-import { THREE, REACH, merge, tint, box, rod, hash, clamp, ball } from './util.js';
+import { THREE, REACH, canvas, merge, tint, box, rod, hash, clamp, ball } from './util.js';
+import { later, oneColor } from './later.js';
 import { H, TILE, land } from './land.js';
 import { blocks } from './shroud.js';
 import { hideStill } from './behind.js';
@@ -12,6 +13,14 @@ const PH = `uniform sampler2D uO; uniform vec4 uR,uA; vec3 seen(vec2 p){ if(p.x<
    lies on. A world without `ortho` in its city.json still has the photograph whole. */
 export const photoPieces = city => city.ortho ?? { x0: city.rect[0], z0: city.rect[1], cell: 1e9, nx: 1, nz: 1, rects: [city.rect] };
 export const pieceAt = (o, x, z) => clamp(Math.floor((z - o.z0) / o.cell), 0, o.nz - 1) * o.nx + clamp(Math.floor((x - o.x0) / o.cell), 0, o.nx - 1);
+/** A thumbnail of every piece on one sheet, in the same order (`thumbs` in tools/pieces.py): the far town wears these until the pieces are here. */
+let thumbs = null;
+export const loadFar = () => new Promise(ok => { const i = new Image(); i.onload = () => { thumbs = i; ok(); }; i.onerror = () => ok(); i.src = './world/ortho-small.webp'; });
+function thumb(o, n) {
+  if (!thumbs) return oneColor(106, 104, 92);
+  const w = thumbs.width / o.nx, h = thumbs.height / o.nz, c = canvas(w, h);
+  c.getContext('2d').drawImage(thumbs, n % o.nx * w, Math.floor(n / o.nx) * h, w, h, 0, 0, w, h); return c;
+}
 export let soilAt = null, brine = null; // the photograph on the ground, also for what lies past the edge of the tiles that stand
 /** The sea, a square of 1 km at a time, left open where the Rondas run lower than it does. */
 export function seaSurface(dry, S = 1000, n = 20) {
@@ -31,9 +40,9 @@ function clip(r, x0, z0, x1, z1) {
   }
   return P;
 }
-export function buildFar(scene, city, hi) {
-  const pics = photoPieces(city), loader = new THREE.TextureLoader(), A = new THREE.Vector4(...city.rect);
-  const photos = pics.rects.map((r, n) => { const O = loader.load(city.ortho ? `./world/ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : './world/ortho.webp'); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; return { O, R: new THREE.Vector4(...r) }; });
+export function buildFar(scene, city, hi, me) {
+  const pics = photoPieces(city), A = new THREE.Vector4(...city.rect);
+  const photos = pics.rects.map((r, n) => { const off = Math.hypot(...[0, 1].map(k => { const p = k ? me.z : me.x; return Math.max(r[k] - p, 0, p - r[k + 2]); })); /* the nearest first, and the one under the rider before all else */ const O = later(city.ortho ? `./world/ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : './world/ortho.webp', thumb(pics, n), off ? 3 + off / 1e6 : 0); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; return { O, R: new THREE.Vector4(...r) }; });
   const dress = (vertexColors, body) => photos.map(({ O, R }) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors }); mat.aerialMap={O,R}; mat.onBeforeCompile = q => { q.uniforms.uO = { value: O }; q.uniforms.uR = { value: R }; q.uniforms.uA = { value: A }; q.vertexShader = 'varying vec3 vQ; varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz; vT=normal;'); q.fragmentShader = 'varying vec3 vQ; varying vec3 vT;\n' + PH + q.fragmentShader.replace('#include <map_fragment>', body); }; mat.customProgramCacheKey = () => body; return mat; });
   const soils = dress(false, `{ vec3 a=seen(vQ.xz); float wet=smoothstep(1.04,1.3,a.b/max(a.r,.004))*smoothstep(5.,3.,vQ.y)*smoothstep(.3,.16,a.g); diffuseColor.rgb=mix(a*.8,vec3(.023,.114,.202),wet); } // the harbor and the sea in the photograph take the color of the water around them\n`);
   const masses = dress(true, `if(vT.y>.5) diffuseColor.rgb=seen(vQ.xz)*.95; else { float s=dot(vQ.xz,vec2(vT.z,-vT.x)); float far=smoothstep(1500.,500.,distance(vQ,cameraPosition)); if(vColor.a>.5) diffuseColor.rgb=vec3(1.-.2*step(fract(s/1.4),.3)*far); else { float id=floor(s/11.); float r=fract(sin(id*12.9+floor(dot(vQ.xz,vT.xz)*.5)*7.3)*437.5); vec3 a=mix(vec3(.72,.58,.42),vec3(.82,.74,.62),r); a=r>.8?vec3(.55,.36,.27):a; diffuseColor.rgb=a*.86; vec2 f=fract(vec2(s/2.9,vQ.y/3.2)); float w=step(.3,f.x)*step(f.x,.7)*step(.2,f.y)*step(f.y,.85); diffuseColor.rgb*=1.-mix(.2,.62*w,far); } }`);

@@ -1,13 +1,12 @@
-import { THREE, IMG, REACH, canvas, merge, rod } from './util.js';
+import { THREE, REACH, canvas, late, merge, rod } from './util.js';
+import { later, oneColor } from './later.js';
 import { night } from './city.js';
 import FACES from './signFaces.json';
 import { SHEET, placeSigns } from './signPlaces.js';
-/* Traffic signs from the city's inventory, each at its real spot (tools/signs.py). All the usual faces come from one sheet (tools/sign_sheet.mjs);
+/* Traffic signs from the city's inventory, each at its real spot (tools/signs.py). All the usual faces come from one sheet (tools/sign_sheet.mjs), and the posts stand bare until it is here;
    plates with a street's name and numbers and the blades of the pedestrian signposts are painted into a small sheet of the square. */
 const quad = new THREE.PlaneGeometry(1, 1);
-let ads = null, common = null, sheet = null;
-/** The sheet arrives while the game loads; without it the posts stand bare. */
-export function loadSigns() { return new Promise(ok => { const i = new Image(); i.onload = () => { sheet = i; ok(true); }; i.onerror = () => ok(false); i.src = './signs.webp'; }); }
+let ads = null, common = null;
 /** A thin plate cut out by the picture's own outline, grey behind, and a little brighter than its surroundings by night as reflecting signs are. */
 export function plates(map, lightbox = false) {
   map.colorSpace = THREE.SRGBColorSpace; map.premultiplyAlpha = true; map.anisotropy = 8; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.needsUpdate = true;
@@ -59,17 +58,17 @@ export function* hangRoadSigns(t, hi) {
   const { signs, plates: texts } = t.W; if (!signs?.length && !t.adFaces?.length) return; t.W.signs = t.W.plates = null;
   if (!common) {
     const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 });
-    common = { pole: [rod([0, 0, 0], [0, 1, 0], .03, '#9da2a3', .03, 8), metal, { far: 170, cell: 100 }], arm: [merge([-.1, .1].map(y => rod([-.42, y, 0], [.42, y, 0], .012, '#868b8c'))), metal, { far: 80, cell: 100, shadow: false }], mat: sheet ? plates(new THREE.Texture(sheet)) : null };
+    common = { pole: [rod([0, 0, 0], [0, 1, 0], .03, '#9da2a3', .03, 8), metal, { far: 170, cell: 100 }], arm: [merge([-.1, .1].map(y => rod([-.42, y, 0], [.42, y, 0], .012, '#868b8c'))), metal, { far: 80, cell: 100, shadow: false }], mat: plates(later('./signs.webp', oneColor(0, 0, 0, 0))) };
   }
   const mine = own(texts ?? []); mine?.cells.forEach((c, i) => { c.way = { l: -1, r: 1 }[texts[i].split('#')[3]] ?? 0; }); yield;
   const { usual, named, poles, arms } = placeSigns(signs ?? [], (x, z) => t.height(x, z), FACES, mine?.cells); t.many(common.pole, poles); t.many(common.arm, arms); yield;
   const geos = [], shut = [];
   if (t.adFaces?.length) {
-    ads ??= plates(new THREE.Texture(IMG.shelterAds), true);
+    ads ??= plates(late('shelterAds', oneColor(205, 205, 200)), true);
     geos.push(...hang(t, ads, t.adFaces, 120, hi));
     t.adFaces = null;
   }
-  if (common.mat) geos.push(...hang(t, common.mat, usual, 135, hi)); yield;
+  geos.push(...hang(t, common.mat, usual, 135, hi)); yield;
   if (mine && named.length) { const mat = plates(mine.map); geos.push(...hang(t, mat, named, 110, hi)); shut.push(() => { mat.dispose(); mine.map.dispose(); }); }
   t.dropSigns = () => { for (const g of geos) { for (const a of ['position', 'normal', 'uv']) g.deleteAttribute(a); g.setIndex(null); g.dispose(); } shut.forEach(f => f()); t.dropSigns = null; };
 }

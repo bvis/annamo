@@ -7,8 +7,8 @@ import {behind} from './behind.js';
 import {spill} from './spill.js';
 import {cityHour,moment,inhabited} from './business.js';
 import {loadSignFonts} from './signStyle.js';
-import {loadDisplays} from './city.js';
-import { loadSigns } from './signs.js';
+import {bringDisplays} from './city.js';
+import { begin, ride as calm, settled } from './later.js';
 import {hinge} from './articulation.js';
 import { setStands } from './stands.js';
 import {travel,switchTravel,limitSpeed,drive,driveScooter,integrateMove,resolveWalls,resolveWallImpact,resolveCarBump} from './travel.js';
@@ -31,7 +31,7 @@ import { BELLS, COURIER, NOON, PEAKS, START, STORE, WORDS } from '#city/facts';
 import { TEMPLE, moving, setSeafront } from '#city/scenery';
 import { land, H, TILE } from './land.js';
 import { Tiles, Solid } from './tiles.js';
-import { buildFar } from './far.js';
+import { buildFar, loadFar } from './far.js';
 import { buildForest } from './forest.js';
 import { buildPort } from './port.js';
 import { loadIndustry } from './factories.js';
@@ -117,17 +117,23 @@ async function boot(saved = {}) {
   if(!native) try { renderer = new THREE.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' }); } catch { $('#what').textContent = 'This browser can’t draw 3D (WebGL 2 is off or missing).'; return; }
   REACH.fullWebGL = hi && !native; REACH.hide = !!MOBILE && !native;
   REACH.k = MOBILE?.reach ?? (hi ? 1 : .7); REACH.light = !hi; if(!native) renderer.setOpaqueSort(nearFirst); renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = hi; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9; // only where the finishing touches of post.js cannot run
+  // All that the first view is made of comes at once, together with the map. later.js brings the rest while the city is being built.
+  let n=0;
+  const gathered=Promise.all([loadSignFonts(),loadModels(),loadPeople(),loadWater(),loadFar(),
+    loadImages(()=>++n)]);
+  gathered.catch(()=>{}); // told where it is waited for
   await step(.02, 'Unfolding the map'); let busNames = []; const get = f => fetch('./world/' + f).then(r => { if (!r.ok) throw Error('missing ' + f); return r.json(); }), [city, heights, seenHouses, skins, trades, botany, border, metro, rails] = await Promise.all([get('city.json'), get('heights.json'), get('facades.json'), get('skins.json'), get('trades.json').catch(() => []),
     get('botany.json').catch(()=>({})), get('lights.json').catch(()=>({})), get('metro.json').catch(()=>[]), get('subway.json').catch(()=>[]), get('places.json').then(setPlaces).catch(() => {}), get('uses.json').then(setUses).catch(() => {}), get('ages.json').then(setAges).catch(() => {}), get('platforms.json').then(setStands).catch(() => {}), get('bus_names.json').then(d => { busNames = d; }).catch(() => {}), get('tours.json').then(t => { tours = t; }).catch(() => {}), get('seafront.json').then(d => { front = d; }).catch(() => {}), loadIndustry()]); land.load(heights); if (front) { land.split(front); setSeafront(front); } setSeen(seenHouses, agesSeen(seenHouses)); setSkins(skins); setTrades(trades); setBotany(botany); setBorders(border); city.metro=metro.slice(); city.busStops=busNames;
   setUploader(renderer); const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls(), world = { scene, renderer, solid, metro, camera:cam }, tiles = new Tiles(world, city.tiles, hi), ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
   const me = { x: START.x, y: 0, z: START.z, yaw: START.yaw, v: 0, steer: 0, lean: 0, pitch: 0, roll: 0, vy: 0, air: 0, h: 0, hands: 0, stand: 0, foot: 1, slip: 0, spin: 0, ...(saved.me ?? {}) }; if (Q.has('at')) [me.x, me.z, me.yaw = 0] = Q.get('at').split(',').map(Number); if (BENCH) Object.assign(me, { x: ROUTE.x, z: ROUTE.z, yaw: ROUTE.yaw }); if (!tiles.open(me.x, me.z)) Object.assign(me, START);
   const radius=hi?330:200;
   const release=aerial($('#atlas canvas'),tiles,me.x,me.z,radius,TILE);
-  let n=0;
   await step(.05,'Gathering stone, bark and asphalt');
-  await Promise.all([loadSignFonts(),loadDisplays(native),loadSigns(),loadModels(),loadPeople(),loadWater(),
-    loadImages(()=>progress(.05+(++n/NIMG)*.25))]);
-  await step(.32, 'Raising the hills'); const far = world.far = buildFar(scene, city, hi), traffic = world.traffic = buildTraffic(scene, ground, solid, hi, stops=>{
+  const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
+  try { await gathered; } finally { clearInterval(count); }
+  bringDisplays(native);
+  begin();
+  await step(.32, 'Raising the hills'); const far = world.far = buildFar(scene, city, hi, me), traffic = world.traffic = buildTraffic(scene, ground, solid, hi, stops=>{
     world.tramStops=stops;
     for(const {x,z,lines,name} of stops) if(tiles.open(x,z))
       city.metro.push([x,z,name,[...lines].sort(),'tram']);
@@ -865,6 +871,7 @@ async function boot(saved = {}) {
   sky.U.disc.value=0;
   await step(.76,'Lighting the sky');
   const vantage=lens();
+  if(native) await settled(); // WebGPU gets every picture before it first draws
   if(!native) sky.probe.prime(...vantage);
   await step(.8,'Shading the streets');
   if(post) await post.warm();
@@ -883,8 +890,10 @@ async function boot(saved = {}) {
   const clear=()=>{ release(); $('#atlas')?.remove(); };
   if(weather.calm) clear();
   else setTimeout(clear,950);
-  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture, sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour, frame, traffic, people, set mode(m) { mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return mode; }, set cam3(v) { camMode = v; eye.set(0, 0, 0); }, snapCam() { place(camMode, eye, aim); cam.fov = camMode ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
-  if (BENCH) bench = makeBench(window.__game, { version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
+  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture, sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour, frame, traffic, people, set mode(m) { mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return mode; }, set cam3(v) { camMode = v; eye.set(0, 0, 0); }, snapCam() { place(camMode, eye, aim); cam.fov = camMode ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
+  calm(renderer);
+  let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
+  if (BENCH) bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   $('#speedtest').addEventListener('click', () => { const u = graphicsURL(new URL(location.pathname, location.href),native); u.searchParams.set('bench', ''); u.searchParams.set('q', opt.q); location.assign(u); });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }

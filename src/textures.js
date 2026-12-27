@@ -1,6 +1,7 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
-import { THREE, canvas, hash, SPARE, IMG } from './util.js';
+import { THREE, canvas, hash, late, SPARE, IMG } from './util.js';
+import { oneColor } from './later.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, PAVING, WINDOWS } from '#city/facts';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
@@ -109,7 +110,7 @@ export function facadeSheets() {
   const R = n => Array.from({ length: n }, () => new THREE.Vector4()), rec = R(n), dep = new Float32Array(n); tiles.forEach((t, k) => { if (t.deep) { const [x, y, w, h, d] = t.deep; rec[k].set(x / 100, 1 - (y + h) / 100, (x + w) / 100, 1 - y / 100); dep[k] = d; } });
   return { col: mk(col, true), mat: mk(mat), rec, dep, n };
 }
-export function tex(c, { srgb = true, rep = true, aniso = 8 } = {}) { const t = new THREE.Texture(c); t.needsUpdate = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
+export function tex(c, { srgb = true, rep = true, aniso = 8 } = {}) { const t = c.isTexture ? c : new THREE.Texture(c); t.needsUpdate = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
 export function speckle(size, base, amt, n = 0, f = null) { const c = canvas(size), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, size, size); f?.(g, size); const d = g.getImageData(0, 0, size, size); for (let i = 0; i < size * size; i++) { const x = i % size, y = i / size | 0, v = (hash(x, y, n) - .5) * amt + (hash(x >> 2, y >> 2, n) - .5) * amt * .6; for (let k = 0; k < 3; k++) d.data[i * 4 + k] += v; } g.putImageData(d, 0, 0); return c; }
 /** The flower of Barcelona: four round petals and a ring, twenty centimetres a side. */
 export function panot() {
@@ -124,7 +125,7 @@ export function panot() {
 export const reliefOf = (c, k = 2) => { const s = c.width, a = c.getContext('2d').getImageData(0, 0, s, s).data, o = canvas(s), g = o.getContext('2d'), d = g.createImageData(s, s), H = (x, y) => a[(((y + s) % s) * s + (x + s) % s) * 4]; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const i = (y * s + x) * 4; d.data[i] = 128 + (H(x - 1, y) - H(x + 1, y)) * k; d.data[i + 1] = 128 + (H(x, y + 1) - H(x, y - 1)) * k; d.data[i + 2] = 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return o; };
 // One copy each on the graphics card, whichever street asks. Shaders ask again for every tile.
 const shared = new Map(), once = (k, make) => { if (!shared.has(k)) shared.set(k, make()); return shared.get(k); };
-export const photo = n => once(n, () => tex(IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'], { srgb: false }));
+export const photo = n => once(n, () => tex(IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'] ?? late(n + '_n', oneColor(128, 128, 255)), { srgb: false })); // smooth until it is here
 /** The plaster's relief with its grain in the blue channel, as linear light. The house fronts have no texture unit to spare:
     a Mac or a phone gives a shader sixteen, and one more turns every house black. */
 export const plasterBoth = () => once('plaster_both', () => { const s = IMG.plaster_n.width, c = canvas(s), g = c.getContext('2d', { willReadFrequently: true }), read = i => { g.drawImage(i, 0, 0, s, s); return g.getImageData(0, 0, s, s); }, a = read(IMG.plaster), n = read(IMG.plaster_n);

@@ -1,10 +1,12 @@
 """The two pictures of the whole city, cut into pieces that every phone can hold: the aerial photograph (src/far.js) and the paper map (src/ui.js).
 No side of a piece is longer than 2048 pixels, whatever the city's extent; where each lies is written into city.json as `ortho` and `paper`.
-usage: python pieces.py world_dir        cuts a world that still has ortho.webp and map-*.webp, and removes those
+usage: python pieces.py world_dir            cuts a world that still has ortho.webp and map-*.webp, and removes those
+       python pieces.py world_dir --thumbs   only makes ortho-small.webp again from the pieces of the photograph
 The other tools that paint on the paper map open it with read_map and close it with save_map."""
 import sys,os,json,glob,math,numpy as np,cv2
 TILE=400; SIDE=2048; PX=1.6   # PX: metres a pixel of the paper map
 RIM=32        # pixels a piece of the photograph shares with its neighbours, for roofs that hang over a tile's edge and for the smaller copies the graphics chip makes
+THUMB=256     # pixels a piece of the photograph gets, across and down, on the sheet that is shown until the pieces are here
 OVER=3072     # the longer side of the small map of the whole city, for looking at it from far off
 def layout(rect,shape,rim):
     """Pieces whose borders lie on tile borders, for a picture of `shape` (rows, columns) over `rect`. Returns what city.json says of them and their cuts in pixels."""
@@ -24,7 +26,14 @@ def clear(out,*names):
 def write_ortho(im,rect,out,quality=72):
     meta,cuts=layout(rect,im.shape,RIM); clear(out,'ortho.webp','ortho-*.webp')
     for a,b,u0,v0,u1,v1 in cuts: put(f'{out}/ortho-{a}_{b}.webp',im[v0:v1,u0:u1],quality)
+    thumbs(out,meta)
     return meta
+def thumbs(world,meta):
+    """All pieces of the photograph on one small sheet, each stretched to a square: the game starts with it."""
+    s=np.zeros((meta['nz']*THUMB,meta['nx']*THUMB,3),np.uint8)
+    for b in range(meta['nz']):
+        for a in range(meta['nx']): s[b*THUMB:(b+1)*THUMB,a*THUMB:(a+1)*THUMB]=cv2.resize(cv2.imread(f'{world}/ortho-{a}_{b}.webp'),(THUMB,THUMB),interpolation=cv2.INTER_AREA)
+    put(f'{world}/ortho-small.webp',s,60)
 def write_map(im,rect,out,quality=60):
     meta,cuts=layout(rect,im.shape,2); clear(out,'map-*.webp','paper.webp','paper-*.webp')
     for a,b,u0,v0,u1,v1 in cuts: put(f'{out}/paper-{a}_{b}.webp',im[v0:v1,u0:u1],quality)
@@ -56,4 +65,7 @@ def cut(world):
     city['paper']=write_map(paper,rect,world,70)
     json.dump(city,open(path,'w'),separators=(',',':'),ensure_ascii=False)
     print('photograph',ortho.shape[:2],'->',city['ortho']['nx'],'x',city['ortho']['nz'],'| map',paper.shape[:2],'->',city['paper']['nx'],'x',city['paper']['nz'])
-if __name__=='__main__': cut(sys.argv[1].rstrip('/'))
+if __name__=='__main__':
+    world=sys.argv[1].rstrip('/')
+    if '--thumbs' in sys.argv: thumbs(world,json.load(open(f'{world}/city.json'))['ortho'])
+    else: cut(world)
