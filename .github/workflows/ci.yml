@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   # The launch check: the built game has to start and ride in a browser. It takes most of the time, so its three parts
-  # (tools/start_check.mjs) run side by side. The tests and the other cities go with the shorter ones.
+  # (tools/start_check.mjs) run side by side. The other cities go with a shorter one, the tests have a job of their own.
   # Hosted runners cost nothing for a public repository. While it is private, run this by hand.
   check:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
@@ -34,18 +34,85 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - if: matrix.part == 'full'
-        run: npm test
       - run: npm run build
       - run: npm run check:start -- --part=${{ matrix.part }}
       # Not on main, where another city must not hold up this one's release.
       - if: matrix.part == 'squares' && github.event_name != 'push'
         run: npm run check:others
 
+  # The unit tests. On a pull request they also measure how much of the code they run, here and on the commit it starts
+  # from, for a report on the pull request. The report only informs: what it finds never fails the checks.
+  tests:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the merge and the commit of main under it
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - if: github.event_name != 'pull_request'
+        run: npm test
+      # Both at once, with the packages of the pull request. Failing tests on main leave only its figures out.
+      - name: Tests with coverage
+        if: github.event_name == 'pull_request'
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add --detach "$base" HEAD^1
+          ln -s "$PWD/node_modules" "$base/node_modules"
+          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities > changes.diff
+          measure() {
+            node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include='cities/**' \
+              --test-reporter=lcov --test-reporter-destination=lcov.info \
+              --test-reporter=dot --test-reporter-destination=stdout tests/*.test.mjs
+          }
+          (cd "$base" && measure > base.log 2>&1 && cp lcov.info "$GITHUB_WORKSPACE/base.info") &
+          measure
+          wait $! || echo "::warning::No coverage of main to compare with."
+      - name: Complexity
+        id: scans
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: 8beets/quality-report-action/kimun@fbfaeb2f1a9d14cb83fb8113e84ae244465430a0 # v1.4.0
+        with:
+          base: ${{ runner.temp }}/base
+          components: >-
+            [{"name": "Game", "source": "src", "coverage": "lcov.info", "diff": "changes.diff"
+            ${{ hashFiles('base.info') != '' && ', "base-coverage": "base.info"' || '' }}},
+            {"name": "Cities", "source": "cities"}]
+      - name: Quality report
+        id: report
+        if: github.event_name == 'pull_request' && steps.scans.outputs.components != ''
+        continue-on-error: true
+        uses: 8beets/quality-report-action@fbfaeb2f1a9d14cb83fb8113e84ae244465430a0 # v1.4.0
+        with:
+          components: ${{ steps.scans.outputs.components }}
+          detail-limit: '10'
+
+  # Apart from the tests, so that no code of a pull request runs with the right to write. Forks get only the job summary.
+  report:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.tests.outputs.report != ''
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: 8beets/quality-report-action@fbfaeb2f1a9d14cb83fb8113e84ae244465430a0 # v1.4.0
+        with:
+          artifact: 'true'
+          markdown: ${{ needs.tests.outputs.report }}
+
   # Every commit on main gets a release after the checks pass, or at once while the repository is private.
   release:
-    if: github.event_name == 'push' && !cancelled() && (needs.check.result == 'success' || needs.check.result == 'skipped')
-    needs: check
+    if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [check, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
