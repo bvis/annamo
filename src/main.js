@@ -799,8 +799,10 @@ async function boot(saved = {}) {
   const mc = $('#mini'), sp = $('#speed'), here = $('#here'), spot = $('#spot'); let ui = 0, last = performance.now(), cull = 9;
   sky.probe.hide = on => { player.hide(on); if (on) drops.mesh.visible = false; else drops.mesh.visible = weather.rain > .02; };
   let lamp = -1; const lens = () => { const y = H(cam.position.x, cam.position.z), high = cam.position.y - y > 40; return high ? [me.x, H(me.x, me.z) + 70, me.z] : [me.x + Math.sin(me.yaw) * 1.5, me.y + 2.6, me.z - Math.cos(me.yaw) * 1.5]; };
+  let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
   function picture(dt) {
-    cam.getWorldDirection(A); const l = Math.hypot(A.x, A.z) || 1, low = cam.position.y - me.y < 25; sky.follow(me, cam.position, low ? [A.x / l, A.z / l] : [0, 0]); sky.waves.step(cam, sceneHeight); if (!native) renderer.shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
+    above += ((flight.elevated ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
+    cam.getWorldDirection(A); const l = Math.hypot(A.x, A.z) || 1, low = cam.position.y - me.y < 25; sky.follow(me, cam.position, low ? [A.x / l, A.z / l] : [0, 0], above, Math.min(me.x - city.rect[0], me.z - city.rect[1], city.rect[2] - me.x, city.rect[3] - me.z)); sky.waves.step(cam, sceneHeight); if (!native) renderer.shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
     if(native){
       // WebGPU schedules shadows per light. Only the main view refreshes them.
       const shadow=sky.sun.shadow;
@@ -841,7 +843,7 @@ async function boot(saved = {}) {
     else if (ride_.aboard && (mode === 'menu' || mode === 'map')) advance(-Math.min(1, (now - (tick.was ?? now)) / 1000)); // a paused ride waits
     tick.was = now;
     watch?.at('streets');
-    if (mode !== 'wait') { const s = clamp(Math.abs(me.v) / 6) * 160 + Math.max(0, Math.abs(me.v) - 13) * 9; const working = tiles.step(me.x, me.z, raw>.025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * s*Math.sign(me.v), -Math.cos(me.yaw) * s*Math.sign(me.v)]); if (bench && mode === 'ride') { bench.sample(interval, working); if (bench.left !== ui) { ui = bench.left; sp.textContent = Math.round(3.6 * ROUTE.speed); here.textContent = `Speed test, ${ui} s left`; } } if (!(T * 60 % 2 | 0)) far.step(me.x, me.z); else forest.step(me.x, me.z); }
+    if (mode !== 'wait') { const s = clamp(Math.abs(me.v) / 6) * 160 + Math.max(0, Math.abs(me.v) - 13) * 9; const working = tiles.step(me.x, me.z, raw>.025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * s*Math.sign(me.v), -Math.cos(me.yaw) * s*Math.sign(me.v)]); if (bench && mode === 'ride') { bench.sample(interval, working); if (bench.left !== ui) { ui = bench.left; sp.textContent = Math.round(3.6 * ROUTE.speed); here.textContent = `Speed test, ${ui} s left`; } } if (!(T * 60 % 2 | 0)) far.step(me.x, me.z, above); else forest.step(me.x, me.z); }
     watch?.at('logic');
     spill(tiles,me,traffic.cars,dark); parcelAt.update(courier?.goal, ground.height, me, T);
     me.carGrade = me.travel === 'car' && !ride_.aboard && me.h < .02

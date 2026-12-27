@@ -1,4 +1,5 @@
 import {siteDetails,cloth} from './patina.js';
+import {gritAt,wallGLSL,wallSheet,scuff} from './grime.js';
 import {schedule,cityHour,hoursGLSL} from './business.js';
 import {displayRoom,variantRoom,roomSeed,shopGLSL} from './shopRooms.js';
 import { hasDisplays, hasHomes, showHomes, showRooms } from './displays.js';
@@ -25,19 +26,19 @@ import { civic, placesAt, shopless, INDUSTRY } from './places.js';
 import { claim } from './landmarks/index.js';
 import { Skins } from './skin.js';
 import PARTS from './parts.json';
-import { facadeSheets, shutterPart, LAY, GROUND, tex, photo, relief, meanOf, railing } from './textures.js';
+import { facadeSheets, shutterPart, LAY, GROUND, tex, photo, plasterBoth, meanOf, railing } from './textures.js';
 export { bringDisplays } from './displays.js';
 export const night = { value: 0 };
 /** Triangles with walls' coordinates: where on the sheet, which sheet, how many of it to choose from. */
 class Shell {
   p = []; n = []; f = []; l = []; c = []; i = []; b = []; by = 0;
   quad(a, b, c, d, nor, u0, v0, u1, v1, lay, vars, seed, col, stuff = 0) {
-    const k = this.p.length / 3, y = this.by; for (const q of [a, b, c, d]) { this.p.push(q[0], q[1] + y, q[2]); this.n.push(nor[0] * 127, nor[1] * 127, nor[2] * 127, 0); this.l.push(lay, vars, seed, stuff); this.c.push(Math.min(1, col.r) * 65535, Math.min(1, col.g) * 65535, Math.min(1, col.b) * 65535, 0); this.b.push(y); }
+    const k = this.p.length / 3, y = this.by; for (const q of [a, b, c, d]) { this.p.push(q[0], q[1] + y, q[2]); this.n.push(nor[0] * 127, nor[1] * 127, nor[2] * 127, 0); this.l.push(lay, vars, seed, stuff); this.c.push(Math.min(1, col.r) * 65535, Math.min(1, col.g) * 65535, Math.min(1, col.b) * 65535, this.grit * 65535); this.b.push(y); }
     this.f.push(u0, v0, u1, v0, u1, v1, u0, v1); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   poly(rings, y, scale, lay, col) {
     const V = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(new THREE.Vector2(r[i], r[i + 1])); return o; }, o = V(rings[0]), h = rings.slice(1).map(V), t = THREE.ShapeUtils.triangulateShape(o, h), all = [o, ...h].flat(), k = this.p.length / 3;
-    for (const q of all) { this.p.push(q.x, y + this.by, q.y); this.n.push(0, 127, 0, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, 0); this.b.push(this.by); }
+    for (const q of all) { this.p.push(q.x, y + this.by, q.y); this.n.push(0, 127, 0, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
     for (const [a, b, d] of t) { const A = all[a], B = all[b], E = all[d], up = (B.x - A.x) * (E.y - A.y) - (B.y - A.y) * (E.x - A.x) < 0; this.i.push(k + a, k + (up ? b : d), k + (up ? d : b)); }
   }
   geo() { const g = new THREE.BufferGeometry(), A = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); A('position', new Float32Array(this.p), 3); A('normal', new Int8Array(this.n), 4, true); A('fuv', new Float32Array(this.f), 2); A('fl', new Int16Array(this.l), 4); A('color', new Uint16Array(this.c), 4, true); A('by', new Float32Array(this.b), 1); g.setIndex(this.i); return g; }
@@ -48,14 +49,14 @@ function facadeMaterial() {
   m.onBeforeCompile = q => {
     showRooms(q); showHomes(q);
     q.uniforms.uRoom = { value: new Float32Array(KINDS.map(k => k.room)) };
-    q.uniforms.uCol = { value: s.col }; q.uniforms.uMat = { value: s.mat }; q.uniforms.uNight = night; q.uniforms.uRec = { value: s.rec.slice(0, LAY.store) }; q.uniforms.uDep = { value: s.dep.slice(0, LAY.store) }; q.uniforms.uPl = { value: photo('plaster') }; q.uniforms.uPn = { value: relief('plaster') }; q.uniforms.uBr = { value: photo('brick') }; q.uniforms.uBm = { value: meanOf('brick') };
+    q.uniforms.uCol = { value: s.col }; q.uniforms.uMat = { value: s.mat }; q.uniforms.uNight = night; q.uniforms.uRec = { value: s.rec.slice(0, LAY.store) }; q.uniforms.uDep = { value: s.dep.slice(0, LAY.store) }; q.uniforms.uPn = { value: plasterBoth() }; q.uniforms.uBr = { value: photo('brick') }; q.uniforms.uBm = { value: meanOf('brick') }; q.uniforms.uMarks = { value: wallSheet() };
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float by; flat varying float vS; attribute vec2 fuv; attribute vec4 fl; varying vec3 vV; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=fl.w; vF=fuv; vL=fl.xyz; vP=vec3(position.x,position.y-by,position.z); vN=normal; vV=(vec4((modelViewMatrix*vec4(position,1.)).xyz,0.)*viewMatrix).xyz;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
       ${hasHomes() ? homeGLSL : interiorGLSL}
       ${shopGLSL}
       ${through}
       uniform float uRoom[${KINDS.length}];
-      uniform sampler2DArray uCol,uMat; uniform vec4 uRec[${LAY.store}]; uniform float uDep[${LAY.store}]; float fSun; vec2 fCm; uniform float uNight; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform sampler2D uPl,uPn,uBr; uniform vec3 uBm; flat varying float vS; vec4 fM; float fH; vec2 fW;
+      uniform sampler2DArray uCol,uMat; uniform vec4 uRec[${LAY.store}]; uniform float uDep[${LAY.store}]; float fSun; vec2 fCm; uniform float uNight; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform sampler2D uPn,uBr,uMarks; uniform vec3 uBm; vec4 mark; flat varying float vS; vec4 fM; float fH; vec2 fW;
       float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }`)
       .replace('#include <map_fragment>', `fH=h2(floor(vF)+vL.z*vec2(7.13,3.71)); vec3 at=vec3(vF,vL.x+floor(fH*max(1.,vL.y)*.999)); vec2 gx=dFdx(vF),gy=dFdy(vF);
@@ -75,7 +76,7 @@ function facadeMaterial() {
       }
       vec3 wall=vColor.rgb; float vk=vS; if(vS>3.5&&vS<4.5){ float st=step(vP.y,11.2); wall=mix(wall,vec3(.56,.51,.42),st); wall=mix(wall,vec3(.72,.68,.6),step(abs(vP.y-11.25),.22)); vk=vP.y<11.5?2.:1.; } else if(vS>4.5){ float zx=fW.x*2.6/3.3, z=abs(fract(zx)-.5)*2., zy=fract((vP.y-4.1-z*1.25)/3.2); wall=mix(wall,vec3(.78,.76,.7),step(zy,.13)); vk=zy<.13?0.:1.; } diffuseColor.rgb*=mix(vec3(1.),wall,fM.a); { vec2 w=fW*2.6; float a=min(1.,fM.a*1.3);
         if(vk>.5&&vk<1.5) diffuseColor.rgb*=mix(vec3(1.),clamp(texture2D(uBr,w/1.05).rgb/uBm,.25,2.2),a);
-        else { diffuseColor.rgb*=mix(1.,texture2D(uPl,fW).g*1.62,a); vec2 c=vk>2.5?vec2(1.35,.9):vec2(1.1,.42), g=w/c; float row=floor(g.y); g.x+=vk>2.5?0.:mod(row,2.)*.5; vec2 f=fract(g), fw=fwidth(w/c)+.0001, e=min(f,1.-f)*c; float j=1.-smoothstep(.008,.02+max(fw.x*c.x,fw.y*c.y),min(e.x,e.y)); if(vk>1.5){ diffuseColor.rgb*=1.-a*j*(vk>2.5?.3:.42)/(1.+18.*max(fw.x,fw.y)); diffuseColor.rgb*=1.+a*(h2(floor(g)+row)-.5)*(vk>2.5?.05:.13); } } } { float w=n2(vec2((vP.x+vP.z)*.9,vP.y*.13))*n2(vP.xz*.21+vP.y*.17); diffuseColor.rgb*=1.03-.32*w; diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,1.6,vP.y)); }`)
+        else { diffuseColor.rgb*=mix(1.,texture2D(uPn,fW).b*1.62,a); vec2 c=vk>2.5?vec2(1.35,.9):vec2(1.1,.42), g=w/c; float row=floor(g.y); g.x+=vk>2.5?0.:mod(row,2.)*.5; vec2 f=fract(g), fw=fwidth(w/c)+.0001, e=min(f,1.-f)*c; float j=1.-smoothstep(.008,.02+max(fw.x*c.x,fw.y*c.y),min(e.x,e.y)); if(vk>1.5){ diffuseColor.rgb*=1.-a*j*(vk>2.5?.3:.42)/(1.+18.*max(fw.x,fw.y)); diffuseColor.rgb*=1.+a*(h2(floor(g)+row)-.5)*(vk>2.5?.05:.13); } } } { float w=n2(vec2((vP.x+vP.z)*.9,vP.y*.13))*n2(vP.xz*.21+vP.y*.17); diffuseColor.rgb*=1.03-.32*w; diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,1.6,vP.y)); }` + wallGLSL)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(.06,fM.b);')
       .replace('#include <normal_fragment_maps>', `{ vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 T=abs(dot(up,normal))>.9?normalize((viewMatrix*vec4(1.,0.,0.,0.)).xyz):normalize(cross(up,normal)); vec3 B=cross(normal,T); vec2 q=(fM.rg*2.-1.)*.9+(vec2(h2(floor(vF)+vL.z),h2(floor(vF)-vL.z))-.5)*.05*step(fM.b,.17)+(texture2D(uPn,fW).xy*2.-1.)*.32*min(1.,fM.a*1.3); normal=normalize(normal*sqrt(max(.05,1.-dot(q,q)))+T*q.x+B*q.y); }`)
       // Approximate the warm pavement bounce in the lower storeys.
@@ -99,7 +100,7 @@ function facadeMaterial() {
             totalEmissiveRadiance+=uNight*diffuseColor.rgb;
         }
         float opening=shopfront?openFor(vL.y):1.;
-        float pane=0.; float shine=vL.x>${LAY.store}.-.5?.085:.22; // shops have clear glass, to be looked into
+        float pane=0.; float shine=vL.x>${LAY.store}.-.5?shopShine(uNight):.22;
         if(fM.b<.17 && vL.x<${LAY.plain}.) {
           bool store=vL.x>=${LAY.store}.;
           bool business=vL.x>=${LAY.shop}.;
@@ -128,7 +129,7 @@ function facadeMaterial() {
           diffuseColor.rgb*=1.-weight;
           // After dark the light in the shop shines through what covers the glass.
           totalEmissiveRadiance+=letThrough(normal,normalize(vViewPosition))
-            *(inside*weight+fT.rgb*film*pane*lit*uNight*.42);
+            *(inside*weight*(business?shopShows(uNight):1.)+fT.rgb*film*pane*lit*uNight*.42);
         }
         // Ribbed aluminium blind, in front of glazing and behind the sign.
         if(shopfront && opening<1. && vL.y!=-1. && abs(cell.x-.5)<.44 && cell.y>.03 && cell.y<.645){
@@ -145,6 +146,11 @@ function facadeMaterial() {
               vec3 painted=textureLod(uCol,vec3(atSlat,${LAY.store-2}.),1.).rgb;
               metal=mix(metal,painted,.72*(1.-smoothstep(27.,38.,length(vV))));
             }
+            // a closed shutter in a rough street seldom stays clean; the paint rides on the slats
+            vec2 u=(vec2(cell.x,t)-vec2(.12,.05))/vec2(.76,.34); vec2 own=vec2(vL.z,floor(vF.x)+5.);
+            if(h2(own)<.95*vColor.a*vColor.a && u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ float k=floor(h2(own+3.)*8.);
+              vec4 tag=textureLod(uMarks,(vec2(mod(k,4.),2.-floor(k/4.))+u)*vec2(.25,1./3.),1.);
+              metal=mix(metal,tag.rgb,tag.a*.92*(1.-smoothstep(55.,90.,length(vV)))); }
             diffuseColor.rgb=metal;
             totalEmissiveRadiance=vec3(0.);
             pane=0.; roughnessFactor=.65;
@@ -188,7 +194,7 @@ export function* raise(t) {
     const { n, b, rings, base } = u, part = t.places.part.get(ui), use = part ?? t.places.kind.get(b), pub = u.pub || (shopless(use) ? 1 : 0), mark = pics.of?.get(b), shade = mark?.find(f => f.col)?.col, own_ = shade && new THREE.Color(shade), // the rest of the house in the color of its picture
       h = u.h - (mark?.reduce((d, f) => Math.abs(f.top + f.drop - .9 - u.h) < 1.5 ? f.drop : d, 0) ?? 0); // as tall as its photograph shows it
     u.top = h; if (++busy % 40 === 0) yield; Up.by = base;
-    const o = rings[0]; let cx = 0, cz = 0, ar = 0; const m = o.length / 2; for (let k = 0; k < m; k++) { cx += o[k * 2]; cz += o[k * 2 + 1]; const j = (k + 1) % m; ar += o[k * 2] * o[j * 2 + 1] - o[j * 2] * o[k * 2 + 1]; } cx /= m; cz /= m; ar = Math.abs(ar) / 2; const S = at(cx, cz), mine = own[b]; S.by = rims.by = base; if (mine) u.drawn = true; if (mine && !mine.roof) { u.walls.forEach(w => w[4] < 2 && solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz])); continue; } if (mine) { S.poly(rings, mine.roof(h), 1 / 1.6, LAY.roof, white); }
+    const o = rings[0]; let cx = 0, cz = 0, ar = 0; const m = o.length / 2; for (let k = 0; k < m; k++) { cx += o[k * 2]; cz += o[k * 2 + 1]; const j = (k + 1) % m; ar += o[k * 2] * o[j * 2 + 1] - o[j * 2] * o[k * 2 + 1]; } cx /= m; cz /= m; ar = Math.abs(ar) / 2; const S = at(cx, cz), mine = own[b]; S.by = rims.by = base; S.grit = rims.grit = gritAt(cx + ox, cz + oz); if (mine) u.drawn = true; if (mine && !mine.roof) { u.walls.forEach(w => w[4] < 2 && solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz])); continue; } if (mine) { S.poly(rings, mine.roof(h), 1 / 1.6, LAY.roof, white); }
     else { const wide = pub === 2 || ar > (pub ? 450 : 2600); S.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? sheet[Math.floor(hash(b, 5) * 3)] : white); // halls and stadiums are not roofed in clay
       if (u.setback) {
         const [rise,...dm]=u.setback, top=h+rise*.1, r=dm.map(v=>v*.1);

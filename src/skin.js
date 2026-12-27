@@ -3,7 +3,7 @@ import PANES from './photoPanes.js';
 import BALCONIES from './balconies.json';
 import { openings, juts } from './recess.js';
 import { Relief, flat } from './photoRelief.js';
-import { reflects, through } from './glass.js';
+import { reflects, through,SHINE} from './glass.js';
 import { shopGLSL } from './shopRooms.js';
 import { showRooms, showHomes, hasDisplays, hasHomes } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
@@ -68,7 +68,7 @@ function material(mask) {
         normal=normalize(normal-grad/max(1.,length(grad)*3.5));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.88,.08,confidence);')
       .replace('#include <emissivemap_fragment>', `
-        float glazed=0.;
+        float glazed=0., glazedShine=${SHINE};
         if(confidence>0.) {
           vec3 ray=(vec4(-vViewPosition,0.)*viewMatrix).xyz;
           vec3 n=normalize((vec4(normal,0.)*viewMatrix).xyz);
@@ -89,9 +89,10 @@ function material(mask) {
           diffuseColor.rgb*=1.-.33*reveal*confidence*detail;
           float weight=confidence*(shop ? .85 : mix(.39,.6,uNight));
           diffuseColor.rgb*=1.-weight;
+          if(shop){ room*=shopShows(uNight); glazedShine=shopShine(uNight); }
           totalEmissiveRadiance+=weight*room*letThrough(normal,normalize(vViewPosition));
         }`)
-      .replace('#include <lights_physical_fragment>',reflects('glazed'))
+      .replace('#include <lights_physical_fragment>',reflects('glazed','glazedShine'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if ${SPARE ? 0 : 1} && NUM_DIR_LIGHTS > 0
         // What stands out shades what lies beside it, away from the sun.

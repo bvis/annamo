@@ -47,7 +47,9 @@ const SETTLE=.8; // seconds; the first moments after a switch are not counted
 export const LAPS_TIME=LAPS.length*(LAP+SETTLE);
 /** ?bench&why=hidden: by turns with and without the things that houses hide, see behind.js. */
 export const HIDDEN=['all','every','all','every','all','every','all','every','all'];
-export const lapsOf=why=>why==='hidden' ? HIDDEN : LAPS;
+/** ?bench&why=reflections: the same for what is left out of the reflections alone. */
+export const MIRRORS=HIDDEN.map(k=>k==='every' ? 'mirrors' : k);
+export const lapsOf=why=>why==='hidden' ? HIDDEN : why==='reflections' ? MIRRORS : LAPS;
 
 /** rows: frames with the number of their lap. */
 export function lapReport(rows) {
@@ -56,13 +58,17 @@ export function lapReport(rows) {
     ...CUTS.map(([,name],i)=>`- ${name}: ${fps(2*i+1)} FPS, ${ms(at(laps[2*i+1],.95))} ms at 95% (before ${fps(2*i)}, after ${fps(2*i+2)})`)];
 }
 
-/** Laps by turns: each one, and then all of a kind together. */
-export function hiddenReport(rows) {
-  const of=f=>rows.filter(r=>f(HIDDEN[r.lap])), line=l=>`${l.length ? ms(1000/mean(l.map(r=>r.ms))) : '0'} FPS, ${ms(at(l.map(r=>r.ms),.95))} ms at 95%, script for drawing ${ms(mean(l.map(r=>r.draw)))} ms`;
-  const laps=k=>HIDDEN.flatMap((h,i)=>h===k ? [ms(1000/(mean(rows.filter(r=>r.lap===i).map(r=>r.ms)) || Infinity))] : []).join(', ');
+/** Laps by turns: each one, and then all of a kind together. Frames that renew a reflection also stand alone: they are few, and an average hides them. */
+export function turnsReport(rows,why='hidden') {
+  const order=lapsOf(why), left=k=>k==='all', of=f=>rows.filter(r=>f(order[r.lap])), slow=slowFrom(rows);
+  const line=l=>`${l.length ? ms(1000/mean(l.map(r=>r.ms))) : '0'} FPS, ${ms(at(l.map(r=>r.ms),.95))} ms at 95%, script for drawing ${ms(mean(l.map(r=>r.draw)))} ms`;
+  const laps=f=>order.flatMap((k,i)=>f(k) ? [ms(1000/(mean(rows.filter(r=>r.lap===i).map(r=>r.ms)) || Infinity))] : []).join(', ');
+  const mirror=f=>{ const l=of(f).filter(r=>r.mirror); return `${l.length} frames, ${ms(at(l.map(r=>r.ms),.5))} ms typical, ${ms(mean(l.map(r=>r.ms)))} ms on average, ${pct(l,r=>r.ms>slow)} slow`; };
+  const every=k=>!left(k), out=why==='reflections' ? 'What houses hide is left out of reflections' : 'What houses hide is left out', whole=why==='reflections' ? 'Reflections drawn whole, as before' : 'Everything drawn, as before';
   return [`Laps of ${LAP} s by turns:`,
-    `- What houses hide is left out: ${line(of(k=>k==='all'))} (laps ${laps('all')})`,
-    `- Everything drawn, as before: ${line(of(k=>k==='every'))} (laps ${laps('every')})`];
+    `- ${out}: ${line(of(left))} (laps ${laps(left)})`,
+    `- ${whole}: ${line(of(every))} (laps ${laps(every)})`,
+    `Frames that renew a reflection: ${mirror(left)} with it left out; ${mirror(every)} as before`];
 }
 
 /** Watches the frames of a game that draws with WebGL or WebGPU. */
@@ -88,7 +94,7 @@ export function makeWatch(game,laps=false) {
     const gl=R.getContext();
     for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements']) { const real=gl[n]; gl[n]=function(...a) { if(off!=='card') real.apply(gl,a); }; }
   }
-  const choose=k=>{ if(k===off) return; const was=SHARE[off]; off=k; if(game.behind) game.behind.on=k!=='every'; if(was!==SHARE[k]) game.fit(); };
+  const choose=k=>{ if(k===off) return; const was=SHARE[off]; off=k; if(game.behind) { game.behind.on=k!=='every'; game.behind.mirrors=k!=='mirrors'; } if(was!==SHARE[k]) game.fit(); };
   return {
     webgl,
     get dots() { return SHARE[off] ?? 1; },

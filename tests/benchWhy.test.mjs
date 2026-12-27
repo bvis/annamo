@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {breakdown,worstStretch,lapReport,slowFrom,makeWatch,hiddenReport,CUTS,HIDDEN,LAPS,LAPS_TIME} from '../src/benchWhy.js';
+import {breakdown,worstStretch,lapReport,slowFrom,makeWatch,turnsReport,CUTS,HIDDEN,MIRRORS,LAPS,LAPS_TIME} from '../src/benchWhy.js';
 import {pictureSize} from '../src/detail.js';
 
 // A minute at 60 a second. Shadows are drawn every third frame and hold up the one after.
@@ -71,7 +71,17 @@ test('With why=hidden, laps draw what houses hide by turns, and it ends left out
   const {g}=fake(); g.behind={on:true}; const w=makeWatch(g,'hidden');
   HIDDEN.forEach((k,i)=>{ assert.equal(w.lap((i*5.8+1)*1000,40).i,i); assert.equal(g.behind.on,k==='all'); });
   assert.equal(w.lap(HIDDEN.length*5800+1,40),null); assert.equal(g.behind.on,true);
-  const text=hiddenReport(HIDDEN.flatMap((k,lap)=>Array(60).fill({ms:k==='all' ? 16 : 20,draw:k==='all' ? 2 : 3,lap}))).join('\n');
+  const text=turnsReport(HIDDEN.flatMap((k,lap)=>Array(60).fill({ms:k==='all' ? 16 : 20,draw:k==='all' ? 2 : 3,lap}))).join('\n');
   assert.match(text,/left out: 62\.5 FPS, 16\.0 ms at 95%, script for drawing 2\.0 ms \(laps 62\.5, /);
   assert.match(text,/as before: 50\.0 FPS/);
+});
+
+test('With why=reflections, only the reflections change by turns, and their frames are told apart',()=>{
+  const {g}=fake(); g.behind={on:true,mirrors:true}; const w=makeWatch(g,'reflections');
+  MIRRORS.forEach((k,i)=>{ w.lap((i*5.8+1)*1000,40); assert.equal(g.behind.mirrors,k==='all'); assert.equal(g.behind.on,true); });
+  assert.equal(w.lap(MIRRORS.length*5800+1,40),null); assert.equal(g.behind.mirrors,true);
+  const rows=MIRRORS.flatMap((k,lap)=>Array.from({length:60},(_,i)=>({ms:i<6 ? (k==='all' ? 18 : 30) : 16,draw:2,lap,mirror:i<6})));
+  const text=turnsReport(rows,'reflections').join('\n');
+  assert.match(text,/left out of reflections: 61\.7 FPS/); assert.match(text,/drawn whole, as before: 57\.5 FPS/);
+  assert.match(text,/30 frames, 18\.0 ms typical, 18\.0 ms on average, 0% slow with it left out; 24 frames, 30\.0 ms typical, 30\.0 ms on average, 100% slow as before/);
 });
