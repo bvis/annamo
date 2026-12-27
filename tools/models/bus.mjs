@@ -122,7 +122,7 @@ const rigidBody = rigid.make([...rigid.regions,
 function build(lod) {
   const parts = rigidBody([7000, 2400, 900][lod]), {box, pod, wheel, mirror} = fittings(parts, lod);
   for (const s of [-1, 1]) {
-    box(.02, .09, 11.1, s * 1.284, .55, .05, dark); // rubbing strip
+    for (const [a, b] of [[-5.55, -3.98], [-2.69, 2.36], [3.66, 5.55]]) box(.02, .09, b - a, s * 1.284, .55, (a + b) / 2, dark); // rubbing strip, broken at the wheels
     for (const z of [-5.45, -2.3, 1.1, 5.4]) box(.014, .07, .14, s * 1.286, .72, z, amber);
     mirror(s, 1.48, 2.22, -6.02);
   }
