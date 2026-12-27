@@ -8,6 +8,10 @@ For additional walkers, unpack the low-detail archive from [rocketbox-threejs](h
 
 The tram: The tram is based on [Adelaide Alstom Citadis 302 (original)](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by [MiguelRamos](https://sketchfab.com/MiguelNevesRamos), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed here: split into sections, thinned out, interior and lettering removed, repainted in Barcelona's livery. `node tools/models/tram.mjs scene.gltf public/models` makes `citadis.json` from the download.
 
+## On the way to the player
+
+The JSON files are for the tools and tests. The build, and the development server, turn each into a `.mesh` with [Meshopt](https://github.com/zeux/meshoptimizer) and deflate (`tools/models/pack.mjs`), and the game opens it again (`src/packed.js`). Nothing is rounded: `tests/packed.test.mjs` compares every triangle. A model added to these folders needs nothing else, but the game must ask for `NAME.mesh`.
+
 ## Vehicle sources
 
 The Fiat 500 and the Vespa are CC BY, as the table says. Their uploaders listed the other vehicles as CC0 when they were downloaded. Only the optimized game assets ship. The keys are the game's slots, so a key does not always name the car in it; `tools/models/rules.mjs` says how each was converted, and `tools/models/candidates.json` lists what else was downloaded. Blend Swap files are `.blend` and were exported to GLB with Blender first; the Golf and the motorbike are drawn along x and are turned by their rules.

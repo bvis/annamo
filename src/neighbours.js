@@ -1,3 +1,4 @@
+import { bytes, fetchModel } from './packed.js';
 // Pick a small cast per ride. Keep children last so solo walkers and dog
 // owners can sample the adult prefix without changing the pose indices.
 export function cast(names, random = Math.random) {
@@ -13,12 +14,10 @@ export function cast(names, random = Math.random) {
 }
 
 export async function neighbours(get) {
-  const read = async name => (await get('neighbours/' + name + '.json')).json();
-  const names = cast(await read('index'));
+  const names = cast(await (await get('neighbours/index.json')).json());
   return Promise.all(names.map(async name => {
-    const {image, ...body} = await read(name);
-    const data = Uint8Array.from(atob(image), ch => ch.charCodeAt(0));
-    const tile = await createImageBitmap(new Blob([data], {type:'image/webp'}));
+    const {image, ...body} = await fetchModel('./models/neighbours/' + name + '.mesh');
+    const tile = await createImageBitmap(new Blob([bytes(image)], {type:'image/webp'}));
     return {body, tile};
   }));
 }
