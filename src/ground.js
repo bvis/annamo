@@ -7,6 +7,7 @@ import { laneWear, tracksGLSL } from './wear.js';
 import { drawShelter } from './roadFields.js';
 import { tileBotany } from './nature.js';
 import { brings, brought } from './warm.js';
+import { gritGLSL, paveGLSL } from './grime.js';
 import { THREE, lerp, hash, IMG, canvas } from './util.js';
 import { tex, panot, photo, relief, reliefOf, grain } from './textures.js';
 import { soilAt, brine } from './far.js';
@@ -93,13 +94,13 @@ function materials() {
       Object.assign(q.uniforms, wet);
       q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvW=position.xz+modelMatrix[3].xz;');
       // far off, where a tile is only a few dots wide, its pattern would beat against the screen: there it gives way to its own mean, a little worn
-      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D uShelter; uniform vec2 uShOrigin; float pvFade,rSh;\n' + noiseGLSL + wetGLSL).replace('#include <map_fragment>', `{ float w=max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*8.; pvFade=1.-smoothstep(.07,.22,w); vec3 near=texture2D(map,vMapUv).rgb, mean=textureLod(map,vMapUv,8.).rgb; vec3 c=mix(mean,near,pvFade); float worn=textureLod(map,vMapUv*.071,5.).r+textureLod(map,vMapUv.yx*.0231,5.).r; c*=.82+.18*worn/max(.05,mean.r); // Faded batches and replacement panots, locked to the actual 20 cm grid.
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D uShelter; uniform vec2 uShOrigin; float pvFade,rSh;\n' + noiseGLSL + wetGLSL + gritGLSL).replace('#include <map_fragment>', `{ float w=max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*8.; pvFade=1.-smoothstep(.07,.22,w); vec3 near=texture2D(map,vMapUv).rgb, mean=textureLod(map,vMapUv,8.).rgb; vec3 c=mix(mean,near,pvFade); float worn=textureLod(map,vMapUv*.071,5.).r+textureLod(map,vMapUv.yx*.0231,5.).r; c*=.82+.18*worn/max(.05,mean.r); // Faded batches and replacement panots, locked to the actual 20 cm grid.
         vec2 tile=floor(vMapUv*8.);
         float batch=fract(52.982*fract(dot(floor(tile/vec2(4.,3.)),vec2(.06711,.00584))));
         float stone=fract(52.982*fract(dot(tile,vec2(.06711,.00584))));
         vec2 seam=abs(fract(vMapUv*8.)-.5);
         float edge=smoothstep(.43,.5,max(seam.x,seam.y));
-        c*=1.-pvFade*edge*(.09+.24*step(.91,stone));
+        c*=1.-pvFade*edge*(.09+.24*step(.91,stone));` + paveGLSL + `
         vec3 repair=mix(vec3(.82,.83,.83),vec3(.95,.97,1.),stone);
         c*=mix(vec3(1.),mix(vec3(.94+.09*stone),repair,step(.91,batch)),pvFade);
         diffuseColor.rgb*=c; pool=0.; locWet=0.; rSh=0.; if(uWet>0.){ rSh=texture2D(uShelter,clamp((vW-uShOrigin)/${TILE.toFixed(1)},0.,1.)).r; locWet=uWet*(1.-rSh*.78); vec2 w=vMapUv*1.6; pool=smoothstep(.62,.72,n2(w*.27+5.)*.62+n2(w*1.1)*.33-(1.-locWet)*.3)*locWet; diffuseColor.rgb*=mix(1.,.47,locWet)*(1.-.25*pool); } }`)

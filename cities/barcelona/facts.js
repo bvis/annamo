@@ -207,3 +207,18 @@ export const LAUNCHES = [
   { name: 'Hotel W', x: 2358, z: 1482, yaw: -.12, roof: [2398, 1502, 100, 8], base: [2430, 1500] },
   { name: 'Montjuïc', x: 548, z: 2074, yaw: 1.95 }
 ];
+
+/* How worn each part of town is, for src/grime.js: a level for everywhere, and circles of x, z, radius and level.
+   The Eixample first, so that the old quarters at its edges win. */
+export const GRIT = { base: .42, places: [
+  [250, -1055, 1100, .2], // the Eixample, Passeig de Gracia in it
+  [620, 260, 550, 1], // el Raval
+  [1340, -50, 450, 1], // el Gotic
+  [1715, -330, 450, .95], // Sant Pere and la Ribera
+  [2380, 280, 450, .85], // la Barceloneta
+  [250, 1000, 550, .75], // el Poble-sec
+  [3500, -2100, 1100, .7], // el Poblenou
+  [-370, -2390, 650, .65], // Gracia
+  [-2170, 730, 650, .65], // Sants
+  [90, 390, 330, .7], // Sant Antoni
+] };
