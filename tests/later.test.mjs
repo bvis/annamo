@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {read} from 'three/addons/libs/ktx-parse.module.js';
 
 // Just enough of a browser for the pictures to arrive one by one.
 const asked=[], answers=new Map();
@@ -33,4 +35,28 @@ test('a small sheet of the whole aerial photograph is there for the start',()=>{
     assert.deepEqual([b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff],[ortho.nx*256,ortho.nz*256]);
     assert.ok(b.length<3e5,`${b.length} bytes`);
   }
+});
+
+test('a picture that cannot come packed comes as it was',async()=>{
+  const warn=console.warn, said=[]; console.warn=m=>said.push(m);
+  const t=later('big.webp',oneColor(1,2,3),0,true); await tick();
+  assert.equal(asked.at(-1),'big.webp','without a renderer nothing is asked for packed');
+  answers.get('big.webp')(true); await tick(); assert.equal(t.image.width,64);
+  begin({}); const u=later('big2.webp',oneColor(1,2,3),0,true);
+  for(let n=0;n<200 && asked.at(-1)!=='big2.ktx2';n++) await tick();
+  assert.equal(asked.at(-1),'big2.ktx2'); answers.get('big2.ktx2')(false); await tick();
+  assert.equal(asked.at(-1),'big2.webp'); answers.get('big2.webp')(true); await tick();
+  assert.equal(u.image.width,64); assert.equal(said.length,1); console.warn=warn;
+});
+
+test('every packed picture was made from the one that lies next to it',()=>{
+  const file=f=>readFileSync(new URL('../'+f,import.meta.url)), list=JSON.parse(file('tools/ktx2.json'));
+  for(const [f,mark] of Object.entries(list)) {
+    assert.equal(createHash('sha256').update(file(f)).digest('hex').slice(0,16),mark,`${f} has changed: run tools/ktx2.py`);
+    const k=read(file(f.replace('.webp','.ktx2')));
+    assert.equal(k.pixelWidth%4+k.pixelHeight%4,0,f); assert.ok(k.levels.length>=Math.log2(Math.max(k.pixelWidth,k.pixelHeight))-1,f+' has its smaller copies');
+  }
+  for(const world of ['public/world/','cities/roma/public/world/']) { const {nx,nz}=JSON.parse(file(world+'city.json')).ortho; for(let n=0;n<nx*nz;n++) assert.ok(list[`${world}ortho-${n%nx}_${Math.floor(n/nx)}.webp`]); }
+  for(const f of ['public/shopRooms','public/shopBehind','public/homeRooms']) assert.ok(list[f+'.webp']);
+  for(const f of ['shopRooms','shopBehind','homeRooms']) if(existsSync(new URL(`../cities/roma/public/${f}.webp`,import.meta.url))) assert.ok(list[`cities/roma/public/${f}.webp`]);
 });

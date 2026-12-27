@@ -9,11 +9,11 @@ import { later, oneColor } from './later.js';
 // None of it shows from the air, where the game starts. Until a sheet is here its rooms are plain and bare.
 let occupants, sheets = null, homes = null;
 const bare = oneColor(131, 112, 95), wall = oneColor(0, 0, 0);
-const get = (n, stand) => { const t = later('./' + n + '.webp', stand); if (stand !== wall) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const get = (n, stand, packed) => { const t = later('./' + n + '.webp', stand, 1, packed); if (stand !== wall) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const measure = (t, native) => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.format = native ? THREE.RGBAFormat : THREE.RGFormat; return t; };
 export function bringDisplays(native = false) {
-  sheets = [get('shopRooms', bare), get('shopBehind', bare), measure(get('shopDepth', wall), native)];
-  homes = [get('homeRooms', bare), measure(get('homeDepth', wall), native)];
+  sheets = [get('shopRooms', bare, true), get('shopBehind', bare, true), measure(get('shopDepth', wall), native)];
+  homes = [get('homeRooms', bare, true), measure(get('homeDepth', wall), native)];
   occupants = get('roomPeople', oneColor(0, 0, 0, 0));
 }
 /** Whether photographs stand behind the windows upstairs. Without those of the shops the drawn rooms are needed anyway. */
