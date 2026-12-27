@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planTiles} from '../src/stream.js';
+
+function street(){
+  const files=new Map(), requested=[];
+  return {
+    near:300, files, requested,
+    far(i,j,x){return Math.max(0,Math.abs(i*400+200-x)-200)},
+    wanted(x,z,r){
+      return [-2,-1,0,1,2,3].map(i=>[this.far(i,0,x),i,0]).filter(([d])=>d<r);
+    },
+    file(i){
+      const k=(i>>1)+'_0';
+      if(!files.has(k)){
+        requested.push(k);
+        files.set(k,{d:{},t:0});
+      }
+      return files.get(k);
+    }
+  };
+}
+
+test('streamer keeps rider tile first and prefetches beyond the build radius',()=>{
+  const t=street();
+  planTiles(t,250,0,[160,0],false,10);
+  assert.equal(t.queue[0][1],0);
+  assert.ok(t.files.has('1_0'));
+  assert.ok(t.queue.every(r=>r[1]<2));
+});
+test('a U-turn reuses downloaded tiles, then expires unused data',()=>{
+  const t=street();
+  planTiles(t,250,0,[160,0],false,0);
+  const count=t.requested.length;
+  planTiles(t,250,0,[-160,0],false,200);
+  planTiles(t,250,0,[160,0],false,400);
+  assert.equal(t.requested.length,count);
+  planTiles(t,-350,0,[0,0],false,17000);
+  assert.ok(!t.files.has('1_0'));
+});
+test('station jumps only request the immediate neighborhood',()=>{
+  const t=street();
+  planTiles(t,250,0,[0,0],true,0);
+  assert.ok(!t.files.has('1_0'));
+});

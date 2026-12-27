@@ -1,0 +1,259 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!--page-->
+<title>{{game}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{game}}">
+<meta property="og:title" content="{{headline}}">
+<meta property="og:description" content="{{summary}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{url}}social.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{picture}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="{{game}} is a free-roaming 3D game. Explore {{city}} on foot, by bike, scooter or car. Discover real streets, hills and landmarks with a searchable map, three camera views, weather and time controls.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700;800&display=swap">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#a9c0d4;color:#fff;font:500 16px/1.35 "Hanken Grotesk",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;opacity:0;transition:opacity .8s}.ready #view{opacity:1}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+#cover{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:20px;padding:max(28px,env(safe-area-inset-top)) max(5vw,20px,env(safe-area-inset-right)) max(6vh,28px,env(safe-area-inset-bottom)) max(5vw,20px,env(safe-area-inset-left));background:linear-gradient(#0000 45%,#14100cb8);transition:opacity .6s}
+#cover h1{margin:0;font-weight:800;font-size:min(12vw,14vh,104px);line-height:.94;letter-spacing:-.035em;max-width:9em;text-wrap:balance;text-shadow:0 2px 30px #0006}
+#cover #where{margin:0;max-width:31em;font-size:18px;text-shadow:0 1px 8px #000a}
+#go{align-self:flex-start;padding:0 34px;height:60px;border-radius:30px;background:#d8232a;font-weight:700;font-size:20px;opacity:0;transition:opacity .4s,background .15s}#go:hover{background:#b9171e}.ready #go{opacity:1}
+#atlas{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 48%,#436472,#203744 75%);overflow:hidden}
+#atlas canvas{display:block;width:100%;height:100%;object-fit:cover;animation:approach 26s ease-in-out infinite alternate}
+#atlas::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#fbd2ad70,transparent 28%),linear-gradient(30deg,#091c2cba,transparent 55%);box-shadow:inset 0 0 14vw #11263888}
+@keyframes approach{to{transform:scale(1.16) translate(-1%,1%)}}
+#load{display:flex;flex-direction:column;gap:10px;width:min(330px,88vw);position:absolute;bottom:max(6vh,28px,env(safe-area-inset-bottom));text-shadow:0 1px 5px #081421;font-size:16px}
+.ready #load{display:none}
+#bar{height:5px;border-radius:4px;background:#ffffff47;overflow:hidden}
+#bar i{display:block;position:relative;overflow:hidden;height:100%;width:0;background:#ffb384;transition:width .32s ease-out;border-radius:inherit}
+#bar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);animation:glint 1.65s ease-in-out infinite}
+@keyframes glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){#atlas canvas,#bar i::after{animation:none}#bar i,#view,#go{transition:none}}
+.gone #cover{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.hud{position:fixed;opacity:0;pointer-events:none;transition:opacity .4s;text-shadow:0 1px 3px #000b,0 0 18px #0007}.riding .hud{opacity:1}.riding .hud button,.riding button.hud{pointer-events:auto}.bare .hud{opacity:0!important}
+#place{left:max(26px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));max-width:calc(100vw - 200px)}#here{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:700;font-size:clamp(16px,1.65vw,23px);line-height:1.1}#place small{font-size:16px}#fps{margin-left:.7em;font-size:13px;opacity:.88}#place small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#place #spot[hidden],.below #spot{display:none}#place #pilot{display:block;min-height:38px;margin:0 0 10px;padding:0 15px;border-radius:19px;background:#17130fb8;color:#fff;font-weight:700;font-size:14px;text-shadow:none}#place #pilot[hidden]{display:none}#place #pilot[aria-pressed=true]{background:#1f6fd6}#place #pinHud{display:flex;gap:.5em;margin-top:2px;max-width:min(24em,100%);color:#ffd23f;font-weight:700;font-size:14px}#pinName{overflow:hidden;text-overflow:ellipsis;min-width:0}#pinFar{flex:none}#speed,#fps,#pinHud{font-variant-numeric:tabular-nums}
+#open{right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));padding:0;width:clamp(76px,9vw,128px);height:clamp(76px,9vw,128px);border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 24px #0006}#mini{width:100%;height:100%;border-radius:50%;display:block}
+#light,#pause{right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:48px;height:48px;border-radius:24px;background:#17181a80;display:grid;place-items:center}#pause i{width:14px;height:16px;border:solid #fff;border-width:0 5px}
+#light{right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#light svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#light .sun,#light.night .moon{display:none}#light.night .sun{display:block}
+#light:hover,#pause:hover{background:#17181acd}.bare #light{pointer-events:none}
+#stairs{left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:0 24px 0 18px;height:54px;border-radius:27px;background:#17130fd9;box-shadow:0 0 0 2px #fff6;font-weight:700;white-space:nowrap}#stairs i{display:grid;place-items:center;width:24px;height:24px;background:#d8232a;transform:rotate(45deg);font:800 15px/1 inherit;font-style:normal}#stairs i::first-letter{font-weight:800}#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s}#dim.on{opacity:1}.below #light{display:none}
+#lines{right:max(18px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + clamp(76px,9vw,128px) + 18px);display:flex;flex-direction:column;align-items:center;gap:14px}#lines button{touch-action:none;border-radius:50%;background:#17130f9c;box-shadow:0 0 0 2px #fff9;font-weight:800;text-shadow:none}#lines #swing{width:104px;height:104px;font-size:19px}#lines #zip,#lines #push{width:68px;height:68px;font-size:16px}#lines button.on{background:#17807c;box-shadow:0 0 0 4px #e3a02f}@media(max-height:480px){#lines{flex-direction:row;bottom:max(20px,env(safe-area-inset-bottom));right:calc(max(20px,env(safe-area-inset-right)) + 100px)}}
+#board{left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 154px);transform:translateX(-50%);min-height:50px;padding:0 24px;border-radius:25px;background:#17130fd9;box-shadow:0 0 0 2px #fff6;font-weight:700;max-width:90vw}
+#stop,#stops{right:max(16px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 58px);width:min(270px,62vw);max-height:46vh;overflow:auto;padding:10px 12px;border-radius:16px;background:#17130fd9;text-shadow:none}
+#arrivals button,#stopRows button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;text-shadow:none}#arrivals i{font-style:normal;font-weight:800;min-width:2.6em;text-align:center;border-radius:6px;padding:2px 4px}#arrivals span,#stopRows button{font-size:14px}#arrivals span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#arrivals small,#stopRows small{font-size:12px;opacity:.8;margin-left:auto;white-space:nowrap}
+#ride{left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:92vw;padding:8px 12px;border-radius:22px;background:#17130fd9;text-shadow:none;font-weight:700}#ride button{min-height:36px;padding:0 14px;border-radius:18px;background:#ffffff26;font-weight:700}
+@media(max-height:480px){#ride{bottom:max(14px,env(safe-area-inset-bottom))}#board{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#stop,#stops{max-height:52vh}}
+#board[hidden],#stop[hidden],#stops[hidden],#ride[hidden],#ride button[hidden]{display:none}
+#tell{left:50%;top:max(9vh,60px);transform:translateX(-50%);padding:11px 20px;border-radius:24px;background:#17181ab8;text-shadow:none;font-weight:700;text-align:center;width:max-content;max-width:88vw;opacity:0!important}#tell.on{opacity:1!important}#tell small{display:block;font-weight:500;font-size:14px}.bare #tell{opacity:0!important}
+#map{position:fixed;inset:0;background:#efeade}#map canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#map small{max-width:calc(100vw - 40px);box-sizing:border-box;position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));color:#4a4038;font-size:13px;background:#fffc;padding:3px 8px;border-radius:6px;pointer-events:none}
+#map>button[data-do="map"]{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));padding:0 20px;border-radius:22px;background:#d8232a;font-weight:700}
+#mapBar{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));width:min(360px,calc(100vw - 130px));display:flex;flex-direction:column;gap:6px;z-index:2}#mapSearch{width:100%;height:44px;padding:0 16px;border:0;border-radius:22px;background:#fffefae8;color:#231d18;font:600 15px/1 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 4px 18px #0002}#mapSearch::placeholder{color:#786d62;font-weight:500}#mapHint{font-size:12px;color:#4a4038;background:#fffc;padding:4px 10px;border-radius:10px;align-self:flex-start}
+#mapTours{display:flex;gap:6px;width:calc(100vw - 36px);overflow-x:auto;scrollbar-width:none;padding-bottom:4px}#mapTours::-webkit-scrollbar{display:none}#mapTours button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:#fffefae8;color:#1c4f96;font-weight:700;font-size:14px;box-shadow:0 3px 12px #0002}#mapTours button span{margin-left:.5em;font-weight:500;font-size:12px;color:#5d6672}#mapTours button.on{background:#1f6fd6;color:#fff}#mapTours button.on span{color:#dfeaff}#mapTours button.going::before{content:'●';margin-right:.4em;color:#f0b418}#mapTrail{align-self:flex-start;min-height:40px;padding:0 14px;border-radius:20px;background:#fffefae8;color:#231d18;font-weight:700;font-size:14px;box-shadow:0 3px 12px #0002}#mapTrail[hidden]{display:none}#mapTrail::before{content:'';display:inline-block;width:16px;height:3px;margin-right:.6em;border-radius:2px;background:#d8232a;vertical-align:middle}#mapHits{margin:0;padding:4px;list-style:none;background:#fffefaf5;border-radius:14px;box-shadow:0 8px 26px #0003;max-height:min(46vh,320px);overflow:auto}#mapHits button{width:100%;min-height:40px;padding:8px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;color:#231d18;font-weight:700;font-size:14px}#mapHits button span{font-weight:500;font-size:12px;color:#6c6055;white-space:nowrap}#mapHits button:hover,#mapHits button.on{background:#f1eadc}
+#mapPick{position:absolute;left:50%;bottom:max(44px,calc(env(safe-area-inset-bottom) + 34px));transform:translateX(-50%);background:#1c1815eb;color:#fff;padding:12px 14px 12px 18px;border-radius:18px;box-shadow:0 10px 30px #0005;display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:calc(100vw - 32px);z-index:2}#mapPick .btns button:disabled{opacity:.55;cursor:default}#mapPick .info{min-width:140px}#mapPick .info b{display:block;font-size:16px;line-height:1.15}#mapPick .info span{font-size:13px;color:#d6cdc2}#mapPick .btns{display:flex;gap:8px;align-items:center}#mapPick button{padding:0 16px;border-radius:20px;min-height:40px;font-weight:700;font-size:14px;background:#fff;color:#1b1613}#mapPick #mapAuto{background:#1f6fd6;color:#fff}#mapPick button[hidden]{display:none}#mapPick #mapGo{background:#d8232a;color:#fff}#mapPick #mapPin.on{background:#ffd23f;color:#1b1613}#mapPick #mapDrop{padding:0 12px;background:#ffffff24;color:#fff}
+#bench{position:fixed;inset:0;overflow:auto;background:#17130fd9;padding:max(8vh,24px) max(6vw,20px)}#bench>div{max-width:720px;margin:auto;display:grid;gap:18px}#bench h2{margin:0;font-weight:800;font-size:40px;letter-spacing:-.02em}#bench p{margin:0;font-size:20px}#bench pre{margin:0;padding:18px;border-radius:14px;background:#0006;font:500 15px/1.6 "Hanken Grotesk",system-ui,sans-serif;white-space:pre-wrap;user-select:text;-webkit-user-select:text}#bench .acts{display:flex;flex-wrap:wrap;gap:12px}#bench .acts button{padding:0 22px;border-radius:24px;background:#fff;color:#1b1613;font-weight:700;min-height:48px}#bench .acts #benchCopy{background:#d8232a;color:#fff}
+#menu{position:fixed;inset:0;display:flex;background:linear-gradient(90deg,#17130ff5,#17130fe8 300px,#17130fd4);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none}
+#menu h2{margin:0 0 18px;font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.02em}#menu nav,#menu section[data-page]{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#fff5 transparent}
+#menu nav{flex:none;width:280px;padding:clamp(18px,7vh,56px) 16px 20px 32px;display:flex;flex-direction:column;gap:4px}#menu nav h2{padding-left:16px}#menu nav button{flex:none;padding:0 16px;border-radius:14px;text-align:left;font-weight:700;font-size:18px}#menu nav button:hover{background:#ffffff17}#menu nav button[aria-current]{background:#ffffff26;box-shadow:inset 4px 0 #ffd23f}#menu nav #on{background:#d8232a;margin-bottom:4px}#menu nav #on:hover{background:#b9171e}#menu nav #toMap{margin-bottom:14px}
+#menu section[data-page]{flex:1;padding:clamp(18px,7vh,56px) 32px 40px}#menu section[data-page]>*{max-width:640px}#menu .back{display:none}body:has(#menu:not([hidden])) .hud{opacity:0!important}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;padding:12px 0;border-top:1px solid #ffffff24}.row.wide{grid-template-columns:11em minmax(0,1fr)}.row label,.row b{font-weight:700;min-height:44px;display:flex;align-items:center}.row p{grid-column:1/-1;max-width:34em;font-size:15px;color:#e4dcd2}.row p a{color:#fff}#menu p{margin:0}
+.row button,#menu .acts button,#menu .acts a{padding:0 20px;border-radius:22px;background:#fff;color:#1b1613;font-weight:700}#menu #re{justify-self:start;background:#d8232a;color:#fff;margin-top:8px}
+#menu select{font:inherit;font-weight:600;min-width:0;max-width:100%;height:44px;padding:0 12px;border-radius:12px;border:0;background:#fff;color:#1b1613}#menu input[type=range]{width:100%;min-width:0;height:44px;margin:0;accent-color:#ffd23f}
+#menu input[role=switch]{appearance:none;-webkit-appearance:none;position:relative;width:60px;height:34px;margin:5px 0;border-radius:17px;background:#ffffff3d;cursor:pointer;transition:background .15s}#menu input[role=switch]::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}#menu input[role=switch]:checked{background:#2f9d5b}#menu input[role=switch]:checked::after{transform:translateX(26px)}
+.mode{display:flex;align-items:center;gap:16px;padding:14px 16px;margin-bottom:8px;border-radius:14px;background:#ffffff14;cursor:pointer}.mode:hover{background:#ffffff21}.mode:has(:checked){background:#ffffff26;box-shadow:inset 4px 0 #ffd23f}.mode input{flex:none;width:22px;height:22px;margin:0;accent-color:#ffd23f}.mode b{display:block;font-size:18px}.mode span{font-size:15px;color:#e4dcd2}.mode b{color:#fff}
+#jobs{padding-top:14px}#jobs h3{margin:0 0 4px;font-size:20px}#jobSum{font-size:15px;color:#e4dcd2}#jobList{display:grid;gap:8px;margin-top:12px}#menu .job{padding:12px 16px;border-radius:14px;background:#fffaf0;color:#1b1613;text-align:left}#menu .job:hover{background:#ffe9a8}.job b,.job span{display:block}.job span{font-size:14px;color:#5a5047}
+#job{left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;max-width:min(400px,calc(100vw - 152px));min-height:48px;padding:6px 18px 6px 14px;border-radius:24px;background:#17181ab8;text-align:left;text-shadow:none;line-height:1.15}#job b{font-size:20px;font-variant-numeric:tabular-nums}#job b:empty{display:none}#job>span{min-width:0}#jobTo{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}#job small{font-size:13px}#job.hurry b{color:#ffd23f}#job.late b{color:#ff9b8a}
+#hourt{font-variant-numeric:tabular-nums}.time{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;align-items:center;gap:14px}.time button{justify-self:start}
+#version span,#mailText{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}#menu .acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px;grid-column:1/-1;padding:10px 0 4px}#menu .acts a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}#menu a:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}#radioNow a{color:#fff;text-underline-offset:3px}#radioNow:not(:has(span:not(:empty))){display:none}#menu .quiet{padding-top:16px;border-top:1px solid #ffffff24;color:#e4dcd2;font-size:15px}#menu .quiet small{display:block;margin-top:4px}
+@media(max-width:700px){#menu nav{flex:1;width:auto;padding:24px 20px}#menu nav button{min-height:52px}#menu section[data-page]{display:none;padding:14px 20px 40px}#menu.in nav{display:none}#menu.in section[data-page]:not([hidden]){display:block}#menu nav button[aria-current]{background:none;box-shadow:none}#menu nav button[data-to]::after{content:"";float:right;width:8px;height:8px;margin-top:.4em;border:solid #fff9;border-width:2px 2px 0 0;transform:rotate(45deg)}#menu .back{display:inline-flex;align-items:center;gap:10px;margin:0 0 8px;padding:0 14px 0 2px;font-weight:700}#menu .back::before{content:"";width:9px;height:9px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg)}.row.wide{grid-template-columns:minmax(0,1fr)}.row.wide select{justify-self:start}}
+@media(max-height:480px) and (min-width:701px){#menu nav{width:230px;padding:12px 12px 12px 16px;gap:0}#menu nav h2{display:none}#menu nav button{font-size:16px}#menu nav #toMap{margin-bottom:4px}#menu section[data-page]{padding:14px 24px 24px}#menu h2{font-size:24px;margin-bottom:8px}}
+dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px;margin:0}dl div{display:flex;gap:12px}dt{min-width:92px;font-weight:700;color:#ffd23f}dd{margin:0}
+@media(max-width:600px){#open{width:74px;height:74px}#place{left:max(18px,env(safe-area-inset-left));max-width:calc(100vw - 18px - 74px - 34px - env(safe-area-inset-left) - env(safe-area-inset-right))}#mapPick{width:calc(100vw - 32px)}#mapPick .info{flex:1 1 100%}#mapPick .btns{flex:1;flex-wrap:wrap}#mapPick .btns #mapAuto{flex:1 0 100%}#mapPick .btns button{padding:0 12px}#mapPick .btns #mapGo,#mapPick .btns #mapPin{flex:1}#mapHits button{flex-direction:column;align-items:flex-start;gap:1px}#mapPick{bottom:max(64px,calc(env(safe-area-inset-bottom) + 54px))}#cover #where{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.credits{color:#fff;font-size:15px;line-height:1.45}
+.credits summary{cursor:pointer;list-style:none;font-weight:700;display:flex;align-items:center;gap:12px;min-height:44px}
+.credits summary::-webkit-details-marker{display:none}
+.credits summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.credits[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.credits :focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+.credits section{padding:14px 0;border-top:1px solid #ffffff36;break-inside:avoid}
+.credits h3{margin:0 0 8px;font-size:16px;color:#ffdb91}
+.credits ul{margin:0;padding:0;list-style:none;color:#eee9e2}
+.credits li+li{margin-top:7px}
+.credits a{color:white;text-underline-offset:3px}
+.credits div{user-select:text;-webkit-user-select:text}
+#menu .credits{border-top:1px solid #ffffff40}
+#menu .credits summary{min-height:52px}
+#menu .credits div{columns:280px 2;column-gap:32px}
+#cover .credits{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:1;background:#17130fd9;border-radius:22px;padding:0 18px}
+#cover .credits[open]{width:min(440px,calc(100% - 32px - env(safe-area-inset-right) - env(safe-area-inset-left)));background:#191714f7}
+#cover .credits summary{justify-content:flex-end}
+#cover .credits div{max-height:min(65vh,calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain;padding-right:6px}
+@media(max-height:400px){#cover{gap:10px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#go{height:46px}#load{bottom:max(14px,env(safe-area-inset-bottom))}}
+@media(max-width:380px){#place small{font-size:14px}#fps{font-size:12px;margin-left:.5em}#place #pinHud{font-size:13px}}
+body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
+#padStart{display:none;margin:0;font-weight:700;text-shadow:0 2px 6px #000}
+.gamepad #go:not(:disabled)+#padStart{display:block}
+#padReticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #241c16;pointer-events:none}
+#padReticle::after{content:'';position:absolute;inset:7px;background:#241c16;border-radius:50%}
+#mapPadHint{display:none}
+.gamepad #mapPadHint{display:block;font-size:12px;color:#4a4038;background:#fffc;padding:4px 10px;border-radius:10px;align-self:flex-start}
+.gamepad #mapHint{display:none}
+#padKeys{position:absolute;z-index:3;inset:0;background:#17130fd9;display:grid;place-items:center;padding:12px;overflow:auto}
+#padKeys section{width:min(540px,100%);background:#231d18;border-radius:18px;padding:12px}
+#padKeys output{display:block;min-height:1.6em;margin-bottom:8px;overflow-wrap:anywhere;font-weight:700}
+#padKeys section>div{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#padKeys button{background:#ffffff24;border-radius:8px;min-height:clamp(24px,8vh,44px);font-size:clamp(12px,3vw,16px)}
+#padKeys button:nth-last-child(-n+3){grid-column:span 3}
+.gamepad [data-pad-shortcut]::after{content:attr(data-pad-shortcut);display:inline-block;color:#ffd23f;font-size:.8em;margin-inline-start:.5em;white-space:nowrap}
+#launchBar{left:50%;bottom:max(86px,calc(env(safe-area-inset-bottom) + 72px));transform:translateX(-50%);display:flex;gap:8px;max-width:94vw}
+#launchBar button{background:#094e46eb;border:1px solid #ffffff57;border-radius:24px;padding:0 18px;font-weight:700;white-space:nowrap;touch-action:manipulation}
+#launchBar #takeoff{background:#d8232a}
+.bare #launchBar button,.below #launchBar button,.aboard #launchBar button{display:none}
+@media(hover:hover) and (pointer:fine){body:not(.gamepad) #launchBar button::after{content:attr(aria-keyshortcuts);margin-inline-start:.5em;color:#ffe895;font-size:.8em}}
+#flightInfo{font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+  #launchBar{bottom:max(14px,env(safe-area-inset-bottom))}
+  body:has(#launchBar button:not([hidden])) #place{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px)}
+}
+@media(max-width:540px){
+  #launchBar button{padding:0 12px}
+  body:has(#launchBar button:not([hidden])) #open{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px)}
+  #place #flightInfo{white-space:normal}
+}
+</style>
+<div id="atlas" aria-hidden="true"><canvas></canvas></div>
+<canvas id="view" tabindex="0" aria-label="{{city}} in 3D"></canvas>
+<div id="cover"><h1>{{game}}</h1><p id="where">Explore {{city}} on foot, by bike, scooter or car.</p><div id="load"><span id="what" role="status">Unfolding the map</span><div id="bar"><i></i></div></div><button id="go" disabled>Start exploring</button><p id="padStart">A / Cross to start</p></div>
+<div id="place" class="hud"><button id="pilot" type="button" data-do="pilot" aria-pressed="false" aria-keyshortcuts="P" hidden>Autopilot</button><div id="here">{{city}}</div><small id="spot" hidden></small><small><span id="speed">0</span> km/h<span id="fps"></span><span id="travelLabel"></span></small><small id="flightInfo" hidden></small><small id="pinHud" hidden><span id="pinName"></span><b id="pinFar"></b></small></div>
+<button id="open" class="hud" data-do="map" aria-label="Open the map"><canvas id="mini" width="264" height="264"></canvas></button>
+<button id="light" class="hud" data-do="time" aria-label="Switch to night" aria-keyshortcuts="N">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+</button>
+<button id="job" class="hud" type="button" data-do="jobs" aria-keyshortcuts="J" hidden><b id="jobTime"></b><span><span id="jobTo"></span><small id="jobFar"></small></span></button>
+<button id="pause" class="hud" data-do="menu" aria-label="Pause"><i></i></button>
+<div id="lines" class="hud" hidden><button id="zip" type="button" aria-label="Pull up to a roof">Zip</button><button id="push" type="button" aria-label="Push in mid-air">Push</button><button id="swing" type="button" aria-label="Hold to swing, let go to fly">Swing</button></div>
+<div id="launchBar" class="hud"><button id="lift" aria-keyshortcuts="G" data-do="stairs" hidden></button><button id="takeoff" aria-keyshortcuts="Space" data-do="hop" hidden>Launch</button></div>
+<button id="stairs" class="hud" type="button" aria-keyshortcuts="G" hidden><i aria-hidden="true">M</i><span>Go down to <b></b></span></button>
+<button id="board" class="hud" type="button" aria-keyshortcuts="G" hidden></button>
+<div id="stop" class="hud" hidden><b id="stopName"></b><div id="arrivals"></div></div>
+<div id="ride" class="hud" hidden><span id="rideNext"></span><button id="rideStops" type="button" aria-keyshortcuts="L">Stops</button><button id="rideSit" type="button">Sit</button><button id="rideOut" type="button" hidden>Get off</button></div>
+<div id="stops" class="hud" hidden><b>Skip to</b><div id="stopRows"></div></div>
+<div id="dim" aria-hidden="true"></div>
+<div id="tell" class="hud" role="status"></div>
+<div id="map" hidden><canvas></canvas><div id="padReticle" aria-hidden="true" hidden></div><div id="mapBar"><input id="mapSearch" type="search" placeholder="Search street, metro, school, market…" autocomplete="off" spellcheck="false" aria-label="Search {{city}} places"><span id="mapHint">Tap any street to ride or pin · Click Metro/{{bikes}} to jump</span><span id="mapPadHint">D-pad or right stick to move focus · Left stick to pan · Triggers to zoom · X / Square to select the crosshair · Y / Triangle to recenter</span><ul id="mapHits" hidden role="listbox"></ul><div id="mapTours" aria-label="Guided tours"></div><button id="mapTrail" type="button" hidden>Clear my path</button></div><div id="mapPick" hidden><div class="info"><b id="mapPickName"></b><span id="mapPickMeta"></span></div><div class="btns"><button id="mapAuto" type="button" hidden>Autopilot</button><button id="mapGo" type="button">Ride here</button><button id="mapPin" type="button">Set pin</button><button id="mapDrop" type="button" aria-label="Dismiss">×</button></div></div><button data-do="map">Close</button><small>{{mapCredit}}</small><div id="padKeys" hidden><section aria-label="Map search keyboard"><output aria-label="Search text"></output><div></div></section></div></div>
+<div id="bench" hidden role="dialog" aria-labelledby="benchTitle"><div><h2 id="benchTitle">Speed test done</h2><p id="benchVerdict"></p><pre id="benchText"></pre><div class="acts"><button id="benchCopy">Copy the result</button><button id="benchRain"></button><button id="benchOther"></button><button id="benchAgain">Run it again</button><button id="benchRide">Ride</button></div></div></div>
+<div id="menu" hidden role="dialog" aria-modal="true" aria-label="Paused">
+<nav aria-label="Menu"><h2>Paused</h2><button id="on" data-do="menu">Resume</button><button id="toMap" type="button">City map</button><button type="button" data-to="modes">Modes</button><button type="button" data-to="ride">Ride</button><button type="button" data-to="sky">Time and weather</button><button type="button" data-to="picture">Picture</button><button type="button" data-to="sound">Sound</button><button type="button" data-to="controls">Controls</button><button type="button" data-to="gamepad">Gamepad</button><button type="button" data-to="about">About</button></nav>
+<section data-page="modes" aria-labelledby="page-modes" hidden><button class="back" type="button">Menu</button><h2 id="page-modes">Modes</h2>
+<div id="modes" role="radiogroup" aria-labelledby="page-modes">
+<label class="mode"><input type="radio" name="mode" value="free" checked><span><b>Free ride</b>Go where you like.</span></label>
+<label class="mode" id="courierMode"><input type="radio" name="mode" value="courier"><span><b>Courier</b>Carry a parcel across town before the time runs out. No jumping on the map while you have it.</span></label>
+<label class="mode"><input type="radio" name="mode" value="zombies" id="zombies"><span><b>Zombies</b>The traffic is gone and everybody on foot is after you.</span></label>
+</div>
+<div id="jobs" hidden><h3 id="jobHead"></h3><p id="jobSum"></p><div id="jobList"></div><div class="acts"><button id="jobMore" type="button">Other parcels</button><button id="jobQuit" type="button" hidden>Give up this parcel</button></div></div>
+</section>
+<section data-page="ride" aria-labelledby="page-ride" hidden><button class="back" type="button">Menu</button><h2 id="page-ride">Ride</h2>
+<div class="row wide"><label for="travel">Travel by</label><select id="travel"><option value="scooter">Scooter</option><option value="foot">Walk / run</option><option value="bike">Bicycle</option><option value="car">Compact car</option><option value="aranya">{{swinger}} (swing on lines)</option><option value="glider">Hang glider</option></select></div>
+<div class="row wide"><label for="camera">View</label><select id="camera"></select></div>
+<div class="row"><b id="returnLabel">Return to the street</b><button id="resetRide" type="button">Return</button></div>
+<div class="row"><label for="display">Street name, speed and map</label><input id="display" type="checkbox" role="switch"></div>
+<div class="quiet"><p id="finds"></p><small id="transit">Loading bus routes…</small></div>
+</section>
+<section data-page="sky" aria-labelledby="page-sky" hidden><button class="back" type="button">Menu</button><h2 id="page-sky">Time and weather</h2>
+<div class="row wide"><label for="hour">Time of day</label><div class="time"><input id="hour" type="range" min="5" max="24" step=".1"><span id="hourt"></span><button id="switchTime" data-do="time">Switch to night</button></div></div>
+<div class="row wide"><label for="weather">Weather</label><select id="weather"><option value="clear">Clear</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option></select></div>
+</section>
+<section data-page="picture" aria-labelledby="page-picture" hidden><button class="back" type="button">Menu</button><h2 id="page-picture">Picture</h2>
+<div class="row"><label for="webgpu">WebGPU preview</label><input id="webgpu" type="checkbox" role="switch" aria-describedby="gpuHelp"><p id="gpuHelp">Try the experimental renderer for this URL. Lighting, glass and weather can look different. Turn this off and apply to switch back.</p></div>
+<div class="row wide"><label for="quality">Detail</label><select id="quality" aria-describedby="qualityHelp"><option value="mobile">Mobile</option><option value="low">Lighter</option><option value="high">Full</option></select><p id="qualityHelp">Mobile keeps nearby detail and reduces distant scenery, traffic and reflections to save power.</p><button id="re" type="button" hidden>Reload to apply</button></div>
+<div class="row"><label for="adapt">Adapt sharpness to speed</label><input id="adapt" type="checkbox" role="switch" aria-describedby="adaptHelp"><p id="adaptHelp">When the picture falls behind, it gets a little softer until the ride is even again.</p></div>
+<div class="row" id="edgesRow" hidden><label for="edges">Smooth edges</label><input id="edges" type="checkbox" role="switch" aria-describedby="edgesHelp"><p id="edgesHelp">Railings, wires and rooftops look cleaner, but the ride gets a little less fluid.</p></div>
+<div class="row"><b>Speed test</b><button id="speedtest" type="button">Start</button><p>Rides the same street for a minute and shows how fast the game runs here.</p></div>
+</section>
+<section data-page="sound" aria-labelledby="page-sound" hidden><button class="back" type="button">Menu</button><h2 id="page-sound">Sound</h2>
+<div class="row"><label for="mute">Sound</label><input id="mute" type="checkbox" role="switch"></div>
+<div class="row"><b>Radio power</b><button type="button" data-do="radio">Toggle radio</button></div>
+<div class="row wide"><label for="radio">Station</label><select id="radio" aria-describedby="radioNow"><option value="">Off</option></select><p id="radioNow" role="status"><span></span> <a target="_blank" rel="noopener" hidden></a></p></div>
+<div class="row wide" id="radioLoud"><label for="radioVolume">Radio volume</label><input id="radioVolume" type="range" min="0" max="1" step=".05"></div>
+</section>
+<section data-page="controls" aria-labelledby="page-controls" hidden><button class="back" type="button">Menu</button><h2 id="page-controls">Controls</h2>
+<dl><div><dt>1–5</dt><dd>Scooter, walk, bicycle, car, {{swinger}}</dd></div><div style="grid-column:1/-1"><dt>6</dt><dd>Hang glider. Face a steep descent or take a roof lift with G. Space launches, W dives, S pulls up, A and D bank. R returns to launch.</dd></div><div><dt>W S</dt><dd>Throttle, brake</dd></div><div><dt>A D</dt><dd>Steer</dd></div><div><dt>Shift</dt><dd>Run, sprint or boost scooter</dd></div><div><dt>Space</dt><dd>Hop</dd></div><div><dt>J</dt><dd>Modes and parcels</dd></div><div><dt>G, L</dt><dd>On or off a bus or tram, its stops</dd></div><div style="grid-column:1/-1"><dt>Space, E</dt><dd>As {{swinger}}: hold to swing, let go to fly; E pulls you to a roof, F pushes you on in mid-air. Walk into a wall to crawl up it, with Shift to run up; walk off a roof to climb down</dd></div><div><dt>X</dt><dd>Wheelie; with S, stoppie</dd></div><div><dt>C</dt><dd>Skid; in the air, spin</dd></div><div><dt>Z</dt><dd>No hands</dd></div><div><dt>B</dt><dd>Horn</dd></div><div><dt>Q</dt><dd>Look back</dd></div><div><dt>Drag</dt><dd>Look round</dd></div><div><dt>V</dt><dd>Change view</dd></div><div><dt>R</dt><dd>Back to the street</dd></div><div><dt>M</dt><dd>City map</dd></div><div><dt>P</dt><dd>Autopilot on a tour</dd></div><div><dt>N</dt><dd>Day or night</dd></div><div><dt>O</dt><dd>Radio on or off</dd></div><div><dt>, .</dt><dd>Previous, next station</dd></div><div><dt>T</dt><dd>Clear, rain, thunderstorm</dd></div><div><dt>H</dt><dd>Hide the display</dd></div></dl>
+</section>
+<section data-page="gamepad" aria-labelledby="page-gamepad" hidden><button class="back" type="button">Menu</button><h2 id="page-gamepad">Gamepad</h2>
+<p id="padStatus" role="status">Press a button on a standard gamepad to connect.</p>
+<div class="row wide"><label for="padDead">Stick dead zone</label><div><input id="padDead" type="range" min="5" max="40" step="1"><output id="padDeadValue" for="padDead"></output></div></div>
+<div class="row wide"><label for="padLook">Look sensitivity</label><div><input id="padLook" type="range" min="50" max="150" step="5"><output id="padLookValue" for="padLook"></output></div></div>
+<div class="row"><label for="padRumble">Vibration</label><input id="padRumble" type="checkbox" role="switch"></div>
+<div class="row wide"><label for="padAction">Ride action</label><select id="padAction"></select></div>
+<div class="row wide"><label for="padButton">Assigned button</label><select id="padButton"></select><p>Changing a button swaps the two ride actions. Menu and map navigation keep their own controls.</p></div>
+<div class="row"><button id="padReset" type="button">Restore gamepad defaults</button></div>
+<p>D-pad or right stick to move focus. A / Cross to select, B / Circle to go back. Left and right change a focused slider or list.</p>
+<h3>Ride bindings</h3><dl id="padBindings"></dl>
+</section>
+<section data-page="about" aria-labelledby="page-about" hidden><button class="back" type="button">Menu</button><h2 id="page-about">About</h2>
+<div class="row wide" id="version"><b>Version</b><span></span></div>
+{{original}}<div class="row" id="feedback"><b>Feedback</b><p>Does something look wrong on your street, or do you have an idea? The email includes a link to where you are.</p><div class="acts"><a id="mail" href="mailto:{{feedback}}?subject={{game}}%20feedback">Send feedback</a><button id="mailCopy" type="button">Copy address</button><span id="mailText">{{feedback}}</span></div></div>
+<details class="credits">
+<summary>Credits</summary>
+<div>
+<section><h3>Contact</h3>
+<ul>
+<li>Questions, corrections and ideas: <a href="mailto:{{feedback}}?subject={{game}}%20feedback">{{feedback}}</a></li>
+</ul></section>
+{{credits}}<section><h3>Vehicles &amp; people</h3>
+<ul>
+<li><strong>BlenderKit and Blend Swap</strong> · Models simplified for the game.</li>
+<li>Pink city bicycle by Kin Chen (CC0), adapted with a custom cockpit and animated drivetrain.</li>
+<li><a href="https://blendswap.com/blend/5256">Vespa</a> scooter by danikreuter, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, adapted.</li>
+<li>The city buses and the vans are our own models.</li>
+<li>VW Golf by Jay-Artist, VW camper van by dj3dim and Aprilia motorbike by astrowhiz (Blend Swap, CC0).</li>
+<li>BMW M4 by Seatla Morake, Citroën 2CV by FLIGHTS GEAR, Land Rover by F.Z Studio, Suzuki Jimny by Denis Nikolaichuk, Honda Civic by Alejandro Arias Zorrilla and Mercedes S-Class by Jayrenn Reeve (BlenderKit, CC0).</li>
+<li>Tram based on <a href="https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0">Adelaide Alstom Citadis 302</a> by MiguelRamos, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted.</li>
+<li><a href="https://blendswap.com/blend/19230">1973 Fiat 500</a> by b3dModeling, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted.</li>
+<li>Original bus and delivery van models by the game team.</li>
+<li>Renault 4CV by FLIGHTS GEAR and VRX by Denis Nikolaichuk (CC0).</li>
+<li>People and walking animations from Microsoft Rocketbox (MIT).</li>
+</ul></section>
+<section><h3>Materials &amp; street furniture</h3>
+<li>Palm Tree Medium Dense by Amanpreet Bajwa (BlenderKit, CC0). Pine Roots by Rob Tuytel, Park Dirt by Christopher Melani, plane and palm bark by Dimitrios Savva and Rico Cilliers (Poly Haven, CC0).</li>
+<ul>
+<li>Surface scans, skies and rooms behind windows by ambientCG (CC0).</li>
+<li>BlenderKit assets (CC0) include asphalt by PBRPX, benches by Seatla Morake, bins by ALEX SAMUSENKO and café furniture by Poly Haven.</li>
+</ul></section>
+<section><h3>Technology &amp; inspiration</h3>
+<ul>
+<li>Built with three.js (MIT). {{dialogue}} dialogue, metro announcements and street effects generated with <a href="https://elevenlabs.io/" target="_blank" rel="noopener">ElevenLabs (elevenlabs.io)</a>. Other sounds synthesized in real time.</li>
+{{radioCredits}}<li>Inspired by <a href="https://bikenyc.netlify.app/" target="_blank" rel="noopener">Ride a bike through New York</a>.</li>
+<li>{{independent}}</li>
+</ul></section>
+</div></details>
+</section>
+</div>
+<script>
+{
+  const credits = document.querySelector('#menu .credits').cloneNode(true);
+  document.querySelector('#cover').append(credits);
+  document.addEventListener('click', event => {
+    if (credits.open && !credits.contains(event.target)) credits.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (credits.open && event.key === 'Escape') {
+      credits.open = false;
+      credits.querySelector('summary').focus();
+    }
+  });
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+{{counter}}</html>

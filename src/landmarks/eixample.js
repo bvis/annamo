@@ -1,0 +1,54 @@
+import { Sheet, GLASS, THREE, box, rod, tint, drum, cap, front, hash, spire } from './kit.js';
+import { frame } from './steps.js';
+import { once, walls, sides, inside } from './shapes.js';
+/* Palau Güell (Gaudí, 1890) and Casa Lleó Morera (Domènech i Montaner, 1906). Outlines from the city's map, the rest by eye. */
+const GREY = '#c9c3b2', PALE = '#ddd7c6', IRON = '#23262a';
+/** The pointed, flowing arch of the doors: a catenary, drawn as a cosh. */
+const catenary = (x, y, w, h, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1, k = 2.2; return [x + t * w / 2, y + h * (Math.cosh(k) - Math.cosh(k * t)) / (Math.cosh(k) - 1)]; });
+const TILES = ['#e9e4d6', '#c95f3a', '#3f7f8e', '#d8a53a', '#6c9a5b', '#8a5a88', '#d9d2c0', '#2f5d86', '#b8453a', '#efe9db'];
+export function palauGuell(w, units) {
+  const big = units.find(u => u.area > 300); if (!big) return; const W = Math.hypot(14.4, 18.6), F = front(1092.7, 359.1, 1107.1, 340.5), g = 0, hi = 20.2, s = new Sheet(W, hi, 85), m = W / 2;
+  s.stone(GREY, .9, .46, 'rgba(70,62,46,.3)', 0, 0, W, hi, .08).stains(18, .05).r(0, 0, W, .8, '#b3ac99');
+  for (const e of [-1, 1]) { const x = m + e * 2.75; s.shape(catenary(x, 0, 4.5, 6.2), PALE).shape(catenary(x, 0, 3.9, 5.7), IRON).shape(catenary(x, 0, 3.7, 5.55), '#3b3a36'); // the gates: upright bars that whip into snakes at the top
+    for (let i = -8; i <= 8; i++) { const top = 5.5 * (Math.cosh(2.2) - Math.cosh(2.2 * Math.abs(i) / 9)) / (Math.cosh(2.2) - 1); s.line([[x + i * .205, 0], [x + i * .205, Math.min(3.1, top)]], .045, '#0f1113'); } s.r(x - 1.85, 3, 3.7, .09, '#0f1113'); for (const q of [-1, 1]) s.line(Array.from({ length: 20 }, (_, i) => [x + q * (.15 + i * .06 + Math.sin(i * .9) * .16), 3.2 + Math.sin(i * .33) * 1.5]), .07, '#0f1113'); s.disc(x, 4.35, .42, '#a88b4a').disc(x, 4.35, .3, IRON); }
+  for (const x of [1.9, 4.3, W - 4.3, W - 1.9]) s.win(x - .55, 1.3, 1.1, 2.2, { edge: PALE, cols: 3, rows: 5, bar: IRON }).win(x - .45, 4.4, .9, 1.1, { edge: PALE, cols: 2, rows: 1, bar: IRON });
+  s.band(6.6, .4, PALE); for (let i = 0; i < 9; i++) { const x = W * (i + .5) / 9; s.win(x - .75, 12.2, 1.5, 2.6, { edge: PALE, cols: 2, rows: 3, bar: '#4a3c2c' }).win(x - .65, 16.1, 1.3, 1.7, { edge: PALE, cols: 2, rows: 2, bar: '#4a3c2c' }); } s.band(15.2, .25, PALE).band(18.5, .4, PALE, .9);
+  walls(w, big.ring, plain(), -2, 0); walls(w, big.ring, plain(), 0, hi); w.hang(F, s, -W / 2, W / 2, g, hi, .06);
+  const T = new Sheet(17, 4.6, 80); T.stone(PALE, .8, .4, 'rgba(70,62,46,.24)', 0, 0, 17, 4.6, .06); for (let i = 0; i < 12; i++) { const x = .7 + i * 1.32; T.r(x, .9, 1.06, 2.6, '#241e18').r(x + .04, .95, .98, 2.5, GLASS).r(x + .5, .95, .06, 2.5, '#4a3c2c').r(x, 2.6, 1.06, .07, '#4a3c2c').r(x - .2, .8, .14, 2.8, '#a9a28e'); } T.band(3.7, .3, GREY, .6).r(0, 0, 17, .3, GREY);
+  const P = [box(17, 4.6, 1.3, 0, 9.4, .6, PALE), box(17.4, .3, 1.7, 0, 7.05, .6, GREY), box(17.4, .25, 1.7, 0, 11.75, .6, GREY)]; for (let i = 0; i < 9; i++) { const x = -7.6 + i * 1.9; P.push(tint(new THREE.CylinderGeometry(.16, .34, 1, 4, 1).rotateY(Math.PI / 4).rotateX(-.35).translate(x, 6.5, .5), GREY)); } for (const e of [-1, 1]) P.push(rod([e * 8.4, 11.9, 1.25], [e * 8.4, 12.8, 1.25], .05, IRON, .05, 5)); P.push(box(17, .06, .06, 0, 12.8, 1.25, IRON)); for (let i = 0; i < 35; i++) P.push(box(.04, .9, .04, -8.4 + i * .494, 12.35, 1.25, IRON));
+  // the arms of Catalonia in wrought iron between the two gates
+  P.push(rod([0, .8, .25], [0, 6.2, .25], .16, IRON, .12, 8), tint(new THREE.CylinderGeometry(.5, .5, 1.5, 12, 1).scale(1, 1, .4).translate(0, 3.6, .3), '#c9a23c'), ...[-.3, -.1, .1, .3].map(x => box(.08, 1.3, .06, x, 3.6, .52, '#b3271f')), cap(.45, .5, 0, 4.4, .3, '#8d7434', 10)); for (const e of [-1, 1]) for (let i = 0; i < 5; i++) P.push(rod([e * (.45 + i * .06), 2.6 + i * .4, .3], [e * (.65 + (i % 2) * .2), 3 + i * .4, .42], .05, IRON, .04, 5));
+  const n = 12; for (let i = 0; i < n; i++) { const x = -W / 2 + W * (i + .5) / n; P.push(box(W / n * .62, 1.1, .5, x, hi + .5, -.2, GREY), box(W / n * .4, .5, .5, x, hi + 1.25, -.2, GREY)); } P.push(box(W + .2, .35, .7, 0, hi, -.1, PALE)); w.put(F, P).hang(F, T, -8.5, 8.5, 7.1, 11.7, 1.27); w.cap(big.ring, hi, '#a58b72');
+  // the roof: twenty chimneys, each with another coat of broken tiles, round the spire over the great hall
+  const Q = []; let k = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const c = frame(F, -W / 2 + 2.6 + i * 3.7 + (j % 2) * .8, -2.6 - j * 4.6); if (!inside(big.ring, c.x, c.z) || Math.hypot(c.x - 1107.8, c.z - 354.2) < 3.2) continue; const a = TILES[k % 10], b = TILES[(k * 7 + 3) % 10], t = k++ % 3, x = c.x, z = c.z; Q.push(drum(.5, .42, .7, x, hi, z, '#a5593c', 6), drum(.34, .5, 1.5, x, hi + .7, z, a, 6), drum(.5, .34, .25, x, hi + 2.2, z, b, 6)); Q.push(...(t === 0 ? [drum(.72, .06, 2, x, hi + 2.4, z, b, 8)] : t === 1 ? [cap(.62, 1.5, x, hi + 2.4, z, b, 9), drum(.12, .05, .5, x, hi + 3.8, z, a, 6)] : [drum(.38, .66, 1, x, hi + 2.4, z, b, 6), drum(.66, .05, .9, x, hi + 3.4, z, a, 6)])); }
+  const S = [1107.8, 354.2]; Q.push(drum(2.6, 2.3, 1.8, S[0], hi, S[1], GREY, 16)); const r = t => 2.1 * (1 - t) ** .8 + .16; for (let i = 0; i < 9; i++) Q.push(drum(r(i / 9), r((i + 1) / 9), 1.05, S[0], hi + 1.8 + i * 1.05, S[1], i % 2 ? '#a89c86' : '#b4a992', 16)); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; Q.push(box(.5, 1, .25, 0, 0, 2.05, '#2a2622').rotateY(a).translate(S[0], hi + 2.6, S[1])); } Q.push(rod([S[0], hi + 11, S[1]], [S[0], hi + 15.4, S[1]], .06, IRON, .03, 6), drum(.32, .32, .3, S[0], hi + 13.2, S[1], '#c9a23c', 10), box(1.1, .35, .05, S[0], hi + 14.4, S[1], IRON), box(.05, .7, .7, S[0], hi + 12.4, S[1], IRON)); w.add(...Q);
+  for (const u of units) if (u !== big && u.area > 60) { walls(w, u.ring, plain(), -2, 5); w.cap(u.ring, 5, '#a58b72'); }
+}
+const plain = once(() => { const s = new Sheet(6, 20.2, 50); s.r(0, 0, 6, 20.2, '#c4b79f').stains(20, .06); for (const y of [1.4, 5, 8.6, 12.2, 15.8]) s.win(1.2, y, 1, 1.9, { edge: '#b7a98f' }).win(3.9, y, 1, 1.9, { edge: '#b7a98f' }); return s; });
+
+const CREAM = '#dccdb0', ROSE = '#cfae92';
+/** One face of Casa Lleó Morera, `n` windows wide. */
+function face(W, n) {
+  const H = 21.4, s = new Sheet(W, H, 90), at = i => W * (i + .5) / n, flower = (x, y, r, c = '#c98e86') => { for (let k = 0; k < 6; k++) s.disc(x + Math.cos(k * 1.047) * r * .6, y + Math.sin(k * 1.047) * r * .6, r * .42, c); s.disc(x, y, r * .35, '#e9d9a8'); };
+  s.stone(CREAM, .9, .42, 'rgba(90,66,40,.2)', 0, 0, W, H, .06).stains(10, .05).r(0, 0, W, .5, '#b7a88c');
+  for (let i = 0; i < n; i++) { const x = at(i), k = W / n; s.r(x - k * .39, .3, k * .78, 3.5, '#2b241e').r(x - k * .37, .35, k * .74, 3.4, GLASS).r(x - .04, .35, .08, 3.4, '#5a4a36'); } s.band(4.1, .3, '#e7dabd', .5);
+  const row = (y, h, top, w, c = '#e7dabd') => { for (let i = 0; i < n; i++) { const x = at(i); s.win(x - w / 2, y, w, h, { top, edge: c, rim: .2, cols: 2, rows: 3, bar: '#6b4a34' }); if (top === 'flat') s.fill(x - w / 2 - .2, y + h + .1, w + .4, .7, 'low', c); flower(x, y + h + .5, .26); } };
+  row(5, 2.3, 'round', 1.2); s.band(8.1, .35, '#e7dabd', .45); for (let i = 0; i < W / .8; i++) flower(.4 + i * .8, 7.85, .2, i % 2 ? '#c98e86' : '#88a07a');
+  row(9, 2.3, 'flat', 1.15); s.band(12.3, .25, '#e7dabd'); row(13, 2.1, 'low', 1.1); s.band(16, .25, '#e7dabd', .5); for (let i = 0; i < n * 2; i++) { const x = W * (i + .5) / n / 2; s.win(x - .38, 16.8, .76, 1.8, { top: 'round', edge: ROSE, cols: 1, rows: 2, bar: '#6b4a34' }); } s.r(0, 19.3, W, 1.2, ROSE); for (let i = 0; i < W / .7; i++) flower(.35 + i * .7, 19.9, .24, i % 2 ? '#7f9f9a' : '#c98e86'); return s.band(20.6, .5, '#e7dabd', .5);
+}
+const bow = once(() => { const s = new Sheet(1.24, 2.7, 110); return s.r(0, 0, 1.24, 2.7, '#dccdb0').win(.16, .35, .92, 2, { top: 'round', edge: null, cols: 2, rows: 3, bar: '#6b4a34' }); });
+export function lleoMorera(w, units) {
+  const big = units.find(u => u.area > 380); if (!big) return; const hi = 21.4, back = plain();
+  for (const u of units) { if (u.h < 9) { walls(w, u.ring, back, -2, u.h); w.cap(u.ring, u.h, '#a58b72'); } else if (u !== big) { walls(w, u.ring, back, hi - 1, hi + 2.4); w.cap(u.ring, hi + 2.4, '#a58b72'); } }
+  walls(w, big.ring, back, -2, 0); walls(w, big.ring, back, 0, hi); w.cap(big.ring, hi - .1, '#a58b72', big.holes);
+  const A = front(372.9, -1033.3, 380.9, -1024.7), B = front(380.9, -1024.7, 380.5, -1014.4), rail = (P, x, y, z, W) => { P.push(box(W, .09, .09, x, y + 1, z, '#d8c9aa')); for (let i = 0; i <= W / .22; i++) P.push(box(.08, .95, .08, x - W / 2 + i * .22, y + .5, z, '#d8c9aa')); };
+  for (const [F, n] of [[A, 4], [B, 3]]) {
+    w.hang(F, face(F.w, n), -F.w / 2, F.w / 2, 0, hi, .08); const P = [box(F.w, .4, .9, 0, hi, .1, '#e2d5b8')];
+    for (let i = 0; i < n; i++) { const x = F.w * ((i + .5) / n - .5), k = F.w / n; P.push(box(k * .8, .22, 1.1, x, 8.75, .6, '#e2d5b8'), box(k * .7, .18, .8, x, 12.75, .45, '#e2d5b8')); rail(P, x, 8.85, 1.05, k * .78); rail(P, x, 12.85, .8, k * .68); P.push(box(k * .5, 1.6, .5, x, hi + .9, -.1, '#dccdb0'), box(k * .3, .9, .5, x, hi + 2.1, -.1, '#cfae92'), spire(.3, 1.1, x, hi + 2.5, -.1, '#dccdb0', 6), box(k * .16, 1, .4, x - k * .4, hi + .7, -.1, '#cfae92')); if (i) P.push(drum(.16, .13, 2.6, x - k / 2, 5, .35, '#cf9a90', 10), box(.5, .3, .5, x - k / 2, 7.7, .35, '#e2d5b8')); }
+    w.put(F, P);
+  }
+  // the round bay on the corner, and the little temple that crowns it
+  const C = { x: 380.5, z: -1024.5, yaw: Math.PI * .69 }, P = [drum(.6, 1.9, 1.4, 0, 3.7, 0, '#dccdb0', 20), drum(1.95, 1.95, .3, 0, 5, 0, '#e2d5b8', 20), drum(1.55, 1.55, 2.9, 0, 5.2, 0, '#33302c', 16), drum(2, 2, .35, 0, 8, 0, '#e2d5b8', 20), drum(1.7, 1.7, 3.2, 0, 8.3, 0, '#dccdb0', 16), drum(1.95, 1.95, .3, 0, 11.5, 0, '#e2d5b8', 20)];
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; P.push(drum(.11, .1, 2.6, Math.cos(a) * 1.72, 5.3, Math.sin(a) * 1.72, i % 2 ? '#cf9a90' : '#e2d5b8', 8), drum(.06, .06, .9, Math.cos(a) * 1.8, 11.8, Math.sin(a) * 1.8, '#d8c9aa', 6)); } P.push(drum(1.9, 1.9, .1, 0, 12.7, 0, '#d8c9aa', 20)); w.put(C, P); for (let i = 0; i < 9; i++) w.hang({ ...C, yaw: i / 9 * Math.PI * 2 }, bow(), -.62, .62, 5.3, 8, 1.6).hang({ ...C, yaw: i / 9 * Math.PI * 2 }, bow(), -.66, .66, 8.4, 11.4, 1.72);
+  const T = { x: 378.6, z: -1023.3, yaw: 0 }, Q = [drum(2, 1.9, 1.6, 0, hi, 0, '#dccdb0', 12), drum(2.1, 2.1, .25, 0, hi + 1.6, 0, '#e2d5b8', 12)]; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; Q.push(drum(.16, .14, 2.5, Math.cos(a) * 1.55, hi + 1.8, Math.sin(a) * 1.55, '#cf9a90', 8)); } Q.push(drum(2, 2, .4, 0, hi + 4.3, 0, '#e2d5b8', 12), cap(1.75, 1.5, 0, hi + 4.7, 0, '#c98e76', 14), drum(.35, .5, .7, 0, hi + 6, 0, '#e2d5b8', 8), spire(.4, 1.6, 0, hi + 6.7, 0, '#c98e76', 8)); w.put(T, Q);
+}

@@ -1,0 +1,31 @@
+{
+  "name": "annamo",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Ride an electric scooter through Barcelona in the browser",
+  "imports": {
+    "#city/facts": "./cities/barcelona/facts.js",
+    "#city/scenery": "./cities/barcelona/scenery.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "postbuild": "node tools/start_check.mjs --ci && node tools/previews.mjs",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "check:start": "node tools/start_check.mjs",
+    "check:others": "node tools/previews.mjs --check"
+  },
+  "dependencies": {
+    "earcut": "^3.2.5",
+    "hls.js": "^1.7.5",
+    "three": "^0.186.0",
+    "vite": "^8.4.5"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "cf": "^1.4.0",
+    "playwright-core": "^1.66.1"
+  }
+}

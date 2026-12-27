@@ -1,0 +1,3 @@
+import * as THREE from 'three'; import fs from 'fs';
+const el = () => ({ style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {}, set src(v) {} }); globalThis.document ??= { createElementNS: el, createElement: el }; globalThis.window ??= globalThis; globalThis.self ??= globalThis;
+const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js'); export const load = f => { const b = fs.readFileSync(f), w = console.warn; console.warn = () => {}; const o = new FBXLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), ''); console.warn = w; return o; }; export { THREE };

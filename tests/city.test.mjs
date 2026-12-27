@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { HOME, OWN, chosen, cities, fill, load, mentions, outDir, withoutNote } from '../tools/city.mjs';
+import { guests } from '../tools/previews.mjs';
+import * as plain from '../src/plainScenery.js';
+
+const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
+const sources = readdirSync(new URL('src/', root), { recursive: true }).filter(f => f.endsWith('.js')).map(f => [f, read('src/' + f)]);
+/** All names the game asks a city for. */
+const asked = part => new Set(sources.flatMap(([, s]) => [...s.matchAll(new RegExp(`import \\{([^}]*)\\} from '#city/${part}'`, 'g'))]).flatMap(m => m[1].split(',').map(n => n.trim().split(' as ')[0]).filter(Boolean)));
+const all = await Promise.all(cities().map(load));
+
+test('Every city knows all the game asks for', () => {
+  const names = asked('facts'); assert.ok(names.size > 15);
+  for (const c of all) for (const n of names) assert.ok(n in c.facts, `${c.id}/facts.js lacks ${n}`);
+});
+
+test('A city without drawings of its own can do without any', () => {
+  const names = asked('scenery'); assert.ok(names.size > 15);
+  for (const n of names) assert.ok(n in plain, `plainScenery.js lacks ${n}`);
+});
+
+test('The page of every city is complete and has its own address', () => {
+  const html = read('index.html');
+  for (const c of all) {
+    const page = fill(html, c);
+    assert.ok(!page.includes('{{')); assert.ok(page.includes(`<title>${c.facts.GAME}</title>`)); assert.ok(page.includes(`<link rel="canonical" href="${c.site.url}">`));
+  }
+  for (const f of [c => c.site.url, c => c.facts.GAME, c => c.facts.STORE, c => outDir(c.id)]) assert.equal(new Set(all.map(f)).size, all.length);
+  assert.throws(() => fill('{{nothing}}', all[0]), /nothing/);
+});
+
+test('Every city ships its own favicons and the page links them', () => {
+  const html = read('index.html'), icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'];
+  for (const f of icons) {
+    assert.ok(html.includes(`href="./${f}"`), `index.html lacks ./${f}`);
+    assert.ok(OWN.includes(f), `tools/city.mjs OWN lacks ${f}`);
+  }
+  const svgs = new Set();
+  for (const { id } of all) {
+    const base = id === HOME ? 'public/' : `cities/${id}/public/`;
+    for (const f of icons) assert.ok(existsSync(new URL(base + f, root)), `${id} lacks ${base + f}`);
+    const svg = read(base + 'favicon.svg');
+    assert.match(svg, /^<svg\b[^>]*viewBox="/, `${id}: invalid favicon.svg`);
+    svgs.add(svg);
+  }
+  assert.equal(svgs.size, all.length, 'each city should have its own favicon');
+});
+
+test('A city with domains of its own is published at one of them', () => {
+  for (const { id, site } of all) {
+    const domains = site.domains ?? [];
+    if (domains.length) { assert.ok(site.worker, `${id}: domains without a Worker`); assert.ok(domains.includes(new URL(site.url).host), `${id}: its address is not among its domains`); }
+    else if (site.worker) assert.match(site.url, /\.workers\.dev\/$/, `${id}: an address nobody points at its Worker`);
+  }
+  const every = all.flatMap(c => c.site.domains ?? []); assert.equal(new Set(every).size, every.length);
+});
+
+test('The shared page names no city', () => {
+  assert.ok(!/barcelona|simbarna/i.test(read('index.html')));
+});
+
+test('Without a choice it is Barcelona, and a wrong one stops the build', () => {
+  assert.equal(chosen({}), 'barcelona'); assert.equal(outDir('barcelona'), 'dist');
+  assert.throws(() => chosen({ CITY: '../secrets' }), /no city/);
+});
+
+test('A page that names another city is found out', () => {
+  const other = { facts: { CITY: 'Atlantis', GAME: 'SimAtlantis', FEEDBACK: 'hello@simatlantis.example' }, site: { url: 'https://ride-atlantis.example.dev/' } };
+  const found = (name, text) => mentions([{ name, text }], [other]).length;
+  assert.ok(found('index.html', '<a href="https://ride-atlantis.example.dev/">')); assert.ok(found('game.js', 'title="SimAtlantis"')); assert.ok(found('game.js', 'Bus Atlantis'));
+  assert.ok(found('world/places.json', 'hello@simatlantis.example'));
+  assert.equal(found('world/places.json', '["Carrer d’Atlantis",3,4]'), 0, 'a street may be called after a city');
+  assert.equal(found('game.js', 'atlantisch'), 0);
+  assert.equal(found('game.js', '`Europe/Atlantis`,`rne_r5_atlantis_main.m3u8`'), 0, 'time zones and streams are not mentions');
+  assert.ok(found('index.html', '<a href="/atlantis">'), 'a link on the page is');
+});
+
+test('Only the note about the original game may name another city', () => {
+  const other = { facts: { CITY: 'Atlantis', GAME: 'SimAtlantis', FEEDBACK: 'hello@simatlantis.example' }, site: { url: 'https://ride-atlantis.example.dev/' } };
+  const original = '<p>Made from <a href="https://simatlantis.example/">SimAtlantis</a>.</p>', found = text => mentions([{ name: 'index.html', text: withoutNote(text, { original }) }], [other]).length;
+  assert.equal(found(`<h2>About</h2>${original}`), 0); assert.ok(found(`<h1>SimAtlantis</h1>${original}`)); assert.ok(found(original + original), 'once');
+  assert.equal(all.find(c => c.id === 'barcelona').site.original, '');
+});
+
+test('Every city letters all trades and places to eat', () => {
+  const kinds = all.find(c => c.id === 'barcelona').facts.TRADES;
+  for (const { id, facts } of all) {
+    assert.equal(facts.DINING.length, 4, id);
+    assert.deepEqual(facts.TRADES.map(t => t !== ''), kinds.map(t => t !== ''), `${id}: a sign where no trade is named, or none where one is`);
+  }
+});
+
+test('Only cities without a Worker come along in previews of branches, and none in what main publishes', async () => {
+  const branch = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'topic' };
+  assert.deepEqual(await guests({}), []); assert.deepEqual(await guests({ WORKERS_CI: '1' }), []);
+  assert.deepEqual(await guests({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }), []);
+  assert.deepEqual(await guests(branch), all.filter(c => c.id !== 'barcelona' && !c.site.worker).map(c => c.id));
+  assert.deepEqual(await guests(branch, ['barcelona']), [], 'it has a Worker');
+});
+
+test('Every other city with a Worker is published by GitHub', () => {
+  const listed = /city: \[([^\]]*)\]/.exec(read('.github/workflows/cities.yml'))[1].split(',').map(s => s.trim());
+  assert.deepEqual(listed, all.filter(c => c.id !== 'barcelona' && c.site.worker).map(c => c.id));
+});
+
+test('Pictures a city shows instead of shared ones exist and stand on their own', async () => {
+  const { ROOMS } = await import('../src/shopRooms.js'), parts = JSON.parse(read('src/parts.json'));
+  for (const { id, facts: { INSIDE, WINDOWS, DOORS, GLASS, FLAG, POLES } } of all) {
+    for (const [from, to] of Object.entries(INSIDE)) { assert.ok(ROOMS[from] && to.length, id); for (const n of to) assert.ok(ROOMS[n] && !(n in INSIDE), `${id}: room ${n}`); }
+    for (const [k, draw] of Object.entries(WINDOWS)) assert.ok('daowWgsDGARPU'.includes(k) && typeof draw === 'function', `${id}: ${k}`);
+    for (const [k, draw] of Object.entries(DOORS)) assert.ok(/^doo/.test(k) && k in parts && typeof draw === 'function', `${id}: ${k}`);
+    assert.ok(FLAG.stripes.length > 1, id); assert.ok(POLES.length === 3 && POLES.every(f => f.stripes.length), id);
+    assert.deepEqual(Object.keys(GLASS), Object.keys(all[0].facts.GLASS), id); assert.equal(GLASS.menu.length, 5);
+  }
+});
+
+test('Street furniture of a city stands on the ground and is light enough to be copied', async () => {
+  for (const { id } of all) {
+    if (!existsSync(new URL(`../cities/${id}/props.js`, import.meta.url))) continue;
+    const { PROPS } = await import(`../cities/${id}/props.js`);
+    for (const [name, make] of Object.entries(PROPS)) {
+      if (name === 'bollards') assert.equal(make().length, 7, `${id}: one bollard for every kind`);
+      if (name === 'men') { assert.equal(make.length, 2, id); continue; }
+      for (const g of name === 'bin' ? [0, 1, 2, 3, 4].map(k => make('#888888', k)) : [make()].flat()) {
+        g.computeBoundingBox(); if (name !== 'lampGlow') assert.ok(Math.abs(g.boundingBox.min.y) < .025 || name === 'bollards' && Math.abs(g.boundingBox.min.y + .1) < .001, `${id}: ${name} ${g.boundingBox.min.y}`);
+        assert.ok(g.attributes.position.count / 3 < 1500, `${id}: ${name}`); for (const a of Object.values(g.attributes)) assert.ok(a.array.every(Number.isFinite), `${id}: ${name}`);
+      }
+    }
+    if (PROPS.lampFar) {
+      const [near, far] = [PROPS.lamp(), PROPS.lampFar()]; for (const g of [near, far]) g.computeBoundingBox();
+      assert.ok(far.attributes.position.count * 4 < near.attributes.position.count, `${id}: the far lamp is hardly lighter`);
+      for (const k of ['min', 'max']) assert.ok(near.boundingBox[k].distanceTo(far.boundingBox[k]) < .06, `${id}: the far lamp has another outline`);
+    }
+  }
+});

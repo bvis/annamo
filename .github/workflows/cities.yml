@@ -1,0 +1,85 @@
+# Publishes the cities that have a Worker in a Cloudflare account of their own. Barcelona is not among them: Cloudflare
+# builds it from this repository by itself. See "More than one city" in the README.
+name: Cities
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+# A pull request needs only the preview of its last push. What is being published from main is never cut off.
+concurrency:
+  group: cities-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  publish:
+    # Pull requests are checked and previewed once the repository is public, where hosted runners cost nothing.
+    if: github.event_name == 'push' || !github.event.repository.private
+    name: ${{ matrix.city }}
+    strategy:
+      fail-fast: false
+      matrix:
+        city: [roma]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # for the comment with the preview's address
+    env:
+      CITY: ${{ matrix.city }}
+      PREVIEW: pr-${{ github.event.pull_request.number }}
+      CF_SEND_TELEMETRY: 'false'
+      # Code from a fork never gets near the token, and without one everything up to Cloudflare still runs.
+      READY: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - if: github.event.action != 'closed'
+        run: npx vite build
+
+      - name: Launch check
+        if: github.event_name == 'push' && !github.event.repository.private
+        run: npm run check:start -- --part=full
+      - name: Publish
+        if: github.event_name == 'push' && env.READY == 'true'
+        # What is in this repository counts: --force lets it replace a Worker last changed in the dashboard or by the API.
+        run: npx cf deploy "./dist-$CITY" --force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] }}
+
+      - name: Preview
+        id: preview
+        if: github.event_name == 'pull_request' && github.event.action != 'closed' && env.READY == 'true'
+        run: |
+          npx cf previews deploy "./dist-$CITY" --preview-name "$PREVIEW" | tee preview.log
+          echo "url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' preview.log | grep -F "/$PREVIEW-" | head -1)" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] }}
+      # One comment for each city, written once: the address stays the same with every push.
+      - name: Comment with its address
+        if: steps.preview.outputs.url != ''
+        run: |
+          mark="<!-- preview of $CITY -->"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --paginate --jq '.[].body' | grep -qF "$mark" ||
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$mark
+          Preview of $CITY: $URL" --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.preview.outputs.url }}
+      - name: Remove the preview
+        if: github.event.action == 'closed' && env.READY == 'true'
+        run: |
+          worker=$(node --input-type=module -e "console.log((await import('./cities/$CITY/site.js')).default.worker)")
+          npx cf previews delete "$PREVIEW" --worker "$worker" --force || echo "::warning::No preview to remove."
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] }}

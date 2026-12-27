@@ -1,0 +1,145 @@
+# Playing and checking the engine
+
+What every city built on Annamo does, and how to check it. Places and names in the examples are Barcelona's. To build a city, start with the [README](../README.md).
+
+## Controls
+
+Choose **Travel by** in the pause menu or press **1** for the default scooter, **2** to walk, **3** for a bicycle, **4** for a compact Fiat 500, **5** for Aranya, who swings through the streets on lines, or **6** for a hang glider. Switching stops you in place. Hold Shift while moving forward to run, sprint on the bicycle or boost the scooter. On touchscreens, slide up instead. The Fiat reaches 120 km/h. Hold S to brake and then reverse. Press V to change cameras.
+
+A standard-mapped gamepad can start the game and control the ride, pause menu, and map. Press **A / Cross** to start. Use the **left stick** to steer, **RT / R2** to accelerate, **LT / L2** to brake, and **Menu / Options** to pause. In menus, use the **D-pad** or **right stick** to move focus, **A / Cross** to select, and **B / Circle** to go back. Left and right change a focused slider or list. Open **Gamepad** in the pause menu for all bindings, remapping, stick settings, and vibration.
+
+On the map, use the **left stick** to pan and the **triggers** to zoom. **X / Square** selects the point under the crosshair and **Y / Triangle** recenters on you. Select the search field to type with the on-screen keyboard. If the browser blocks audio until a keyboard or mouse gesture, click the canvas or press a key once.
+
+In front of a metro entrance, press **G** or tap **Go down**. Step into a train when its doors open, and get off at any station of the 14 lines. Passages in the halls lead to other lines, and the stairs and lifts at any station on the map bring you back to the street.
+
+Press **O** for the radio, and **,** or **.** for another station, or choose one in the pause menu. It plays live streams straight from the broadcasters: in Barcelona eight public stations of 3Cat and RNE, elsewhere the city's own. It is off until you switch it on, and until then no broadcaster is contacted. The stations are listed in `radio.js` in the city's folder.
+
+The red line on the map is the path you have ridden; **Clear my path** wipes it, and brings it back if you tap again before closing the map.
+
+Each city has its own guided tours. Open the map (**M**, or tap the little one), start at the first stop or join at the nearest one, and choose **Autopilot** in the tour's panel or press **P** to have it drive itself. The search finds streets, stations and public buildings, also by kind.
+
+For a direct start, append `?travel=foot`, `?travel=bike`, `?travel=car`, `?travel=aranya` or `?travel=scooter` to the game URL.
+
+### Aranya
+
+Aranya (Catalan for spider) is the game's own character, in a suit of broken tiles. Hold **Space** to swing and let go to fly; hold on and the next line comes by itself. Lines hold to houses, trees and lampposts. **F** pushes you on in mid-air when there is nothing to hold, **E** pulls you up to a roof, and **Shift** hauls the line in. On foot, **W** walks and **Shift** runs, on walls too: slowly one crawls, fast one runs upright. Walking off the edge of a roof climbs down the other side; running off it jumps. On touchscreens, one thumb runs and steers and the other holds the **Swing** button or taps **Push** or **Zip**.
+
+`src/swing.js` holds the physics, without any drawing: true gravity, air drag and ropes that only pull. `src/blocks.js` turns the houses into solid blocks to hold on to, climb and stand on, with roofs, parapets, balconies and landmarks taken from what is drawn. `src/swinger.js` draws the body and the lines, and `src/aranya.js` ties them to the game.
+
+### Hang gliding
+
+Open the map with **M** and select **Launch sites**. Pick a roof lift at Torre Mapfre, Hotel Arts, Torre Glòries or Hotel W, or start on the slope at Montjuïc. **Go to lift** and **Go to launch** equip the glider. You can also walk to a lift and take it up or down with **G**. On a roof, switch between walking and the glider with **2** and **6**.
+
+Turn to aim, then press **Space** to run and jump. With the glider equipped, you can also select an unmarked steep slope on the map. **Go to launch** puts you there facing downhill if the spot is clear. On ordinary streets the wing stays packed. Away from the roofs, takeoff needs a clear run and a sustained drop ahead, at least 27 metres over 140 metres. In still air a level wing glides about ten metres for each metre of height lost. **A** and **D** bank, **W** dives for speed, and **S** pulls up. Release the controls to recover from a stall. Listen for rising beeps in warm air on sunny days. Touch down on land to stow the glider and continue on foot. Hitting the sea sends you back to launch. While flying, **R** or **Pause → Return to launch** takes you back for another try.
+
+On a gamepad, press **R3** for the lift and **A / Cross** to launch, then bank and pitch with the left stick. On a touchscreen, tap **Roof lift** or **Launch** and drag to fly. Push up to dive and pull down to flare.
+
+## How it draws
+
+The photograph and the paper map of the whole city come in pieces of at most 2048 pixels, which every phone can hold (`tools/pieces.py`); `city.json` says where each lies.
+
+The city is cut into 400 m tiles that are fetched and built round the rider (`src/tiles.js`); beyond them stands a plain skyline under the city's aerial photograph (`src/far.js`). `public/world/` holds the data: one file for every 800 m square, and those that `build_far.py` makes for the city as a whole.
+
+Light: two photographed skies turned to where the sun stands (`src/sky.js`), the street itself photographed now and then to light the shade, and the finish of the picture, from shaded corners to film tones (`src/post.js`). The road is worn in `src/ground.js`.
+
+Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the shader in `src/interiors.js` traces a view ray through the glass into a box and samples a second layer for nearby objects. Procedural windows have explicit glass masks. On photographed façades, only likely panes detected offline in the image sheets get the effect. All room layouts are illustrative.
+
+The 48 shop interiors include 16 alternate layouts. Each occupied storefront picks a layout for its trade from its stable seed. The shader traces the view across 0.75 to 1.10 m of clear floor first. Rays that meet the sides, floor or ceiling stop there. Beyond the entrance, two depth layers let the viewer see behind nearby objects. The entrance is a visual effect and shops cannot be entered.
+
+## Street detail and seasons
+
+The browser chooses a season from the calendar month. Append `?season=autumn` to preview leaf clusters and autumn colours, or use `winter`, `spring` or `summer`. The game varies crown tint by tree group. Winter retains foliage. Leaves are static, with denser groups on the road side of nearby kerbs in autumn and winter.
+
+Run `python tools/skin/panes.py` from the repository root to regenerate `src/panes.json`. A second pass accepts lighter windows in repeating rows or columns. Repeated tall openings can suggest balconies on residential photos. The hand-traced railings in `src/recess.js` take priority. Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
+
+Photographed fronts are not flat. `tools/skin/balconies.py` finds the balconies in the sheets and `src/skin.js` brings each forward by up to 78 cm as its own piece of the photograph; add `--look DIR` to draw what it found, and correct it in its `LEAST` list. `src/photoRelief.js` works out the relief of the walls from the light and shade of the photograph, on the graphics card, when a sheet arrives. Both are estimates.
+
+## Photographed façades
+
+The material uses a filtered brightness difference for small-scale bump detail. Fully contained window detections cut real recesses into the photo quad, up to 15.5 cm for windows and 24 cm for shops. Their sides and sills use the surrounding photographic texture. Clipped and conflicting detections retain the original geometry. Recess depths are visual estimates.
+
+## Checking the first-person view
+
+Run `npm run build` and `npm run preview`. With Python Playwright and its Chromium browser installed, capture the start at Plaça de Catalunya with:
+
+    python tools/check_view.py afternoon.png --quality high --hour 16.8
+    python tools/check_view.py evening.png --quality low --hour 21
+    python tools/check_view.py sep.png --foot --quality low --benchmark --at 26 -26.4 -2.05
+    python tools/check_view.py market.png --foot --quality low --benchmark --at 90 282 2.92
+
+Compare matching views on the same hardware. The capture time includes a blocking PNG readback. Use draw calls and triangles for a repeatable workload comparison and the in-game benchmark for riding performance.
+
+The check seeds traffic and walkers, sets the camera and time, and captures the WebGL canvas without the HTML controls. It reports shader and WebGL errors. Use `--chromium /path/to/chromium` for a system installation or `--software` to exercise shaders without a GPU. Software rendering can take several minutes and does not measure gameplay speed.
+
+High quality uses a 54 m shadow inset aligned to the sun, over a 260 m area. Both maps stay in world space so the six faces of a street reflection can share them. Low quality uses a single map. Road and paint materials share one single-channel lane mask per tile (1 MiB high, 256 KiB low). Contact shadows under traffic, parked vehicles and walkers use three instanced batches.
+
+## Mobile picture
+
+Devices with a coarse primary pointer start in **Mobile**. Desktop starts in **Full**. A saved choice in **Pause → Picture → Detail** overrides detection. To compare the same street without changing the saved choice, use `?q=mobile`, `?q=low` or `?q=high`. Add `&webgpu=1` to try the other renderer.
+
+Mobile draws the city at 70% of the output width and height, then enlarges it with a single sharpening pass. The output is capped at 1.3 million pixels and 1.5× device scale. The heads-up display stays at browser resolution. Reflections of the street are renewed every 27 m instead of 9. They leave out lamps, benches and other small things, and small things throw shadows only nearby. On iPhones and iPads, houses are not drawn into the depth buffer first, because their graphics chips skip hidden surfaces by themselves. With WebGL, houses, trees, vehicles and people that stand fully behind nearer houses are not sent to the graphics card (`src/behind.js`); shadows and reflections still have them all. Hills hide nothing, only houses, so it saves little from above or in open squares. Smaller screens (short side up to 360 CSS pixels), devices reporting up to four CPU threads or up to 4 GB of memory use 66%. The two profiles budget 30 or 16 moving road vehicles and 70 or 35 roaming pedestrians, respectively. Scheduled transit and additional street activity are separate.
+
+**Adapt sharpness to speed** is on unless you switch it off. In Full it never draws less than one dot for each dot of the page (two thirds of the sharpest on a Retina screen). In Mobile it can reduce the internal scale a further 25%. Use `?fix` to hold sharpness steady. Mobile targets 60 frames per second, switches to 30 after four seconds averaging below 38, and tries 60 again after 15 seconds. The speed test disables frame pacing and adaptive changes for a repeatable comparison.
+
+Run `npm run check:start -- --mobile` after building to exercise the touch defaults in Chromium. Add `--webgpu` to check the native renderer. These checks simulate touch input and use software rendering. Compare sustained frame rates and heat on real devices before judging battery life.
+
+## WebGPU preview
+
+WebGL 2 remains the default. On HTTPS or localhost, open **Pause → Picture → WebGPU preview** and select **Reload to apply**, or add `?webgpu=1`. Look for **WebGPU** beside the frame rate to confirm which renderer is running. The choice lives in the URL. Turn the switch off and apply, or remove the parameter, to return to WebGL. Unsupported browsers keep WebGL. If the device is lost, the GPU reports an uncaught error, or a frame throws an exception, the game reloads in WebGL. It saves your position and hour when session storage is available.
+
+Both renderers use the same city and simulation. The preview has different lighting, glass, shadows and weather. Full detail uses ambient occlusion, bloom and FXAA. Dynamic environmental reflections, wet-road reflections and some custom materials still need work.
+
+Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browser, viewport and power setting. Repeat with `&rain`. For long-session regressions also compare the same extended route with and without zombies. A one-minute speed test can miss memory growth.
+
+To check the native shaders in Chromium, run `node tools/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
+
+## Speed test
+
+Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** under Pause, **Picture**. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride.
+
+Use `?bench=start&q=high` to measure a minute standing still at the starting point in Full detail, with traffic and pedestrians moving. In Barcelona this faces El Corte Inglés in Plaça de Catalunya. Compare the same browser, window size and power setting, using the reported pixel dimensions to check that the resolution matches. Add `&why` for the diagnostic laps.
+
+The result also says how long the game's own work took in slow and in other frames, and whether slow frames follow a renewal of shadows or reflections. Add `&why` to find out what slows a device down: after the minute, short laps on the slowest stretch leave out one thing at a time, such as the graphics card's work, most of the dots, or traffic and people. Everything is on again in the lap before and after each, whose rates stand beside it: a cut only helped if it is faster than both. That takes about 90 seconds more and needs WebGL. Use `?bench&q=mobile&why=hidden` to ride short laps by turns with and without the things that houses hide, about 50 seconds more.
+
+## Ride and streaming checks
+
+Run a production preview with `npm run build && npm run preview`. With Playwright and Chromium installed, run these checks against the preview.
+
+    python tools/ride_benchmark.py --quality low
+    python tools/ride_benchmark.py --quality high
+    python tools/check_stream.py
+
+The benchmark follows a fixed camera path along Comte d’Urgell at 9 m/s for 60 seconds with a seeded crowd, fixed resolution, daytime light and the bus timetable snapshot. It reports average FPS, p95 and worst frame intervals, frames over 50 ms, the subset overlapping tile construction, time in the main-thread tile step and sampled JS heap use. A long frame during construction can also include GPU work or garbage collection. Heap sizes exclude GPU allocations. Compare repeated runs on the same hardware and browser. Use `--software` for WebGL correctness checks only.
+
+The streaming check starts near Verdaguer, toggles traffic twice, crosses a tile boundary and samples rendered frames during resolution changes. A worker prepares pavement meshes, collision masks, light pools and lane wear. The main thread can build those resources independently if workers or canvas APIs are unavailable.
+
+## Riding buses and trams
+
+Trams and the red TMB lines can be ridden. The yellow and blue lines drive by but cannot be boarded, as they leave the city; a red line that reaches past the map ends its ride at the last stop inside. Within a few meters of a stop, its name and the next arrivals show; tap one to skip the wait. When the doors open, press **G** or tap **Get on**. Aboard you walk the aisle, **Space** sits you down, **L** lists the stops ahead and skips to one, and you walk out of an open door (or press **G**) to get off. **V** looks at the vehicle from outside. Rides end at the last stop inside the map.
+
+`src/ride.js` is the ride, `src/rideCabin.js` the inside, built only for the vehicle ridden, and `src/rideLogic.js` what needs no drawing. Buses drive at street speed (up to about 40 km/h). One that is ahead of its timetable waits at its next stop, unless somebody rides it. Buses still follow traffic; a tram with a rider, or one waited for, stops at every stop with its doors open. Skipping moves the clock of buses and trams on (`src/transitClock.js`), and pausing a ride holds it.
+
+The stop board shows how long until a vehicle can be boarded (`boardWait` in `src/rideLogic.js`), not its timetable: a bus pulls in soon after it is due out of the stop before and waits there for its time, and a late one stays on the board until it has left.
+
+Buses halt beside the shelter or post the game draws: the timetable's positions are often some meters off, so after `tools/build_transit.py` or `tools/bus_stops.py` run `node tools/snap_stops.mjs --write`.
+
+Bus stop names are OpenStreetMap's (ODbL), else the street and the one crossing it, in `public/world/bus_names.json`:
+
+    python tools/osm_stops.py $R/bcn/infrastructure.json $R/osm_stops.json
+    node tools/bus_names.mjs $R/osm_stops.json --write
+
+A ride announces the next stop (a voice from ElevenLabs): "Pròxima parada…" once, and each name in `public/stops`. New names are recorded with `[CITY=<city>] node tools/metro_voice.mjs --stops --tier 2 [--voice <id>]`, stations without `--stops`; a test tells which are missing. Language, voice and model are `speech` in the city's `site.js`, short forms and names the voice gets wrong are `SHORT` and `SPOKEN` in its `facts.js`. Another city's recordings are in the `metro` and `stops` of its `public/`.
+
+## Modes
+
+The pause menu has a page **Modes** (also **J**): **Free ride**, **Courier** and **Zombies**, one at a time.
+
+### Courier
+
+Choose a random short, medium or long delivery from pickups near you. Select **Other parcels** to see a fresh set. New offers also appear after each delivery or when you move to another area. Pick up the parcel at the door with the yellow ring, then stop at the other door before the time runs out. `?courier` opens the game in this mode. The time comes from the way along the streets, one-way streets respected, at the pace of a real courier: 20 km/h by bicycle, 27 by scooter or car, 10 on foot, and half a minute for the door. On foot the metro counts as walking, and the clock runs on below. With the parcel the map shows the way but takes nobody anywhere, and the vehicle cannot be changed, except for going on foot. Before the pickup, jumping is allowed. A quick delivery earns a tip, a late one a third of the fee. The best time for each route and vehicle stays in the browser; a reload gives up the parcel.
+
+`src/courier.js` has the rules, `src/modes.js` the page, `src/parcel.js` what stands in the street. The doors are public buildings named in `COURIER` in the city's `facts.js` (`null` for a city without the mode). `node tools/courier.mjs --write` (with `CITY=<name>` for another city) finds the ways between them and refuses a door within 80 m of a highway; routes never use one. Run it again after streets or public buildings change.
+
+### Zombies
+
+Choose **Zombies** under **Modes**, or load `?zombies`. Moving cars, scooters, buses and trams leave the scene while parked vehicles, shelters and rails remain. Walkers pursue the rider and bounce away on contact. Choose another mode to restore traffic and regular pedestrian paths.

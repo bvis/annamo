@@ -1,0 +1,22 @@
+[
+{"pano": "001", "yaw": 60, "pitch": -7, "fov": 78},
+{"pano": "001", "yaw": 165, "pitch": -5, "fov": 78},
+{"pano": "001", "yaw": 285, "pitch": -5, "fov": 78},
+{"pano": "001", "yaw": 112, "pitch": -5, "fov": 72},
+{"pano": "013", "yaw": 160, "pitch": -5, "fov": 78},
+{"pano": "013", "yaw": 100, "pitch": -5, "fov": 82},
+{"pano": "001", "yaw": 20, "pitch": -7, "fov": 72},
+{"pano": "013", "yaw": 150, "pitch": -6, "fov": 52},
+{"pano": "001", "yaw": 80, "pitch": -9, "fov": 56},
+{"pano": "001", "yaw": 163, "pitch": -11, "fov": 54},
+{"pano": "001", "yaw": 338, "pitch": -5, "fov": 64},
+{"pano": "013", "yaw": 128, "pitch": -8, "fov": 56},
+{"pano": "003", "yaw": 85, "pitch": 2, "fov": 75},
+{"pano": "003", "yaw": 160, "pitch": 2, "fov": 75},
+{"pano": "003", "yaw": 285, "pitch": 0, "fov": 75},
+{"pano": "023", "yaw": 50, "pitch": 2, "fov": 78},
+{"pano": "023", "yaw": 300, "pitch": 2, "fov": 75},
+{"pano": "017", "yaw": 178, "pitch": 2, "fov": 78},
+{"pano": "018", "yaw": 165, "pitch": 3, "fov": 78},
+{"pano": "023", "yaw": 130, "pitch": 2, "fov": 75}
+]

@@ -1,0 +1,112 @@
+// One game, several cities, each published by itself. `CITY=<name>` picks the folder in cities/;
+// without it everything is Barcelona, as it always was. See "More than one city" in the README.
+import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
+import {extname,join,relative,sep} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+
+export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';
+const CITIES=join(ROOT,'cities'), PUBLIC=join(ROOT,'public');
+/** What in public/ belongs to Barcelona alone. Other cities bring their own in cities/<name>/public. */
+export const OWN=['world','metro','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
+
+export const cities=()=>readdirSync(CITIES,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name).sort();
+
+export function chosen(env=process.env) {
+  const id=env.CITY || HOME;
+  if(!cities().includes(id)) throw Error(`There is no city "${id}". Choose one of: ${cities().join(', ')}`);
+  return id;
+}
+
+/** The folder of a city's world files, for the tools that read or write them. */
+export const worldOf=id=>pathToFileURL(join(id===HOME ? PUBLIC : join(CITIES,id,'public'),'world')+sep);
+
+/** Each city is built into a folder of its own, so that none can be published at another's address by mistake. */
+export const outDir=id=>id===HOME ? 'dist' : 'dist-'+id;
+
+export async function load(id) {
+  const from=f=>import(pathToFileURL(join(CITIES,id,f)).href);
+  const [facts,site]=await Promise.all([from('facts.js'),from('site.js')]);
+  return {id,facts,site:site.default,credits:readFileSync(join(CITIES,id,'credits.html'),'utf8')};
+}
+
+/** index.html with the city's words in it. */
+export function fill(html,{facts,site,credits}) {
+  const words={...site,credits,city:facts.CITY,game:facts.GAME,feedback:facts.FEEDBACK,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger};
+  return html.replace(/\{\{(\w+)\}\}/g,(_,k)=>{
+    if(typeof words[k]!=='string') throw Error(`index.html asks for {{${k}}}, which ${facts.CITY} does not have`);
+    return words[k];
+  });
+}
+
+/** What gives a city away: its name, the game's, and its addresses. */
+export function traces({facts,site}) {
+  const host=new URL(site.url).host;
+  return {names:[facts.CITY], marks:[facts.GAME,host,host.split('.')[0],facts.FEEDBACK,facts.FEEDBACK.split('@')[1]]};
+}
+const letter='[\\p{L}\\p{N}]', word=(t,before=letter)=>new RegExp(`(?<!${before})${t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?!${letter})`,'iu');
+/** In a script, a name after a slash or an underscore belongs to a time zone or a stream's address: Europe/Madrid, r5_madrid. */
+const INSIDE='[\\p{L}\\p{N}_/]';
+
+/** Where a page mentions another city. Its name may stand in data (streets are called after cities), its game and addresses nowhere. */
+export function mentions(files,others) {
+  const found=[];
+  for(const {name,text} of files) for(const other of others) {
+    const {names,marks}=traces(other);
+    for(const t of [...marks,.../\.(html|js|css)$/.test(name) ? names : []]) {
+      const m=word(t,names.includes(t) && name.endsWith('.js') ? INSIDE : letter).exec(text);
+      if(m) found.push(`${name}: "${text.slice(Math.max(0,m.index-40),m.index+t.length+40).replace(/\s+/g,' ')}"`);
+    }
+  }
+  return found;
+}
+const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory() ? walk(join(dir,d.name)) : [join(dir,d.name)]);
+const TEXT=/\.(html|js|css|json|md|txt|svg|webmanifest)$/;
+
+/** A page without the note that names the game it is made from (`original` in site.js). Only that note, word for word, is let through. */
+export const withoutNote=(text,{original})=>original ? text.replace(original,'') : text;
+
+/** Reads the built page and stops the build if it leads to, or names, another city. */
+export async function keepApart(id,dir) {
+  const others=await Promise.all(cities().filter(c=>c!==id).map(load));
+  if(!others.length) return;
+  const {site}=await load(id);
+  const files=walk(dir).filter(f=>TEXT.test(f)).map(f=>({name:relative(dir,f),text:readFileSync(f,'utf8')}));
+  for(const f of files) if(f.name==='index.html') f.text=withoutNote(f.text,site);
+  const found=mentions(files,others);
+  if(found.length) throw Error(`The page of ${id} mentions another city:\n${found.slice(0,20).join('\n')}`);
+}
+
+const TYPES={'.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.mp3':'audio/mpeg','.woff2':'font/woff2','.md':'text/markdown','.txt':'text/plain'};
+
+/** The settings of the build for a city. */
+export async function forCity(id) {
+  const city=await load(id), dir=join(CITIES,id), mine=join(dir,'public'), home=id===HOME;
+  const plugin={
+    name:'city',
+    transformIndexHtml:{order:'pre',handler:html=>fill(html,city)},
+    // While developing: the city's own files first, and none that are Barcelona's alone.
+    configureServer(server) {
+      if(!home) server.middlewares.use((req,res,next)=>{
+        const path=decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/,''), file=join(mine,path);
+        if(file.startsWith(mine+sep) && existsSync(file) && statSync(file).isFile()) {
+          res.setHeader('Content-Type',TYPES[extname(file)] ?? 'application/octet-stream');
+          return createReadStream(file).pipe(res);
+        }
+        if(OWN.includes(path.split('/')[0])) { res.statusCode=404; return res.end(); }
+        next();
+      });
+    },
+    async writeBundle({dir:out}) {
+      if(!home) {
+        cpSync(PUBLIC,out,{recursive:true,filter:f=>!OWN.includes(relative(PUBLIC,f).split(sep)[0])});
+        if(existsSync(mine)) cpSync(mine,out,{recursive:true});
+      }
+      await keepApart(id,out);
+    }
+  };
+  return {
+    plugins:[plugin],
+    resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/tex':join(dir,'tex')}},
+    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home}
+  };
+}

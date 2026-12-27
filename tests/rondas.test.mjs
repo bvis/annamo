@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { Decks, stop } from '../src/decks.js';
+import { land, H } from '../src/land.js';
+
+const W = new URL('../public/world/', import.meta.url), json = f => JSON.parse(readFileSync(new URL(f, W)));
+land.load(json('heights.json'));
+const tiles = new Map(); for (const f of readdirSync(W)) if (/^-?\d+_-?\d+\.json$/.test(f)) for (const [k, t] of Object.entries(json(f))) if (t.road) tiles.set(k, { t, ox: k.split('_')[0] * 400, oz: k.split('_')[1] * 400, deck: new Decks(t.road) });
+const at = (x, z) => tiles.get(Math.floor(x / 400) + '_' + Math.floor(z / 400));
+const height = (x, z, y) => { const t = at(x, z), g = H(x, z); return t ? t.deck.height(x - t.ox, z - t.oz, g, y) : g; };
+const roads = []; for (const { t, ox, oz } of tiles.values()) for (const e of t.edges ?? []) if (e[8]) { let x = 0, z = 0; const p = []; for (let i = 0; i < e[5].length; i += 2) { x += e[5][i]; z += e[5][i + 1]; p.push([ox + x / 10, oz + z / 10, e[8][i / 2] / 100]); } roads.push({ name: e[4], lanes: e[6].map(v => v / 10), one: e[2], p }); }
+/** Every two metres along each lane: calls f(x, z, height the road should have, step number). */
+function drive(r, o, f) { for (let i = 1, n = 0; i < r.p.length; i++) { const [a, b] = [r.p[i - 1], r.p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .1) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (let s = 0; s < l; s += 2, n++) f(a[0] + dx * s - dz * o, a[1] + dz * s + dx * o, a[2] + (b[2] - a[2]) * s / l, n, dx, dz); } }
+
+test('the Rondas and the tunnels are all there', () => {
+  const km = n => roads.filter(r => n.test(r.name)).reduce((s, r) => s + r.p.reduce((q, p, i) => q + (i ? Math.hypot(p[0] - r.p[i - 1][0], p[1] - r.p[i - 1][1]) : 0), 0), 0) / 1000;
+  assert.ok(km(/Ronda de Dalt/) > 20); assert.ok(km(/Ronda Litoral/) > 20); assert.ok(km(/Ronda del Mig/) > 4); assert.ok(km(/Rovira/) > 2.4); assert.ok(km(/Glòries/) > 1.5);
+  assert.ok(roads.some(r => r.p.some(p => Math.hypot(p[0] + 3167, p[1] + 2061) < 12)), 'the underpass of Via Augusta');
+});
+test('a wheel finds the road under it all the way along, with no steps', () => {
+  let n = 0, off = 0, steps = 0; const worst = [];
+  for (const r of roads) { let was = null; drive(r, r.lanes[0], (x, z, y, k) => { if (!at(x, z)) { was = null; return; } const h = height(x, z, (was ?? y) + .2); n++; if (Math.abs(h - y) > 1.2) { off++; worst.push(['off', r.name, x | 0, z | 0, +(h - y).toFixed(1)]); } if (k && was !== null && Math.abs(h - was) > .45) { steps++; worst.push(['step', r.name, x | 0, z | 0, +(h - was).toFixed(1)]); } was = Math.abs(h - y) > 1.2 ? y : h; }); }
+  if (process.env.SHOW) console.log(n, off, steps, worst.filter((_, i) => i % Math.ceil(worst.length / 40) === 0));
+  assert.ok(n > 40000); assert.ok(off / n < .002, `${off} of ${n} off the road`); assert.ok(steps / n < .0015, `${steps} steps`);
+});
+test('no wall stands across a lane', () => {
+  const grid = new Map(), C = 8; for (const { t, ox, oz } of tiles.values()) for (const [kind, x0, z0, x1, z1, l0, l1, h0, h1] of t.road.w ?? []) { const q = stop(kind, [ox + x0 / 100, oz + z0 / 100], [ox + x1 / 100, oz + z1 / 100], l0 / 100, l1 / 100, h0 / 100, h1 / 100); if (!q) continue; q.kind = kind; for (let i = Math.floor(Math.min(q[0], q[2]) / C); i <= Math.floor(Math.max(q[0], q[2]) / C); i++) for (let j = Math.floor(Math.min(q[1], q[3]) / C); j <= Math.floor(Math.max(q[1], q[3]) / C); j++) { const k = i + ',' + j; (grid.get(k) ?? grid.set(k, []).get(k)).push(q); } }
+  const bad = new Map(); let lanes = 0;
+  for (const r of roads) for (const o of r.lanes) { lanes++; let was = null; drive(r, o, (x, z, y) => { if (!at(x, z)) { was = null; return; } if (was) for (const s of grid.get(Math.floor(x / C) + ',' + Math.floor(z / C)) ?? []) { if (!(y > s.lo - .8 && y < s.hi)) continue; const [a, b, c, d] = s, side = (px, pz) => (c - a) * (pz - b) - (d - b) * (px - a), cross = (px, pz) => (x - was[0]) * (pz - was[1]) - (z - was[1]) * (px - was[0]); if (side(...was) * side(x, z) < 0 && cross(a, b) * cross(c, d) < 0) bad.set(s, [r.name, s.kind, x | 0, z | 0, +(y - s.lo).toFixed(1)]); } was = [x, z]; }); }
+  if (process.env.SHOW) console.log(lanes, bad.size, [...bad.values()].filter((_, i) => i % Math.ceil(bad.size / 60) === 0).map(String));
+  assert.ok(bad.size < 12, `${bad.size} walls across ${lanes} lanes`);
+});

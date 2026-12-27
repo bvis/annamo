@@ -1,0 +1,158 @@
+{
+ "m4": {
+  "name": "BMW M4 Competition",
+  "author": "Seatla Morake",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/ade0d0cf-a3ec-4c9c-b242-a7b6abb27a9d/"
+ },
+ "pinkbike": {
+  "name": "Pink city bicycle",
+  "author": "Kin Chen",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/4c1a83c1-829f-4c00-878e-9e73c6b89c3b/"
+ },
+ "bluebike": {
+  "name": "Blue Bicycle",
+  "author": "Salman Ramezani",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/ef778d6c-78cc-49fd-9f34-2347c23fd915/"
+ },
+ "moped": {
+  "name": "Scan Car Yellow Electric bicycles",
+  "author": "Free poly",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/c2429a95-abe1-4318-a36a-235842f782a8/"
+ },
+ "defender": {
+  "name": "Land Rover Defender 1996",
+  "author": "F.Z Studio",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/c8c7fcaa-9bbe-4233-af38-a750f3e568b5/"
+ },
+ "deux2": {
+  "name": "Citro\u00ebn 2CV",
+  "author": "FLIGHTS GEAR",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/6c5dcc73-59a9-4b4e-b24a-e904cf01a3ab/"
+ },
+ "a7": {
+  "name": "Audi A7 Sportback 2021",
+  "author": "L\u00faas Azardep SAUL PEDRAZA GUZMAN",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/ac48db8e-fde0-4260-b368-7a9171350f70/"
+ },
+ "a3": {
+  "name": "Audi a3 sedan",
+  "author": "Jayrenn Reeve",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/fe557ae3-272e-41e6-a4cb-bc3bad664f84/"
+ },
+ "taycan": {
+  "name": "Porsche Taycan Turbo S",
+  "author": "L\u00faas Azardep SAUL PEDRAZA GUZMAN",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/e550db9f-d3ae-4e78-8c1a-c8cf98761c7b/"
+ },
+ "jimny": {
+  "name": "Suzuki Jimny",
+  "author": "Denis Nikolaichuk",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/4553ec8d-8a86-4c80-b53f-e7209c354cbe/"
+ },
+ "patrol": {
+  "name": "Nissan y61 Patrol",
+  "author": "Jayrenn Reeve",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/8ad4609e-0e1f-4644-b878-5db63e61966d/"
+ },
+ "truck_yellow": {
+  "name": "Scan game ready yellow truck",
+  "author": "Free poly",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/a8a43a79-4484-4476-9e89-c526e9356585/"
+ },
+ "truck_red": {
+  "name": "Scan game ready red truck",
+  "author": "Free poly",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/13ba7812-5c9f-454b-8582-c4f57bdbeb62/"
+ },
+ "escooter": {
+  "name": "Scan Blue electric vehicles",
+  "author": "Free poly",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/1ad9f123-0bb8-415a-9808-40255bad28b9/"
+ },
+ "excavator": {
+  "name": "Scan excavator",
+  "author": "Free poly",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/549b25c0-464f-4f01-b2b9-805ef414dd0e/"
+ },
+ "dmax": {
+  "name": "Isuzu Dmax 2019",
+  "author": "Jayrenn Reeve",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/ddc242c6-8206-4a93-9242-0fb9ee1d9c65/"
+ },
+ "civic": {
+  "name": "Honda Civic Type r",
+  "author": "Alejandro Arias Zorrilla",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/0586459d-b9c9-490e-8138-e87c45bf5a32/"
+ },
+ "alfa": {
+  "name": "Alfa Romeo GTA",
+  "author": "Alejandro Arias Zorrilla",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/80505f3d-3ce1-4950-b877-4f1197ecb793/"
+ },
+ "kombi2": {
+  "name": "VolksWagen old Van T1 Rigged & animated",
+  "author": "dj3dim",
+  "license": "cc0",
+  "page": "https://blendswap.com/blend/28688"
+ },
+ "golf": {
+  "name": "Volkswagen VW Golf MK4 (1.4 Petrol)",
+  "author": "Jay-Artist",
+  "license": "cc0",
+  "page": "https://blendswap.com/blend/3469"
+ },
+ "scooter": {
+  "name": "Scooter",
+  "author": "kateregga",
+  "license": "cc0",
+  "page": "https://blendswap.com/blend/26481"
+ },
+ "panda": {
+  "name": "Fiat panda",
+  "author": "mik1190",
+  "license": "cc0",
+  "page": "https://blendswap.com/blend/10361"
+ },
+ "aprilia": {
+  "name": "Aprilia 850 Mana Motorcycle",
+  "author": "astrowhiz",
+  "license": "cc0",
+  "page": "https://blendswap.com/blend/19568"
+ },
+ "fiat5": {
+  "name": "1973 Fiat 500",
+  "author": "b3dModeling",
+  "license": "cc-by",
+  "page": "https://blendswap.com/blend/19230"
+ },
+ "vespa": {
+  "name": "Vespa - High poly model",
+  "author": "danikreuter",
+  "license": "cc-by-3.0",
+  "page": "https://blendswap.com/blend/5256"
+ },
+ "sedan": {
+  "name": "Mercedes Benz S-class(Detailed Interior)",
+  "author": "Jayrenn Reeve",
+  "license": "cc_zero",
+  "page": "https://www.blenderkit.com/asset-gallery-detail/d55ba252-83d6-409d-aca8-b6a3cdbc6485/"
+ }
+}

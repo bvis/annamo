@@ -1,0 +1,58 @@
+# What the code license does not cover
+
+The [MIT license](LICENSE) covers the code of Annamo and the models, drawings and pictures made for it. The data, photographs, models, fonts and recordings below come from others, or are built from what others made, and keep their own terms. If you reuse a file listed here, follow its terms, not MIT. [Barcelona's notes](cities/barcelona/README.md), [the models' notes](tools/models/README.md) and each city's `credits.html` say in more detail where things come from.
+
+## Map and city data
+
+| Files | Source | Terms |
+| --- | --- | --- |
+| `public/world/`, `src/world-*.json` | OpenStreetMap contributors, Overture Maps Foundation, EUBUCCO, Microsoft building footprints | ODbL; the built map is offered under the same license |
+| the same | Ajuntament de Barcelona (municipal map, orthophoto, Open Data BCN), Instituto Geográfico Nacional | CC BY 4.0 |
+| the same | Terrain Tiles on AWS (Mapzen, including Copernicus EU-DEM) | [Their attribution terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
+| the same | Overture Maps places | CDLA-Permissive-2.0 and other open licenses |
+| `data/kiosks.json` | Overture Maps places, OpenStreetMap and the municipal map | CDLA-Permissive-2.0, ODbL and CC BY 4.0 |
+| `data/seen-*.txt` and `data/index-*.json` | Notes made from Mapillary photographs, and the walls they belong to | CC BY-SA 4.0 and ODbL |
+| bus and tram timetables, routes and stops in `public/world/` | TMB, AMB, FGC and TRAM Barcelona GTFS feeds | The terms of each publisher |
+| `cities/roma/public/world/` | OpenStreetMap contributors and Overture Maps | ODbL |
+| the same | Regione Lazio, Carta Tecnica Regionale | CC BY 4.0 |
+| Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
+
+## Photographs
+
+| Files | Source | Terms |
+| --- | --- | --- |
+| `src/tex/parts.webp` and the façade pictures in `public/world/skin/` | Mapillary contributors, listed in [PHOTOS.md](PHOTOS.md) and each city's `PHOTOS.md` | CC BY-SA 4.0 |
+| surface scans, leaves and skies in `src/tex/`, rooms behind the windows of homes and offices | ambientCG; some tree and soil textures from Poly Haven and BlenderKit | CC0 |
+
+## Generated pictures
+
+| Files | What they are | Terms |
+| --- | --- | --- |
+| shop interiors (`public/shopRooms.webp`, `shopBehind.webp`, `shopDepth.webp`, the same under `cities/`, `tools/room_sources/shops.png`), 16 apartment layouts (in `public/homeRooms.webp` and `homeDepth.webp`, `tools/room_sources/homes.png`) | Made with an AI image generator for this game | MIT, as far as they can be protected at all |
+| bus shelter posters (`src/tex/shelterAds.webp`) | Made with an AI image generator, with invented brands and events | the same |
+
+## Models
+
+| Files | Source | Terms |
+| --- | --- | --- |
+| people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
+| `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
+| other vehicles in `public/models/` | see [Vehicle sources](tools/models/README.md#vehicle-sources); the buses and vans are our own | CC0, except those below; our own are MIT |
+| `public/models/fiat5.json` | [1973 Fiat 500](https://blendswap.com/blend/19230) by b3dModeling (Blend Swap), recolored, with new wheels | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `public/models/vespa.json` | [Vespa](https://blendswap.com/blend/5256) by danikreuter (Blend Swap), simplified and recolored | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| trees, palms and street furniture | BlenderKit and Poly Haven, listed in [tools/models](tools/models/README.md) | CC0 |
+| Rome's monuments in `cities/roma/monuments.json` and `cities/roma/public/monuments/` | [Offlined Landmarks 3D](https://github.com/Aruvaro-Chulvi/OfflinedLandmarks3D) by Álvaro C. Chulvi, changed | CC BY 4.0 |
+| Rome's statues and fountains in the same folders | Scans from Objaverse 1.0 and Sketchfab by way of Zenodo, each named in `cities/roma/credits.html`, changed | CC BY 4.0 |
+
+## Fonts, icons and sound
+
+| Files | Source | Terms |
+| --- | --- | --- |
+| `public/fonts/` | Oswald, Pacifico, Playfair Display | SIL Open Font License, next to each font |
+| pictograms on traffic signs | Font Awesome | CC BY 4.0 |
+| street effects and engines, `public/audio/fx-*` and `motor-*` | Freesound recordings, each listed in [docs/sounds.md](docs/sounds.md) | CC0 |
+| voices and announcements: the other recordings in `public/audio/`, those in `public/metro/`, `public/stops/` and the same folders under `cities/` | Generated with [ElevenLabs](https://elevenlabs.io/) | Not licensed for reuse here; [ElevenLabs' terms](https://elevenlabs.io/terms-of-use) apply |
+
+## Names and marks
+
+Annamo is an independent project. It is not affiliated with or endorsed by TMB, any other transport operator, vehicle maker, broadcaster, city council or institution that appears in the game. Their names, logos and liveries belong to their owners, and the MIT license grants no right to them.

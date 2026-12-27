@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  # also those that wait on another pull request
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request ends the checks of the one before. Each push to main keeps its own release.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # The launch check: the built game has to start and ride in a browser. It takes most of the time, so its three parts
+  # (tools/start_check.mjs) run side by side. The tests and the other cities go with the shorter ones.
+  # Hosted runners cost nothing for a public repository. While it is private, run this by hand.
+  check:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    name: ${{ matrix.part }}
+    strategy:
+      matrix:
+        part: [ride, squares, full]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - if: matrix.part == 'full'
+        run: npm test
+      - run: npm run build
+      - run: npm run check:start -- --part=${{ matrix.part }}
+      # Not on main, where another city must not hold up this one's release.
+      - if: matrix.part == 'squares' && github.event_name != 'push'
+        run: npm run check:others
+
+  # Every commit on main gets a release after the checks pass, or at once while the repository is private.
+  release:
+    if: github.event_name == 'push' && !cancelled() && (needs.check.result == 'success' || needs.check.result == 'skipped')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The whole history, but only the two files needed; the game's data stay behind.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /tools/release.sh
+            /tools/version.mjs
+          sparse-checkout-cone-mode: false
+      - run: bash tools/release.sh

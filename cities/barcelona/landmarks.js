@@ -1,0 +1,68 @@
+import { university, clinic, santpau, franca } from '../../src/landmarks/stone.js';
+import { cathedral, santamaria } from '../../src/landmarks/gothic.js';
+import { casaBatllo, casaAmatller, laPedrera } from '../../src/landmarks/gaudi.js';
+import { hospital, diputacio } from '../../src/landmarks/modern.js';
+import { casaPunxes } from '../../src/landmarks/punxes.js';
+import { NUMBERS as PUNXES } from '../../src/landmarks/punxesPlan.js';
+import * as sep from '../../src/landmarks/sepulveda.js';
+import { miesPavilion } from '../../src/landmarks/pavilion.js';
+import { lasArenas } from '../../src/landmarks/arenas.js';
+import { dissenyHub, forum } from '../../src/landmarks/poblenou.js';
+import { cascada } from '../../src/landmarks/cascada.js';
+import { casaVicens } from '../../src/landmarks/vicens.js';
+import { parkGuell } from '../../src/landmarks/parkguell.js';
+import { montjuicCastle } from '../../src/landmarks/castle.js';
+import { olympicStadium } from '../../src/landmarks/stadium.js';
+import { caixaForum, caixaTrees, tresDragons } from '../../src/landmarks/brick.js';
+import { drassanes } from '../../src/landmarks/drassanes.js';
+import { palauGuell, lleoMorera } from '../../src/landmarks/eixample.js';
+import { fundacioMiro } from '../../src/landmarks/miro.js';
+import { cityHall, generalitat, bishopsBridge, royalPalace, agatha, lieutenantPalace } from '../../src/landmarks/oldtown.js';
+import { santaMariaDelPi } from '../../src/landmarks/pi.js';
+import { seaFoot } from '../../src/landmarks/teleferic.js';
+import { santPau, pedralbes } from '../../src/landmarks/monastery.js';
+import { campNou } from '../../src/landmarks/campnou.js';
+import { court, concourse, vallHebron, tradeCenter } from '../../src/landmarks/blocks.js';
+import { mareNostrum, diagonalOne, princess, antares } from '../../src/landmarks/glasstowers.js';
+import { parlament } from '../../src/landmarks/parlament.js';
+import { auditori } from '../../src/landmarks/auditori.js';
+import { sants, overhang, deck, porch, SIDE } from '../../src/landmarks/sants.js';
+import { nationalTheatre, encants } from '../../src/landmarks/theatre.js';
+import { justicePalace } from '../../src/landmarks/justice.js';
+import { corteIngles, corteCanopy } from '../../src/landmarks/corte.js';
+import { STORE, PROW, CANOPY } from '../../src/landmarks/cortePlan.js';
+import { GONE, gone } from '../../src/landmarks/skylinePlan.js';
+import { rocks } from '../../src/landmarks/seafront.js';
+import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from '../../src/landmarks/halls.js';
+/* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
+const hall = (o, name, style, opt) => ({ whole: true, build: w => ironHall(w, o, name, style, opt) });
+export const SPARE = new Set([3730455, 4004004]); // Sant Antoni has a drawing of its own in santantoni.js
+const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
+/** Breakwaters by their numbers on the map, which calls them houses of one floor. */
+export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
+export const LANDMARKS = {
+  ...Object.fromEntries(REEFS.map(b => [b, { takes: u => u.h < 5, build: rocks }])),
+  ...Object.fromEntries(GONE.map(g => [g[4], { takes: u => gone(u.x, u.z, u.h), build() {} }])), 3252461: { build: miesPavilion }, // the first stand in skyline.js
+  1137995: { takes: near(235, -525, 88), build: university }, 539049: { takes: () => true, build: clinic }, 6972466: [{ takes: u => u.z > -3500 && Math.abs(u.x - 1120) < 85, build: santpau }, { takes: u => u.z < -3592 && u.h > 4 && u.area > 60, build: hospital }], 3634070: { build: diputacio }, 8338919: { takes: u => u.x < 2240, build: franca },
+  5069834: { build: cathedral }, 5289418: { build: santamaria }, 5669028: { build: casaBatllo }, 3532154: { build: casaAmatller }, 3073984: { build: laPedrera },
+  [STORE]: { build: corteIngles }, [PROW]: { with: STORE }, [CANOPY]: { build: corteCanopy, open: true },
+  [PUNXES[0]]: { build: casaPunxes }, [PUNXES[1]]: { with: PUNXES[0] }, [PUNXES[2]]: { with: PUNXES[0] }, // three numbers on the map, one house
+  6148361: { build: boqueria }, 5161264: { build: santaCaterina }, 6454685: { build: macba }, 743855: { build: liceu }, 4698295: { build: palauMusica }, 554639: { with: 4698295 }, 1222386: { build() {} }, 4400589: { build: santaMariaDelPi },
+  8724002: { build: lasArenas }, 4144910: { takes: u => u.h > 30, build: dissenyHub }, 4347845: { build: forum, open: true },
+  7695766: { takes: u => u.h > 5, build: casaVicens }, 20000092: { build: cascada, open: true }, 262807: { with: 20000092 },
+  6137372: { takes: u => near(-647.9, -3504.8, 9)(u) || near(-665.5, -3488, 8)(u), build: parkGuell },
+  1834103: [{ takes: u => u.area > 7000, build: montjuicCastle, open: true }, { takes: u => u.x > 283 && u.z > 1950 && u.z < 2200, build() {}, open: true }], 5609279: [{ takes: u => u.area > 40000, build: olympicStadium }, { build() {} }],
+  4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
+  790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },
+  7898246: { build: cityHall }, 6824102: { build: generalitat }, 4580161: { build: bishopsBridge, open: true }, 7560200: { build: royalPalace }, 4428565: { build: agatha }, 1206458: { build: lieutenantPalace },
+  3638361: { takes: near(2242.8, 986.6, 15), build: seaFoot }, 4676363: { build: santPau }, 1927463: { build: pedralbes },
+  738295: { build: campNou }, 47446: { build: vallHebron }, 6912504: { build: tradeCenter }, 2775392: { takes: near(1717, 1186, 100), build: tradeCenter }, 4546443: { takes: near(1717, 1186, 150), build: tradeCenter }, 171030: { takes: near(1717, 1186, 150), build: tradeCenter }, 2976430: { takes: near(1717, 1186, 105), build: tradeCenter }, 3372536: { build: mareNostrum }, 5856093: { build: diagonalOne }, 6023933: [{ takes: u => near(4899, -3350, 26)(u) && !(u.area < 80 && u.h > 50), build: princess }, { build: antares }],
+  2473818: { build() {}, open: true }, // canopy, rings and huts of the park at Glòries: gloriesPark.js
+  8970384: { build: parlament }, 2165056: { build: auditori }, 20000247: { build() {} }, 20000248: { build() {} }, 20000249: { build() {} }, 20000250: { build() {} }, 2234470: [{ takes: SIDE, build: overhang, open: true }, { build: sants }], 20000182: { build: deck, open: true }, 406465: { build: porch, open: true }, 5295891: { build: nationalTheatre }, 6447641: { build: encants }, 2662504: { build: justicePalace },
+  ...Object.fromEntries([['190', '#9aa199'], ['191', '#a9a7a2'], ['192', '#8c6e65'], ['193', '#c2ad88'], ['194', '#cdbda0'], ['195', '#b08c7e'], ['1131', '#9099a0'], ['1132', '#c9b79c']].map(([k, c]) => [20000000 + +k, { build: court(c) }])), 20000397: { build: concourse }, // the Ciutat de la Justícia
+  // Carrer de Sepúlveda from Villarroel to Urgell
+  3971114: { build: sep.corner }, 3432861: { build: sep.notary }, 5953909: { build: sep.blue }, 4846174: { build: sep.white }, 354147: { build: sep.garage }, 8516520: { build: sep.bakery }, 1388337: { build: sep.urgellHigh }, 2132732: { build: sep.urgellCorner },
+  2366224: { build: sep.offices }, 7751711: { build: sep.hostel }, 6651649: { build: sep.brickwork }, 7795843: { build: sep.sermont }, 7848580: { build: sep.slats },
+  2691577: hall([1908.5, -421.5, .7071, -.7071, 138, 58], 'El Born', 'grey', { dome: 9, high: 1.1 }),
+  4982850: hall([-623.8, -1981.6, .663, .7486, 55.8, 42.7], 'Mercat de la Llibertat', 'brick'), 6315096: hall([639.1, -1536, -.7071, -.7071, 105.4, 38.3], 'Mercat de la Concepció', 'red', { high: 1.1 }), 8628087: hall([-1430.9, 788.6, -.9997, -.0259, 66.3, 46.4], "Mercat d'Hostafrancs", 'brick'), 2445376: hall([-2303.9, 819.6, -.98, .1988, 63.5, 60.5], 'Mercat de Sants', 'brick'), 492778: hall([2320, -2828.6, -.2506, .9681, 58.9, 25.4], 'Mercat del Clot', 'red'), 4582379: hall([3698.5, -2090.9, -.6515, .7586, 44.1, 37.3], 'Mercat del Poblenou', 'green'), 7802667: hall([2289.3, -5860.5, -.9988, -.0497, 46.3, 28.3], 'Mercat de Sant Andreu', 'green'), 7079198: hall([2354, 175.3, -.2902, -.957, 60.4, 45], 'Mercat de la Barceloneta', 'grey'), 1944436: hall([-3367.5, -1987.7, -.9043, .427, 44.8, 29.3], 'Mercat de Sarrià', 'brick'), 5141877: hall([-2603.8, -222.5, .3914, .9202, 44.4, 42.3], 'Mercat de Les Corts', 'brick'),
+};

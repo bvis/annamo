@@ -1,0 +1,123 @@
+# Annamo
+
+*Annamo* (an-NAH-mo) is how Romans say *andiamo*: let's go! It's what you say before you hop on a bike and see where the streets take you.
+
+An engine for browser games of real cities, made from open data. You ride, walk, swing or glide through streets built from maps, with traffic, people, metro, trams and buses.
+
+The first city is [SimBarna](cities/barcelona/README.md) ([play it](https://bike-through-barcelona.algernon.workers.dev/)). The second is SimRoma ([play it](https://simroma.com/)).
+
+Annamo is an independent project, not affiliated with any transport operator, vehicle maker, city council or institution that appears in it.
+
+    npm install && npm run dev     # play Barcelona locally
+    npm run build                  # -> dist/
+
+## How it is laid out
+
+| Folder | Holds |
+| --- | --- |
+| `src/` | The game all cities share |
+| `cities/<city>/` | What makes one city itself |
+| `public/` | Shared models, pictures and sounds, and Barcelona's data |
+| `tools/` | Scripts that turn open data into a city, and checks |
+| `tests/` | Unit tests |
+
+The city is cut into 400 m tiles that are fetched and built round the player (`src/tiles.js`), with a plain skyline beyond them (`src/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
+
+## Start a new city
+
+1. Copy the files of `cities/roma/` that you need into `cities/<city>/` and replace what they say. You need `facts.js`, `radio.js`, `site.js`, `credits.html`, `frame.json` and `public/` with its own `PHOTOS.md`, `social.jpg` and favicons. `scenery.js` can be one line until you draw landmarks.
+2. Set the frame: `frame.json` holds `lat`, `lon` and the UTM `zone`. Every meter in the city counts from that point, x east and z south.
+3. Get the data. OpenStreetMap, through Overture, gives streets and much else anywhere: `python tools/fetch_overture.py OUT W S E N segment infrastructure land_use ...`. Hills come from `tools/fetch_relief.py`. Houses with heights and roadway areas need a local survey with a license you can use.
+4. Write the city's own survey step. `cities/roma/tools/survey.py` turns a regional map into what `tools/build_world.py` reads: `survey.pkl`, `plan.json` and `heights.npz`. It is the file to adapt.
+5. Build the squares: `tools/cut_city.py`, then `tools/build_world.py` for every square (`cities/roma/tools/squares.sh` runs them four at a time), then `tools/build_far.py` for what the city needs as a whole.
+6. Add what needs finished squares: shops, public buildings and tours (`cities/roma/tools/town.py`), metro, trams and buses (`cities/roma/tools/transit.py`), street details and traffic (below). The top of each tool says what it takes and in what order.
+7. Run it with `CITY=<city> npm run dev`, and check it with `npm test` and `npm run check:others`.
+
+## More than one city
+
+The game in `src/` is shared. What makes it Barcelona is in `cities/barcelona/`, and another city is another folder beside it:
+
+| File | Holds |
+| --- | --- |
+| `facts.js` | Names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio, and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), windows and front doors drawn instead of the photographed ones (`WINDOWS`, `DOORS`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`); `null` where a city has none. No drawing |
+| `scenery.js` | Landmarks drawn by hand. Without any, one line is enough: `export * from '../../src/plainScenery.js';`. `PROPS` replaces single pieces of street furniture, such as the drinking fountain, street lamps, bus shelters or containers (`src/plainScenery.js` names them all), and `SWINGER` the body of whoever swings on lines (`WORDS.swinger` in `facts.js` is the name) |
+| `tex/` | Pictures that take the place of those with the same name in `src/tex/`, such as `shelterAds.webp`, the posters in bus shelters. Optional |
+| `site.js`, `credits.html` | The published page: address, name of its Worker (`worker`; without it the city cannot be published), domains of its own (`domains`), descriptions, visit counter, thanks for the data |
+| `frame.json` | The point all metres count from, and its UTM zone, for `tools/frame.py` |
+| `public/` | The survey in `world/`, the metro's announcements in `metro/`, `PHOTOS.md`, `social.jpg`, `favicon.ico`, `favicon.svg` and `apple-touch-icon.png`. A file here also replaces a shared one of the same name, such as `signs.webp` |
+
+Barcelona, the first city, is the exception: its `world/`, `metro/`, `PHOTOS.md`, `social.jpg` and favicons stay in `public/`. Other cities never get those, so a new one also has to credit the shared photographs in its own `PHOTOS.md` and bring its own favicons.
+
+    npm run build                    # Barcelona, into dist/
+    CITY=<city> npm run dev          # another city
+    CITY=<city> npm run build        # into dist-<city>/
+    CITY=<city> npx cf deploy ./dist-<city>
+
+Every city is published by a Worker of its own, at an address of its own, with `CITY` set among its build variables. If its `site.js` lists `domains`, publishing leaves the Worker no address at `workers.dev`. The domains themselves are attached to the Worker by hand, in its Cloudflare account under Settings > Domains & Routes; publishing neither adds nor removes any. The sites do not know of each other: the build stops if a page contains the game's name, address or email of another city in `cities/`, or another city's name outside the survey (`tools/city.mjs`). The one exception is the note `original` in a city's `site.js`, a row on the About page that credits the game it is made from.
+
+Cloudflare builds Barcelona from this repository. The other cities with a Worker are published by GitHub, `.github/workflows/cities.yml`, and may be in another Cloudflare account. Every push to `main` builds and publishes them. In a public repository, this workflow also runs the production browser check and publishes a `workers.dev` preview for each pull request from a branch of the repository, never from a fork. It posts the preview address and removes the preview when the pull request closes. A new city goes into the list `city` there and needs a repository secret `CLOUDFLARE_API_TOKEN_<CITY>`: an API token of that account alone, with the role **Editor** for that Worker alone. Someone with access to the account creates the Worker and attaches its domains once beforehand. `account` in `site.js` names the account. Without the secret nothing is published. A preview needs the Worker to exist.
+
+A city without a Worker is seen only in Barcelona's previews: when Cloudflare builds a branch other than `main`, `tools/previews.mjs` puts it in a folder of the same preview, `<preview>/<city>/`. Nothing links to it, and it never goes along with `main`. If it fails to build, the log says so and Barcelona's preview stays. Run `npm run check:others` locally to build and start the other cities in a browser.
+
+`CITY` also picks the frame in `tools/frame.py`. The tools that read Barcelona's own open data, and those that write straight to `public/world`, still work for Barcelona only, but for these three. In another city they take playgrounds, dog areas, bollards, stop and give way signs and missing drinking fountains from OpenStreetMap (through Overture Maps) and write them into its finished squares. Run them again after every rebuild of the squares:
+
+    export CITY=<city>
+    python tools/fetch_overture.py $R/ov W S E N infrastructure land_use segment
+    python tools/street_posts.py $R/ov --write
+    python tools/playgrounds.py $R/ov --write     # what stands in a play area is an estimate: that of a Barcelona area of like size
+    python tools/mapped_signs.py $R/ov --write    # last
+
+How busy the streets are is in `traffic.json` in the city's `world/`: by street name, rows of x, z and vehicles a day. Without it cars go by the number of lanes. If a city has no counts but every street has an estimate, `*` holds the figures of the streets not listed, by one, two and three or more lanes; quiet quarters then get fewer cars. `cities/roma/tools/traffic.py` makes such a file from the classes of OpenStreetMap's roads. It needs `segment` from the line above and also runs again after a rebuild.
+
+What shops and public buildings there are comes from `cities/roma/tools/town.py`. `lists` does it in a rebuild; `CITY=roma python cities/roma/tools/town.py places $R/ov cities/roma/public/world` does it again on finished squares, from the layers `place`, `building` and `land_use`.
+
+OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
+
+### Metro, trams and buses of another city
+
+A city's `tools/transit.py` makes its metro, trams and buses from two sources: tracks, stations and platforms in Overture (OpenStreetMap), and the city's GTFS timetable. `tools/metro_lines.py`, `tools/rails.py` and `tools/freeze_timetable.py` do the work for every city; the city's file only names lines, operators and entrances. Each of the two steps can run again by itself:
+
+    CITY=<city> python cities/<city>/tools/transit.py metro $R/ov
+    CITY=<city> python cities/<city>/tools/transit.py lines $R/ov $R/gtfs.zip
+    CITY=<city> node tools/snap_stops.mjs --write
+    CITY=<city> node tools/bus_names.mjs $R/ov/stops.json --write
+
+Tram lines are kept whole. Of each bus trip only the stretch over the map is kept, from the stop before it to the stop after. The timetable is frozen into a typical weekday, Saturday and Sunday, so it does not expire but grows old. `METRO.voice: false` keeps the recorded voice out of trains, buses and trams where a city has no recordings of its own.
+
+### Publishing
+
+Cloudflare publishes the game with [`cf`](https://developers.cloudflare.com/cf/): once this repository is connected to a Worker named `bike-through-barcelona`, every push to `main` publishes `dist/`, and other branches get a preview. The Worker's settings are in `cloudflare.config.ts`, the commands in the Cloudflare dashboard, under the Worker's **Settings > Build**:
+
+| Setting | Command |
+| --- | --- |
+| Build command | `npm run build` |
+| Deploy command | `npx cf deploy ./dist` |
+| Preview command | `npx cf previews deploy ./dist` |
+
+`wrangler.jsonc` stays only for the former commands, `npx wrangler deploy` and `npx wrangler preview`. Once the dashboard has the new ones and every open branch has `cloudflare.config.ts`, delete it. `npx cf deploy ./dist --dry-run` tries a deployment without an account.
+
+## Versions
+
+Every push to `main` that passes the checks on GitHub becomes a [release](../../releases). Its number is the time of the commit in Barcelona: `2026.12.24.1953` was made at 19:53 on 24 December 2026. The pause menu shows it with the commit, and the feedback email and the speed test name it too. Previews and local builds say “test build”. There is no number to raise by hand; see `tools/version.mjs` and `tools/release.sh`.
+
+## Launch check
+
+Run the unit tests and browser checks locally before merging:
+
+    npm ci
+    npm test
+    npm run build
+    npm run check:start
+    npm run check:others
+
+`tools/start_check.mjs` opens the built game in Chromium, presses Start, rides by every means through night and a storm, opens the menu and map, and checks a sample of city squares. Use `npm run check:start -- --all` for every square. It brings its own Chromium for Linux. Elsewhere, point `CHROMIUM` to Chrome or Chromium.
+
+In a public repository GitHub runs the tests and browser checks for every pull request and every push to `main`. While the repository is private they are off, to save minutes: open **Actions → CI → Run workflow** and select the branch to run them once. GitHub then still publishes the release on `main`, and Cloudflare still runs the Barcelona browser check before publishing production. If no browser runs on Cloudflare, the build prints a warning and publishes anyway.
+
+Run `npm run check:start -- --gamepad` for the controller and desktop mouse regression checks. It feeds the browser a simulated standard-mapped controller.
+
+## Contributing and license
+
+Fork it and make it yours. Pull requests are limited to collaborators, so changes from forks are not merged here.
+
+The code is under the [MIT license](LICENSE). Map data, photographs, several models, fonts and recordings are not: [ASSETS.md](ASSETS.md) says what is under which terms.

@@ -1,0 +1,12 @@
+{
+  // Only until the commands in the Cloudflare dashboard say cf instead of wrangler (README, "Publishing"). Then delete this file:
+  // cloudflare.config.ts has taken its place.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // must match the name of the Worker in the Cloudflare dashboard
+  "name": "bike-through-barcelona",
+  "compatibility_date": "2026-12-01",
+  // only files, no code runs on the server
+  "assets": { "directory": "./dist" },
+  // pushes to other branches run `wrangler preview`, which needs this block
+  "previews": {}
+}
