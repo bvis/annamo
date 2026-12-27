@@ -100,7 +100,7 @@ function facadeMaterial() {
             totalEmissiveRadiance+=uNight*diffuseColor.rgb;
         }
         float opening=shopfront?openFor(vL.y):1.;
-        float pane=0.; float shine=vL.x>${LAY.store}.-.5?.085:.22; // shops have clear glass, to be looked into
+        float pane=0.; float shine=vL.x>${LAY.store}.-.5?shopShine(uNight):.22;
         if(fM.b<.17 && vL.x<${LAY.plain}.) {
           bool store=vL.x>=${LAY.store}.;
           bool business=vL.x>=${LAY.shop}.;
@@ -129,7 +129,7 @@ function facadeMaterial() {
           diffuseColor.rgb*=1.-weight;
           // After dark the light in the shop shines through what covers the glass.
           totalEmissiveRadiance+=letThrough(normal,normalize(vViewPosition))
-            *(inside*weight+fT.rgb*film*pane*lit*uNight*.42);
+            *(inside*weight*(business?shopShows(uNight):1.)+fT.rgb*film*pane*lit*uNight*.42);
         }
         // Ribbed aluminium blind, in front of glazing and behind the sign.
         if(shopfront && opening<1. && vL.y!=-1. && abs(cell.x-.5)<.44 && cell.y>.03 && cell.y<.645){
