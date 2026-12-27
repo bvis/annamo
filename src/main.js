@@ -45,6 +45,7 @@ import { loadPeople } from './crowd.js';
 import { makeRider, R as WHEEL } from './scooter.js';
 import { buildSky } from './sky.js';
 import { makePost } from './post.js';
+import { rehearse } from './warm.js';
 import { makeSound } from './sound.js';
 import { makeRadio } from './radio.js';
 import { wireRadio } from './radioPanel.js';
@@ -874,6 +875,7 @@ async function boot(saved = {}) {
   if(native) await settled(); // WebGPU gets every picture before it first draws
   if(!native) sky.probe.prime(...vantage);
   await step(.8,'Shading the streets');
+  const rehearsed=native ? null : rehearse(scene,[...traffic.cast(),...people.cast()]);
   if(post) await post.warm();
   else await renderer.compileAsync(scene,cam);
   if(!native){
@@ -884,6 +886,8 @@ async function boot(saved = {}) {
   await step(.97,'Opening the city');
   last=performance.now();
   tick(last,true);
+  rehearsed?.();
+  if(post && !native) world.shaders=o=>post.warm(o);
   await step(1);
   document.body.classList.add('ready');
   // Keep the map behind the first real aerial view until it has faded in.

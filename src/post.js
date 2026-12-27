@@ -12,7 +12,9 @@ const DEEP = 'uniform highp sampler2D tD; uniform mat4 uInv; vec3 at(vec2 p,floa
 
 export function makePost(renderer, scene, cam, hi, sky) {
   const gl = renderer.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
-  if(MOBILE) return mobilePicture(renderer,scene,cam);
+  /** Shaders are made for the picture they will draw into: for the screen they would be others. For the whole scene, or for one thing. */
+  const shadersFor = (picture, what = scene) => { renderer.setRenderTarget(picture); try { return renderer.compileAsync(what, cam, scene); } finally { renderer.setRenderTarget(null); } };
+  if(MOBILE) return mobilePicture(renderer,scene,cam,shadersFor);
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
   const quad = new THREE.Mesh(tri), stage = new THREE.Scene(), eye = new THREE.Camera(); quad.frustumCulled = false; stage.add(quad); stage.matrixWorldAutoUpdate = false;
   const pass = (fs, uniforms) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: HEAD + fs, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
@@ -93,13 +95,7 @@ export function makePost(renderer, scene, cam, hi, sky) {
   const drop = () => { for (const r of [main, laid, ...past, ...shade, ...chain, ...back]) r?.dispose(); };
   const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
   return {
-    /** Shaders are made for the picture they will draw into. */
-    warm() {
-      fit();
-      renderer.setRenderTarget(main);
-      try { return renderer.compileAsync(scene,cam); }
-      finally { renderer.setRenderTarget(null); }
-    },
+    warm(...what) { fit(); return shadersFor(main,...what); },
     /** The next picture starts afresh: after a jump, nothing is left of the one before. */
     cut() { n = 0; still = 0; },
     draw(me, dt, night) {
@@ -173,7 +169,7 @@ const SPOTS=4;
 
 // One reduced HDR scene and one display pass. Limit local sharpening near
 // bright lamps so interpolation does not turn dark edges into black halos.
-function mobilePicture(renderer,scene,cam){
+function mobilePicture(renderer,scene,cam,shadersFor){
   const city=new THREE.WebGLRenderTarget(1,1,{type:HALF,resolveDepthBuffer:false});
   const size=new THREE.Vector2(), pixel=new THREE.Vector2();
   const material=new THREE.ShaderMaterial({
@@ -197,7 +193,7 @@ function mobilePicture(renderer,scene,cam){
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material), eye=new THREE.Camera();
   quad.frustumCulled=false;
   return {
-    warm:()=>renderer.compileAsync(scene,cam),cut(){},
+    warm:(...what)=>shadersFor(city,...what),cut(){},
     smooth(on){
       const samples=on ? SPOTS : 0;
       if(city.samples!==samples){ city.samples=samples; city.dispose(); }

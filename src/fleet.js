@@ -10,6 +10,7 @@ import { flash } from './signals.js';
 import { roundMirrors } from './fiatMirrors.js';
 import { TILE } from './land.js';
 import { bytes, fetchModel } from './packed.js';
+import { sharing } from './warm.js';
 /* Vehicles from real models, made light by tools/models/convert.mjs. Every corner carries its color and what it is made of:
    mt = [paint?, roughness, metal, lamp (1 white, 2 red)]. One material draws them all, and only the paint takes a car's own color. */
 export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa'];
@@ -131,6 +132,17 @@ vec4 optic=vec4(0.,0.,0.,1.); if(vM.w*255.>3.5){ optic=vM.w*255.>5.5 ? grille(vP
     }
     if (rolling) spinShader(q,bus==='bendy');
   }; m.customProgramCacheKey = () => 'car' + taxi + bus + rolling + hi; return m;
+}
+/** One vehicle of each make of shader: paint, shadow and what its corners carry tell them apart. See rehearse() in warm.js. */
+export function oneOfEach(kinds) {
+  const found = new Map();
+  for (const k of Object.values(kinds).flatMap(k => k.moving ? [k, k.moving] : [k])) for (const from of k.geos.filter(Boolean).toReversed()) {
+    const sort = k.mat.uuid + !!k.roll + Object.keys(from.attributes); if (found.has(sort)) continue;
+    const g = sharing(from), o = new THREE.InstancedMesh(g, k.mat, 1); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+    if (k.roll) { for (const [n, size] of [['spin', 4], ['lock', 2]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(size), size)); o.customDepthMaterial = k.articulated ? flexDepth : rollingDepth; }
+    found.set(sort, o);
+  }
+  return [...found.values()];
 }
 /** Many vehicles at once, each drawn as finely as its distance deserves. A kind is { geos: [near, ..., far], mat }. */
 export class Fleet {
