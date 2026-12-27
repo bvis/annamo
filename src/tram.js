@@ -7,6 +7,7 @@ import { buildStand } from './tramStop.js';
 import { transitNow } from './transitClock.js';
 import { drivenStep } from './rideLogic.js';
 import { insist, meets } from './solid.js';
+import { bytes, fetchModel } from './packed.js';
 
 /* The trams are Alstom Citadis 302, as Barcelona's. The shape is MiguelRamos' model of Adelaide's (CC BY 4.0) made light by tools/models/tram.mjs;
    the livery is painted here after street photographs: a roof edge in the city's color (TRAM) that runs down round the windshield, white doors, light below. */
@@ -63,7 +64,6 @@ const cars=SECTIONS.map(s=>{
   m.customProgramCacheKey=()=>'citadis';
   return m;
 });
-const bytes=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 function section(l) {
   const g=new THREE.BufferGeometry(),d=bytes(l.c,Uint8Array),n=d.length/4,c=new Uint8Array(n*3),f=new Uint8Array(n),k=new THREE.Color();
   for(let i=0;i<n;i++) { k.setRGB(d[i*4]/255,d[i*4+1]/255,d[i*4+2]/255,THREE.SRGBColorSpace); c.set([k.r*255,k.g*255,k.b*255],i*3); f[i]=d[i*4+3]; }
@@ -128,7 +128,7 @@ export function trams(scene,ground,registerStops,solid) {
     network=tramNetwork(data);
     registerStops?.(network.stops); setRails(network.timetable.paths);
   }).catch(e=>console.warn('TRAM unavailable',e));
-  fetch('./models/citadis.json').then(r=>r.json()).then(d=>{
+  fetchModel('./models/citadis.mesh').then(d=>{
     shapes=Object.fromEntries(Object.entries(d.parts).map(([k,l])=>[k,l.map(section)]));
   }).catch(e=>console.warn('TRAM model unavailable',e));
   function infrastructure(me) {

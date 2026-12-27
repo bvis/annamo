@@ -9,17 +9,17 @@ import { THREE, REACH, aside, canvas } from './util.js';
 import { flash } from './signals.js';
 import { roundMirrors } from './fiatMirrors.js';
 import { TILE } from './land.js';
+import { bytes, fetchModel } from './packed.js';
 /* Vehicles from real models, made light by tools/models/convert.mjs. Every corner carries its color and what it is made of:
    mt = [paint?, roughness, metal, lamp (1 white, 2 red)]. One material draws them all, and only the paint takes a car's own color. */
 export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa'];
 // Glass is known by its smoothness: a hair under .04, as tools/models/convert.mjs writes it.
 export const GLASS = 10.2 / 255;
-const bytes = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 function unpack(q, fine) {
   const g = new THREE.BufferGeometry(), p = bytes(q.p, Int16Array), f = new Float32Array(p.length), c = bytes(q.c, Uint8Array), m = bytes(q.m, Uint8Array), k = new Float32Array(q.n * 3); for (let i = 0; i < p.length; i++) f[i] = p[i] / fine; for (let i = 0; i < q.n; i++) for (let d = 0; d < 3; d++) k[i * 3 + d] = m[i * 4 + 3] > 3 ? c[i * 4 + d] / 255 : (c[i * 4 + d] / 255) ** 2; // lamps keep their place instead of a color
   g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', new THREE.BufferAttribute(bytes(q.v, fine > 4000 ? Int16Array : Int8Array), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(k, 3)); g.setAttribute('mt', new THREE.BufferAttribute(m, 4, true)); g.setIndex(new THREE.BufferAttribute(bytes(q.i, q.n < 65536 ? Uint16Array : Uint32Array), 1)); return g;
 }
-export const loadModels = () => Promise.all(NAMES.map(async n => { const r = await fetch(`./models/${n}.json`); if (!r.ok) throw Error('missing ' + n); const d = await r.json();
+export const loadModels = () => Promise.all(NAMES.map(async n => { const d = await fetchModel(`./models/${n}.mesh`);
   const lods=d.lods.map(l=>l.map(q=>unpack(q,d.fine)));
   MODELS[n] = { l: d.l, w: d.w, h: d.h, box: d.box, lods }; })).then(() => { MODELS.fiat5.lods.slice(0, 2).forEach((l, i) => { l[0] = roundMirrors(l[0], { dress, join }, i === 0); }); });
 /** Shapes of our own, given the same corners. */

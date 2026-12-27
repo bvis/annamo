@@ -1,12 +1,12 @@
 import { THREE, patch } from './kit.js';
 import { grain } from '../textures.js';
+import { bytes, fetchModel } from '../packed.js';
 /* Monuments that are not drawn here but come from open models, made light by tools/models/monuments.mjs. A rough shape of each is part of the
    game and always stands. The fine one is fetched when somebody comes near, and shown only that near. */
 
-const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
 /** What tools/models/monuments.mjs packed: places in steps, normals folded onto a square, colors by number. */
 export function unpack({ step, colors, p, n, c, i, wide }) {
-  const P = new Int16Array(bytes(p)), M = new Int8Array(bytes(n)), C = new Uint8Array(bytes(c)), all = C.length, at = new Float32Array(all * 3), out = new Float32Array(all * 3), hue = new Float32Array(all * 3), g = new THREE.BufferGeometry();
+  const P = bytes(p, Int16Array), M = bytes(n, Int8Array), C = bytes(c), all = C.length, at = new Float32Array(all * 3), out = new Float32Array(all * 3), hue = new Float32Array(all * 3), g = new THREE.BufferGeometry();
   const shades = colors.map(v => new THREE.Color(v)), up = new THREE.Vector3();
   for (let k = 0; k < all; k++) {
     for (let d = 0; d < 3; d++) at[k * 3 + d] = P[k * 3 + d] * step;
@@ -14,7 +14,7 @@ export function unpack({ step, colors, p, n, c, i, wide }) {
     up.set(a, y, b).normalize().toArray(out, k * 3); shades[C[k]].toArray(hue, k * 3);
   }
   for (const [k, v] of [['position', at], ['normal', out], ['color', hue]]) g.setAttribute(k, new THREE.BufferAttribute(v, 3));
-  g.setIndex(new THREE.BufferAttribute(new (wide ? Uint32Array : Uint16Array)(bytes(i)), 1)); return g;
+  g.setIndex(new THREE.BufferAttribute(bytes(i, wide ? Uint32Array : Uint16Array), 1)); return g;
 }
 /** What every model shares: colors, a fine grain, and light that does not fail. Between corners that look opposite ways the normal passes through nothing, and one such dot would blacken the whole picture through the glow. */
 const sound = f => f.replaceAll('normalize(gQ)', 'normalize(gQ+vec3(1e-5,2e-5,3e-5))').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
@@ -46,8 +46,7 @@ export class Monument extends THREE.LOD {
   async fetch() {
     const file = this.file; this.file = null;
     try {
-      const r = await fetch(file); if (!r.ok) throw Error(`${r.status} ${file}`);
-      const fine = mesh(await r.json()); this.levels[0].distance = this.reach; this.levels[0].hysteresis = .05; this.addLevel(fine, 0); fine.updateMatrixWorld(true);
+      const fine = mesh(await fetchModel(file)); this.levels[0].distance = this.reach; this.levels[0].hysteresis = .05; this.addLevel(fine, 0); fine.updateMatrixWorld(true);
     } catch (err) { console.warn('The rough monument stays', err); this.file = file; this.wait = performance.now() + 15e3; }
   }
 }

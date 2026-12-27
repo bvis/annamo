@@ -1,9 +1,10 @@
 // One game, several cities, each published by itself. `CITY=<name>` picks the folder in cities/;
 // without it everything is Barcelona, as it always was. See "More than one city" in the README.
-import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
+import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {extname,join,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {REPO} from '../src/repo.js';
+import {deflate,hasMesh,pack} from './models/pack.mjs';
 
 export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';
 const CITIES=join(ROOT,'cities'), PUBLIC=join(ROOT,'public');
@@ -77,6 +78,20 @@ export async function keepApart(id,dir) {
   if(found.length) throw Error(`The page of ${id} mentions another city:\n${found.slice(0,20).join('\n')}`);
 }
 
+/** A model as the game fetches it, or null if the file is none. */
+async function packed(file) {
+  if(file.endsWith('.bin')) return deflate(readFileSync(file));
+  const model=JSON.parse(readFileSync(file,'utf8'));
+  return hasMesh(model) ? pack(model) : null;
+}
+/** In a built city every model becomes a .mesh. */
+async function packModels(out) {
+  for(const dir of ['models','monuments'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
+    const data=await packed(f); if(!data) continue;
+    writeFileSync(f.replace(/\.\w+$/,'.mesh'),data); rmSync(f);
+  }
+}
+
 const TYPES={'.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.mp3':'audio/mpeg','.woff2':'font/woff2','.md':'text/markdown','.txt':'text/plain'};
 
 /** The settings of the build for a city. */
@@ -87,6 +102,12 @@ export async function forCity(id) {
     transformIndexHtml:{order:'pre',handler:html=>fill(html,city)},
     // While developing: the city's own files first, and none that are Barcelona's alone.
     configureServer(server) {
+      server.middlewares.use(async (req,res,next)=>{
+        const path=/^\/((?:models|monuments)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
+        const file=path && [mine,PUBLIC].flatMap(d=>['.json','.bin'].map(e=>join(d,path+e))).find(existsSync);
+        if(!file) return next();
+        try { res.setHeader('Content-Type','application/octet-stream'); res.end(await packed(file)); } catch(e) { next(e); }
+      });
       if(!home) server.middlewares.use((req,res,next)=>{
         const path=decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/,''), file=join(mine,path);
         if(file.startsWith(mine+sep) && existsSync(file) && statSync(file).isFile()) {
@@ -102,6 +123,7 @@ export async function forCity(id) {
         cpSync(PUBLIC,out,{recursive:true,filter:f=>!OWN.includes(relative(PUBLIC,f).split(sep)[0])});
         if(existsSync(mine)) cpSync(mine,out,{recursive:true});
       }
+      await packModels(out);
       await keepApart(id,out);
     }
   };

@@ -11,12 +11,12 @@ import { readClips } from './gait.js';
 import { THREE, SPARE, REACH, aside, clamp } from './util.js';
 import { dress, join } from './fleet.js';
 import { helmet } from './helmet.js';
+import { bytes, fetchModel } from './packed.js';
 /* People from the Microsoft Rocketbox library, made light by tools/models/people.mjs. Walkers are drawn many at a time: each corner
    follows up to four bones, and where the bones are at every moment of a stride is read from a table on the graphics card. */
-const bytes = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 export const CROWD = { list: [], rider: null, clips: null, map: null, bones: null, frames: 32, sheet: null };
 export async function loadPeople() {
-  const get = async f => { const r = await fetch('./models/' + f); if (!r.ok) throw Error('missing ' + f); return r; }, [d, b, moves, extras] = await Promise.all([get('people.json').then(r => r.json()), get('people.webp').then(r => r.blob()), get('playerClips.json').then(r => r.json()), neighbours(get).catch(err => {
+  const get = async f => { const r = await fetch('./models/' + f); if (!r.ok) throw Error('missing ' + f); return r; }, [d, b, moves, extras] = await Promise.all([fetchModel('./models/people.mesh'), get('people.webp').then(r => r.blob()), get('playerClips.json').then(r => r.json()), neighbours(get).catch(err => {
     console.warn('Using the original walkers', err);
     return [];
   })]), original = await createImageBitmap(b, { premultiplyAlpha: 'none', ...(SPARE ? { resizeWidth: 1920, resizeHeight: 1024, resizeQuality: 'high' } : {}) });
