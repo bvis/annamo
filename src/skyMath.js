@@ -19,8 +19,8 @@ export function moonDirection(hour) {
   return [e / len, y / len, -n / len];
 }
 
-/** From 0 in the street to 1 some 280 m above it. */
-const aloft = up => Math.min(1, Math.max(0, (up - 30) / 250));
+/** For whoever flies: from 0 just off the ground to 1 at 150 m above it. */
+const aloft = up => Math.min(1, Math.max(0, (up - 10) / 140));
 /** How thick the haze is `up` metres above the ground: from up there one looks out over the town. With the end of the world only `edge`
     metres away it stays thick enough to hide it. */
 export const haze = (up, edge = Infinity) => Math.max(.00096 - .00065 * aloft(up), Math.min(.00096, 1.4 / Math.max(1, edge)));
