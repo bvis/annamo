@@ -8,7 +8,7 @@
 ## Summary
 
 1. Sort the files of `src/` into folders, one for each part of the game. Nothing else changes in that step.
-2. Make cities data only. A folder in `cities/` says what a city has, `src/` knows how to do it, and what a city has no data for is off.
+2. Make cities data only, with a city's own drawings counted as its data. How the game works is in `src/`, and what a city has no data for is off.
 3. From then on, keep rules apart from drawing, and let dependencies go one way.
 4. Bring in TypeScript one file at a time, starting with a small trial. We decide after the trial whether to go on.
 
@@ -30,7 +30,7 @@ No file says what its functions take and give back. A renamed method or a wrong 
 | `subway` | The metro, as today | `train.js` |
 | `people` | Walkers, dogs, pigeons | `crowd.js`, `streetLife.js`, `dogs.js` |
 | `buildings` | Houses, shops, rooms | `city.js`, `house.js`, `shops.js` |
-| `landmarks` | As today | `kit.js` |
+| `landmarks` | The drawing tools all cities share | `kit.js`, `shapes.js`, `models.js` |
 | `street` | Tiles, ground, kerbs, signs, street furniture | `tiles.js`, `ground.js`, `signs.js` |
 | `nature` | Trees, grass, water, beaches | `forest.js`, `greenery.js`, `water.js` |
 | `sky` | Weather, sky, seasons | `weather.js`, `sky.js` |
@@ -39,7 +39,7 @@ No file says what its functions take and give back. A renamed method or a wrong 
 | `render` | Graphics card, post-processing, what is hidden | `post.js`, `gpu.js`, `warm.js` |
 | `shared` | Small helpers used everywhere | `numbers.js`, `ring.js`, `land.js` |
 
-`main.js` and `tex/` stay where they are. Files that draw one building, such as `sagrada.js` and `santantoni.js`, could go to `landmarks` rather than `buildings`. JSON files go with the code that reads them. The names are a proposal: which folder a file goes to is easy to change before the move and tedious afterwards.
+`main.js` and `tex/` stay where they are. Drawings of single places, such as `sagrada.js` and most of `landmarks/`, go to their city instead (see part 2). JSON files go with the code that reads them. The names are a proposal: which folder a file goes to is easy to change before the move and tedious afterwards.
 
 ### What a trial showed
 
@@ -59,27 +59,52 @@ The move was tried on a copy of `main` (029762d), with a script that moves the f
 
 ## 2. Cities are data
 
-**A city folder holds data and no functions. If a city has the data for a feature, the feature is on. If not, it is off.**
+**A city folder holds what the city is: facts, words, pictures, sounds and the drawings of its own places. How the game works is in `src/`. If a city has the data for a feature, the feature is on. If not, it is off.**
 
 The radio already works this way. `cities/<city>/radio.js` lists stations, `src/radio.js` plays them, and a city with an empty list has no radio in its menu. Nothing in `src/` asks which city it is running, and that stays so.
+
+### Drawings are data too
+
+A drawing of the Colosseum is written as code, but it says what Rome looks like, not how the game works. So it belongs to Rome, like a photograph or a 3D model would. Two questions tell a drawing from a feature:
+
+1. **Would another city want it, with other data?** Then it is a feature, or a tool for drawing, and goes to `src/`.
+2. **Does it only say how something of this city looks, and where it stands?** Then it is the city's.
+
+A drawing gives shapes and colors, and may say where one can stand or bump into it. It may move by itself, as the cable car does. It does not read the controls, change the page, play sounds, save anything or decide what happens in the game.
+
+| Thing | In `src/` | In the city's folder |
+| --- | --- | --- |
+| Radio | Playing, tuning, the menu | Stations |
+| Metro trains | The train, its doors and rides | The coat of each line |
+| Landmarks | The drawing tools, and when a landmark is shown | The drawings and their places |
+| Monuments from open 3D models | The loader | The models and their places |
+| Drinking fountains, lamps, shutters, front doors | The usual ones, and where the street needs one | Its own shapes, where they differ |
+| Who swings on lines | Swinging | The body and its name |
+
+Sometimes a drawing holds something others could use: a dome, an arch, an obelisk. The second city that needs it moves that shape to the drawing tools in `src/landmarks/`. Nothing has to be made general in advance.
 
 ### Where we are
 
 | | Barcelona | Rome |
 | --- | --- | --- |
-| Functions among the values of `facts.js` | 7 | 25 |
-| Drawing code in the city's folder | About 110 lines, nearly all lists of what stands where | About 1,100 lines in ten files |
-| Where its landmarks are drawn | `src/landmarks/` and files such as `src/sagrada.js` | `cities/roma/` |
+| Its own drawings | 55 files in `src/`, about 2,900 lines | In `cities/roma/`, about 1,100 lines in ten files |
+| Functions in `facts.js` that are not drawings | 7 | 8 |
 
-So the two cities follow opposite habits today: Barcelona's drawings are in the shared code and Rome's are in its own folder. One shared file, `src/landmarks/steps.js`, even reads Barcelona's `facts.js` directly.
+Rome already follows the rule for drawings. Barcelona does not, because it was there first. One of its files in `src/`, `landmarks/steps.js`, even reads Barcelona's `facts.js` directly.
 
 Features are switched off in several ways: an empty list (`RADIO`), `null` (`COURIER`, `NOON`, `FALLS`), a missing name (`PORT`, `FOREST`, `INDUSTRY`), or a stand-in. Rome has no sea, so its data put the coast a thousand kilometres away.
 
 ### What changes
 
+**Barcelona's drawings move to `cities/barcelona/drawings/`.** These are `sagrada.js`, `santantoni.js`, `monumental.js`, `icons.js` and 51 of the 58 files in `src/landmarks/`. Seven stay as shared tools: `kit.js`, `shapes.js`, `once.js`, `models.js`, `common.js`, `hallWalls.js` and `index.js`.
+
+This was tried on a copy of this branch, with a script. Both cities build, and all 551 unit tests pass without further changes. The browser checks were not run. Four tools have paths to these files written out and need correcting by hand: `glories.py`, `playgrounds.py`, `small_structures.py` and `twins.py`. As the city's `scenery.js` already lists its drawings, the build needs nothing new, and each city still downloads only its own.
+
+A few shared files also know single places in Barcelona. `market.js` and `pavilion.js` hold the numbers of certain houses there, and `city.js` calls them for every city. They need a small hook in `scenery.js` before they can move, so they come later.
+
 **One way to switch a feature on.** A feature reads its own part of the city's data. If that part is missing, the feature adds nothing: no menu entry, no button, no download. Stand-ins such as Rome's faraway coast go. Only a few things are required, such as the name, the start and the words on signs. The test that now asks every city for every name then checks two lists, required and optional.
 
-**Functions in `facts.js` become values.** Some examples:
+**The other functions in `facts.js` become values.** They decide things, so they are not drawings:
 
 | Today | As data |
 | --- | --- |
@@ -88,41 +113,19 @@ Features are switched off in several ways: an empty list (`RADIO`), `null` (`COU
 | `quarter(name)` picks the look of a quarter | A list of names and looks, first match wins |
 | `at(lon, lat)` turns coordinates into metres | Longitude and latitude in the data, turned by one shared function that reads `frame.json` |
 
-### Things only one city has
-
-This is the hard case. Someone has to write the code that draws the Colosseum or a Roman drinking fountain, and it isn't data. The rule: **the code goes to `src/`, named after what it draws, and the city's data say that it is there, where, and with what measures.**
-
-| Thing | In `src/` | In the city's data |
-| --- | --- | --- |
-| Rome's metro trains | One train that can wear any coat, as today | The coats, as today |
-| Domes of Rome | One function that draws a dome | The list of houses, places, radii and heights, which exists already |
-| Monuments from open 3D models | The loader | Name, place, turn and reach, and the model in `public/` |
-| Single buildings, such as the Sagrada Família or St Peter's Square | A file each in `landmarks/`, next to those already there | Which one, and where it stands |
-| Drinking fountains, lamps, shutters, front doors | A set of named kinds, in `street` and `buildings` | The name of the kind: `fountain: 'nasone'` |
-| Who swings on lines | The bodies, in `player` | Which one, and its name |
-
-Where several drawings share a shape (a dome, an arch, an obelisk, a city wall), one function with measures replaces them. A new city can then use it without writing code. A building like no other keeps a file of its own.
-
-**A city must not download another's drawings.** Today that holds because each city imports its own. When the data only name a drawing, the build has to turn those names into imports: `tools/city.mjs`, which already points `#city/facts` at the right folder, would write that list. The check that no page mentions another city stays as it is and guards this. This is the one new piece of machinery, so it should be tried first, with a single monument.
-
 ### What a city folder looks like then
 
     cities/<city>/
       facts.js                     name, words, start, colors
       radio.js, metro.js, ...      one file for each feature the city has
-      landmarks.js                 which drawings stand where
+      scenery.js                   which drawings stand where
+      drawings/                    the drawings themselves
       site.js, credits.html, frame.json
       tex/, public/
 
-A test walks through everything these files export and fails if it finds a function. The files stay `.js` rather than JSON, so that they can keep their comments. With TypeScript, one type describes what a city can have, and the editor shows it to whoever starts a new one.
+Two tests keep it so. One walks through what `facts.js` and the feature files export and fails if it finds a function; Rome's windows and front doors, which are drawings, move from there to `scenery.js`. The other checks that drawings import only the drawing tools and helpers meant for them. The files stay `.js` rather than JSON, so that they can keep their comments. With TypeScript, one type describes what a city can have, and the editor shows it to whoever starts a new one.
 
 The tools in `cities/roma/tools/` never reach the player and can wait. In time the same split fits them: the program in `tools/`, and the names of lines, operators and files in the city's data. `survey.py` reads the format of one regional map, so it would be named after that format.
-
-### What it costs
-
-- `src/landmarks/` grows with every city, and holds code that only one city uses.
-- Moving Rome's drawings is real work, not a script: places and measures have to be taken out of the code. It goes one feature at a time, in small pull requests, each compared with pictures from before.
-- For a one-off building the gain is small. It is the price of a rule without exceptions.
 
 ## 3. Two habits
 
@@ -168,7 +171,7 @@ Types also say nothing about shaders or about how the game looks. Those still ne
 
 - **Domain-driven design in full**, with layers, entities and repositories. It suits business software with stored data and many rules. Here it would mostly add steps to follow. Two of its ideas are kept: folders named after the things of the game, and rules on their own.
 - **Entity component system**, where everything is plain data worked on by separate systems. It suits thousands of similar moving things, but would mean rewriting most of the game. It could be worth a look for traffic and people alone, if measurements ever show that they slow the game down.
-- **Letting each city bring its own code**, as Rome does now. It keeps one city's drawings out of `src/`. But a new city then starts by copying code, and what one city can do, the others cannot use.
+- **Keeping all drawings in `src/`**, with cities only naming the ones they have. It would leave no code at all in the city folders. But `src/` would fill up with buildings that a single city uses, and the build would need a new step to keep one city from downloading another's.
 - **Converting everything to TypeScript at once.** It would touch nearly every file, conflict with all open work, and bring most of its benefit late.
 - **Leaving things as they are.** It costs nothing today, but `src/` keeps growing and the move only gets bigger.
 
@@ -177,17 +180,16 @@ Types also say nothing about shaders or about how the game looks. Those still ne
 | Step | Pull request | Waits for |
 | --- | --- | --- |
 | 1 | This RFC | theletterf's view |
-| 2 | Move the files of `src/` into folders | Pull requests 12 and 20, and a quiet moment |
+| 2 | Move the files: Barcelona's drawings to its folder, the rest of `src/` into folders | Pull requests 12 and 20, and a quiet moment |
 | 3 | One way to switch features on, and `facts.js` without functions | Step 2 |
-| 4 | One monument drawn by name, to try how the build picks drawings | Step 2 |
-| 5 | The rest of the cities' code, one feature at a time, then the test that finds functions | Steps 3 and 4 |
-| 6 | Report imports that go the wrong way | Step 2 |
-| 7 | TypeScript trial: the check and two or three files | Step 2 |
-| 8 | Decide whether to go on with TypeScript | Some weeks with step 7 |
+| 4 | The last places of Barcelona in shared files, then the test for drawings | Step 2 |
+| 5 | Report imports that go the wrong way | Step 2 |
+| 6 | TypeScript trial: the check and two or three files | Step 2 |
+| 7 | Decide whether to go on with TypeScript | Some weeks with step 6 |
 
 ## Questions for theletterf
 
 1. Do the folders and their names fit how you think of the game? Which files would you put elsewhere?
-2. Do you agree that cities hold only data, even for buildings that a single city has?
+2. Are you fine with Barcelona's drawings moving from `src/` to `cities/barcelona/`?
 3. Are you happy to write new files in TypeScript if the trial goes well?
 4. When would the move disturb you least, and which of your branches should go in first?
