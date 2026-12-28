@@ -1,6 +1,5 @@
-import { Sheet, GLASS, THREE, box, hash, flat } from '../../../src/landmarks/kit.js';
+import { Sheet, GLASS, THREE, box, hash, flat, night } from '../../../src/landmarks/kit.js';
 import { once } from '../../../src/landmarks/shapes.js';
-import { night } from '../../../src/buildings/city.js';
 import { H } from '../../../src/shared/land.js';
 import { Way, face, UPPER, LOUVERS, TOPS, WINDOWS, SLIT, PROW } from './cortePlan.js';
 /* El Corte Inglés on Plaça de Catalunya: a ship of pale stone with hardly a window, round at both ends. Over the Ronda the name stands on a

@@ -1,6 +1,4 @@
-import { THREE, box, rod, hash, drum } from '../../../src/landmarks/kit.js';
-import { night } from '../../../src/buildings/city.js';
-import { wet, noiseGLSL } from '../../../src/sky/weather.js';
+import { THREE, box, rod, hash, drum, night, wet, noiseGLSL } from '../../../src/landmarks/kit.js';
 import { GLORIES } from './skylinePlan.js';
 /* Torre Glòries (Jean Nouvel, 2005), 144 m: a bullet of concrete under metal sheets painted in 25 shades, earthy red at the foot and blue above,
    with 4,400 windows strewn over it like squares of a puzzle, and all of it behind a second skin of glass louvres. From the 26th floor up

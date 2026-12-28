@@ -17,6 +17,10 @@ export const gone = () => false, skyline = () => {};
 /** A park with lamps of its own. */
 export const inPark = () => false, spots = () => null;
 export function* park() {}
+/** Small structures of single places. `small(t, u)` draws part `u` of the houses on tile `t`, or gives false if it is none of them. */
+export const small = () => false;
+/** Falling water of single places: `falls(t, tools)` adds its drops to `tools.rows`. See playFountains in src/nature/water.js. */
+export const falls = () => {};
 /** Street furniture in the city's own shape, each a function that gives a geometry: `fountain`, `lamp` and `lampGlow` (what shines on it), `lampFar` (a simple `lamp` for farther off),
     `bench` (the metal one), `shelter`, `signal` and `walk` (the lenses stay where they are), `basket`, `bin(color, kind)`, `bollards` (a list, in the order of src/street/streetPosts.js). And `men`, the
     colors and heights of the red and the green man. What is left out looks as in src/nature/nature.js. */

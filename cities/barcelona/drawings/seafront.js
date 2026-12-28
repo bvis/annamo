@@ -1,6 +1,5 @@
-import { THREE, Sheet, GLASS, Work, flat, box, rod, ball, tint, hash } from '../../../src/landmarks/kit.js';
+import { THREE, Sheet, GLASS, Work, flat, box, rod, ball, tint, hash, night } from '../../../src/landmarks/kit.js';
 import { canvas, shapeFrom } from '../../../src/shared/util.js';
-import { night } from '../../../src/buildings/city.js';
 import { H } from '../../../src/shared/land.js';
 import { plan, by, along, guards, EATS, FRONT, fronts, sofas, tubs } from './seafrontPlan.js';
 import { once } from '../../../src/landmarks/once.js';
