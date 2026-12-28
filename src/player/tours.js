@@ -35,3 +35,14 @@ export function heading(leg, far = 25) {
   if (!leg || leg.length < 4) return null; const [x, z] = leg; let i = 2; while (i + 2 < leg.length && Math.hypot(leg[i] - x, leg[i + 1] - z) < far) i += 2;
   return Math.atan2(leg[i] - x, z - leg[i + 1]);
 }
+/** How far `me` is from a leg, a list of x and z in turn. Without a leg it is endless. */
+export function offRoute(leg, me) {
+  if (!leg) return Infinity;
+  let near = Infinity;
+  for (let i = 0; i < leg.length; i += 2) {
+    const j = Math.max(0, i - 2), dx = leg[i] - leg[j], dz = leg[i + 1] - leg[j + 1];
+    const t = Math.min(1, Math.max(0, ((me.x - leg[j]) * dx + (me.z - leg[j + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    near = Math.min(near, Math.hypot(leg[j] + dx * t - me.x, leg[j + 1] + dz * t - me.z));
+  }
+  return near;
+}
