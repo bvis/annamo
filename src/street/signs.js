@@ -1,6 +1,6 @@
 import { THREE, REACH, canvas, late, merge, rod } from '../shared/util.js';
 import { later, oneColor } from '../shared/later.js';
-import { night } from '../buildings/city.js';
+import { night } from '../render/night.js';
 import FACES from './signFaces.json';
 import { SHEET, placeSigns } from './signPlaces.js';
 import { bySquare } from '../shared/lists.js';
