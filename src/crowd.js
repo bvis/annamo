@@ -10,6 +10,7 @@ import { gloves } from './cockpit.js';
 import { readClips } from './gait.js';
 import { THREE, SPARE, REACH, aside, clamp } from './util.js';
 import { dress, join } from './fleet.js';
+import { sharing } from './warm.js';
 import { helmet } from './helmet.js';
 import { bytes, fetchModel } from './packed.js';
 /* People from the Microsoft Rocketbox library, made light by tools/models/people.mjs. Walkers are drawn many at a time: each corner
@@ -40,6 +41,8 @@ mat4 stand(int r){ ivec4 b=ivec4(skinIndex+.5); mat4 m=boneAt(b.x,r)*skinWeight.
 if(iB.z>0.) gS=gS*(1.-iB.z)+stand(int(iB.y+.5)*${CROWD.frames}+int(fract(iB.x)*${F}))*iB.z; }`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=mat3(gS)*normal;').replace('#include <begin_vertex>', 'vec3 transformed=(gS*vec4(position,1.)).xyz;'); q.fragmentShader = 'varying float vT;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(vT>2.) diffuseColor.rgb=mix(vec3(.2,.115,.03),vec3(.95,.66,.27),smoothstep(.0,.5,dot(diffuseColor.rgb,vec3(.33)))); else diffuseColor.rgb*=abs(vT); if(vT<0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.84,.29)*(dot(diffuseColor.rgb,vec3(.33))+.085),.78);'); }; return m; };
     this.mat = walk(new THREE.MeshStandardMaterial({ ...look, roughness: .8 })); this.mat.walkRig=CROWD; this.dark = walk(new THREE.MeshDepthMaterial({ ...look, depthPacking: THREE.RGBADepthPacking })); this.brollies = new Umbrellas(this.g, CROWD.list); this.phones = new Phones(this.g, CROWD.list, CROWD.bones.image.data, CROWD.frames); this.k = CROWD.list.map((p, w) => p.lods.map(g => ({ n: 0, cap: 0, mesh: null, geo: g, w })));
   }
+  /** Somebody to make the shaders with. See rehearse() in warm.js. */
+  one() { const g = sharing(this.k[0].at(-1).geo); for (const k of ['iW', 'iB']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(3), 3)); const o = new THREE.InstancedMesh(g, this.mat, 1); o.customDepthMaterial = this.dark; return o; }
   begin(X, Z) { this.X = X; this.Z = Z; this.g.position.set(X, 0, Z); for (const l of this.k) for (const q of l) q.n = 0; this.brollies.begin(); this.phones.begin(); }
   /** from: what the body did a moment ago and how much of it is left, [pose, phase, share], to go over smoothly. */
   put(w, d, m, phase, tone, pose=-1, from=null) {

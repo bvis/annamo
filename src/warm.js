@@ -43,8 +43,28 @@ function draw(renderer, meshes) {
   renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(before);
   scene.clear();
 }
+/** The same shape in the same buffers, open to more attributes. */
+export function sharing(g) { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); return o.setIndex(g.index); }
+/** Cars and people come and go, and the first of a kind used to have its shaders made in the frame it drove up: up to a second on a
+    phone. So one of each is drawn before the ride starts, shadow and all, too small to be seen. Returns what sends them away again. */
+export function rehearse(scene, cast) {
+  const g = new THREE.Group();
+  for (const o of cast) { o.setMatrixAt(0, new THREE.Matrix4().makeScale(0,0,0)); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; g.add(o); }
+  scene.add(g);
+  return () => { scene.remove(g); for (const o of cast) o.dispose(); };
+}
+const made = new WeakMap();
+/** The meshes under `root` that may need a shader no mesh before them did. */
+export function unmade(root) {
+  const l = [];
+  root.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return;
+    const sort = [!!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh, o.receiveShadow, Object.keys(o.geometry.attributes)].join();
+    let s = made.get(o.material); if (!s) made.set(o.material, s = new Set());
+    if (!s.has(sort)) { s.add(sort); l.push(o); } });
+  return l;
+}
 /** Yields 1 after every piece, which ends that frame's share of the work. */
-export function* warm(renderer, root, sent) {
+export function* warm(renderer, root, sent, shaders) {
   for (const t of texturesOf(root)) if (!sent.has(t)) {
     sent.add(t);
     renderer.initTexture(t);
@@ -76,4 +96,6 @@ export function* warm(renderer, root, sent) {
     if (n > PIECE || batch.length > 60) { draw(renderer,batch); batch = []; n = 0; yield 1; }
   }
   if (batch.length) { draw(renderer,batch); yield 1; }
+  // Shaders are made beside the ride, where the browser can. A street does not wait longer than this for them.
+  if (shaders) { let left = 0; for (const o of unmade(root)) { left++; shaders(o).then(() => { left--; }); yield 1; } for (const end = performance.now()+3000; left && performance.now()<end;) yield 1; }
 }
