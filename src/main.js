@@ -9,11 +9,10 @@ import {cityHour,moment,inhabited} from './buildings/business.js';
 import {loadSignFonts} from './buildings/signStyle.js';
 import {bringDisplays} from './buildings/city.js';
 import { begin, ride as calm, settled } from './shared/later.js';
-import {travel,switchTravel} from './player/travel.js';
 import {makeAranya} from './player/aranya.js';
 import {playerModels} from './player/player.js';
 import {wheelGrade} from './traffic/rolling.js';
-import {Guide,heading} from './player/tours.js';
+import { heading } from './player/tours.js';
 import {Autopilot} from './player/autopilot.js';
 import {makeFeedback,spotLink} from './ui/feedback.js';
 import { Weather, KINDS, wet } from './sky/weather.js';
@@ -53,7 +52,6 @@ import { makeDoor } from './player/parcel.js';
 import { keepRide, keptRide, store } from './shared/store.js';
 import { cityFile, loadCity } from './street/cityFiles.js';
 import { Walls } from './street/walls.js';
-import { nearestRoad } from './traffic/nearestRoad.js';
 import { makeHearing } from './sound/hearing.js';
 import { makeNoonGun } from './sound/noonGun.js';
 import { makeDayClock } from './ui/dayClock.js';
@@ -67,8 +65,13 @@ import { makeFrameCount } from './ui/frameCount.js';
 import { makeHints } from './ui/hints.js';
 import { makeHud } from './ui/hud.js';
 import { wireModes } from './ui/modes.js';
+import { makeWay } from './ui/way.js';
+import { makeTravelChoice } from './ui/travelChoice.js';
+import { makeJourneys } from './ui/journeys.js';
+import { makeRoofLift } from './ui/roofLift.js';
+import { makeMetroTrips } from './ui/metroTrips.js';
+import { makeBoarding } from './ui/boarding.js';
 import { makeSubway } from './subway/index.js';
-import { makeRide } from './transit/ride.js';
 import { advance } from './transit/transitClock.js';
 const COURIER = FACTS.COURIER;
 const BENCH = new URLSearchParams(location.search).has('bench'); if (BENCH) steady();
@@ -136,29 +139,6 @@ async function boot(saved = {}) {
       city.metro.push([x,z,name,[...lines].sort(),'tram']);
   }), people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe), post = native ? renderer.finish(renderer,scene,cam,hi) : RETRO ? retroPicture(renderer, scene, cam) : makePost(renderer, scene, cam, hi, sky, wet), sound = makeSound(); sound.mute(opt.mute);
   let aranya;
-  const selector=$('#travel');
-  function chooseTravel(id){
-    if(!Object.hasOwn(travel,id)) id='scooter';
-    if(me.travel==='aranya' && me.h>.5) Object.assign(me,trip.safe); // from the roofs back to the street
-    const terrace = me.roof && (id === 'foot' || id === 'glider');
-    if (!terrace && (me.roof || me.travel === 'glider')) {
-      if (me.roof) flight.descend();
-      else flight.clear();
-    }
-    const height = me.h;
-    switchTravel(me,id);
-    if (terrace) me.h = height;
-    if (id === 'glider') {
-      if (pilot.on) { pilot.off(me); showPilot(); }
-      if (!trip.view) trip.view = 1;
-    }
-    if (id !== 'glider') takeoff.hidden = true;
-    if (!terrace) liftButton.hidden = instruments.hidden = true;
-    selector.value=id;
-    const swings=id==='aranya'; $('#lines').hidden=!swings;
-    if(swings){ if(pilot.on){ pilot.off(me); showPilot(); } aranya.start(); if(trip.view===0) trip.view=1; } else tiles.aloft(!!me.roof);
-    $('#travelLabel').textContent=id==='scooter'?'':' · '+travel[id].label;
-  }
   const forest = world.forest = buildForest(scene, city, tiles, hi), port = world.port = buildPort(scene, city);
   await step(.36, 'Building towers'); let holy = null, temple = null; if (TEMPLE) { const [hx, hz] = TEMPLE.at; holy = new THREE.Group(); holy.position.set(hx, H(hx, hz), hz); holy.userData.at = [hx, hz]; scene.add(holy); temple = TEMPLE.build(holy, { push: ([a, b, c, d]) => solid.push([a + hx, b + hz, c + hx, d + hz]) }); }
   aranya = makeAranya({ tiles, solid, traffic, sound, stands: () => holy ? [holy, ...far.stands] : far.stands, say }); const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, cam.position);
@@ -176,7 +156,6 @@ async function boot(saved = {}) {
   await step(.74,'Reticulating splines');
   me.y=me.gy=ground.height(me.x,me.z);
   const allStreets = city.count, found = new Set(store.get('streets', [])), LAND = city.finds, seen = new Set(store.get('lands', []));
-  let bench = null;
   // Where the ride stands. The parts of the game share this.
   const trip = {
     mode: 'cover', // cover, fly, ride, menu, map, or wait while the city around is changed
@@ -189,76 +168,64 @@ async function boot(saved = {}) {
     shake: 0
   };
   const cameraLook = { get x() { return look.x + pad.look.x + (pad.ride.rear ? Math.PI : 0); }, get y() { return clamp(look.y + pad.look.y, -.7, .5); } };
-  const trail = store.get('trail', []), pinHud = $('#pinHud'); let pin = store.get('pin', null), guide = new Guide(tours, store.get('tour', null)); const setPin = p => { pin = p; store.set('pin', p); big.setPin(p); if (!p) pinHud.hidden = true; };
-  if (guide.on) pin = guide.stop;
-  const pilot = new Autopilot(solid, (...a) => traffic.light(...a), (...a) => traffic.lane(...a)), pilotButton = $('#pilot');
-  const showPilot = () => { pilotButton.hidden = !guide.on && !pilot.on; pilotButton.setAttribute('aria-pressed', pilot.on); pilotButton.textContent = pilot.on ? 'Autopilot on' : 'Autopilot'; };
+  const trail = store.get('trail', []);
+  // The parts that need one another. Those that are made later are added once they are all there.
+  const game = { courier: null, bench: null };
+  const pilot = new Autopilot(solid, (...a) => traffic.light(...a), (...a) => traffic.lane(...a));
+  const way = makeWay({ $, me, store, tours, pilot, map: () => big }), { guide } = way;
   const weather = new Weather();
   const flight = makeFlight({
-    scene, tiles, blocks: aranya.blocks, solid, me, sound, weather, say, retry: returnToLaunch,
+    scene, tiles, blocks: aranya.blocks, solid, me, sound, weather, say, retry: reason => journeys.backToLaunch(reason),
     onLand() {
-      chooseTravel('foot');
+      travelBy.choose('foot');
       trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy };
     }
   });
   city.launches = flight.sites;
-  const liftButton = $('#lift'), takeoff = $('#takeoff'), instruments = $('#flightInfo');
-  chooseTravel(BENCH ? 'scooter' : Q.get('travel') ?? 'scooter');
-  const follow = () => { store.set('tour', guide.state); setPin(guide.stop); showPilot(); };
+  const travelBy = makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say, post }, game);
+  const journeys = makeJourneys({ $, me, trip, hi, still: Q.has('still'), tiles, traffic, people, flight, way, pilot, travel: travelBy, post, sound, say }, game);
+  const lift = makeRoofLift({ $, me, trip, flight, way, journeys, say }, game);
+  travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'scooter');
   city.public = [...listed()];
-  const jump = async (s, exact) => { // `exact`: just there, with this heading, even where no cars drive
-    if (flight.elevated || flight.start) flight.clear();
-    if (ride_.aboard) ride_.leave(1, true); ride_.hide(); if (below.on) surface(); big.close(); trip.mode = 'wait'; if (!exact?.quiet) say(s[2] ? s[2].replace(/^\d+\s*-?\s*/, '') : 'Bike station', 'On our way there'); Object.assign(me, { v: 0, h: 0, vy: 0, pitch: 0, slip: 0, spin: 0 }); await tiles.settle(s[0], s[1], hi ? 300 : 180); await skinSettle(s[0], s[1], 4000); ride(s[0], s[1], s[2]); if (exact) { Object.assign(me, { x: s[0], z: s[1], yaw: exact.yaw ?? me.yaw, gy: undefined }); trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: undefined }; } traffic.again(); people.again(); me.y = me.gy = tiles.height(me.x, me.z, me.gy); camera.snap(); picture.renew(); post?.cut(); trip.mode = 'ride'; };
-  const big = bigMap(city, jump, { seen, trail, tours, guide, job: () => courier?.on ? { goal: courier.goal, leg: courier.leg, carrying: courier.carrying, parcel: courier.job.parcel } : null,
+  const big = bigMap(city, journeys.jump, { seen, trail, tours, guide, job: () => game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null,
     slopeAt: flight.slopeAt,
-    async onLaunch(site) {
-      if (courier?.on) { say('Finish your parcel first'); return; }
-      await jump([site.x,site.z,site.name], { yaw: site.yaw });
-      chooseTravel('glider');
-      if (site.custom && !flight.clearSlope(site)) {
-        ride(site.x, site.z);
-        me.y = me.gy = tiles.height(me.x, me.z, me.gy);
-        resetCamera();
-        say('Launch spot blocked', 'Try an open hillside');
-        return;
+    onLaunch: journeys.toLaunch, onTour: journeys.tour, open: (x, z) => tiles.open(x, z), pin: way.pin, onTrail: t => store.set('trail', t), onClose: () => act.map(),
+    onPin(p) {
+      if (guide.on) {
+        guide.end();
+        pilot.off(me);
+        store.set('tour', null);
+        way.showPilot();
       }
-      resetCamera();
-      say(site.name, site.roof ? 'Take the roof lift' : 'Face downhill and launch');
-    },
-    async onTour(id, at, there, auto = false) { // `there`: carried to the stop, not just shown the way; `auto`: and driven from it
-      pilot.off(me); if (!id) { guide.end(); follow(); say('Tour ended'); return; }
-      const s = guide.start(id, at); follow(); if (!there) { act.map(); say(guide.tour.name, `First to ${s.name}`); return; }
-      await jump([s.x, s.z, s.name], { yaw: heading(guide.tour.legs[at]) }); if (auto) { if (me.travel === 'aranya' || me.travel === 'glider') chooseTravel('scooter'); pilot.start(null, me); } showPilot();
-    }, open: (x, z) => tiles.open(x, z), pin, onPin: p => { if (guide.on) { guide.end(); pilot.off(me); store.set('tour', null); showPilot(); } pin = p; store.set('pin', p); if (p) say(p.name, 'Waypoint set'); else { pinHud.hidden = true; say('Waypoint cleared'); } }, onTrail: t => store.set('trail', t), onClose: () => act.map() });
-  function ride(x, z, name = '') { // onto the nearest road, along it
-    Object.assign(me, nearestRoad(traffic.streets(), x, z, name, (x, z) => tiles.tile(x, z)) ?? { x, z, gy: undefined });
-    trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy };
-  }
+      way.keep(p);
+      if (p) say(p.name, 'Waypoint set');
+      else say('Waypoint cleared');
+    } });
   const act = {
     hop() {
       if (me.travel === 'glider') {
-        if (trip.mode === 'ride') { flight.launch(); if (flight.running) ride_.hide(); }
+        if (trip.mode === 'ride') { flight.launch(); if (flight.running) onboard.hide(); }
         return;
       }
       if (me.roof) return;
-      if (ride_.aboard) { if (trip.mode === 'ride') ride_.sit(); return; } if (me.travel==='aranya') return; if (me.travel!=='car' && me.h <= .01 && trip.mode === 'ride') { me.vy = 2.7 + Math.min(1, Math.abs(me.v) / 10); me.h = .02; me.spin = 0; sound.thud(.4); } }, zip() { if (me.travel === 'aranya' && trip.mode === 'ride') aranya.zipNow(); }, push() { if (me.travel === 'aranya' && trip.mode === 'ride') aranya.pushNow(); }, bell() { if (me.travel === 'aranya') act.push(); else if(me.travel==='car') sound.honk(); else sound.bell(); }, view() { trip.view = (trip.view + 1) % 3; store.set('cam', trip.view); say(VIEWS[trip.view]); }, map() { if (big.on) { big.close(); trip.mode = 'ride'; } else if (trip.mode === 'ride') { trip.mode = 'map'; big.open(below.on ? below.above() : me); } }, back() {
+      if (onboard.aboard) { if (trip.mode === 'ride') onboard.sit(); return; } if (me.travel==='aranya') return; if (me.travel!=='car' && me.h <= .01 && trip.mode === 'ride') { me.vy = 2.7 + Math.min(1, Math.abs(me.v) / 10); me.h = .02; me.spin = 0; sound.thud(.4); } }, zip() { if (me.travel === 'aranya' && trip.mode === 'ride') aranya.zipNow(); }, push() { if (me.travel === 'aranya' && trip.mode === 'ride') aranya.pushNow(); }, bell() { if (me.travel === 'aranya') act.push(); else if(me.travel==='car') sound.honk(); else sound.bell(); }, view() { trip.view = (trip.view + 1) % 3; store.set('cam', trip.view); say(VIEWS[trip.view]); }, map() { if (big.on) { big.close(); trip.mode = 'ride'; } else if (trip.mode === 'ride') { trip.mode = 'map'; big.open(below.on ? below.above() : me); } }, back() {
       if (trip.mode !== 'ride') return;
-      if (flight.start && me.travel === 'glider') return returnToLaunch('Back at launch');
-      if (me.roof) return useLift();
-      if (ride_.aboard) { ride_.leave(ride_.state.side); return; } Object.assign(me, trip.safe, { v: 0, h: 0, vy: 0, pitch: 0 }); say('Back on the street'); }, hide() { trip.bare = !trip.bare; document.body.classList.toggle('bare', trip.bare); },
-    stairs: () => me.roof || liftSite() ? useLift() : flight.elevated ? undefined : ride_.aboard ? ride_.state.cabin && (ride_.state.c.door > .75 ? ride_.leave(ride_.state.side) : say('Doors closed', 'Get off at the next stop')) : ride_.offer ? ride_.board() : descend(),
-    stops() { if (trip.mode === 'ride' && ride_.aboard) ride_.list(); },
+      if (flight.start && me.travel === 'glider') return journeys.backToLaunch('Back at launch');
+      if (me.roof) return lift.use();
+      if (onboard.aboard) { onboard.leave(onboard.state.side); return; } Object.assign(me, trip.safe, { v: 0, h: 0, vy: 0, pitch: 0 }); say('Back on the street'); }, hide() { trip.bare = !trip.bare; document.body.classList.toggle('bare', trip.bare); },
+    stairs: () => me.roof || lift.site() ? lift.use() : flight.elevated ? undefined : onboard.aboard ? onboard.state.cabin && (onboard.state.c.door > .75 ? onboard.leave(onboard.state.side) : say('Doors closed', 'Get off at the next stop')) : onboard.offer ? onboard.board() : trips.descend(),
+    stops() { if (trip.mode === 'ride' && onboard.aboard) onboard.list(); },
     jobs() { if (trip.mode === 'map') act.map(); if (trip.mode === 'ride') act.menu(); if (trip.mode === 'menu') { drawModes(play); pages.show('modes', true); } },
     async pilot() {
-      if (trip.mode !== 'ride' || bench || ride_.aboard) return;
-      if (pilot.on) { pilot.off(me); showPilot(); say('Autopilot off', 'The wheel is yours'); return; }
+      if (trip.mode !== 'ride' || game.bench || onboard.aboard) return;
+      if (pilot.on) { way.stopPilot(); say('Autopilot off', 'The wheel is yours'); return; }
       if (flight.elevated || me.travel === 'glider') { say('Choose street transport for autopilot'); return; }
       if (me.travel === 'aranya') { say('Autopilot', WORDS.swinger + ' finds the way alone. Choose another way to travel'); return; }
       if (!guide.on) { say('Autopilot', 'Pick a tour on the map first'); return; }
       const leg = guide.leg, far = leg ? Math.min(...leg.map((x, i) => i % 2 ? Infinity : Math.hypot(x - me.x, leg[i + 1] - me.z))) : Infinity, from = guide.tour.stops[Math.max(0, guide.at - 1)];
       let near = far; if (leg) for (let i = 2; i < leg.length; i += 2) { const dx = leg[i] - leg[i - 2], dz = leg[i + 1] - leg[i - 1], t = clamp(((me.x - leg[i - 2]) * dx + (me.z - leg[i - 1]) * dz) / (dx * dx + dz * dz || 1)); near = Math.min(near, Math.hypot(leg[i - 2] + dx * t - me.x, leg[i - 1] + dz * t - me.z)); }
-      if (near > 25) await jump([from[1], from[2], from[0]], { yaw: heading(guide.tour.legs[Math.max(0, guide.at - 1)]) }); // off the route: from the last stop
-      pilot.start(leg, me); showPilot(); say('Autopilot on', 'Steer or brake to take over');
+      if (near > 25) await journeys.jump([from[1], from[2], from[0]], { yaw: heading(guide.tour.legs[Math.max(0, guide.at - 1)]) }); // off the route: from the last stop
+      pilot.start(leg, me); way.showPilot(); say('Autopilot on', 'Steer or brake to take over');
     },
     time() {
       if (trip.mode !== 'ride' && trip.mode !== 'menu') return;
@@ -267,136 +234,53 @@ async function boot(saved = {}) {
     },
     radio() { radio.on ? radio.off() : radio.play(); }, stationDown() { radio.turn(-1); }, stationUp() { radio.turn(1); },
     rain() { chooseWeather(KINDS[(KINDS.indexOf(weather.kind) + 1) % 3]); if (trip.mode === 'ride') say({ clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in' }[weather.kind]); },
-    menu() { if (bench) return; if (big.on) return act.map(); const on = trip.mode !== 'menu'; if (trip.mode === 'cover' || trip.mode === 'fly' || trip.mode === 'wait') return; trip.mode = on ? 'menu' : 'ride'; $('#menu').hidden = !on; if (on) { $('#returnLabel').textContent = flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street'; feedback(); $('#finds').textContent = `${found.size} of ${allStreets} streets ridden, ${seen.size} of ${LAND.length} landmarks found.`; $('#camera').value = trip.view; $('#display').checked = !trip.bare; drawModes(play); pages.open(); $('#on').focus({ preventScroll: true }); } } };
+    menu() { if (game.bench) return; if (big.on) return act.map(); const on = trip.mode !== 'menu'; if (trip.mode === 'cover' || trip.mode === 'fly' || trip.mode === 'wait') return; trip.mode = on ? 'menu' : 'ride'; $('#menu').hidden = !on; if (on) { $('#returnLabel').textContent = flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street'; feedback(); $('#finds').textContent = `${found.size} of ${allStreets} streets ridden, ${seen.size} of ${LAND.length} landmarks found.`; $('#camera').value = trip.view; $('#display').checked = !trip.bare; drawModes(play); pages.open(); $('#on').focus({ preventScroll: true }); } } };
   // Below ground only some of it makes sense.
   for (const k of ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'back']) { const f = act[k]; act[k] = (...a) => below.on ? k === 'back' && trip.mode === 'ride' ? below.back() : undefined : f(...a); }
   const whereabouts = () => below.on ? below.above() : me;
   // The courier: its jobs in the menu, the parcel in the street and what is left of the time.
-  let play = 'free', courier = null; const parcelAt = makeDoor(scene);
-  const drawModes = wireModes({ $, courier: () => courier, by: () => me.travel, here: whereabouts, choose: it => choose(it), drop: () => delivery.drop(),
+  let play = 'free'; const parcelAt = makeDoor(scene);
+  const drawModes = wireModes({ $, courier: () => game.courier, by: () => me.travel, here: whereabouts, choose: it => choose(it), drop: () => delivery.drop(),
     take(route) {
       if (me.flight || flight.running) { $('#jobHead').textContent = 'Land before taking a parcel'; return; }
-      if (guide.on) { guide.end(); follow(); } if (pilot.on) { pilot.off(me); showPilot(); }
+      if (guide.on) { guide.end(); way.follow(); } way.stopPilot();
       if (me.roof) flight.descend();
-      courier.take(route); if (me.travel === 'aranya' || me.travel === 'glider') chooseTravel('bike'); act.menu(); delivery.show(); say(`Pick up ${route.parcel}`, `${route.from.name}, ${route.from.street}`, 5200);
+      game.courier.take(route); if (me.travel === 'aranya' || me.travel === 'glider') travelBy.choose('bike'); act.menu(); delivery.show(); say(`Pick up ${route.parcel}`, `${route.from.name}, ${route.from.street}`, 5200);
     } });
-  const delivery = makeDelivery({ $, courier: () => courier, me, here: whereabouts, store, sound, say });
+  const delivery = makeDelivery({ $, courier: () => game.courier, me, here: whereabouts, store, sound, say });
   const VIEWS = ['First person', 'Chase view', 'From above'], pages = makeMenu({ box: $('#menu'), resume() { document.activeElement?.blur(); act.menu(); }, map() { act.menu(); act.map(); } });
   VIEWS.forEach((name, i) => $('#camera').add(new Option(name, i))); $('#camera').addEventListener('change', e => { trip.view = +e.target.value; store.set('cam', trip.view); }); $('#display').addEventListener('change', act.hide);
   const radio = makeRadio({ station: store.get('station', undefined), volume: store.get('radioVolume', .6), changed: (...a) => panel(...a) }), panel = wireRadio(radio, { $, say, store, riding: () => trip.mode === 'ride' }); radio.mute(opt.mute);
   $('#version span').textContent = __VERSION__;
   const feedback = makeFeedback(() => ({ version: __VERSION__, place: $('#here').textContent, link: spotLink(location.href, { ...me, hour: opt.hour }) }));
-  const GO={foot:'on foot',bike:'by bicycle',scooter:'by scooter',car:'by car'};
-  function changeTravel(id){
-    if(below.on){ selector.value='foot'; say('On foot','Whatever you ride waits upstairs'); return; }
-    if(ride_.aboard){ selector.value='foot'; say('On board','Get off first'); return; }
-    if(bench || me.travel===id || !['menu','ride'].includes(trip.mode)) return;
-    if (me.flight || flight.running) { selector.value = me.travel; say('Land or return to launch first'); return; }
-    if(courier && !courier.may(id)){ selector.value=me.travel; say('You have a parcel',id==='aranya' ? `${WORDS.swinger} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`); return; }
-    chooseTravel(id);
-    riding.forgetTrick();
-    look.x=look.y=0;
-    camera.snap();
-    post?.cut();
-    if (id === 'glider') hints.flight();
-    else say(travel[id].label);
-    if(id==='aranya') setTimeout(hints.ride,1500);
-  }
-  selector.onchange=()=>{changeTravel(selector.value);selector.blur();};
-  const controls = makeControls({ $, view, trip, me, act, aranya, busy: () => !!bench, changeTravel }), { key, look } = controls;
+  const controls = makeControls({ $, view, trip, me, act, aranya, busy: () => !!game.bench, changeTravel: travelBy.change }), { key, look } = controls;
   document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { act[b.dataset.do](); if (!pad.on) b.blur(); }));
-  // Buses and trams: wait at a stop, step in, ride and step out.
-  const ride_ = makeRide({ scene, traffic, tiles, me, hi, say, sound, metro, names: busNames,
-    el: Object.fromEntries(Object.entries({ board: 'board', boardText: 'board', stop: 'stop', stopName: 'stopName', rows: 'arrivals', bar: 'ride', barText: 'rideNext', out: 'rideOut', list: 'stops', listRows: 'stopRows' }).map(([k, id]) => [k, $('#' + id)])),
-    onBoard() { if (pilot.on) { pilot.off(me); showPilot(); } stairs.hidden = true; door = null; $('#spot').hidden = true; document.body.classList.add('aboard'); look.x = look.y = 0; },
-    onLeave() { document.body.classList.remove('aboard'); trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy }; post?.cut(); },
-    /** The clock of the buses has moved on: a delivery pays for it, and a long way ahead is built before it is shown. */
-    async onSkip(seconds, moved) {
-      courier?.tick(seconds); if (!moved) return;
-      trip.mode = 'wait'; await shade(true); traffic.again(); people.again(); ride_.step(0, steer(), trip.view !== 0); traffic.update(.016, me, cam); ride_.step(0, steer(), trip.view !== 0);
-      await tiles.settle(me.x, me.z, hi ? 260 : 170); await skinSettle(me.x, me.z, 4000); picture.renew(); post?.cut(); trip.mode = 'ride'; await shade(false);
-    },
-    travelFoot() { if (me.travel !== 'foot') chooseTravel('foot'); } });
-  $('#board').addEventListener('click', e => { ride_.board(); e.currentTarget.blur(); });
-  for (const [id, f] of [['#rideStops', () => ride_.list()], ['#rideSit', () => ride_.sit()], ['#rideOut', () => act.stairs()]]) $(id).addEventListener('click', e => { f(); e.currentTarget.blur(); });
-  // The stairs to the metro. The picture goes dark for a moment, and the city stays as it was until one comes up again.
-  const below = makeSubway({ renderer, cam, lines: rails, metro, hi, native }), stairs = $('#stairs'), dim = $('#dim'); let door = null;
-  const shade = async on => { dim.classList.toggle('on', on); await new Promise(r => setTimeout(r, Q.has('still') ? 0 : 320)); };
-  async function descend() {
-    if (!door || trip.mode !== 'ride' || below.on || bench) return; const k = door; trip.mode = 'wait'; stairs.hidden = true; if (pilot.on) { pilot.off(me); showPilot(); }
-    if (me.travel !== 'foot') chooseTravel('foot'); await shade(true); Object.assign(me, { x: k.front[0], z: k.front[1], yaw: k.look, gy: undefined, v: 0, h: 0, vy: 0 }); trip.safe = { x: me.x, z: me.z, yaw: me.yaw }; look.x = look.y = 0;
-    below.enter(door); door = null; document.body.classList.add('below'); const p = below.station; here.textContent = trip.street = p.spec.name; sound.below(true); trip.mode = 'ride'; say(p.spec.name, p.line.line + ` · ${WORDS.towards} ` + p.line.ways.map(w => w.stops.at(-1)[0].split(' | ')[0]).join(' / ')); await shade(false);
-  }
-  async function ascend(k) {
-    trip.mode = 'wait'; const name = below.station.spec.halls?.[k.e] ?? below.station.spec.name; await shade(true); surface(); look.x = look.y = 0; await jump([...k.front, ''], { yaw: k.look, quiet: true }); say(name, 'Back on the street'); await shade(false);
-  }
-  /** Along a passage to another line. */
-  async function change(l) { trip.mode = 'wait'; await shade(true); below.change(l); here.textContent = trip.street = l.name; trip.mode = 'ride'; say(l.name, 'Now at ' + l.line.line); await shade(false); }
-  const surface = () => { below.leave(); document.body.classList.remove('below'); trip.street = ''; sound.below(false); cam.near = .2; };
-  stairs.addEventListener('click', () => { act.stairs(); stairs.blur(); });
-  function resetCamera() {
-    look.x = look.y = pad.look.x = pad.look.y = 0;
-    camera.snap();
-    post?.cut();
-    hud.soon();
-  }
-  function liftSite() {
-    if (below.on || ride_.aboard || flight.elevated || courier?.on || me.h > .1) return null;
-    return me.travel === 'foot' || me.travel === 'glider' ? flight.near() : null;
-  }
-  async function useLift() {
-    if (trip.mode !== 'ride' || flight.running) return;
-    const site = liftSite();
-    if (!site && !me.roof) return;
-    trip.mode = 'wait';
-    liftButton.hidden = takeoff.hidden = true;
-    if (pilot.on) { pilot.off(me); showPilot(); }
-    await shade(true);
-    if (site) {
-      ride_.hide();
-      flight.ascend(site);
-      say(site.name, me.travel === 'glider' ? 'Turn to aim, then launch' : 'Choose Hang glider to fly');
-    } else {
-      flight.descend();
-      say('Back on the street');
-    }
-    resetCamera();
-    trip.mode = 'ride';
-    await shade(false);
-  }
-  async function returnToLaunch(reason) {
-    const from = flight.start;
-    if (!from || trip.mode !== 'ride') return;
-    if (reason !== 'Back at launch') { sound.thud(.65); pad.rumble(.5, 120); }
-    const entry = from.exit ?? from;
-    await jump([entry.x,entry.z,''], { yaw: entry.yaw, quiet: true });
-    flight.restore(from);
-    resetCamera();
-    say(reason, 'Ready to launch');
-  }
   const steer = () => controls.steer(pad.ride);
+  const onboard = makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, people, names: busNames, metro, post, sound, say, way, travel: travelBy, journeys, steer }, game);
+  const below = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
+  const trips = makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel: travelBy, journeys }, game);
   /** A moment below ground: walk, listen, draw. */
   function under(dt) {
-    if (trip.mode === 'ride') {
-      trip.time += dt;
-      courier?.tick(dt);
-      const k = below.step(dt, steer(), opt.hour);
-      if (k) return void (k.front ? ascend(k) : change(k));
-      const { news } = below; // told once
-      hud.station(news);
-      if (news?.place) { const q = below.above(); tiles.settle(q.x, q.z, 190); } // the map above, and a quicker way up
-      controls.ahead(dt, Math.abs(below.you.v) > .3);
-      hud.below(dt);
+    if (trip.mode === 'ride' && trips.step(dt, steer(), opt.hour)) return;
+    sound.rain(0, 0, 0, 0);
+    sound.street(false, me, [], opt.hour, heard);
+    sound.motor(0, 0, 0, false, 'foot');
+    if (below.on) sound.metro(below.noise);
+    if (resizePending) {
+      size();
+      resizePending = false;
     }
-    sound.rain(0, 0, 0, 0); sound.street(false, me, [], opt.hour, heard); sound.motor(0, 0, 0, false, 'foot'); if (below.on) sound.metro(below.noise);
-    if (resizePending) { size(); resizePending = false; } if (trip.mode !== 'map' && below.on) { below.eye(cameraLook); below.draw(climate.dark); }
+    if (trip.mode !== 'map' && below.on) {
+      below.eye(cameraLook);
+      below.draw(climate.dark);
+    }
   }
   let resizePending=false;
   let sceneHeight=1;
   const size = () => {
     const w=Math.max(1,innerWidth), h=Math.max(1,innerHeight);
     pace.min=MOBILE ? .5 : floorScale(devicePixelRatio);
-    const {ratio,scale}=pictureSize(w,h,devicePixelRatio,(opt.adapt ? pace.scale : 1),MOBILE,bench?.watch.dots);
+    const {ratio,scale}=pictureSize(w,h,devicePixelRatio,(opt.adapt ? pace.scale : 1),MOBILE,game.bench?.watch.dots);
     const output=RETRO ? 1/blockSize(w,h) : post?.resize ? ratio : ratio*scale;
     if(renderer.getPixelRatio()!==output) renderer.setPixelRatio(output);
     if(view.width!==Math.floor(w*output) || view.height!==Math.floor(h*output)) renderer.setSize(w,h,false);
@@ -407,7 +291,7 @@ async function boot(saved = {}) {
   };
   size(); addEventListener('resize', () => { resizePending=true; });
   const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple, hour: () => opt.hour });
-  function chooseWeather(kind) { weather.set(kind); $('#weather').value = weather.kind; if (!bench) store.set('weather', weather.kind); }
+  function chooseWeather(kind) { weather.set(kind); $('#weather').value = weather.kind; if (!game.bench) store.set('weather', weather.kind); }
   const dayClock = makeDayClock({ $, store, moved: makeNoonGun(me, sound, say), turn(h) {
     cityHour.value = opt.hour = world.hour = h;
     return climate.shine();
@@ -416,7 +300,7 @@ async function boot(saved = {}) {
   dayClock.set(opt.hour);
   // One mode at a time: free, courier or zombies.
   function choose(it) {
-    play = it; if (it !== 'courier') delivery.drop(); if (it === 'zombies' && ride_.aboard) ride_.leave(1);
+    play = it; if (it !== 'courier') delivery.drop(); if (it === 'zombies' && onboard.aboard) onboard.leave(1);
     if (people.zombies !== (it === 'zombies')) {
       people.zombies = !people.zombies;
       if(people.zombies) people.clearExtras();
@@ -424,7 +308,7 @@ async function boot(saved = {}) {
       if (!people.zombies) people.again();
     }
     drawModes(play);
-    if (it === 'courier' && !courier) cityFile('courier.json').then(plan => { courier ??= new Courier(plan, store.get('courier', null)); drawModes(play); }).catch(() => { $('#jobHead').textContent = 'No parcels today'; });
+    if (it === 'courier' && !game.courier) cityFile('courier.json').then(plan => { game.courier ??= new Courier(plan, store.get('courier', null)); drawModes(play); }).catch(() => { $('#jobHead').textContent = 'No parcels today'; });
   }
   people.zombies = Q.has('zombies');
   traffic.setQuiet(people.zombies,me);
@@ -446,23 +330,22 @@ async function boot(saved = {}) {
   $('#mute').checked = !opt.mute; $('#mute').addEventListener('change', e => { store.set('mute', !e.target.checked); sound.mute(!e.target.checked); radio.mute(!e.target.checked); });
   if (PHONE) $('dl').innerHTML = [['Hold', 'Throttle'], ['Slide left, right', 'Steer'], ['Slide up', 'Run, sprint or boost'], ['Slide down', 'Brake'], ['2nd thumb flick', 'Hop'], ['2nd thumb tap', 'Horn']].map(([a, b]) => `<div><dt style="min-width:9em">${a}</dt><dd>${b}</dd></div>`).join('');
   $('#resetRide').addEventListener('click', () => { act.menu(); act.back(); });
-  const pad = makeGamepadPlay({ $, store, trip, me, act, pages, big, onboard: ride_, here: whereabouts, busy: () => !!bench, say, sounds() {
+  const pad = makeGamepadPlay({ $, store, trip, me, act, pages, big, onboard, here: whereabouts, busy: () => !!game.bench, say, sounds() {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
-  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, pilot, showPilot, traffic, tiles, solid, ground, weather, sound, say, hour: () => opt.hour });
+  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, pilot, showPilot: way.showPilot, traffic, tiles, solid, ground, weather, sound, say, hour: () => opt.hour });
   const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, flight, pilot, solid, ground, far, controls, arrived() {
     document.body.classList.add('riding');
     hints.ride();
   } });
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
-  $('#go').addEventListener('click', () => { sound.start(); document.body.classList.add('gone'); view.focus({ preventScroll: true }); camera.leaveCover(); if (bench) { trip.view = 0; trip.mode = 'ride'; document.body.classList.add('riding'); return; } trip.mode = 'fly'; trip.fly = Q.has('nofly') ? 1 : matchMedia('(prefers-reduced-motion: reduce)').matches ? .97 : 0; });
+  $('#go').addEventListener('click', () => { sound.start(); document.body.classList.add('gone'); view.focus({ preventScroll: true }); camera.leaveCover(); if (game.bench) { trip.view = 0; trip.mode = 'ride'; document.body.classList.add('riding'); return; } trip.mode = 'fly'; trip.fly = Q.has('nofly') ? 1 : matchMedia('(prefers-reduced-motion: reduce)').matches ? .97 : 0; });
   const { heard, listen } = makeHearing(me, tiles, people);
-  const here = $('#here');
-  const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard: ride_, below, delivery, courier: () => courier, pilot, found, seen, trail, liftSite,
-    way: { get pin() { return pin; }, set pin(p) { setPin(p); }, get guide() { return guide; }, follow },
-    doors: { look(n) { if (n === door) return; door = n; stairs.hidden = !n; if (n) stairs.querySelector('b').textContent = n.name; } } });
+  const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, pilot, found, seen, trail, liftSite: lift.site,
+    way, doors: trips });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: city.rect, hour: () => opt.hour, dark: () => climate.dark });
+  Object.assign(game, { act, big, look, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips });
   const countFrame = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
   let last = performance.now(), cull = 9;
   sky.probe.hide = on => { player.hide(on); climate.hide(on); };
@@ -477,24 +360,24 @@ async function boot(saved = {}) {
     const interval = now - last, raw = Math.min(.25, interval / 1000), dt = Math.min(.05, raw); last = now; pad.poll(now, dt); const live = trip.mode === 'ride' || trip.mode === 'fly' || trip.mode === 'cover';
     if (below.on) { under(dt); if (!first && !Q.has('still')) requestAnimationFrame(frame); return; }
     if (live || trip.mode === 'menu') climate.step(dt, sceneHeight, live, trip.mode === 'ride' ? Math.abs(me.v) : 0);
-    const watch = trip.mode === 'ride' ? bench?.watch : null; watch?.begin(bench.second); watch?.at('logic');
-    if (live) { trip.time += dt; moment.value = wind.value = trip.time; inhabited.value = traffic.quiet ? 0 : 1; moving(trip.time); sky.U.t.value = trip.time; if (trip.mode === 'ride') { const n = Math.ceil(dt / (Math.abs(me.v) > 13 ? .01 : .017)); if (bench) bench.place(me, tiles); else if (!ride_.aboard) for (let i = 0; i < n && trip.mode === 'ride'; i++) riding.step(dt / n); courier?.tick(dt); } if (!watch?.still) { traffic.update(dt, me, cam); if (trip.mode === 'ride' && !bench && !flight.elevated) ride_.step(dt, steer(), trip.view !== 0); people.update(dt, me, cam); } tiles.signals(traffic.phase); }
-    else if (ride_.aboard && (trip.mode === 'menu' || trip.mode === 'map')) advance(-Math.min(1, (now - (tick.was ?? now)) / 1000)); // a paused ride waits
+    const watch = trip.mode === 'ride' ? game.bench?.watch : null; watch?.begin(game.bench.second); watch?.at('logic');
+    if (live) { trip.time += dt; moment.value = wind.value = trip.time; inhabited.value = traffic.quiet ? 0 : 1; moving(trip.time); sky.U.t.value = trip.time; if (trip.mode === 'ride') { const n = Math.ceil(dt / (Math.abs(me.v) > 13 ? .01 : .017)); if (game.bench) game.bench.place(me, tiles); else if (!onboard.aboard) for (let i = 0; i < n && trip.mode === 'ride'; i++) riding.step(dt / n); game.courier?.tick(dt); } if (!watch?.still) { traffic.update(dt, me, cam); if (trip.mode === 'ride' && !game.bench && !flight.elevated) onboard.step(dt, steer(), trip.view !== 0); people.update(dt, me, cam); } tiles.signals(traffic.phase); }
+    else if (onboard.aboard && (trip.mode === 'menu' || trip.mode === 'map')) advance(-Math.min(1, (now - (tick.was ?? now)) / 1000)); // a paused ride waits
     tick.was = now;
     watch?.at('streets');
-    if (trip.mode !== 'wait') { const s = clamp(Math.abs(me.v) / 6) * 160 + Math.max(0, Math.abs(me.v) - 13) * 9; const working = tiles.step(me.x, me.z, raw>.025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * s*Math.sign(me.v), -Math.cos(me.yaw) * s*Math.sign(me.v)]); if (bench && trip.mode === 'ride') { bench.sample(interval, working); hud.test(bench.left, ROUTE.speed); } if (!(trip.time * 60 % 2 | 0)) far.step(me.x, me.z, picture.above); else forest.step(me.x, me.z); }
+    if (trip.mode !== 'wait') { const s = clamp(Math.abs(me.v) / 6) * 160 + Math.max(0, Math.abs(me.v) - 13) * 9; const working = tiles.step(me.x, me.z, raw>.025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * s*Math.sign(me.v), -Math.cos(me.yaw) * s*Math.sign(me.v)]); if (game.bench && trip.mode === 'ride') { game.bench.sample(interval, working); hud.test(game.bench.left, ROUTE.speed); } if (!(trip.time * 60 % 2 | 0)) far.step(me.x, me.z, picture.above); else forest.step(me.x, me.z); }
     watch?.at('logic');
-    spill(tiles,me,traffic.cars,climate.dark); parcelAt.update(courier?.goal, ground.height, me, trip.time);
-    me.carGrade = me.travel === 'car' && !ride_.aboard && me.h < .02
+    spill(tiles,me,traffic.cars,climate.dark); parcelAt.update(game.courier?.goal, ground.height, me, trip.time);
+    me.carGrade = me.travel === 'car' && !onboard.aboard && me.h < .02
       ? wheelGrade((x, z) => ground.height(x, z, me.gy), me.x, me.z, -me.yaw, 'fiat5', traffic.kinds.fiat5.w)
       : null;
-    rider.brake(trip.mode === 'ride' && (me.braking || Math.abs(me.v) < .2)); player.loaded = !!courier?.carrying; player.update(me, dt, ride_.aboard || trip.view === 0 && trip.mode !== 'cover' && !camera.outside); if (!(trip.mode === 'ride' && ride_.eye(cam, trip.view, cameraLook))) camera.step(dt); else controls.ahead(dt, Math.abs(ride_.state.you.v) > .3); const seated = ride_.aboard || me.travel === 'car' && trip.mode !== 'cover' && trip.mode !== 'fly'; climate.fall(dt, sceneHeight, me, trip.mode === 'ride', trip.view === 0 && seated, ride_.roofs());
+    rider.brake(trip.mode === 'ride' && (me.braking || Math.abs(me.v) < .2)); player.loaded = !!game.courier?.carrying; player.update(me, dt, onboard.aboard || trip.view === 0 && trip.mode !== 'cover' && !camera.outside); if (!(trip.mode === 'ride' && onboard.eye(cam, trip.view, cameraLook))) camera.step(dt); else controls.ahead(dt, Math.abs(onboard.state.you.v) > .3); const seated = onboard.aboard || me.travel === 'car' && trip.mode !== 'cover' && trip.mode !== 'fly'; climate.fall(dt, sceneHeight, me, trip.mode === 'ride', trip.view === 0 && seated, onboard.roofs());
     if (++cull > 8) { cull = 0; listen(); for (const c of world.cyclists?.list ?? []) if (c.ring) { c.ring = false; if (trip.mode === 'ride') sound.ring(c, me); } const x = cam.position.y > 90 ? me.x : cam.position.x, z = cam.position.y > 90 ? me.z : cam.position.z; tiles.update(x, z); skinStep(x, z); port.step(x, z); }
     if (people.birds.rose) { if (live) sound.flutter(people.birds.rose, me); people.birds.rose = null; }
     sound.street(trip.mode === 'ride' || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies);
-    if (trip.mode === 'ride' && !bench) hud.ride(dt);
+    if (trip.mode === 'ride' && !game.bench) hud.ride(dt);
     // Resizing clears the WebGL drawing buffer. Always redraw in the same frame.
-    if (opt.adapt && trip.mode === 'ride' && !bench && !Q.has('fix')) { if (frameClock?.rate!==30 && pace.step(raw)) resizePending = true; }
+    if (opt.adapt && trip.mode === 'ride' && !game.bench && !Q.has('fix')) { if (frameClock?.rate!==30 && pace.step(raw)) resizePending = true; }
     if(trip.mode!=='map' && trip.mode!=='wait'){
       if(resizePending){ size(); resizePending=false; }
       watch?.at('draw');
@@ -533,10 +416,10 @@ async function boot(saved = {}) {
   const clear=()=>{ release(); $('#atlas')?.remove(); };
   if(weather.calm) clear();
   else setTimeout(clear,950);
-  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture: dt => picture.draw(dt, sceneHeight), sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour: dayClock.set, frame, traffic, people, set mode(m) { trip.mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return trip.mode; }, set cam3(v) { trip.view = v; camera.eye.set(0, 0, 0); }, snapCam() { camera.snap(); cam.fov = trip.view ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
+  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard, aranya, below, ascend: trips.ascend, descend: trips.descend, weather, me, post, picture: dt => picture.draw(dt, sceneHeight), sky, sound, tiles, far, forest, port, city, solid, H, ride: journeys.toRoad, guide, pilot, radio, big, choose, get courier() { return game.courier; }, parcelAt, cam, scene, renderer, act, key, setHour: dayClock.set, frame, traffic, people, set mode(m) { trip.mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return trip.mode; }, set cam3(v) { trip.view = v; camera.eye.set(0, 0, 0); }, snapCam() { camera.snap(); cam.fov = trip.view ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
-  if (BENCH) bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
+  if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   $('#speedtest').addEventListener('click', () => { const u = graphicsURL(new URL(location.pathname, location.href),native); u.searchParams.set('bench', ''); u.searchParams.set('q', opt.q); location.assign(u); });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }
