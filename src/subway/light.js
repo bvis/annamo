@@ -2,6 +2,7 @@
    tubes is worked out once and painted into the surface: no lamps to compute while playing, on phones as on fast machines. */
 import { THREE } from '../util.js';
 const col = new THREE.Color();
+export const pair = (a, b) => [Math.min(a, b), Math.max(a, b)];
 /** A row of tubes along x or z. `of`: [{ along:'x', a, b, y, c, power }], c being the other coordinate. */
 export function received(lamps, p, n, base) {
   let e = base * (.8 + .2 * n[1]);
