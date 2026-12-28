@@ -1,0 +1,59 @@
+import { METRO, TRAM, WORDS } from '#city/facts';
+/* The marks on the little map and on the big one. */
+/** A street's name as short as the map has it. */
+export const short = n => WORDS.short.reduce((s, [a, b]) => s.replace(a, b), n);
+/** The rider, seen from above. */
+export const arrow = g => { g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#17181a'; g.fill(); };
+export const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+export function starMark(g, x, y, r, found) {
+  g.save();
+  g.translate(x, y);
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 - Math.PI / 2, rad = i % 2 ? r * .44 : r;
+    if (i) g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  g.closePath();
+  g.fillStyle = found ? '#ebb114' : '#9c8f81';
+  g.strokeStyle = found ? '#3b2b04' : '#fff';
+  g.lineWidth = Math.max(1.2, r * .22);
+  g.fill(); g.stroke();
+  g.restore();
+}
+export function pinMark(g, x, y, r, active) {
+  g.save();
+  g.translate(x, y);
+  g.beginPath();
+  g.arc(0, -r * 1.15, r * .78, Math.PI * .15, Math.PI * .85, true);
+  g.lineTo(0, 0);
+  g.closePath();
+  g.fillStyle = active ? '#f0b418' : '#1c1815';
+  g.strokeStyle = '#fff';
+  g.lineWidth = Math.max(1.8, r * .22);
+  g.fill(); g.stroke();
+  g.fillStyle = active ? '#1c1815' : '#fff';
+  dot(g, 0, -r * 1.15, r * .27);
+  g.restore();
+}
+export function metroMark(g,x,y,r,tram=false) {
+  g.save();
+  g.translate(x,y);
+  if(METRO.turned) g.rotate(Math.PI/4);
+  g.fillStyle=tram?TRAM.mark:'#ce1425';g.fillRect(-r,-r,r*2,r*2);
+  g.strokeStyle='white';g.lineWidth=r*.16;g.strokeRect(-r,-r,r*2,r*2);
+  if(METRO.turned) g.rotate(-Math.PI/4);
+  g.font='900 '+r*1.52+'px system-ui';g.fillStyle='white';
+  g.textAlign='center';g.textBaseline='middle';g.fillText(tram?'T':'M',0,0);
+  g.restore();
+}
+/** The way of a tour: a light edge under a strong line. */
+export function wayLine(g, legs, at, w) {
+  g.save(); g.lineCap = g.lineJoin = 'round';
+  for (const [color, k] of [['#fffaf0', 1.9], ['#1f6fd6', 1]]) { g.strokeStyle = color; g.lineWidth = w * k; g.beginPath(); for (const l of legs) for (let i = 0; i < l.length; i += 2) { const [x, y] = at(l[i], l[i + 1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+  g.restore();
+}
+export function stopMark(g, x, y, r, n, state) {
+  g.save(); g.fillStyle = state === 'next' ? '#f0b418' : state === 'done' ? '#8d9aa8' : '#1f6fd6'; g.strokeStyle = '#fff'; g.lineWidth = r * .24; dot(g, x, y, r); g.stroke();
+  g.fillStyle = state === 'next' ? '#1c1815' : '#fff'; g.font = `800 ${r * 1.15}px "Hanken Grotesk", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .05); g.restore();
+}
