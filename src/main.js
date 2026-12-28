@@ -121,7 +121,7 @@ async function boot(saved = {}) {
   setUploader(renderer);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
   if (!native) {
-    watchShaders(renderer, scene);
+    watchShaders(renderer, scene, hi ? 2 : 1);
     if (Q.has('gpu')) gpuReport(renderer, __VERSION__);
   }
   const world = { scene, renderer, solid, metro, camera: cam }, tiles = new Tiles(world, city.tiles, hi);

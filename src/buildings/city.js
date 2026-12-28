@@ -47,6 +47,10 @@ vec3 displayInterior(vec2 st,vec3 ray,vec3 n,vec2 size,float tile,float seed,flo
 vec3 homeInterior(vec2 metres,vec2 win,vec3 ray,vec3 n,bool office,float seed,float house,float night,float nimble){ return mix(vec3(.035,.029,.024),homeLight(seed)*.29,night); }
 vec3 interior(vec2 pos,vec3 ray,vec3 n,float kind,float seed,float night){ return mix(vec3(.035,.029,.024),homeLight(seed)*.29,night); }
 `;
+/** Graffiti and the people in the rooms do without their pictures, which makes room for two others. */
+const bareWalls = q => {
+  q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvec4 nothing(vec2 at){ return vec4(0.); }\nvec4 nothing(vec2 at,float lod){ return vec4(0.); }').replace(/texture(2D|Lod)\(u(Marks|People),/g, 'nothing(');
+};
 /** Only the color of the wall. The street lamps still ask how high a dot lies. */
 function wallColorAlone(q) {
   q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float by; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=vec3(position.x,position.y-by,position.z);');
@@ -57,14 +61,14 @@ function facadeMaterial() {
   m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos};
   m.customProgramCacheKey = () => 'house front ' + paint.level;
   m.onBeforeCompile = q => {
-    if (paint.level === 2) return wallColorAlone(q);
+    if (paint.level === 3) return wallColorAlone(q);
     showRooms(q); showHomes(q);
     q.uniforms.uRoom = { value: new Float32Array(KINDS.map(k => k.room)) };
     q.uniforms.uCol = { value: s.col }; q.uniforms.uMat = { value: s.mat }; q.uniforms.uNight = night; q.uniforms.uRec = { value: s.rec.slice(0, LAY.store) }; q.uniforms.uDep = { value: s.dep.slice(0, LAY.store) }; q.uniforms.uPn = { value: plasterBoth() }; q.uniforms.uBr = { value: photo('brick') }; q.uniforms.uBm = { value: meanOf('brick') }; q.uniforms.uMarks = { value: wallSheet() };
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float by; flat varying float vS; attribute vec2 fuv; attribute vec4 fl; varying vec3 vV; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=fl.w; vF=fuv; vL=fl.xyz; vP=vec3(position.x,position.y-by,position.z); vN=normal; vV=(vec4((modelViewMatrix*vec4(position,1.)).xyz,0.)*viewMatrix).xyz;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
       ${mark(paint.level)}
-      ${paint.level ? plainRooms : (hasHomes() ? homeGLSL : interiorGLSL) + shopGLSL}
+      ${paint.level > 1 ? plainRooms : (hasHomes() ? homeGLSL : interiorGLSL) + shopGLSL}
       ${through}
       uniform float uRoom[${KINDS.length}];
       uniform sampler2DArray uCol,uMat; uniform vec4 uRec[${LAY.store}]; uniform float uDep[${LAY.store}]; float fSun; vec2 fCm; uniform float uNight; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform sampler2D uPn,uBr,uMarks; uniform vec3 uBm; vec4 mark; flat varying float vS; vec4 fM; float fH; vec2 fW;
@@ -167,6 +171,7 @@ function facadeMaterial() {
             pane=0.; roughnessFactor=.65;
           }
         }`).replace('#include <lights_physical_fragment>',reflects('pane','shine'));
+    if (paint.level === 1) bareWalls(q);
   };
   return m;
 }
