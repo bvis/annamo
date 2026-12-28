@@ -27,6 +27,7 @@ export const WORDS = {
   stopCode: 'CODI PARADA', stopFoot: 'Bus Barcelona', buses: 'TMB', police: ['GUÀRDIA URBANA', 'BARCELONA'], ambulance: ['AMBULÀNCIA', 'SEM   112'],
   swinger: 'Aranya', tram: 'TRAM',
   press: 'PREMSA', flowers: 'FLORS',
+  posters: ['FESTA', 'CIRC', 'ES LLOGA', 'BALL', 'VEÏNS', 'CONCERT', 'MERCAT', 'TEATRE'],
   short: [['Carrer', 'C.'], ['Avinguda', 'Av.'], ['Passeig', 'Pg.'], ['Plaça', 'Pl.']],
 };
 /** Where a ride begins: the middle of Plaça de Catalunya, looking at El Corte Inglés. */
