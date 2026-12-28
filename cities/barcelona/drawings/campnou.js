@@ -2,6 +2,7 @@ import { Sheet, GLASS, box, rod } from '../../../src/landmarks/kit.js';
 import { once, strips } from '../../../src/landmarks/shapes.js';
 import { frame } from './steps.js';
 import { H } from '../../../src/shared/land.js';
+import { chalk } from './pitch.js';
 /* The Camp Nou as it stood at Christmas 2026: two tiers in use, the new third one of bare concrete all the way round, no roof yet, and cranes
    over it. Reports of 2026 give the state of the works; the middle and the axis come from the map, the levels by eye. Once the roof is on, set
    ROOF and draw it. */
@@ -11,7 +12,7 @@ const seats = once(() => { const s = new Sheet(16, 24, 40), R = 27, h = 24 / R; 
 const bare = once(() => { const s = new Sheet(16, 24, 40); s.r(0, 0, 16, 24, '#b5b2aa'); for (let j = 0; j < 27; j++) s.r(0, j * 24 / 27, 16, .3, '#8b8982').r(0, j * 24 / 27 + .3, 16, .1, '#cbc8c0'); for (const x of [0, 8]) s.r(x, 0, .12, 24, '#77756f').r(x + .5, 0, .9, 24, '#c2bfb7'); s.r(4, 9, 2, 2.4, '#3b3a37').r(12, 9, 2, 2.4, '#3b3a37'); return s; });
 const boxes = once(() => { const s = new Sheet(8, 4, 50); s.r(0, 0, 8, 4, '#45494c'); for (let i = 0; i < 4; i++) s.r(i * 2 + .08, .5, 1.84, 2.7, GLASS); return s.r(0, 0, 8, .5, '#d9d8d3').r(0, 3.3, 8, .7, '#d9d8d3'); });
 const hall = once(() => { const s = new Sheet(12, 6, 50); s.r(0, 0, 12, 6, '#8f8d87').r(0, .3, 12, 4.4, '#3d4143'); for (let i = 0; i < 8; i++) if (i % 4 !== 3) s.r(i * 1.5 + .06, .3, 1.38, 4.3, GLASS); else s.r(i * 1.5, 0, 1.5, 6, '#a9a7a0'); return s.r(0, 4.7, 12, 1.3, CON); });
-const lawn = once(() => { const s = new Sheet(68, 105, 14), L = '#eef2ea', b = .14; for (let i = 0; i < 18; i++) s.r(0, i * 105 / 18, 68, 105 / 18, i % 2 ? '#3f8a35' : '#4e9a40'); s.r(0, 0, 68, b, L).r(0, 105 - b, 68, b, L).r(0, 0, b, 105, L).r(68 - b, 0, b, 105, L).r(0, 52.5, 68, b, L).ring(34, 52.5, 9.15, b, L); for (const y of [0, 1]) { const Y = (a, h) => y ? 105 - a - h : a; s.r(13.8, Y(0, 16.5), b, 16.5, L).r(54.2, Y(0, 16.5), b, 16.5, L).r(13.8, Y(16.5, b), 40.5, b, L).r(24.8, Y(0, 5.5), b, 5.5, L).r(43.1, Y(0, 5.5), b, 5.5, L).r(24.8, Y(5.5, b), 18.4, b, L); } return s; });
+const lawn = once(() => { const s = new Sheet(68, 105, 14); for (let i = 0; i < 18; i++) s.r(0, i * 105 / 18, 68, 105 / 18, i % 2 ? '#3f8a35' : '#4e9a40'); chalk(s); return s; });
 const hoard = once(() => { const s = new Sheet(24, 1, 60); s.r(0, 0, 24, 1, '#143a7b').r(12, 0, 12, 1, '#8c1d40').text('FC BARCELONA', 6, .5, .6, '#f0c33c', '700 1px Arial, sans-serif').text('CAMP NOU', 18, .5, .6, '#f0c33c', '700 1px Arial, sans-serif'); return s; });
 export function campNou(w) {
   const g = H(MID.x, MID.z) - w.base, up = y => g + y, L = [[40.5, 59, 3.6], [60, 78.5, 3], [61, 79.5, 3], [84, 100.5, 2.6], [82.5, 99, 2.6], [109, 121, 2.35], [100, 112.5, 2.4], [113, 125, 2.35]].map(q => oval(...q)), wall = (A, B, y0, y1, c, s) => strips(w, A, B, up(y0), up(y1), c, s);

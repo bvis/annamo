@@ -1,6 +1,7 @@
 import { Sheet, GLASS, THREE, box, ball, rod, tint, drum, cap, spire, square, flat, front } from '../../../src/landmarks/kit.js';
 import { frame } from './steps.js';
 import { once, walls, surround, portal, columns, inside } from '../../../src/landmarks/shapes.js';
+import { middleOf } from '../../../src/shared/ring.js';
 /* Two monasteries: Sant Pau del Camp, the small Romanesque church in the Raval, and Santa Maria de Pedralbes (1327) under the hills.
    Outlines from the city's map and OpenStreetMap, the rest by eye. */
 const PAU = '#ae9878', PL = '#c6b28e', PD = '#887357', TILE = '#a36a4e';
@@ -38,7 +39,7 @@ const cloister = once(() => { const s = new Sheet(6.8, 12.6, 90); s.stone(PED, .
 export function pedralbes(w, units) {
   const big = units.find(u => u.holes.length && u.area > 3000), nave = units.find(u => u.area > 900 && u.h < 6 && !u.holes.length); if (!big) return;
   for (const u of units) { if (u === nave) continue; const top = u === big ? 13 : Math.max(6.5, Math.min(12, u.h + 1.5)), up = u.base - w.base; if (u === big) { walls(w, u.ring, convent(), up - 3, up); walls(w, u.ring, convent(), up, up + top); } else w.clad([u], convent(), () => top, { from: () => -3 }); w.cap(u.ring, up + top, TILE, u.holes); }
-  const court = big.holes[0]; walls(w, court, cloister(), 0, 12.6, true); w.cap(court, .25, '#6f8a4e'); const cx = court.reduce((a, p) => a + p[0], 0) / court.length, cz = court.reduce((a, p) => a + p[1], 0) / court.length, Q = []; Q.push(drum(3, 3, .5, cx, .2, cz, EL, 8), drum(2.7, 2.7, .1, cx, .66, cz, '#5b7f86', 8), drum(.4, .3, 1.6, cx, .5, cz, EL, 8), drum(.9, 1.1, .3, cx, 2, cz, EL, 12)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + .3; Q.push(spire(1.1, 9 + k % 3, cx + Math.sin(a) * 11, .2, cz + Math.cos(a) * 11, '#3f5a36', 7)); } w.add(...Q);
+  const court = big.holes[0]; walls(w, court, cloister(), 0, 12.6, true); w.cap(court, .25, '#6f8a4e'); const [cx, cz] = middleOf(court), Q = []; Q.push(drum(3, 3, .5, cx, .2, cz, EL, 8), drum(2.7, 2.7, .1, cx, .66, cz, '#5b7f86', 8), drum(.4, .3, 1.6, cx, .5, cz, EL, 8), drum(.9, 1.1, .3, cx, 2, cz, EL, 12)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + .3; Q.push(spire(1.1, 9 + k % 3, cx + Math.sin(a) * 11, .2, cz + Math.cos(a) * 11, '#3f5a36', 7)); } w.add(...Q);
   // the church: one high nave, buttresses, and the eight-sided tower
   if (nave) { walls(w, nave.ring, convent(), -3, 0); walls(w, nave.ring, convent(), 0, 7.5); w.cap(nave.ring, 7.5, TILE); }
   const F = { x: -4058.4, z: -1550.7, yaw: Math.atan2(.734, -.68) }, L = 50, D = 12.4, S = church(), P = []; for (const [t, l, d] of [[0, L, D / 2], [Math.PI, L, D / 2], [Math.PI / 2, D, L / 2], [-Math.PI / 2, D, L / 2]]) w.hang({ ...F, yaw: F.yaw + t }, S, -l / 2, l / 2, -3, 0, d, [0, 0, 1, .02]).hang({ ...F, yaw: F.yaw + t }, S, -l / 2, l / 2, 0, 18, d, [0, 0, Math.round(l / 8) || 1, 1]);

@@ -6,6 +6,8 @@ import { photo } from '../buildings/textures.js';
 import { trait as roll } from '../shared/hash.js';
 import { TILE, CELL, N, decode, spots, ground, forestStrips, farGround } from './forestRules.js';
 import * as FACTS from '#city/facts';
+import { listAt } from '../shared/lists.js';
+import { fromSquare } from '../shared/ring.js';
 /* The woods. public/world/forest.json (tools/forest.py) says which 8 m cells carry trees. Round the rider every tree stands, as cards of
    leaves close by and as a rounded lump further off; beyond that one lump covers 32 m of wood. In a tile that is built the trees belong to
    the tile and keep off its roadway, pavement and houses; elsewhere they stand on the far ground. */
@@ -62,7 +64,7 @@ const shade = (c, q) => c.map(v => v / 255 * (.85 + .3 * q));
     Gives back a function of the rider's place, in the same frame, that picks what is drawn. */
 function stand(group, trees) {
   const squares = new Map(), out = [], w = TILE / SPLIT;
-  for (const t of trees) { const k = Math.min(SPLIT - 1, t[0] / w | 0) + SPLIT * Math.min(SPLIT - 1, t[2] / w | 0); (squares.get(k) ?? squares.set(k, []).get(k)).push(t); }
+  for (const t of trees) { const k = Math.min(SPLIT - 1, t[0] / w | 0) + SPLIT * Math.min(SPLIT - 1, t[2] / w | 0); listAt(squares, k).push(t); }
   for (const [k, list] of squares) {
     const crowns = [[], []], trunks = [], lumps = [];
     for (const [x, y, z, kind, s, q, r] of list) {
@@ -82,7 +84,7 @@ function stand(group, trees) {
     for (const m of [...near, all, low]) if (m) m.visible = false;
     out.push({ near, all, low, x: (k % SPLIT) * w, z: (k / SPLIT | 0) * w });
   }
-  return (x, z) => { for (const c of out) { const close = c.near.length > 0 && Math.hypot(Math.max(c.x - x, 0, x - c.x - w), Math.max(c.z - z, 0, z - c.z - w)) < kit.near; for (const m of c.near) m.visible = close; c.all.visible = !close; if (c.low) c.low.visible = close; } };
+  return (x, z) => { for (const c of out) { const close = c.near.length > 0 && fromSquare(x, z, c.x, c.z, w) < kit.near; for (const m of c.near) m.visible = close; c.all.visible = !close; if (c.low) c.low.visible = close; } };
 }
 /** Which of a tile's ground is woodland or scrub, by a place from its corner. Nothing where the tile has none. */
 export function woodsOf(i, j) {

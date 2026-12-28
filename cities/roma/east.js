@@ -1,27 +1,29 @@
 /* What is drawn by hand from Termini to San Giovanni and San Lorenzo: the railway with its station, Porta Maggiore and the aqueducts, the
    Lateran, Santa Croce, San Lorenzo outside the walls, the University. Where things stand and how high the houses are comes from the
    regional map and OpenStreetMap; ruins, fronts and all their detail are by eye. */
-import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
-import { BRONZE, GRANITE, LEAD, MARBLE, PALE, PINK, TILE, TRAVERTINE, all, church, clad, column, facing, figure, fountain, front, gable, obelisk, once, place, plain, street, tower, triumph } from './centro.js';
+import { THREE, Sheet, drum, box, rod, tint, flat, largest } from '../../src/landmarks/kit.js';
+import { BRONZE, GRANITE, LEAD, MARBLE, PALE, PINK, TILE, TRAVERTINE, all, church, clad, column, facing, figure, fountain, front, gable, obelisk, once, place, plain, street, tower, triumph, archway as arch } from './centro.js';
 import RIVER from './river.json';
 import { trait } from '../../src/shared/hash.js';
+import { listAt } from '../../src/shared/lists.js';
+import { areaOf, circle, middleOf, sidesOf, toPoints } from '../../src/shared/ring.js';
 
 const BRICK = '#a87458';
 export const V2 = l => l.map(p => new THREE.Vector2(...p));
 /** A wall cut out in its own axes: an outline, and arches as [middle, half width, height, from]. */
-export const pierced = (outline, arches, deep, z, c) => { const S = new THREE.Shape(V2(outline)); for (const [m, r, h, from = -.99] of arches) { const p = new THREE.Path(); p.moveTo(m - r, from); p.lineTo(m - r, h - r); p.absarc(m, h - r, r, Math.PI, 0, true); p.lineTo(m + r, from); p.closePath(); S.holes.push(p); } return tint(new THREE.ExtrudeGeometry(S, { depth: deep, bevelEnabled: false, curveSegments: 9 }).translate(0, 0, z), c); };
+export const pierced = (outline, arches, deep, z, c) => { const S = new THREE.Shape(V2(outline)); for (const [m, r, h, from = -.99] of arches) S.holes.push(arch(m, r, h, from)); return tint(new THREE.ExtrudeGeometry(S, { depth: deep, bevelEnabled: false, curveSegments: 9 }).translate(0, 0, z), c); };
 export const slab = (L, H, low = -1) => [[-L / 2, low], [L / 2, low], [L / 2, H], [-L / 2, H]];
 /** What stops wheels between the arches of such a wall. */
 export const footings = (F, L, arches, d) => { let from = -L / 2; return [...arches, [L / 2, 0]].flatMap(([m, r]) => { const a = from, b = m - r; from = m + r; return [-d, d].map(v => [...place(F, [a, v]), ...place(F, [b, v])]); }); };
 
 // ---- the railway: a ribbon of ballast with sleepers and rails for each track of river.json, following the ground
 const track = once(() => { const s = new Sheet(3.4, 12, 40); s.r(0, 0, 3.4, 12, '#8d857a'); for (let i = 0; i < 700; i++) s.r((i * .618034 % 1) * 3.4, (i * .754878 % 1) * 12, .09, .07, i % 3 ? '#6f675e' : '#aaa296'); for (let y = .2; y < 12; y += .6) s.r(.45, y, 2.5, .24, '#b5afa4').r(.45, y, 2.5, .05, 'rgba(30,24,18,.45)'); for (const x of [.93, 2.4]) s.r(x - .05, 0, .17, 12, '#5b4335').r(x, 0, .07, 12, '#d6d8d8'); s.tall = true; return s; });
-const chunk = (x, z, n = 400) => `${Math.floor(x / n)}_${Math.floor(z / n)}`, grouped = (l, at) => { const m = new Map(); for (const v of l) { const k = chunk(...at(v)); (m.get(k) ?? m.set(k, []).get(k)).push(v); } return [...m.values()]; };
+const chunk = (x, z, n = 400) => `${Math.floor(x / n)}_${Math.floor(z / n)}`, grouped = (l, at) => { const m = new Map(); for (const v of l) { const k = chunk(...at(v)); listAt(m, k).push(v); } return [...m.values()]; };
 const LAID = RIVER.tracks.flatMap(l => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.ceil(L / 12); if (L > .3) for (let k = 0; k < n; k++) o.push([a + (c - a) * k / n, b + (d - b) * k / n, a + (c - a) * (k + 1) / n, b + (d - b) * (k + 1) / n, L / n]); } return o; });
 function rails(w, l) {
   for (const [a, b, c, d, L] of l) { const nx = -(d - b) / L * 1.7, nz = (c - a) / L * 1.7, P = (x, z, s) => [x + nx * s, street(x + nx * s, z + nz * s) + .24, z + nz * s]; w.tri(track(), [P(a, b, 1), P(c, d, 1), P(c, d, -1), P(a, b, -1)], [[0, 0], [0, L / 12], [1, L / 12], [1, 0]], [0, 1, 0]); }
 }
-const PLATFORMS = RIVER.platform.map(l => { const r = []; for (let i = 0; i < l.length; i += 2) r.push([l[i], l[i + 1]]); let long = 0, u = [1, 0], A = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); A += (p[0] * q[1] - q[0] * p[1]) / 2; if (L > long) { long = L; u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; } }); const x = r.reduce((s, p) => s + p[0], 0) / r.length, z = r.reduce((s, p) => s + p[1], 0) / r.length; return { r, u, x, z, area: Math.abs(A), long }; });
+const PLATFORMS = RIVER.platform.map(l => { const r = toPoints(l); let long = 0, u = [1, 0]; r.forEach((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > long) { long = L; u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; } }); const [x, z] = middleOf(r); return { r, u, x, z, area: Math.abs(areaOf(r)), long }; });
 /** Its edge, half a metre up; the long ones have a roof on a row of columns. */
 function platform(w, { r, u, area, x, z }) {
   const Y = Math.max(...r.map(p => street(...p))) + .75; w.block(r, Y - 2, Y, '#b9b3a8'); if (area < 2500) return;
@@ -84,7 +86,7 @@ const wall = church(4088688, { color: 1, plain: true }), giovanniInLaterano = { 
   Q.push(...figure(0, 38.6, 0, 3.6, MARBLE), rod([1.5, 38.6, 0], [1.5, 47.5, 0], .16, MARBLE), rod([.4, 45.6, 0], [2.6, 45.6, 0], .16, MARBLE)); for (let i = 1; i <= 7; i++) for (const s of [-1, 1]) Q.push(...figure(s * (6 + i * 3.4), 36.4, .5, 3, MARBLE)); w.put(LATERAN, Q);
 } };
 const font = once(() => { const s = new Sheet(8, 16, 34); s.r(0, 0, 8, 16, '#c8936a').stains(20, .1); s.win(3, 7.6, 2, 3.2, { edge: PALE, rim: .3 }).band(11.6, .5, PALE).band(15.3, .6, PALE); s.tall = true; return s; });
-const baptistery = { build(w, units) { const top = u => u.h; w.clad(units, font(), top).roofs(units, top, TILE); const u = units.reduce((a, b) => b.area > a.area ? b : a), r = Math.sqrt(u.area / Math.PI); w.add(drum(r * .96, r * .34, 3.2, u.x, u.h, u.z, TILE, 8, Math.PI / 8), drum(r * .34, r * .34, 3.4, u.x, u.h + 3, u.z, '#d9c4a0', 8, Math.PI / 8), drum(r * .4, .1, 1.8, u.x, u.h + 6.4, u.z, LEAD, 8, Math.PI / 8)); } };
+const baptistery = { build(w, units) { const top = u => u.h; w.clad(units, font(), top).roofs(units, top, TILE); const u = largest(units), r = Math.sqrt(u.area / Math.PI); w.add(drum(r * .96, r * .34, 3.2, u.x, u.h, u.z, TILE, 8, Math.PI / 8), drum(r * .34, r * .34, 3.4, u.x, u.h + 3, u.z, '#d9c4a0', 8, Math.PI / 8), drum(r * .4, .1, 1.8, u.x, u.h + 6.4, u.z, LEAD, 8, Math.PI / 8)); } };
 const stairs = once(() => { const s = new Sheet(6, 14, 40); s.stone('#d8c9ab', 1.4, .7, 'rgba(70,52,30,.15)', 0, 0, 6, 14, .05); s.fill(1.1, 0, 3.8, 6.6, 'round', PALE).fill(1.5, 0, 3, 6.1, 'round', '#3a2f25'); s.win(2.1, 8.6, 1.8, 2.9, { edge: PALE, rim: .35 }); return s.band(7.6, .5, PALE).band(13.4, .6, PALE); });
 /** What is left of the hall of Leo III: a niche with a mosaic on gold. */
 const LEO = facing(3427.4, 2381.4, .2, .98), mosaic = once(() => { const s = new Sheet(8, 8, 60); s.fill(0, 0, 8, 8, 'round', '#c89b3c'); for (let i = 0; i < 1500; i++) s.r((i * .618 % 1) * 8, (i * .755 % 1) * 6.6, .07, .07, i % 4 ? '#e0bb5c' : '#a97c26'); [.8, 1.8, 2.7, 5.3, 6.2, 7.2].forEach(x => s.r(x - .22, .6, .5, 2.6, '#ece6d6').disc(x, 3.5, .26, '#c98f66')); return s.r(3.6, .6, .8, 3.4, '#5b3f7d').disc(4, 4.4, .34, '#c98f66').ring(4, 4.4, .55, .1, '#f4e3a0'); });
@@ -132,9 +134,7 @@ const PIA = facing(3018.6, -86.4, -.85, .52), pia = { build(w, units) {
 } };
 
 const POOLS = [[3114.5, 1453.2, 5.5], [3513.4, 1922.3, 3.5], [3557.8, 669.2, 4.3], [3851.6, 714, 3.3], [3430.2, 2507.6, 6.8], [3417.7, 2449.8, 6.8], [3768.5, -654.4, 9.4], [3702, 3140.6, 4.4], [3224, 2396, 4.2], [4029.4, 613, 10.9]];
-export const closed = l => l.map((p, i) => [...p, ...l[(i + 1) % l.length]]);
-const ring = ([x, z, r]) => closed(Array.from({ length: 8 }, (_, i) => [x + r * Math.cos(i * Math.PI / 4), z + r * Math.sin(i * Math.PI / 4)]));
-export const BARRIERS = [...SPANS.flatMap(({ F, L, arches }) => footings(F, L, arches, 1.2)), ...footings(MAGGIORE, 32, BIG, 3.1), ...footings(GIOVANNI, 67.6, LANES, 1.5), ...closed(BAKER), ...closed(TROPHIES), ...closed([[-8, 0], [8, 0], [8, -5], [-8, -5]].map(p => place(LEO, p))), ...POOLS.flatMap(ring)];
+export const BARRIERS = [...SPANS.flatMap(({ F, L, arches }) => footings(F, L, arches, 1.2)), ...footings(MAGGIORE, 32, BIG, 3.1), ...footings(GIOVANNI, 67.6, LANES, 1.5), ...sidesOf(BAKER), ...sidesOf(TROPHIES), ...sidesOf([[-8, 0], [8, 0], [8, -5], [-8, -5]].map(p => place(LEO, p))), ...POOLS.flatMap(q => sidesOf(circle(...q)))];
 
 export const EAST = Object.fromEntries([
   [6570198, hall], [6321569, clad(offices, '#c9c4b8')], ...all([5104340, 6885175, 8839079, 6874804, 4453542, 2389294], clad(wing, '#b9b2a4')), [7746640, clad(glazed, '#c9c4b8')], ...all([5572039, 7847518], clad(glazed, '#c9c4b8')), [1534628, cistern],
@@ -148,7 +148,7 @@ export function east(stand) {
   for (const l of grouped(LAID, ([a, b]) => [a, b])) stand(w => rails(w, l), 420);
   for (const l of grouped(PLATFORMS, p => [p.x, p.z])) stand(w => { for (const p of l) platform(w, p); }, 600);
   for (const l of grouped(SPANS, s => [s.F.x, s.F.z])) stand(w => aqueduct(w, l), 700);
-  stand(maggiore, 1000); stand(w => { const y = street(4095, 1887) - .3; w.cap(BAKER, y + 10, '#c9bb9f'); for (const [a, b, c, d] of closed(BAKER)) { const l = Math.hypot(c - a, d - b); w.hang(facing((a + c) / 2, (b + d) / 2, (d - b) / l, -(c - a) / l), kneaders(), -l / 2, l / 2, y, y + 10, 0); } }, 500); stand(giovanni, 700); stand(leo, 500); stand(trophies, 500);
+  stand(maggiore, 1000); stand(w => { const y = street(4095, 1887) - .3; w.cap(BAKER, y + 10, '#c9bb9f'); for (const [a, b, c, d] of sidesOf(BAKER)) { const l = Math.hypot(c - a, d - b); w.hang(facing((a + c) / 2, (b + d) / 2, (d - b) / l, -(c - a) / l), kneaders(), -l / 2, l / 2, y, y + 10, 0); } }, 500); stand(giovanni, 700); stand(leo, 500); stand(trophies, 500);
   stand(w => { triumph(w, 2938.5, 1403, 1.375, 11, 3.6, 9, false, street(2938.5, 1403)); triumph(w, 3576.5, 1141.9, .905, 18, 4, 13, false, street(3576.5, 1141.9)); obelisk(w, 3224, 2396, 32, 11, PINK); }, 900);
   stand(minerva, 700); stand(w => { for (const [x, z, r] of POOLS.slice(0, -2)) fountain(w, x, z, r, r > 5 ? 'gods' : 'bowl'); }, 600);
 }

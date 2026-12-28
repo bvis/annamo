@@ -1,5 +1,6 @@
 import {agesAt} from './ages.js';
 import * as FACTS from '#city/facts';
+import { listAt } from '../shared/lists.js';
 // What a public building is, and how it shows. Row numbers are written into world/places.json by tools/build_places.py.
 // look: openings, material and balconies as in tools/facades.md; bay; crown; colors.
 export const KINDS=[
@@ -47,7 +48,7 @@ export function nearby(x,z,last=null) {
     spots=new Map();
     for(const [,signs] of Object.values(PLACES)) for(const s of signs) {
       const r=s[3]/2+AWAY;
-      for(let i=Math.floor((s[0]-r)/CELL);i<=Math.floor((s[0]+r)/CELL);i++) for(let j=Math.floor((s[1]-r)/CELL);j<=Math.floor((s[1]+r)/CELL);j++) { const k=i+','+j; (spots.get(k)??spots.set(k,[]).get(k)).push(s); }
+      for(let i=Math.floor((s[0]-r)/CELL);i<=Math.floor((s[0]+r)/CELL);i++) for(let j=Math.floor((s[1]-r)/CELL);j<=Math.floor((s[1]+r)/CELL);j++) { const k=i+','+j; listAt(spots, k).push(s); }
     }
   }
   let best=null, least=NEAR+2, kept=false;

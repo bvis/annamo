@@ -12,6 +12,7 @@ import { interiorGLSL, paneMask } from './interiors.js';
 import { SHROUD, shroud } from '../render/shroud.js';
 import { THREE, PHONE, SPARE, clamp, hash } from '../shared/util.js';
 import { night } from './city.js';
+import { listAt } from '../shared/lists.js';
 /* House fronts taken from street photographs (tools/skin/README.md). skins.json holds, tile by tile:
    [house, x0, z0, x1, z1, top, sheet, u0, v0, u1, v1, lowered]: a front from its left end to its right as seen from the street, in decimetres;
    where its picture lies on the sheet, in pixels; by how much the photograph shows the house lower than the map has it; the height
@@ -21,7 +22,7 @@ let DATA = null; const sheets = new Map(), SIZE = 2048;
 export const setSkins = d => { DATA = d; };
 // Some pictures of a ground floor caught the balconies over it, at such a slant that they smear. These end where the ground
 // floor does (PHOTO_TOPS in the city's facts); city.js finishes the wall in stone.
-export const skinsOf = (i, j) => { const o = new Map(); for (const r of DATA?.tiles[i + '_' + j] ?? []) (o.get(r[0]) ?? o.set(r[0], []).get(r[0])).push({ x0: r[1] / 10, z0: r[2] / 10, x1: r[3] / 10, z1: r[4] / 10, L: Math.hypot(r[3] - r[1], r[4] - r[2]) / 10, top: r[5] / 10, sheet: r[6], uv: r.slice(7, 11), drop: (r[11] ?? 0) / 10, foot: (r[12] ?? 0) / 10, col: r[13] || null, lent: r[14] ?? 0, cut: FACTS.PHOTO_TOPS?.[r[0]] ?? 9 }); return o.size ? o : null; };
+export const skinsOf = (i, j) => { const o = new Map(); for (const r of DATA?.tiles[i + '_' + j] ?? []) listAt(o, r[0]).push({ x0: r[1] / 10, z0: r[2] / 10, x1: r[3] / 10, z1: r[4] / 10, L: Math.hypot(r[3] - r[1], r[4] - r[2]) / 10, top: r[5] / 10, sheet: r[6], uv: r.slice(7, 11), drop: (r[11] ?? 0) / 10, foot: (r[12] ?? 0) / 10, col: r[13] || null, lent: r[14] ?? 0, cut: FACTS.PHOTO_TOPS?.[r[0]] ?? 9 }); return o.size ? o : null; };
 function material(mask) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }); m.color.setScalar(1.9); // a photograph already holds some shade
   m.panes={mask,night,roomPhotos};

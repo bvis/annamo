@@ -1,8 +1,6 @@
 /* The courier mode: a parcel from one door to another, by street, against the clock. No page and no drawing in here.
    Doors and routes are made by tools/courier.mjs from COURIER in the city's facts.js. */
 import { clamp } from '../shared/numbers.js';
-/** Metres along a line of points. */
-export const span = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /** Highways, their tunnels and ramps: no parcel comes from there, goes there or passes there. In the squares those roads have
     heights of their own (`ys`). The Rondas round the old town and the Eixample are streets like any other. */
 export const highway = (name, ys) => !!ys || /^(ronda (de dalt|(del )?litoral|del mig)|t[úu]nel|nus d|autopista|autov[ií]a|[abc]-\d)/i.test(name ?? '');

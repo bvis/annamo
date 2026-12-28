@@ -2,6 +2,7 @@
 import { boardable } from './operators.js';
 import { boarding } from '../street/kerb.js';
 import { point } from './transit.js';
+import { listAt } from '../shared/lists.js';
 
 /** Metres a second from stop to stop, halts and red lights included, as measured on the game's own buses. */
 export const PACE = 6;
@@ -88,7 +89,7 @@ export function stopIndex(transit, names, open = () => true) {
     const [a, b] = point(points, s - 4), [u, v] = point(points, s + 4), l = Math.hypot(u - a, v - b) || 1, right = [-(v - b) / l, (u - a) / l];
     let stop = near(x, z, 14, q => q.right[0] * right[0] + q.right[1] * right[1] > 0);
     if (!stop) {
-      stop = { x, z, right, refs: [], lines: new Set(), name: (typeof own?.[i] === 'string' ? own[i] : names(x, z, right)) ?? '' }; stops.push(stop); const k = key(x, z); grid.has(k) ? grid.get(k).push(stop) : grid.set(k, [stop]); }
+      stop = { x, z, right, refs: [], lines: new Set(), name: (typeof own?.[i] === 'string' ? own[i] : names(x, z, right)) ?? '' }; stops.push(stop); listAt(grid, key(x, z)).push(stop); }
     stop.refs.push([pattern, i]); stop.lines.add(line);
   }));
   return { stops, near };
@@ -107,6 +108,6 @@ export const tidy = name => name.split('|')[0].trim();
 /** Looks up the name of a bus stop in bus_names.json rows: [x, z, name]. */
 export function namer(rows) {
   const grid = new Map();
-  for (const r of rows) { const k = key(r[0], r[1]); grid.has(k) ? grid.get(k).push(r) : grid.set(k, [r]); }
+  for (const r of rows) listAt(grid, key(r[0], r[1])).push(r);
   return (x, z) => { let best = '', d = 25; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, name] of grid.get(key(x + i * CELL, z + j * CELL)) ?? []) { const l = Math.hypot(a - x, b - z); if (l < d) { d = l; best = name; } } return best; };
 }

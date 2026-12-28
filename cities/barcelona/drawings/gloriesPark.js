@@ -4,16 +4,16 @@ import { canvas, merge } from '../../../src/shared/util.js';
 import { H, TILE } from '../../../src/shared/land.js';
 import { tex } from '../../../src/buildings/textures.js';
 import { PARK, BEDS, FENCES, MERIDIAN } from './gloriesPlan.js';
+import { toPoints } from '../../../src/shared/ring.js';
 /* The Parc de les Glòries (Agence Ter and Ana Coello, finished in 2025): what grows in its beds, its fences, the white canopy, the two
    raised rings of the playground, the round garden of cactuses, the bamboo round the Àgora, and the steel relief of the Meridian.
    Outlines come from OpenStreetMap (gloriesPlan.js, by tools/glories.py), the rings and the paving from street photographs.
    The canopy's height and ribs, the plants and the smaller play equipment are estimates. */
-const pairs = l => { const o = []; for (let i = 0; i < l.length; i += 2) o.push([l[i], l[i + 1]]); return o; };
 const bounds = r => { const X = r.map(p => p[0]), Z = r.map(p => p[1]); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; };
-const park = pairs(PARK), [X0, Z0, X1, Z1] = bounds(park), beds = BEDS.map(([k, l]) => { const r = pairs(l); return [k, r, bounds(r)]; });
+const park = toPoints(PARK), [X0, Z0, X1, Z1] = bounds(park), beds = BEDS.map(([k, l]) => { const r = toPoints(l); return [k, r, bounds(r)]; });
 export const inPark = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && inside(park, x, z);
 const touches = t => t.ox < X1 && t.ox + TILE > X0 && t.oz < Z1 && t.oz + TILE > Z0;
-const UP = .15, CANOPY = pairs([2115.9, -2393.8, 2113.5, -2391.9, 2110.8, -2389.1, 2109.2, -2386.9, 2108.1, -2384.7, 2107.5, -2382.4, 2107.4, -2380.3, 2107.9, -2378.2, 2108.9, -2376.2, 2110.9, -2374, 2112.8, -2372.5, 2115.8, -2371, 2118.3, -2370.3, 2121.7, -2370, 2124.3, -2370.2, 2126.9, -2370.9, 2129.2, -2372.1, 2131.4, -2373.8, 2134, -2376.5, 2136.2, -2379.6, 2137.8, -2383, 2138.6, -2385.6, 2139.1, -2388.8, 2138.8, -2391.8, 2138, -2393.7, 2136.8, -2395.3, 2134.5, -2396.9, 2131.7, -2397.8, 2128.5, -2398.1, 2124.9, -2397.7, 2122.2, -2397, 2118.6, -2395.4]);
+const UP = .15, CANOPY = toPoints([2115.9, -2393.8, 2113.5, -2391.9, 2110.8, -2389.1, 2109.2, -2386.9, 2108.1, -2384.7, 2107.5, -2382.4, 2107.4, -2380.3, 2107.9, -2378.2, 2108.9, -2376.2, 2110.9, -2374, 2112.8, -2372.5, 2115.8, -2371, 2118.3, -2370.3, 2121.7, -2370, 2124.3, -2370.2, 2126.9, -2370.9, 2129.2, -2372.1, 2131.4, -2373.8, 2134, -2376.5, 2136.2, -2379.6, 2137.8, -2383, 2138.6, -2385.6, 2139.1, -2388.8, 2138.8, -2391.8, 2138, -2393.7, 2136.8, -2395.3, 2134.5, -2396.9, 2131.7, -2397.8, 2128.5, -2398.1, 2124.9, -2397.7, 2122.2, -2397, 2118.6, -2395.4]);
 /** The walkways of the playground: middle, inner and outer radius. */
 export const RINGS = [[2223.3, -2417.7, 8.8, 12], [2240.9, -2441.4, 7, 10.2]];
 
@@ -70,7 +70,7 @@ const wire = once(() => ({
 }));
 const netting = once(() => { const m = new THREE.MeshStandardMaterial({ color: '#e3e6e4', transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false, roughness: .7 }); return m; });
 const upright = (list, W, h, y0 = 0) => { const P = [], N = [], U = [], I = []; for (const [[ax, az], [bx, bz]] of list) { const l = Math.hypot(bx - ax, bz - az), k = P.length / 3, n = Math.max(1, Math.round(l / W)), a = H(ax, az) + UP + y0, b = H(bx, bz) + UP + y0; P.push(ax, a, az, bx, b, bz, bx, b + h, bz, ax, a + h, az); for (let i = 0; i < 4; i++) N.push((bz - az) / l, 0, -(bx - ax) / l); U.push(0, 0, n, 0, n, 1, 0, 1); I.push(k, k + 1, k + 2, k, k + 2, k + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; };
-const lines = FENCES.map(([k, l]) => [k, pairs(l)]);
+const lines = FENCES.map(([k, l]) => [k, toPoints(l)]);
 /** Whether a tile holds the middle of something that stands across its border. */
 const holds = (t, x, z) => x >= t.ox && x < t.ox + TILE && z >= t.oz && z < t.oz + TILE;
 function fences(t, g, w) {
@@ -132,7 +132,7 @@ function agora(w) {
 const hut = (w, x, z, L, D, yaw) => { const P = [box(L, 2.9, D, 0, 1.45, 0, '#4b4f50'), box(L + .5, .22, D + .5, 0, 3.0, 0, '#e4e5e1')]; for (let u = -L / 2; u <= L / 2; u += .3) for (const s of [-1, 1]) P.push(box(.09, 2.9, .1, u, 1.45, s * (D / 2 + .06), '#8b8d89')); for (let v = -D / 2; v <= D / 2; v += .3) for (const s of [-1, 1]) P.push(box(.1, 2.9, .09, s * (L / 2 + .06), 1.45, v, '#8b8d89')); w.put({ x, z, yaw }, P, H(x, z) + UP); };
 /** The meridian from Dunkirk to Barcelona, whose lie was measured here in 1792 for the metre: its mountains as a strip of steel. */
 function meridian(w) {
-  const m = pairs(MERIDIAN), e = m.map((p, i) => { const q = m[(i + 1) % 4]; return [Math.hypot(q[0] - p[0], q[1] - p[1]), p, q]; }).sort((a, b) => b[0] - a[0]), mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], a = mid(e[2][1], e[2][2]), b = mid(e[3][1], e[3][2]), [n, s] = a[1] < b[1] ? [a, b] : [b, a], N = 96, L = e[0][0] / N, yaw = Math.atan2(s[0] - n[0], s[1] - n[1]);
+  const m = toPoints(MERIDIAN), e = m.map((p, i) => { const q = m[(i + 1) % 4]; return [Math.hypot(q[0] - p[0], q[1] - p[1]), p, q]; }).sort((a, b) => b[0] - a[0]), mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], a = mid(e[2][1], e[2][2]), b = mid(e[3][1], e[3][2]), [n, s] = a[1] < b[1] ? [a, b] : [b, a], N = 96, L = e[0][0] / N, yaw = Math.atan2(s[0] - n[0], s[1] - n[1]);
   const high = k => .22 + .12 * Math.sin(k * 21) * k + .75 * Math.exp(-(((k - .5) / .11) ** 2)) + 1.35 * Math.exp(-(((k - .83) / .055) ** 2)) + .1 * hash(Math.round(k * N), 5);
   for (let i = 0; i < N; i++) { const k = (i + .5) / N, x = n[0] + (s[0] - n[0]) * k, z = n[1] + (s[1] - n[1]) * k, h = high(k); w.add(box(.5, h, L + .01, 0, h / 2, 0, i % 2 ? '#8b8f90' : '#7f8485').rotateY(yaw).translate(x, H(x, z) + UP, z)); }
 }

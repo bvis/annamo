@@ -9,6 +9,7 @@ export { hash, pick } from './hash.js';
 export { clamp, lerp } from './numbers.js';
 export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 import { DETAIL, MOBILE } from './detail.js';
+import { bySquare } from './lists.js';
 export const PHONE = matchMedia('(pointer: coarse)').matches;
 /** A phone whose player chose less detail: smaller pictures on walls, signs, clothes and in rooms. */
 export const SPARE = DETAIL === 'mobile' || (PHONE && DETAIL === 'low');
@@ -30,9 +31,8 @@ export function scatter(scene, geo, mat, rows, { cell = 200, far = 300, shadow =
   }
   geo.boundingSphere ?? geo.computeBoundingSphere(); const small = REACH.light && geo.boundingSphere.radius < 1.4;
   const slight = small || MOBILE && geo.boundingSphere.radius < 5 && !mat.alphaTest; // lamps and benches do not show in small reflections, trees do
-  const cells = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), out = [];
-  for (const r of rows) { const k = Math.floor(r[0] / cell) + ',' + Math.floor(r[2] / cell); (cells.get(k) ?? cells.set(k, []).get(k)).push(r); }
-  for (const l of cells.values()) {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), out = [];
+  for (const l of bySquare(rows, cell).values()) {
     const make = g => {
       const m = new THREE.InstancedMesh(g, mat, l.length);
       l.forEach((r, i) => {

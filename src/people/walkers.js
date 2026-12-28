@@ -16,6 +16,7 @@ import { pigeons } from './pigeons.js';
 import { DODGE, PHONE, TALK, WAIT, variants as BODIES } from './poses.js';
 import { Rounds } from './rounds.js';
 import { streetLife } from './streetLife.js';
+import { alongRing } from '../shared/line.js';
 /* People, out for a walk. Where walks lead is in rounds.js, who walks in casting.js, how friends keep together and why one stops in
    company.js. A walker `q` is `s` metres along its round `r`, and `w` is its body. Of two friends one leads: `mate` is the other, whose `lead` it is. */
 const DOGS = .26; // of all walkers, how many have one
@@ -25,9 +26,8 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3
 const stride = q => CROWD.list[q.w].stride * q.h;
 /** Where along its round a walker is, and which way the round leads there. */
 function onRound({ r, s }) {
-  let k = r.length - 1; while (k > 0 && r[k][2] > s) k--;
-  const a = r[k], b = r[(k + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (s - a[2]) / l;
-  return { x: lerp(a[0], b[0], t), z: lerp(a[1], b[1], t), dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l };
+  const [x, z, dx, dz] = alongRing(r, s);
+  return { x, z, dx, dz };
 }
 /** Sets the matrix M for a body that stands at height y. */
 const stand = (q, y) => M.compose(V.set(q.x, y, q.z), Q.setFromAxisAngle(Y, q.yaw), S.setScalar(q.h));

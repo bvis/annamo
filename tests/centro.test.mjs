@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 import { FINDS, PLAQUES } from '../cities/roma/facts.js';
 
 // what the drawings are made with needs a browser; here only their list matters
-registerHooks({ resolve: (s, c, next) => s.endsWith('/kit.js') ? { url: 'data:text/javascript,export const ' + ['THREE', 'Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat'].map(n => n + '=0').join(), shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
+registerHooks({ resolve: (s, c, next) => s.endsWith('/kit.js') ? { url: 'data:text/javascript,export const ' + ['THREE', 'Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat', 'largest'].map(n => n + '=0').join(), shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
 const { CENTRO, DOMES } = await import('../cities/roma/centro.js'), { BARRIERS: SOUTHERN, SOUTH } = await import('../cities/roma/south.js'), { BARRIERS: EASTERN, EAST } = await import('../cities/roma/east.js'), { BARRIERS: FURTHER, APPIA } = await import('../cities/roma/appia.js'), { BARRIERS: NORTHERN, NORTH } = await import('../cities/roma/north.js'), BARRIERS = [...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN];
 
 const dir = new URL('../cities/roma/public/world/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
