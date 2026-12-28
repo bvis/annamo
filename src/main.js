@@ -382,8 +382,9 @@ async function boot(saved = {}) {
       courier?.tick(dt);
       const k = below.step(dt, steer(), opt.hour);
       if (k) return void (k.front ? ascend(k) : change(k));
-      hud.station(below.news);
-      if (below.news?.place) { const q = below.above(); tiles.settle(q.x, q.z, 190); } // the map above, and a quicker way up
+      const { news } = below; // told once
+      hud.station(news);
+      if (news?.place) { const q = below.above(); tiles.settle(q.x, q.z, 190); } // the map above, and a quicker way up
       controls.ahead(dt, Math.abs(below.you.v) > .3);
       hud.below(dt);
     }
