@@ -49,6 +49,8 @@ class Tile {
   paved(x, z) { return this.bit(Math.floor(x * F), Math.floor(z * F)) > 0; }
   /** The ground, and on the pavement a kerb higher; the edge of the kerb is a short ramp. */
   height(x, z, y) { const g = this.street(x, z); return this.deck ? this.deck.height(x, z, g, y) : g; }
+  /** Does a road of its own lie over the ground here? */
+  bridged(x, z) { return !!this.deck && this.deck.height(x, z, this.street(x, z)) > this.street(x, z) + .05; }
   street(x, z) { const g = H(x + this.ox, z + this.oz); if (!this.mask) return g; x = x * F - .5; z = z * F - .5; const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j; return g + .14 * ((this.bit(i, j) * (1 - a) + this.bit(i + 1, j) * a) * (1 - b) + (this.bit(i, j + 1) * (1 - a) + this.bit(i + 1, j + 1) * a) * b); }
   *build(raw, world, prep) {
     const { traffic, hi, far, scene } = world; this.W = yield* read(raw);

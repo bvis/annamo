@@ -85,7 +85,7 @@ function wares() {
 }
 /** The planting of a tile that is being built, after its woods. */
 export function* dressParks(t, free = () => true) {
-  const paved = (x, z) => t.paved(x, z), woods = woodsOf(t.i, t.j);
+  const paved = (x, z) => t.paved(x, z) && !t.bridged(x, z), woods = woodsOf(t.i, t.j);
   // grass grows right up to a trunk and under a bench; nothing else does
   const turf = soil({ ...t.W, trees: [], things: {} }, paved, free, woods); yield;
   if (turf) carpet(t, turf);
@@ -95,7 +95,7 @@ export function* dressParks(t, free = () => true) {
   kit ??= wares(); yield;
   const shrubs = [], wild = [], flowers = SHRUBS.map(() => []), tufts = [], tall = [];
   // the bushes of the woodland map
-  for (const [x, z, size, q] of t.scrub ?? []) { const s = SHRUBS[DECORATIVE], wide = 2.3 * size; wild.push([x, t.height(x, z) - .1, z, q * 6.3, [wide, 1.5 * size * s.high, wide], new THREE.Color(...s.leaf).multiplyScalar(.85 + .3 * q)]); }
+  for (const [x, z, size, q] of t.scrub ?? []) { if (t.bridged(x, z)) continue; const s = SHRUBS[DECORATIVE], wide = 2.3 * size; wild.push([x, t.height(x, z) - .1, z, q * 6.3, [wide, 1.5 * size * s.high, wide], new THREE.Color(...s.leaf).multiplyScalar(.85 + .3 * q)]); }
   t.scrub = null;
   for (let from = 0; at && from < SOWN_ROWS; from += 24) {
     for (const [x, z, what, kind, size, turn] of sow(at, t.i, t.j, from, Math.min(SOWN_ROWS, from + 24))) {

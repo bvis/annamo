@@ -28,14 +28,25 @@ SHAPE=lambda r:shapely.make_valid(Polygon(G.loc(r[0]),[G.loc(h) for h in r[1:]])
 CAR=dict(primary=12,secondary=11,tertiary=9.5,residential=8.5,unclassified=8,living_street=5,service=4.5); LEAST=dict(living_street=3,service=2.8)   # kerb to kerb at most, both ways together
 def heading(r):
     return any(x.get('access_type')=='denied' and set(x.get('when') or {})=={'heading'} for x in r.get('access_restrictions') or [])
-def lifted(r):
-    """Roads that leave the ground: they are bridges and flyovers of their own, and no street of the survey."""
-    if r.get('subtype')!='road': return False
-    b=[f.get('between') or (0,1) for f in r.get('road_flags') or [] if {'is_bridge','is_tunnel'}&set(f.get('values') or [])]
-    return r.get('class') in('motorway','trunk') or sum(v-u for u,v in b)>.5
+USE={'industrial':16,'3_publicServices':11,'2_retail':17,'1_office':14}   # the register's main use of a house -> its row in KINDS, src/buildings/places.js
+def spans(r,what): return [f.get('between') or (0,1) for f in r.get('road_flags') or r.get('rail_flags') or [] if what in (f.get('values') or [])]
+def grounded(r):
+    """What of a road lies on the ground. Expressways and longer bridges have surfaces of their own (tools/rondas/ways_overture.py) and are no streets of the survey."""
+    if r.get('subtype')!='road': return [r]
+    if r.get('class') in('motorway','trunk') or sum(v-u for u,v in spans(r,'is_tunnel'))>.5: return []
+    c=np.array(r['geometry']['coordinates'],float)[:,:2]; m=np.array(G.geom(r).coords); s=np.r_[0,np.cumsum(np.hypot(*np.diff(m,axis=0).T))]; L=s[-1]
+    up=sorted((u,v) for u,v in spans(r,'is_bridge') if (v-u)*L>25)
+    if not up: return [r]
+    o=[]; a=0
+    for u,v in up+[(1,1)]:
+        if (u-a)*L>4:
+            f=[a,*[q/L for q in s if a*L+.01<q<u*L-.01],u]; at=lambda q:[float(np.interp(q*L,s,c[:,0])),float(np.interp(q*L,s,c[:,1]))]
+            o.append(dict(r,geometry=dict(type='LineString',coordinates=[at(q) for q in f]),road_flags=[],connectors=[dict(k,at=min(1,max(0,(k['at']-a)/(u-a)))) for k in r.get('connectors') or [] if a-1e-6<=k['at']<=u+1e-6]))
+        a=v
+    return o
 def survey(ov,reg,out):
     # what the squares are cut from: the same map without the roads that leave the ground
-    os.makedirs(out+'/ov',exist_ok=True); S_=json.load(open(ov+'/segment.json')); S_['rows']=[r for r in S_['rows'] if not lifted(r)]; json.dump(S_,open(out+'/ov/segment.json','w'))
+    os.makedirs(out+'/ov',exist_ok=True); S_=json.load(open(ov+'/segment.json')); S_['rows']=[q for r in S_['rows'] for q in grounded(r)]; json.dump(S_,open(out+'/ov/segment.json','w'))
     # the river is water like any other here: it has no quays. What grows or lies on open ground is drawn, else it would be paved
     WT=json.load(open(ov+'/water.json'))
     for r in WT['rows']:
@@ -72,7 +83,7 @@ def survey(ov,reg,out):
             for g in polys(SHAPE(r)):
                 if g.area>1.5 and g.intersects(wide): parts[p['ref'].split('_')[0]].append([g,round(h,1)])
     plots=[(p['ref'],g) for p in load('plots') for r in p['rings'] for g in polys(SHAPE(r)) if g.intersects(wide)]
-    houses=[]; taken=set(); BU=[]; built={p['ref']:p['year'] for p in load('houses')}; years={}
+    houses=[]; taken=set(); BU=[]; reg_={p['ref']:p for p in load('houses')}; built={r:p['year'] for r,p in reg_.items()}; years={}; uses={}
     for ref,l in sorted(parts.items()):
         # one plot may hold several houses that do not touch: each gets a number, and with it a front, of its own
         for c in polys(unary_union([g.buffer(.15) for g,_ in l])):
@@ -80,7 +91,7 @@ def survey(ov,reg,out):
             if not m: continue
             q=unary_union([g for g,_ in m]).centroid; b=zlib.crc32(f'{round(q.x)}|{round(q.y)}'.encode())%9000000+1000
             while b in taken: b+=1
-            taken.add(b); years[b]=built.get(ref,0); houses.append((b,True,(q.x,q.y),m)); BU+=[g for g,_ in m]
+            taken.add(b); years[b]=built.get(ref,0); uses[b]=USE.get(reg_.get(ref,{}).get('use')); houses.append((b,True,(q.x,q.y),m)); BU+=[g for g,_ in m]
     B=unary_union([g.buffer(.02) for g in BU]); shapely.prepare(B); bt=STRtree(BU)
     # a plot is private ground if it is built on or small; parks, river banks and the streets themselves are plots too
     PL=[]
@@ -128,7 +139,7 @@ def survey(ov,reg,out):
         if s or k: kinds.append((g.x,g.y,k))
     inf=rows(ov,'infrastructure'); pt=lambda c:[(q.x,q.y) for r in inf if r.get('class')==c for q in[G.geom(r)] if q.geom_type=='Point' and wide.contains(q)]
     walk=[g for r,g in seg if r.get('subclass')=='crosswalk']
-    json.dump(years,open(out+'/years.json','w'))
+    json.dump(years,open(out+'/years.json','w')); json.dump({b:u for b,u in uses.items() if u},open(out+'/uses.json','w'))
     pickle.dump(dict(houses=houses,plot=PL,green=[],road=pieces,river=Polygon(),tree=trees,kinds=kinds,lamp=pt('street_lamp'),bench=pt('bench'),signal=pt('traffic_signals'),walk=walk,storey=(4.2,3.05)),open(out+'/survey.pkl','wb'))
     os.makedirs(out+'/spots',exist_ok=True); json.dump(dict(level=[[e,n,str(round(v,2))] for e,n,v in load('level')]),open(out+'/spots/level.json','w'))
     print('houses',len(houses),'parts',len(BU),'height measured',told,'plots',len(PL),'of',len(plots),'roadway',len(pieces),round(R.intersection(tiles).area),'widths by',dict(how),'trees',len(trees),'lamps',len(pt('street_lamp')),'crossings',len(walk),'benches',len(pt('bench')),'signals',len(pt('traffic_signals')))

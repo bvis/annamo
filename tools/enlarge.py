@@ -59,6 +59,11 @@ def main(base,planned,hts,world='public/world'):
             for k in mine&set(now):
                 was_=dict(zip(order(old[k]),a.get(k,''))) if k in old else {}; l=''.join(was_.get(h) or step(Y.get(str(h),0)) for h in order(now[k])); b.pop(k,None)
                 if l.strip('0'): b[k]=l
+        if n=='uses' and os.path.exists(y:=planned.replace(os.path.basename(planned),'uses.json')):
+            U=load(y)
+            for k in mine&set(now):
+                here=dict.fromkeys(u[2] for u in now[k].get('units',[])); l=[q for q in b.pop(k,[]) if q[0] in here]; known={h for h,_ in l}; l+=[[h,U[str(h)]] for h in here if str(h) in U and h not in known]
+                if l: b[k]=l
         dump(dict(sorted(b.items())),f'{world}/{n}.json')
     g=np.load(hts); h=np.round(g['h']*10).astype(int); d=np.diff(h,axis=1,prepend=np.r_[0,h[:-1,0]][:,None]); L=load(base+'/heights.json')
     dump({**L,'nx':h.shape[1],'nz':h.shape[0],'x0':int(g['x0']),'z0':int(g['z0']),'d':[int(v) for v in d.ravel()]},world+'/heights.json')

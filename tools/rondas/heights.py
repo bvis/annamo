@@ -32,7 +32,7 @@ for w in W:
     if h not in CARS or t.get('tunnel')=='building_passage': continue
     if h in BIG and not city(t): w['k']='way'; main.append(w)
     elif under(t) and h!='living_street': w['k']='way'; main.append(w)
-    elif w['id'] in OVER: w['k']='way'; w['over']=True; main.append(w)
+    elif w['id'] in OVER or w.get('over'): w['k']='way'; w['over']=True; main.append(w)
     elif lay(t)<0 and w['g'].length>25: w['k']='way'; main.append(w)
 # short pieces of ordinary tunnel that are only a street under a house or a square stay as they are, unless they join something longer
 at=collections.defaultdict(list)
@@ -110,6 +110,7 @@ XX,ZZ=np.meshgrid((np.arange(nx)+x0)*16,(np.arange(nz)+z0)*16); near=np.full(XX.
 print("grid",round(time.time()-t0,1));FU=[f for f,w in zip(foot,X)]; PT=shapely.points(XX,ZZ); near=np.full(PT.size,1e9); wf=STRtree([f for f,w in zip(foot,X) if w['k']=='way']); (qi,_),qd=wf.query_nearest(PT.ravel(),max_distance=140,return_distance=True,all_matches=False); near[qi]=qd; near=near.reshape(XX.shape)
 m=near<130; N=np.full(XX.shape,np.nan); N[m]=LinearNDInterpolator(ix,iv)(XX[m],ZZ[m]); dn=np.full(XX.shape,1e9); dn[m]=cKDTree(ix).query(np.stack([XX[m],ZZ[m]],1))[0]
 N=np.where(np.isnan(N)|(dn>45),OLD,N); smooth=gaussian_filter(N,.75); k=np.clip((90-near)/50,0,1); NEW=OLD*(1-k)+smooth*k; NEW=np.where(OLD<=1.2,np.where(NEW<1.2,OLD,NEW),np.maximum(NEW,1.2)); NEW=np.where(OLD<-1,OLD,NEW)
+if os.path.exists(S+'ground_stays'): NEW=OLD.copy()   # ways_overture.py: that ground was measured without the bridges
 d=NEW-OLD; print('ground moved at',int((np.abs(d)>.5).sum()),'of',int(m.sum()),'grid points; most',d.min().round(1),d.max().round(1))
 def H(x,z,A=NEW):
     x=np.asarray(x,float)/16-x0; z=np.asarray(z,float)/16-z0; i=np.clip(np.floor(x).astype(int),0,nx-2); j=np.clip(np.floor(z).astype(int),0,nz-2); a,b=x-i,z-j; p,q,r,t=A[j,i],A[j,i+1],A[j+1,i],A[j+1,i+1]
@@ -135,7 +136,7 @@ for j,w in enumerate(X):
 SPT=STRtree(SP); a,b=SPT.query(inn,predicate='contains')
 for j,i in zip(a,b):
     w=X[j]
-    if under(w['t']) or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
+    if under(w['t']) and not os.path.exists(S+'ground_stays') or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
     s=np.array(w['s']); dd=np.hypot(*(px[s]-xy[i]).T); k=dd.argmin(); I_.append(s[k]); V_.append(v[i]); cnt[j]+=1
 I_=np.array(I_); V_=np.array(V_); print('samples',M,'levels on them',len(I_),round(time.time()-t0,1))
 E3=[]; E2=[]

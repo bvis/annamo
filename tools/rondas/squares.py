@@ -71,7 +71,7 @@ def runs(kind,P,y,keep,s0):
         i=e
 for j,w in enumerate(X):
     s=np.array(w['s']); p=w['q']; N=w['N']; hw=w['hws']; ref=h[s]; L=w['L']
-    if w['k']=='lead' and not (np.abs(b['rel'][s])>.02).any(): continue
+    if w['k']=='lead' and not (np.abs(b['rel'][s])>.02).any() or w['t'].get('quiet'): continue
     ok0=np.ones(len(s),bool)
     if w['k']=='lead': ok0=np.abs(b['rel'][s])>.02
     def lane_line(off,kind,hide,thick=None):
@@ -153,7 +153,7 @@ print('signs',ns_,round(time.time()-T1,1))
 # ---- the way for traffic
 files={f:json.load(open(f)) for f in sorted(glob.glob(B0+'[-0-9]*_*.json'))}; TILE={tuple(map(int,k.split('_'))):t for d_ in files.values() for k,t in d_.items()}
 def pts(r,o,k=.1): return np.cumsum(np.array(r,float).reshape(-1,2),0)*k+o
-CL=[LineString(w['q']) for w in X]; surf=[j for j in range(len(X)) if not tunnel[j]]; ST2=STRtree([CL[j] for j in surf]); gone=0; ends_=[]
+CL=[LineString(w['q']) for w in X]; surf=[j for j in range(len(X)) if not tunnel[j] and not X[j]['t'].get('quiet')]; ST2=STRtree([CL[j] for j in surf]); gone=0; ends_=[]
 for k,t in TILE.items():
     o=np.array(k)*400.; keep=[]
     for e in t.get('edges',[]):
@@ -174,6 +174,7 @@ join=collections.Counter();
 for w in X: join.update({w['s'][0],w['s'][-1]})
 street_=set(d['street']); new=0
 for j,w in enumerate(X):
+    if w['t'].get('quiet'): continue   # a deck for trams or walkers: no cars
     s=w['s']; cut=[0]+[i for i in range(1,len(s)-1) if s[i] in join or s[i] in street_]+[len(s)-1]; q=[]
     for a,b_ in zip(cut,cut[1:]):
         l=w['L'][b_]-w['L'][a]; n=max(1,int(np.ceil(l/170))); c_=[a+round((b_-a)*f/n) for f in range(n+1)]; q+=list(zip(c_,c_[1:]))
