@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { soil, sow, DECORATIVE } from '../src/greeneryRules.js';
+import { soil, sow, patches, DECORATIVE } from '../src/greeneryRules.js';
 
 const square = (x, z, w) => [x, z, x + w, z, x + w, z + w, x, z + w];
 const W = {
@@ -33,4 +33,10 @@ test('gardens get decorative shrubs, the wild gets bigger bushes and long grass,
   assert.ok(of('wild').length > 50 && of('wild').every(p => p[3] >= DECORATIVE));
   assert.ok(a.some(([x, z, what]) => what === 'tuft' && at(x, z) === 'lawn'));
   assert.ok(a.some(p => p[2] === 'tall') && a.filter(p => p[2] === 'tall').every(([x, z]) => at(x, z) === 'wild'));
+});
+
+test('blades cover the whole lawn and none reaches over its edge', () => {
+  const { whole, quarter } = patches(at, 0, 0, 0, 0);
+  assert.ok(whole.length > 20);
+  for (const [list, half] of [[whole, .8], [quarter, .4]]) for (const [x, z] of list) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(at(x + a * (half - .05), z + b * (half - .05)), `${x},${z}`);
 });

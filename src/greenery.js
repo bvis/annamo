@@ -6,6 +6,8 @@ import { photo, tex } from './textures.js';
 import { trait as roll, noise } from './hash.js';
 import { soil, sow, SOWN_ROWS, DECORATIVE } from './greeneryRules.js';
 import { woodsOf } from './forest.js';
+import { carpet } from './blades.js';
+import { inPark } from '#city/scenery';
 
 /* The shrubs of a garden, then those of the wild: leaf color, how high against its width, and the color of its flowers. */
 const SHRUBS = [
@@ -83,7 +85,12 @@ function wares() {
 }
 /** The planting of a tile that is being built, after its woods. */
 export function* dressParks(t, free = () => true) {
-  const at = soil(t.W, (x, z) => t.paved(x, z), free, woodsOf(t.i, t.j));
+  const paved = (x, z) => t.paved(x, z), woods = woodsOf(t.i, t.j);
+  // grass grows right up to a trunk and under a bench; nothing else does
+  const turf = soil({ ...t.W, trees: [], things: {} }, paved, free, woods); yield;
+  if (turf) carpet(t, turf);
+  // a park that the city plants by hand keeps to its own shrubs
+  const at = turf && soil(t.W, paved, (x, z) => free(x, z) && !inPark(x + t.ox, z + t.oz), woods);
   if (!at && !t.scrub?.length) return;
   kit ??= wares(); yield;
   const shrubs = [], wild = [], flowers = SHRUBS.map(() => []), tufts = [], tall = [];

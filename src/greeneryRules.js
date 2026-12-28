@@ -70,3 +70,20 @@ export function sow(at, ti, tj, from = 0, to = ROWS) {
   return out;
 }
 export const SOWN_ROWS = ROWS;
+
+/** The carpet of blades (blades.js) is laid in patches of this size, SIDE by SIDE of them to a square. */
+export const PATCH = 1.6, SIDE = 12, CELL = PATCH * SIDE;
+/** Where the patches of one square go: [x, z, turn, size of the patch (1 whole, .5 a quarter), wild]. */
+export function patches(at, ti, tj, ci, cj) {
+  const whole = [], quarter = [];
+  const fits = (x, z, half) => { const k = half - .05; return at(x, z) && at(x - k, z - k) && at(x + k, z - k) && at(x - k, z + k) && at(x + k, z + k); };
+  for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
+    const x = ci * CELL + (i + .5) * PATCH, z = cj * CELL + (j + .5) * PATCH;
+    if (x >= TILE || z >= TILE) continue;
+    const turn = (noise(ti * TILE + x, tj * TILE + z, 91) * 4 | 0) * Math.PI / 2;
+    if (fits(x, z, PATCH / 2)) { whole.push([x, z, turn, at(x, z) === 'wild']); continue; }
+    // at the edge of a lawn, smaller pieces
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const u = x + a * PATCH / 4, v = z + b * PATCH / 4; if (fits(u, v, PATCH / 4)) quarter.push([u, v, turn, at(u, v) === 'wild']); }
+  }
+  return { whole, quarter };
+}
