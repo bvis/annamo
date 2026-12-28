@@ -2,9 +2,9 @@ import { Sheet, GLASS, Work, front, flat, drum, cap, spire, square, flags, box, 
 import { KINDS, CHURCH, HOSPITAL, CLINIC, SCHOOL, THEATRE, FIRE, eaves, halves } from '../places.js';
 import { H as ground } from '../land.js';
 import { standing, pieceOf } from './hallWalls.js';
+import { once } from './once.js';
 /* What the city has many of: parish churches, the newer markets, and the flags and awnings of schools, hospitals and theatres.
    The map tells where they are and what they are called; how each one looks is a guess after its kind. */
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const STONES = [['#c6ad84', '#dac7a0', 'ogive'], ['#a95f43', '#dcc79c', 'round'], ['#dfcba4', '#efe3c8', 'round'], ['#b07a5c', '#d9d2c3', 'flat']];
 const wall = STONES.map(([c, l, top], k) => once(() => { const s = new Sheet(6, 12, 60); if (k === 0) s.stone(c, .9, .4); else if (k === 1 || k === 3) s.stone(c, .3, .1, 'rgba(80,35,15,.3)', 0, 0, 6, 12, .14); else s.r(0, 0, 6, 12, c).stains(16, .08); s.r(0, 0, 6, .7, '#a99a80'); if (k < 3) s.r(0, 0, .8, 12, l).r(.8, 0, .16, 12, 'rgba(30,18,8,.3)').win(2.7, 5.6, 1.4, 3.8, { top, edge: l, rim: .26, cols: 2, rows: 5, bar: '#8c7a5c' }); else for (let i = 0; i < 3; i++) s.win(1 + i * 1.6, 5, .5, 5.4, { edge: null, cols: 1, rows: 5, bar: '#caa04a' }); return s.band(10.9, .3, l, k < 3 ? .45 : 0); }));
 const face = STONES.map(([c, l, top], k) => once(() => { const s = new Sheet(12, 16, 64); if (k === 0) s.stone(c, .9, .4); else if (k === 1 || k === 3) s.stone(c, .3, .1, 'rgba(80,35,15,.3)', 0, 0, 12, 16, .14); else s.r(0, 0, 12, 16, c).stains(24, .08); s.r(0, 0, 12, .8, '#a99a80');

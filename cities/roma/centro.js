@@ -2,10 +2,11 @@
    their domes. The great monuments are open models, see monuments.js. Outlines, heights and the places of domes come from the regional map, the
    Colosseum's outline from OpenStreetMap; everything else is by eye. */
 import { THREE, Sheet, drum, cap, box, ball, rod, tint, flat } from '../../src/landmarks/kit.js';
+import { once } from '../../src/landmarks/once.js';
 import { H } from '../../src/land.js';
 import { COLOSSEUM } from './facts.js';
 
-export const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
+export { once };
 export const TRAVERTINE = '#d8ccb2', PALE = '#e4dac4', LEAD = '#8f9ba1', TILE = '#a5674a', BRONZE = '#4f5a4c', MARBLE = '#efebe0', GRANITE = '#a39a90', PINK = '#bd8670', WATER = '#54808a';
 export const street = (x, z) => H(x, z, 0);
 const sum = (a, f) => a.reduce((s, v) => s + f(v), 0);
@@ -62,6 +63,8 @@ export const church = (b, { look = null, at = null, color = b % 3, plain = false
   const A = sum(units, u => u.area), cx = sum(units, u => u.x * u.area) / A, cz = sum(units, u => u.z * u.area) / A, F = at ?? frontOf(units, look ?? [cx - D[0][1], cz - D[0][2]]); if (!F || F.w < 6) return;
   const nave = Math.max(...units.filter(u => !under(u) && u.area > A * .12).map(u => u.h)), W = Math.min(F.w, wide); facade(w, F, W, Math.min(nave, W * 1.15));
 } });
+/** Entries for the lists of who draws which building: a church without a front of its own, one that looks a given way, and several buildings drawn alike. */
+export const plain = (b, color) => [b, church(b, { plain: true, color })], front = (b, look, wide, color) => [b, church(b, { look, wide, color })], all = (l, v) => l.map(b => [b, v]);
 
 // ---- bell towers: of the Middle Ages, in brick with small arches in every storey, and later ones in plaster under a small dome
 const belfry = once(() => { const s = new Sheet(6, 6, 60); s.stone('#a86a4c', .4, .12, 'rgba(70,30,15,.25)', 0, 0, 6, 6, .16); for (const x of [.9, 2.5, 4.1]) s.fill(x, 1.4, 1.1, 2.9, 'round', '#2c221c').r(x - .16, 1.2, 1.4, .2, PALE); s.tall = true; return s.band(5.3, .35, PALE, .4); });

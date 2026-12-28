@@ -1,6 +1,7 @@
 import { THREE, ball, box, merge, rod, tint } from './util.js';
 import { Sheet, Work } from './landmarks/kit.js';
 import { grain } from './textures.js';
+import { once } from './landmarks/once.js';
 /* Monuments the map gives only an outline for, drawn to their real size. Each stands in its own axes: x along the front, z into the depth. */
 const mats = {}, mat = (k, o) => mats[k] ??= grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o }), 3, .55, .5);
 const put = (g, parts, x, z, deg, k = 'stone', o = {}) => { const m = new THREE.Mesh(merge(parts), mat(k, o)); m.castShadow = m.receiveShadow = true; m.position.set(x, 0, z); m.rotation.y = -deg * Math.PI / 180; g.add(m); return m; };
@@ -20,7 +21,7 @@ function espanya(g) {
 /** Sheets of brick and relief on a monument that stands at x, z, turned by `deg`. */
 const dress = (g, x, z, deg, draw) => { const w = new Work([], 0), yaw = -deg * Math.PI / 180; draw(w, (a, d, turn) => { const c = Math.cos(yaw), s = Math.sin(yaw); return { x: x + a * c + d * s, z: z - a * s + d * c, yaw: yaw + turn }; }); w.done(g); };
 const bricks = (s, c, k = '110,50,30') => { s.r(0, 0, s.W, s.H, c); const h = .16, l = .52; for (let j = 0; j * h < s.H; j++) { s.r(0, j * h, s.W, .022, `rgba(${k},.4)`); for (let i = 0; i * l < s.W; i++) { const x = i * l + (j % 2) * l / 2; s.r(x, j * h, .02, h, `rgba(${k},.34)`); if ((i * 7 + j * 5) % 6 < 2) s.r(x, j * h, l, h, (i + j) % 2 ? 'rgba(255,205,170,.11)' : 'rgba(60,18,8,.13)'); } } return s; };
-const FIRED = '#a3705c', STONE = '#d9ceb4', once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
+const FIRED = '#a3705c', STONE = '#d9ceb4';
 const shaft = once(() => { const s = bricks(new Sheet(7.3, 30, 60), FIRED); for (let k = 0; k < 4; k++) { const x = .75 + k * 1.52; s.r(x, 1.2, 1.24, 27.4, 'rgba(60,20,8,.32)').r(x + .16, 1.2, .95, 27.2, 'rgba(255,215,180,.08)').fill(x, 27.6, 1.24, 1.2, 'round', 'rgba(60,20,8,.32)'); for (let y = 4; y < 27; y += 5.6) s.r(x + .42, y, .4, 1.5, '#2a1c15'); } return s.band(29.4, .5, STONE).r(0, 0, 7.3, .7, STONE); });
 const tower = (x, z) => g => { const P = [box(8.6, 5.6, 8.6, 0, 2.3, 0, ST), box(9, .5, 9, 0, 5.2, 0, DK), box(7.2, 30, 7.2, 0, 20.2, 0, FIRED)];
   for (const a of [-1, 1]) for (const b of [-1, 1]) P.push(box(.8, 29.6, .8, a * 3.45, 20.2, b * 3.45, '#93634f')); for (let k = 0; k < 4; k++) P.push(arch(2.7, 4.4, .3, 1.7, 2.6, DK, 4.35).rotateY(k * Math.PI / 2), box(1.7, 3.4, .12, 0, 1.7, 4.3, '#2c241d').rotateY(k * Math.PI / 2));

@@ -1,9 +1,9 @@
 import { Sheet, GLASS, THREE, box, rod, tint, drum, cap } from './kit.js';
 import { frame } from './steps.js';
+import { once } from './once.js';
 /* Las Arenas: the brick ring of the bullring of 1900 with its horseshoe arches, lifted off the street and standing round a shopping
    centre, under a wide round terrace and a shallow dome. Outline from the city's map, the rest by eye. */
 const BRICK = '#9a614b', CREAM = '#e6d6b4', WHITE = '#e4e5e2', RED = '#b3402f', AT = { x: -973.8, z: 637.5, yaw: 0 }, R = 48.4, BAYS = 28, GATE = Math.PI * .75;
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 /** A horseshoe arch: the round part closes in below its middle. */
 const shoe = (s, x, y, w, h, c) => { const g = s.g, r = w / 2 * 1.12, Y = y + h - r, a = Math.asin(Math.min(1, w / 2 / r)); g.fillStyle = c; g.beginPath(); g.moveTo(x - w / 2, y); g.arc(x, Y, r, -Math.PI / 2 - a, -Math.PI / 2 + a, true); g.lineTo(x + w / 2, y); g.closePath(); g.fill(); return s; };
 const opening = (s, x, y, w, h) => { shoe(s, x, y, w + .7, h + .4, CREAM); for (let k = 0; k < 11; k++) { const a = Math.PI * (k + .5) / 11, r = w * .56; s.line([[x + Math.cos(a) * r, y + h - r + Math.sin(a) * r], [x + Math.cos(a) * (r + .33), y + h - r + Math.sin(a) * (r + .33)]], .16, BRICK); } shoe(s, x, y, w, h, '#33241c'); return shoe(s, x + .06, y, w - .24, h - .14, GLASS).r(x - .04, y, .08, h - .2, '#4b372b').r(x - w / 2, y + h * .45, w, .07, '#4b372b'); };

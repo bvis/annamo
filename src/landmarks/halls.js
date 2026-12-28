@@ -1,6 +1,7 @@
 import { Sheet, GLASS, front, drum, cap, spire, square, flags, box, ball, rod, tint, THREE, flat, hash } from './kit.js';
 import { balusters, columns } from './shapes.js';
-const once = f => { let v; return () => v ??= f(); };
+import { lazy as once } from './once.js';
+import { shapeFrom } from '../propGeometry.js';
 /* The iron market halls, the Boqueria, Santa Caterina under its coloured waves, the MACBA, the Liceu and the Palau de la Música. */
 const louvre = (s, x, y, w, h, c, d) => { s.r(x, y, w, h, d); for (let i = 0; i * .2 < h; i++) s.r(x, y + i * .2, w, .12, c); };
 const STYLE = { // iron, brick, louvres, ribs, roof
@@ -25,7 +26,7 @@ export function santaCaterina(w, units) {
   const top = units.filter(u => u.h > 15 && u.area > 250), low = units.filter(u => !top.includes(u)); w.clad(units, arcade(), u => top.includes(u) ? 9.6 : u.h > 12 ? 10 : Math.min(u.h, 8), { from: (u, lo) => lo < .3 ? -3 : Math.min(lo, 9) }); for (const u of low) w.cap(u.ring, u.h > 12 ? 10 : Math.min(u.h, 8), '#c9bfa9', u.holes);
   const c = [.7806, .625], y = (u, v) => 11.6 + 1.5 * Math.sin(v * .23 + Math.sin(u * .05)) + .8 * Math.sin(v * .47 + u * .06), wave = u => [u[0] * c[0] + u[1] * c[1], -u[0] * c[1] + u[1] * c[0]], P = [], U = [], N = 1.2;
   for (const q of top) { const R = q.ring.map(wave), v0 = Math.min(...R.map(p => p[1])), v1 = Math.max(...R.map(p => p[1])), n = Math.ceil((v1 - v0) / N), cut = v => { const X = []; R.forEach((a, i) => { const b = R[(i + 1) % R.length]; if ((a[1] > v) !== (b[1] > v)) X.push(a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1])); }); return X.length ? [Math.min(...X), Math.max(...X)] : null; }; let last = null; for (let i = 0; i <= n; i++) { const v = Math.min(v1 - .02, Math.max(v0 + .02, v0 + (v1 - v0) * i / n)), k = cut(v); if (k && last) { const [w0, a] = last, m = 14; for (let j = 0; j < m; j++) { const p = (V, e, t) => { const d = Math.min(e[0], e[1]) - 1.4, l = Math.abs(e[1] - e[0]) + 2.8, u = d + l * t; return [u, V]; }, Q = [p(w0, a, j / m), p(v, k, j / m), p(v, k, (j + 1) / m), p(w0, a, (j + 1) / m)]; for (const o of [0, 1, 2, 0, 2, 3]) { const [u, V] = Q[o]; P.push(u * c[0] - V * c[1], y(u, V), u * c[1] + V * c[0]); U.push(u / 36, V / 36); } } } if (k) last = [v, k]; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const nn = g.attributes.normal.array; for (let i = 0; i < nn.length; i += 9) if (nn[i + 1] < 0) for (let k = 0; k < 9; k++) nn[i + k] *= -1; w.faces.set(fruit(), [P, U, [...nn]]);
+  const g = shapeFrom(P); const nn = g.attributes.normal.array; for (let i = 0; i < nn.length; i += 9) if (nn[i + 1] < 0) for (let k = 0; k < 9; k++) nn[i + k] *= -1; w.faces.set(fruit(), [P, U, [...nn]]);
   const F = front(1476.6, -404.1, 1415, -453.8); for (let i = -7; i <= 7; i++) { const x = i * 5.2; w.put(F, [rod([x, 0, 1.9], [x + (i % 2) * .8, 10.4, 2.3], .13, '#8c5a36', .1, 6)]); } w.hang(F, catName(), -9, 9, 7.35, 9.2, .3);
 }
 const catName = once(() => new Sheet(18, 1.85, 70).r(0, 0, 18, 1.85, '#efe6d2').text('MERCAT DE SANTA CATERINA', 9, .92, 1.1, '#6a3b24', '700 1px Georgia, serif', 17));
