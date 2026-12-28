@@ -26,7 +26,7 @@ def fetch():
         if offset >= result['total']:
             break
 
-# Row numbers are those of KINDS in src/trades.js. The first entry that starts
+# Row numbers are those of KINDS in src/buildings/trades.js. The first entry that starts
 # the activity's name decides.
 KINDS = [
     (-1, ('Locals buits',)),

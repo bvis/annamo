@@ -3,7 +3,7 @@ unpacked_dir holds LeafSet021 and LeafSet014 of ambientCG (CC0, 1K-JPG), each in
 
 foliage.webp, 1024 x 1024. Above, a twig of a plane tree and one with small pointed leaves; both grow from the middle of
 their lower edge, 1.5 m in 480 pixels. Below, a mass of the same twigs for trees far off. The two strips at the foot
-are bark for the branches: plane trees left, all others right. src/crown.js reads the same places."""
+are bark for the branches: plane trees left, all others right. src/nature/crown.js reads the same places."""
 import sys,random,math
 from PIL import Image,ImageOps,ImageDraw,ImageChops
 S,O=sys.argv[1:3]; random.seed(8); T=512; STRIP=32

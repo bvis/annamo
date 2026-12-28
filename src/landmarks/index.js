@@ -1,6 +1,6 @@
 import { Work } from './kit.js';
 import { parish, newMarket } from './common.js';
-import { CHURCH } from '../places.js';
+import { CHURCH } from '../buildings/places.js';
 import { LANDMARKS, SPARE, covered } from '#city/scenery';
 /* Houses drawn one by one. Which ones, and by whom, is written in cities/<city>/landmarks.js. */
 const cen = r => { let a = 0, x = 0, z = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; z += (p[1] + q[1]) * c; } return a ? [x / a / 3, z / a / 3, Math.abs(a / 2)] : [...r[0], 0]; };

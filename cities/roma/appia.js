@@ -4,7 +4,7 @@
 import { THREE, Sheet, drum, box, cap, rod, tint } from '../../src/landmarks/kit.js';
 import { BRONZE, GRANITE, MARBLE, PALE, TILE, TRAVERTINE, all, clad, column, facing, figure, front, gable, once, place, plain, street, tower } from './centro.js';
 import { V2, closed, footings, modern, pierced, plainBrick, ruined, slab } from './east.js';
-import { trait } from '../../src/hash.js';
+import { trait } from '../../src/shared/hash.js';
 
 const IRON = '#5d5a58', RUST = '#7a5a4a', TUFF = '#a89072';
 const circle = (x, z, r, n = 16) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * Math.PI * 2), z + r * Math.sin(i / n * Math.PI * 2)]);

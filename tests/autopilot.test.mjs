@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Autopilot,CRUISE,path,wayRound} from '../src/autopilot.js';
-import {travel,integrateMove,switchTravel} from '../src/travel.js';
+import {Autopilot,CRUISE,path,wayRound} from '../src/player/autopilot.js';
+import {travel,integrateMove,switchTravel} from '../src/player/travel.js';
 const tours=JSON.parse(readFileSync(new URL('../public/world/tours.json',import.meta.url)));
 // walls as line segments, pushed away from as in the game
 const walls=(...S)=>({out(p,r){for(let k=0;k<2;k++) for(const [a,b,c,d] of S){const dx=c-a,dz=d-b,t=Math.min(1,Math.max(0,((p.x-a)*dx+(p.z-b)*dz)/(dx*dx+dz*dz||1))),ex=p.x-a-dx*t,ez=p.z-b-dz*t,l=Math.hypot(ex,ez);if(l<r&&l>1e-5){p.x+=ex/l*(r-l);p.z+=ez/l*(r-l);}}}});

@@ -4,7 +4,7 @@
 import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
 import { BRONZE, GRANITE, MARBLE, PALE, TRAVERTINE, church, column, facing, figure, fountain, gable, later, once, place, plain, street, tower, triumph } from './centro.js';
 import RIVER from './river.json';
-import { trait } from '../../src/hash.js';
+import { trait } from '../../src/shared/hash.js';
 
 const BRICK = '#a87458', DARK = '#8f6049';
 const masonry = once(() => { const s = new Sheet(12, 9, 44); s.stone(BRICK, .5, .16, 'rgba(70,35,20,.22)', 0, 0, 12, 9, .2); for (const [x, y, w, h] of [[1, 1.2, 3, 1.6], [6.4, 4.8, 3.6, 1.4], [9.4, .8, 1.8, 2.2]]) s.r(x, y, w, h, 'rgba(206,180,142,.4)'); for (const x of [2.6, 8.4]) s.r(x, 5.8, .3, 1.1, '#3b2a21'); s.tall = true; return s.r(0, 0, 12, 1, 'rgba(70,64,44,.3)').band(8.3, .3, '#c2a07e', .3).stains(40, .16); });

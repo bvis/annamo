@@ -1,6 +1,6 @@
 /* Windows and front doors of Rome, drawn where the other city has photographs of its own. By eye, not from photographs.
    A house keeps one color of shutter, so each color has its set of letters: green o s w d a, brown R P G D A. See FRONTS in facts.js.
-   Measures are hundredths of a sheet, y from the top, as in src/textures.js. */
+   Measures are hundredths of a sheet, y from the top, as in src/buildings/textures.js. */
 const STONE = '#e6dcc6', SASH = '#e4ddcc', GREEN = '#46543f', BROWN = '#5f4936';
 const raised = { h: 175, g: 205, t: 30 }, proud = { ...raised, h: 205 };
 const LEDGE = ['rgba(0,0,0,.35)', 'rgba(0,0,0,0)'];
@@ -35,7 +35,7 @@ const wide = ({ Tile, slats }, v) => {
 };
 const set = wood => ({ gable: window(wood, { top: 'gable' }), framed: window(wood, { top: 'ledge' }), plain: window(wood, { plain: true }), door: window(wood, { door: true, top: 'ledge' }), arched: window(wood, { door: true, top: 'arch' }) });
 const green = set(GREEN), brown = set(BROWN);
-/** By the letters of OPEN in src/textures.js; the rest stay as they are for everybody. */
+/** By the letters of OPEN in src/buildings/textures.js; the rest stay as they are for everybody. */
 export const WINDOWS = {
   o: green.gable, s: green.framed, w: green.plain, d: green.door, a: green.arched,
   R: brown.gable, P: brown.framed, G: brown.plain, D: brown.door, A: brown.arched, U: wide,

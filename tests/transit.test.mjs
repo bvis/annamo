@@ -1,8 +1,8 @@
-import {busLane} from '../src/busLane.js';
+import {busLane} from '../src/traffic/busLane.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Transit, dayKind, point } from '../src/transit.js';
+import { Transit, dayKind, point } from '../src/transit/transit.js';
 
 const at=Date.parse('2026-12-22T11:05:00Z')/1000; // a Tuesday, five past noon in Barcelona
 const data={

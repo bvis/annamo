@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {breakdown,worstStretch,lapReport,slowFrom,makeWatch,turnsReport,CUTS,HIDDEN,MIRRORS,LAPS,LAPS_TIME} from '../src/benchWhy.js';
-import {pictureSize} from '../src/detail.js';
+import {breakdown,worstStretch,lapReport,slowFrom,makeWatch,turnsReport,CUTS,HIDDEN,MIRRORS,LAPS,LAPS_TIME} from '../src/render/benchWhy.js';
+import {pictureSize} from '../src/shared/detail.js';
 
 // A minute at 60 a second. Shadows are drawn every third frame and hold up the one after.
 const ride=()=>Array.from({length:3600},(_,i)=>({ms:i%3===1 ? 30 : 17,script:i%3===1 ? 9 : 6,logic:2,streets:1,draw:3,shadow:i%3===0,mirror:false,second:i/60}));

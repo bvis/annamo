@@ -9,7 +9,7 @@ buildings of Overture Maps (OpenStreetMap, the national map of Spain and Microso
 - up to 20 m2 it goes, unless it is a known kiosk;
 - up to 45 m2 it stays only if another map shows a building of its own there;
 - up to 200 m2, with one floor, it goes if no other map shows any building there;
-- a known open roof (a filling station, a shelter) becomes a canopy on posts: 3 in the units' fourth place, drawn by src/canopy.js.
+- a known open roof (a filling station, a shelter) becomes a canopy on posts: 3 in the units' fourth place, drawn by src/buildings/canopy.js.
 
 Named places, landmarks and houses with a drawing of their own stay. Lamps on a wall that goes get a post, and lawns close over the gap.
 Run it after fill_gaps.py and restand.py. Running it twice changes nothing.
@@ -33,7 +33,7 @@ def poly(R,o):
 U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=[poly(u[6],org(k)) for k,_,u in U]
 places=json.loads((W/'places.json').read_text()); uses=json.loads((W/'uses.json').read_text()); ages=json.loads((W/'ages.json').read_text()); lights=json.loads((W/'lights.json').read_text())
 # houses that are drawn by hand or go by a name
-KEEP={int(n) for f in ['src/market.js','src/pavilion.js',*glob.glob('src/landmarks/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
+KEEP={int(n) for f in ['src/buildings/market.js','src/buildings/pavilion.js',*glob.glob('src/landmarks/*.js'),*glob.glob('cities/barcelona/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
 KEEP|={h[0] for v in places.values() for h in v[0]+v[2]}|{n for v in places.values() for *_,n,_ in v[1] if isinstance(n,int)}
 
 rows=json.loads(Path(sys.argv[1]).read_text())['rows']; G=[shapely.make_valid(frame.geom(r)) for r in rows]; other=STRtree(G)

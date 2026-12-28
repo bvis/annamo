@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const kit=await import('../src/streetFurniture.js');
+const kit=await import('../src/street/streetFurniture.js');
 
 test('street furniture is grounded, finite and within the instancing budget',()=>{
   for(const name of ['parkSeat','shelter','parasol','terminal','dock','fountain']){

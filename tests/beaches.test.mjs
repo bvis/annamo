@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { H, land } from '../src/land.js';
+import { H, land } from '../src/shared/land.js';
 
 const at = new URL('../public/world/', import.meta.url), json = f => JSON.parse(readFileSync(new URL(f, at)));
 land.load(json('heights.json'));

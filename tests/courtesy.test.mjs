@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {heed,approach,ownSide,sight,foresee,makeRoom,mind,SHY,BESIDE} from '../src/courtesy.js';
+import {heed,approach,ownSide,sight,foresee,makeRoom,mind,SHY,BESIDE} from '../src/traffic/courtesy.js';
 
 // The car stands at the origin and looks north (yaw 0). x is its right, -z ahead.
 const L=4.2, W=1.8, car=(v=10)=>({x:0,z:0,yaw:0,v,top:11}), rider=(right,ahead,v=0,yaw=0)=>({x:right,z:-ahead,v,yaw});
@@ -89,7 +89,7 @@ test('On a two-way street everyone keeps to their own side',()=>{
   assert.deepEqual(ownSide([-1.6,1.6],false,7),[-1.6,1.6]);
 });
 
-// A car's way straight north, sampled as src/life.js does; people cross from the right (+x) or the left.
+// A car's way straight north, sampled as src/traffic/life.js does; people cross from the right (+x) or the left.
 const straight=Array.from({length:22},(_,i)=>({x:0,z:-(2.1+1.5*i),dx:0,dz:-1,at:2.1+1.5*i}));
 test('A driver yields to whoever crosses the way ahead, not to who stands beside it or has passed',()=>{
   const gap=(p,v=6)=>heed(straight,L/2,W/2,v,[p]);

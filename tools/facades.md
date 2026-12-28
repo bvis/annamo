@@ -12,4 +12,4 @@ Balconies: i iron, c continuous iron, s solid, S continuous solid, r rail or gla
 Crown: f flat, b balustrade, g gable, m mansard. Floors 0 = could not be counted. Color letters are in `facades.py`.
 
 The scripts in `photos/` keep their working files in the current folder and still hold local paths. A Mapillary token is needed.
-`photos/near.py` finds the closest, sharpest views, `orig.py` fetches them full size, and `parts.py` cuts out the windows, doors, shutters and shopfronts used in the game. The Monumental bullring (`src/monumental.js`) and the Mercat de Sant Antoni (`src/santantoni.js`) were drawn after them too.
+`photos/near.py` finds the closest, sharpest views, `orig.py` fetches them full size, and `parts.py` cuts out the windows, doors, shutters and shopfronts used in the game. The Monumental bullring (`cities/barcelona/drawings/monumental.js`) and the Mercat de Sant Antoni (`cities/barcelona/drawings/santantoni.js`) were drawn after them too.

@@ -4,7 +4,7 @@ every swing, slide or rocker, with its place and the outline of its play area. W
 in the list. A thing moves up to 3 m, or becomes a smaller one, to stay clear of its neighbors, trees, benches, lamps, houses, water, lanes and walks.
   1. Areas the squares do not have yet get their ground (green: playground), if there is open ground in that place.
   2. Every area gets its equipment. Play areas of the map that the city does not list (schools, neighboring towns) get that of a listed area of like size.
-The squares then hold `play`: [x, z in decimetres, turn in hundredths, kind, tone]; kinds are the order of KINDS, as in src/playPlaces.js. May be run again:
+The squares then hold `play`: [x, z in decimetres, turn in hundredths, kind, tone]; kinds are the order of KINDS, as in src/street/playPlaces.js. May be run again:
 it replaces what it set. Another city (CITY=<city>) has no such list and WORK is not read: its play areas are those of its map, and each gets what a play
 area of like size has in Barcelona's finished squares. That is an estimate. Run it after anything that changes pavements, lawns or furniture, such as tools/clear_lanes.py."""
 import collections as C,glob,json,math,os,sys,urllib.request
@@ -60,7 +60,7 @@ class Near:
     def __call__(s,g): return unary_union(s.l[s.t.query(g,predicate='intersects')])
 soft,pave,house,wet,bars=map(Near,(SOFT,PAVE,HOUSE,WET,BAR))
 import re
-park=Polygon(np.array(json.loads(re.search(r'PARK ?= ?(\[[^\]]*\])',open(os.path.join(ROOT,'src/landmarks/gloriesPlan.js')).read())[1])).reshape(-1,2)).buffer(1) if HOME else Polygon()   # drawn by hand, with its own playgrounds
+park=Polygon(np.array(json.loads(re.search(r'PARK ?= ?(\[[^\]]*\])',open(os.path.join(ROOT,'cities/barcelona/drawings/gloriesPlan.js')).read())[1])).reshape(-1,2)).buffer(1) if HOME else Polygon()   # drawn by hand, with its own playgrounds
 
 # ---- 1. areas the squares lack
 areas=C.defaultdict(list); ring={}

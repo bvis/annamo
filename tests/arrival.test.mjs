@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {arrival} from '../src/arrival.js';
+import {arrival} from '../src/player/arrival.js';
 
 const block=(x,z,w,d,y)=>({y,ring:[[x,z],[x+w,z],[x+w,z+d],[x,z+d]]});
 // A street 20 m wide running north, with houses of 25 m on both sides on a slope.

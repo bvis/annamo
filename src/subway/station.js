@@ -1,6 +1,6 @@
 /* A station drawn from its plan (plan.js) and its look (stations.js). x runs along the tracks, y is 0 on the platform. */
 import { METRO } from '#city/facts';
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 import { Kit } from './light.js';
 import { sheet } from './signs.js';
 import { doors } from './doors.js';

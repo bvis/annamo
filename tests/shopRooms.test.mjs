@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {alternatives,variantRoom,displayRoom,roomSeed,ROOMS,pictureWidth,entryDepth,nearness,shopGLSL} from '../src/shopRooms.js';
+import {alternatives,variantRoom,displayRoom,roomSeed,ROOMS,pictureWidth,entryDepth,nearness,shopGLSL} from '../src/buildings/shopRooms.js';
 
 test('dining and specialist names select the appropriate interior',()=>{
   for(const [type,name,tile] of [[0,'Restaurant La Plaça',0],[0,'Bar Marina',1],

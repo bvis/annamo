@@ -1,6 +1,6 @@
 /* Surfaces that carry their own light. Below ground nothing moves the lamps, so what each corner receives from the long rows of
    tubes is worked out once and painted into the surface: no lamps to compute while playing, on phones as on fast machines. */
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 const col = new THREE.Color();
 export const pair = (a, b) => [Math.min(a, b), Math.max(a, b)];
 /** A row of tubes along x or z. `of`: [{ along:'x', a, b, y, c, power }], c being the other coordinate. */

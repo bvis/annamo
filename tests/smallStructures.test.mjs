@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {postsUnder} from '../src/posts.js';
+import {postsUnder} from '../src/shared/posts.js';
 
 const dir=new URL('../public/world/',import.meta.url);
 const inside=(r,x,z)=>{ let c=false; for(let i=0,j=r.length-2;i<r.length;j=i,i+=2) if((r[i+1]>z)!==(r[j+1]>z) && x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) c=!c; return c; };

@@ -2,8 +2,8 @@
    nearest one the game draws on the kerb side. Usage: [CITY=name] node tools/snap_stops.mjs [--write]. Run after build_transit.py or bus_stops.py. */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { chosen, worldOf } from './city.mjs';
-import { Transit, point } from '../src/transit.js';
-import { SHAPES } from '../src/rideLogic.js';
+import { Transit, point } from '../src/transit/transit.js';
+import { SHAPES } from '../src/transit/rideLogic.js';
 
 /** `props` are [x, z] of shelters and posts. Returns the new distances along `points` for a pattern's stops. */
 export function snap(points, dist, props) {

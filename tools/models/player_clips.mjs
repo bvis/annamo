@@ -1,7 +1,7 @@
 /* How the player stands, walks and runs, from the Microsoft Rocketbox library (MIT):
      node tools/models/player_clips.mjs ROCKETBOX   (needs three; ROCKETBOX is a copy of the library)
    Every clip becomes 32 moments of one stride, on the bones of the first person in people.json. A moment holds the turn of
-   each of the 22 bones and the place of the hips, so that src/gait.js can mix clips. All strides begin at the same foot. */
+   each of the 22 bones and the place of the hips, so that src/player/gait.js can mix clips. All strides begin at the same foot. */
 import { load, THREE } from './fbx.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 

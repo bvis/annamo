@@ -1,6 +1,6 @@
 /* Which stations hang together: the line an entrance in the street leads to, and the passages between lines. No drawing here. */
 import { HUBS } from '#city/facts';
-import { TILE } from '../land.js';
+import { TILE } from '../shared/land.js';
 import { along, rail } from './lines.js';
 const hub = n => HUBS[n] ?? n;
 /** The other lines one can change to at a station. */

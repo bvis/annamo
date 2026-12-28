@@ -1,5 +1,5 @@
 # House fronts from street photographs
-Puts merged Mapillary photographs on the houses. The game reads `public/world/skins.json` and `public/world/skin/*.webp` (`src/skin.js`); a street wall without a picture keeps its drawn front.
+Puts merged Mapillary photographs on the houses. The game reads `public/world/skins.json` and `public/world/skin/*.webp` (`src/buildings/skin.js`); a street wall without a picture keeps its drawn front.
 
 `SKIN_WORK` is a working folder with room for about 6 GB, one for each area, and `CITY_RAW` the folder that holds `heights.npz`. `SKIN_SQ` names the squares of the city that the area touches; without it, those round the Sagrada Família. Needs numpy, scipy, opencv-python, shapely, PyMaxflow and rectpack.
 

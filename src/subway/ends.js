@@ -1,4 +1,4 @@
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 import { Kit, pair } from './light.js';
 import { ESC, PASS, PIT } from './plan.js';
 import { escalator, treads } from './fittings.js';

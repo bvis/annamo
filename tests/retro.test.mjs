@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const source=readFileSync(new URL('../src/retro.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/render/retro.js',import.meta.url),'utf8');
 const pure=name=>new Function(`${source.match(new RegExp(`export (function ${name}[^\\n]+|const ${name} = [^\\n]+)`))[1].replace(/^const /,'var ')}; const LINES=240; return ${name};`)();
 
 test('the address decides the look before the kept choice does',()=>{

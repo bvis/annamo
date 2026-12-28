@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   drive,driveScooter,integrateMove,limitSpeed,resolveWalls,
   resolveWallImpact,resolveCarBump,carGearRpm,switchTravel,travel
-} from '../src/travel.js';
+} from '../src/player/travel.js';
 
 function player(id){
   const me={x:0,z:0,yaw:0};

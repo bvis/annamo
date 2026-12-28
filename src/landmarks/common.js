@@ -1,6 +1,6 @@
 import { Sheet, GLASS, Work, front, flat, drum, cap, spire, square, flags, box, rod, tint, THREE, hash } from './kit.js';
-import { KINDS, CHURCH, HOSPITAL, CLINIC, SCHOOL, THEATRE, FIRE, eaves, halves } from '../places.js';
-import { H as ground } from '../land.js';
+import { KINDS, CHURCH, HOSPITAL, CLINIC, SCHOOL, THEATRE, FIRE, eaves, halves } from '../buildings/places.js';
+import { H as ground } from '../shared/land.js';
 import { standing, pieceOf } from './hallWalls.js';
 import { once } from './once.js';
 /* What the city has many of: parish churches, the newer markets, and the flags and awnings of schools, hospitals and theatres.

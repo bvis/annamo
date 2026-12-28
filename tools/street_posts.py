@@ -1,7 +1,7 @@
 """Bollards, bike lane separators and dog areas at their real spots. Usage: python tools/street_posts.py WORK [--write]
 WORK keeps what is fetched through the portal's data API: the city's inventories of bollards and bike lane separators and its list of dog areas
 (Open Data BCN, infraestructures-inventari-pilones, infraestructures-inventari-separa-carrils-bici and arees-esbarjo-gossos-bcn, CC BY 4.0).
-Writes three lists into the squares of public/world and may be run again. src/streetPosts.js draws them.
+Writes three lists into the squares of public/world and may be run again. src/street/streetPosts.js draws them.
   posts   [kind, x, z, dx, dz, ...] in dm, each post counted from the one before; kinds are the rows of BOLLARD
   seps    [kind, x, z, yaw, dx, dz, yaw, ...] in dm and 1/100 rad; kinds are the rows of SEPARATOR. The inventory does not give the way they
           lie, so each follows the line it forms with its neighbours

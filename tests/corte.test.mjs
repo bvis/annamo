@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { STORE, PROW, CANOPY, FACE, UPPER, LOUVERS, TOPS, WINDOWS, SLIT, STORE_WALLS, Way, face } from '../src/landmarks/cortePlan.js';
+import { STORE, PROW, CANOPY, FACE, UPPER, LOUVERS, TOPS, WINDOWS, SLIT, STORE_WALLS, Way, face } from '../cities/barcelona/drawings/cortePlan.js';
 
 // El Corte Inglés stands on the city's own outline. A rebuilt map must not leave it behind.
 const tile = JSON.parse(fs.readFileSync(new URL('../public/world/1_-1.json', import.meta.url)))['2_-2'];

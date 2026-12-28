@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { START, BENCH } from '#city/facts';
-import { summary, verdict, report, routeFor } from '../src/bench.js';
+import { summary, verdict, report, routeFor } from '../src/render/bench.js';
 
 test('Steady frames give their own rate, and stutters are counted by cause',()=>{
   const frames=Array(3600).fill(1000/60), busy=frames.map(()=>false);

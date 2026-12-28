@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { variants } from '../src/poses.js';
-import { benchSitters, plazaPairs } from '../src/plaza.js';
-import { F, SIDE, fill } from '../src/pavement.js';
+import { variants } from '../src/people/poses.js';
+import { benchSitters, plazaPairs } from '../src/street/plaza.js';
+import { F, SIDE, fill } from '../src/street/pavement.js';
 
 const abs = r => {
   const o = new Array(r.length);

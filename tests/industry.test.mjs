@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const world = new URL('../public/world/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, world)));
 const port = read('port.json'), data = read('industry.json');
 globalThis.matchMedia ??= () => ({ matches: false });
-const { loadIndustry, industrial, works } = await import('../src/factories.js');
+const { loadIndustry, industrial, works } = await import('../src/buildings/factories.js');
 
 test('every yard of port.json has a height for each of its cells', () => {
   for (const y of port.yards) assert.equal(y[8].length, y[6] * y[7]);

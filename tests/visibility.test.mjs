@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { cullInstances } from '../src/visibility.js';
-import { indexProp } from '../src/propGeometry.js';
+import { cullInstances } from '../src/render/visibility.js';
+import { indexProp } from '../src/shared/propGeometry.js';
 
 function view(x) {
   const camera = new THREE.OrthographicCamera(-2, 2, 2, -2, .1, 50);

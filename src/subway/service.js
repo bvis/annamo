@@ -1,7 +1,7 @@
 /* When a train comes, how it brakes, when its doors open and when it is gone. Seconds and metres along the platform, 0 being the
    place where its middle stands still. No drawing here. */
 import { METRO } from '#city/facts';
-import { smooth } from '../numbers.js';
+import { smooth } from '../shared/numbers.js';
 const CAR = 17.2;
 export const TRAIN = { cars: METRO.cars, car: CAR, long: METRO.cars * CAR, wide: 3.1, high: 2.79, doors: [-6.45, -2.15, 2.15, 6.45], door: 1.24 };
 export const WIRE = 3.42; // how high the current rail hangs above the platforms' floor

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {compose,CANVAS,runsOf} from '../src/fronts.js';
-import {calm,setSeen,styleOf} from '../src/quarters.js';
-import {agesSeen,setAges} from '../src/ages.js';
+import {compose,CANVAS,runsOf} from '../src/buildings/fronts.js';
+import {calm,setSeen,styleOf} from '../src/buildings/quarters.js';
+import {agesSeen,setAges} from '../src/buildings/ages.js';
 
 const looks=[];
 for(const open of 'daowWgsDGARPU') for(const balc of 'icsSrmn') for(const trib of [0,1,3]) for(const stuff of [0,1,2])

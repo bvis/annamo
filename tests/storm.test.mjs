@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Weather,KINDS,wet} from '../src/weather.js';
-import {aim,bolt,SPIRES,NEAR,FAR} from '../src/storm.js';
-import {land} from '../src/land.js';
+import {Weather,KINDS,wet} from '../src/sky/weather.js';
+import {aim,bolt,SPIRES,NEAR,FAR} from '../src/sky/storm.js';
+import {land} from '../src/shared/land.js';
 
 Object.assign(land,{h:new Float32Array(4).fill(12),nx:2,nz:2,x0:0,z0:0});
 const dice=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;

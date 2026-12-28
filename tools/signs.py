@@ -177,7 +177,7 @@ posts=C.defaultdict(list)
 for r in SIGNS:
     if not r['Data_Baixa'] and r['X_ETRS89']: posts[r['ID_Suport']].append((r['Codi_Senyal'].strip(),re.sub(r'\s+',' ',(r['Desc_Llegenda'] or '').strip()),float(r['X_ETRS89']),float(r['Y_ETRS89'])))
 ids=list(posts); XY=G.loc([posts[i][0][2:] for i in ids]); stat=C.Counter(); count=C.Counter(); size={}; out=C.defaultdict(list); lost=C.Counter()
-SURE=(-48,55,19)      # this stretch of Sepúlveda has its signs from photographs (src/landmarks/sepulvedaStreet.js)
+SURE=(-48,55,19)      # this stretch of Sepúlveda has its signs from photographs (cities/barcelona/drawings/sepulvedaStreet.js)
 done=[]
 for i,(x,z) in zip(ids,XY):
     k=f'{int(x//400)}_{int(z//400)}'

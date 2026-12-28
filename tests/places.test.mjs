@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KINDS, CHURCH, setPlaces, placesAt, civic, eaves, halves, nearby } from '../src/places.js';
+import { KINDS, CHURCH, setPlaces, placesAt, civic, eaves, halves, nearby } from '../src/buildings/places.js';
 
 const world = f => JSON.parse(readFileSync(new URL('../public/world/' + f, import.meta.url)));
 const places = world('places.json');

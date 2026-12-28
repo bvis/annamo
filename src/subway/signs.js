@@ -1,6 +1,6 @@
 /* What is written and painted below ground: floor, walls, the band with the station's name, line maps, displays. All drawn here. */
 import { METRO, WORDS } from '#city/facts';
-import { THREE, canvas, hash } from '../util.js';
+import { THREE, canvas, hash } from '../shared/util.js';
 export const FONT = '"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif';
 export function picture(w, h, draw, { repeat = true } = {}) {
   const c = canvas(w, h); draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;

@@ -3,7 +3,7 @@
 import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {extname,join,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {REPO} from '../src/repo.js';
+import {REPO} from '../src/shared/repo.js';
 import {deflate,hasMesh,pack} from './models/pack.mjs';
 
 export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';

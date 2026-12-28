@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { HOME, OWN, chosen, cities, fill, load, mentions, outDir, withoutNote } from '../tools/city.mjs';
 import { guests } from '../tools/previews.mjs';
-import * as plain from '../src/plainScenery.js';
+import * as plain from '../src/landmarks/plainScenery.js';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
 const sources = readdirSync(new URL('src/', root), { recursive: true }).filter(f => f.endsWith('.js')).map(f => [f, read('src/' + f)]);
@@ -106,7 +106,7 @@ test('Every other city with a Worker is published by GitHub', () => {
 });
 
 test('Pictures a city shows instead of shared ones exist and stand on their own', async () => {
-  const { ROOMS } = await import('../src/shopRooms.js'), parts = JSON.parse(read('src/parts.json'));
+  const { ROOMS } = await import('../src/buildings/shopRooms.js'), parts = JSON.parse(read('src/buildings/parts.json'));
   for (const { id, facts: { INSIDE, WINDOWS, DOORS, GLASS, FLAG, POLES } } of all) {
     for (const [from, to] of Object.entries(INSIDE)) { assert.ok(ROOMS[from] && to.length, id); for (const n of to) assert.ok(ROOMS[n] && !(n in INSIDE), `${id}: room ${n}`); }
     for (const [k, draw] of Object.entries(WINDOWS)) assert.ok('daowWgsDGARPU'.includes(k) && typeof draw === 'function', `${id}: ${k}`);

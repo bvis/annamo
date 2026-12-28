@@ -1,7 +1,7 @@
 """How many vehicles a day the city counts on its streets. Usage: python tools/traffic_counts.py WORK [--write]     (needs shapely, numpy)
 WORK/counts.json is fetched if it is missing: the measuring points (aforaments-descriptiu) and their daily means (aforaments-detall) of 2025,
 both Open Data BCN, CC BY 4.0. A point is given to the street of the squares that runs beside it and is named in its description.
-public/world/traffic.json then holds, by the street name the squares use, rows of [x, z, vehicles on a working day]; src/flow.js reads it."""
+public/world/traffic.json then holds, by the street name the squares use, rows of [x, z, vehicles on a working day]; src/traffic/flow.js reads it."""
 import collections as C,glob,json,os,re,sys,unicodedata,urllib.request
 from shapely import STRtree
 from shapely.geometry import LineString,Point

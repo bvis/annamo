@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readClips} from '../src/gait.js';
-import {BlockMap} from '../src/blocks.js';
-import {Swing} from '../src/swing.js';
+import {readClips} from '../src/player/gait.js';
+import {BlockMap} from '../src/buildings/blocks.js';
+import {Swing} from '../src/player/swing.js';
 import * as THREE from 'three';
-import {Swinger} from '../src/swinger.js';
+import {Swinger} from '../src/player/swinger.js';
 import {SWINGER as RAGNO} from '../cities/roma/ragno.js';
 
 const read=f=>JSON.parse(readFileSync('public/models/'+f)), deg=180/Math.PI;

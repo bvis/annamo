@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Glide, downhill, slopeHeading, thermal } from '../src/glide.js';
-import { land, H } from '../src/land.js';
+import { Glide, downhill, slopeHeading, thermal } from '../src/player/glide.js';
+import { land, H } from '../src/shared/land.js';
 import { LAUNCHES } from '#city/facts';
 import { readFileSync } from 'node:fs';
-import { buildPlaces, searchPlaces } from '../src/mapSearch.js';
-import { makeFlight } from '../src/flight.js';
-import { BlockMap } from '../src/blocks.js';
-import { SEA } from '../src/beach.js';
-import { drive, integrateMove, switchTravel } from '../src/travel.js';
+import { buildPlaces, searchPlaces } from '../src/ui/mapSearch.js';
+import { makeFlight } from '../src/player/flight.js';
+import { BlockMap } from '../src/buildings/blocks.js';
+import { SEA } from '../src/nature/beach.js';
+import { drive, integrateMove, switchTravel } from '../src/player/travel.js';
 
 const read = name => JSON.parse(readFileSync(new URL('../public/world/' + name + '.json', import.meta.url)));
 land.load(read('heights'));

@@ -62,4 +62,4 @@ for n,rects in sheets.items():
     im = np.asarray(Image.open(world/'skin'/f'{n}.webp').convert('L'))
     out[n] = [p for rect,(top,base) in rects.items() for p in detect(im,rect,top,base)]
 print(sum(map(len,out.values())), 'panes')
-Path('src/panes.json').write_text(json.dumps(out, separators=(',',':'))+'\n')
+Path('src/buildings/panes.json').write_text(json.dumps(out, separators=(',',':'))+'\n')

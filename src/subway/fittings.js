@@ -1,7 +1,7 @@
 /* What stands in the halls and on the platforms: gates, ticket machines, the control booth, columns, escalators, benches, bins. Shapes
    and colors after photographs of Urgell from 2024 to 2026 (trenscat.com, looked at and not copied; PHOTOS.md). */
 import { METRO } from '#city/facts';
-import { hash } from '../util.js';
+import { hash } from '../shared/util.js';
 import { picture, text } from './signs.js';
 const PI = Math.PI, STEEL = '#9aa0a3', WHITE = '#c4c7c5', far = (x, y, z) => [x * 1e4, y * 1e4, z * 1e4], lo = Math.min, hi = Math.max;
 let sheet = null;

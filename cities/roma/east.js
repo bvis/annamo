@@ -4,7 +4,7 @@
 import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
 import { BRONZE, GRANITE, LEAD, MARBLE, PALE, PINK, TILE, TRAVERTINE, all, church, clad, column, facing, figure, fountain, front, gable, obelisk, once, place, plain, street, tower, triumph } from './centro.js';
 import RIVER from './river.json';
-import { trait } from '../../src/hash.js';
+import { trait } from '../../src/shared/hash.js';
 
 const BRICK = '#a87458';
 export const V2 = l => l.map(p => new THREE.Vector2(...p));

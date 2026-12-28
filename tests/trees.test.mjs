@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wood, soilBed, rootBed, palmCrown, fanCrown } from '../src/trees.js';
+import { wood, soilBed, rootBed, palmCrown, fanCrown } from '../src/nature/trees.js';
 
 test('tree meshes are indexed, complete and finite at both viewing distances',()=>{
   for(const g of [soilBed(),rootBed(),...[true,false].flatMap(far=>

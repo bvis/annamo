@@ -1,7 +1,7 @@
 /* What is drawn by hand for Rome this side of the river, and all together (the other side is in centro.js): the river's walls, quays and bridges, St Peter's Square. The great monuments are open models, see monuments.js. Outlines and
    most heights come from the regional map (river.json, and the houses' own volumes); everything above them is by eye. */
 import { THREE, Sheet, Work, drum, cap, box, ball, rod, tint, flat } from '../../src/landmarks/kit.js';
-import { H } from '../../src/land.js';
+import { H } from '../../src/shared/land.js';
 import { SQUARE } from './facts.js';
 import { BARRIERS, CENTRO, centro, domed } from './centro.js';
 import { BARRIERS as SOUTHERN, SOUTH, south } from './south.js';
@@ -11,8 +11,8 @@ import { BARRIERS as NORTHERN, NORTH, north } from './north.js';
 import { BARRIERS as RAILINGS, HOUSES, SIDES, monuments, replaced, settings } from './monuments.js';
 import RIVER from './river.json';
 import { once } from '../../src/landmarks/once.js';
-import { insidePoints as inRing } from '../../src/ring.js';
-export * from '../../src/plainScenery.js';
+import { insidePoints as inRing } from '../../src/shared/ring.js';
+export * from '../../src/landmarks/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
 export { steps, taken } from './monuments.js';

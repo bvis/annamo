@@ -2,7 +2,7 @@
 
 python tools/build_places.py [dump.json]    writes public/world/places.json
 Run it after build_world.py: a place is tied to a house by the house's number.
-Row numbers of KINDS are those of KINDS in src/places.js.
+Row numbers of KINDS are those of KINDS in src/buildings/places.js.
 """
 import collections,glob,json,math,re,sys,urllib.parse,urllib.request
 from pathlib import Path

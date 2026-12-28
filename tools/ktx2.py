@@ -1,5 +1,5 @@
 """Packs the largest pictures once more, as KTX2 (Basis Universal, ETC1S): a graphics card keeps those packed, in an eighth to a quarter of the memory.
-Each .ktx2 lies next to its .webp, which stays: it is what the other tools read and write, and what the game falls back on (src/later.js).
+Each .ktx2 lies next to its .webp, which stays: it is what the other tools read and write, and what the game falls back on (src/render/later.js).
 Run this after a change to one of them; tools/ktx2.json says which picture each was made from, and a test compares.
 Needs `basisu` 1.16 or later (https://github.com/BinomialLLC/basis_universal), on the PATH or named in BASISU.
 usage: python tools/ktx2.py          packs what has changed

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flow, busiest, draw, present } from '../src/flow.js';
+import { flow, busiest, draw, present } from '../src/traffic/flow.js';
 
 const street = (name, cx, lanes) => ({ name, cx, cz: 0, lan: Array(lanes).fill(0) });
 

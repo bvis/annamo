@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {ownSide} from '../src/courtesy.js';
+import {ownSide} from '../src/traffic/courtesy.js';
 
 // tools/clear_lanes.py keeps the lanes free. Here the middle of each object is held against the lines the cars follow, seams between squares included.
 const dir=new URL('../public/world/',import.meta.url), T=400, CELL=10, HALF=.95;

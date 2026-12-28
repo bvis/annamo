@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { area, inside, insidePoints, lengthwise, within } from '../src/ring.js';
+import { area, inside, insidePoints, lengthwise, within } from '../src/shared/ring.js';
 
 const yard = [0, 0, 20, 0, 20, 10, 0, 10], well = [8, 3, 12, 3, 12, 7, 8, 7];
 test('a hole in an outline is not inside it', () => {

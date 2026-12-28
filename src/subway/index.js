@@ -1,11 +1,11 @@
 /* Below ground. While someone is down here the city above is neither moved nor drawn: a station is a scene of its own, in its own
    metres (x along the tracks). main.js asks each frame whether `on`, and hands over the keys, the eye and the picture. */
 import { WORDS } from '#city/facts';
-import { THREE, clamp, lerp } from '../util.js';
-import { drive } from '../travel.js';
-import { CROWD, Walkers } from '../crowd.js';
-import { SIT, WAIT, PHONE, variants } from '../poses.js';
-import { wet } from '../weather.js';
+import { THREE, clamp, lerp } from '../shared/util.js';
+import { drive } from '../player/travel.js';
+import { CROWD, Walkers } from '../people/crowd.js';
+import { SIT, WAIT, PHONE, variants } from '../people/poses.js';
+import { wet } from '../sky/weather.js';
 import { look } from './stations.js';
 import { entrances, links } from './net.js';
 import { along, rail, outside } from './lines.js';

@@ -1,4 +1,4 @@
-import { THREE, hash } from '../util.js';
+import { THREE, hash } from '../shared/util.js';
 import { Kit } from './light.js';
 import { ESC, PIT } from './plan.js';
 import { boreOf, tubeOf } from './ends.js';

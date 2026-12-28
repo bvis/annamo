@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Guide,ARRIVE,heading,nearestStop} from '../src/tours.js';
+import {Guide,ARRIVE,heading,nearestStop} from '../src/player/tours.js';
 const tours=JSON.parse(readFileSync(new URL('../public/world/tours.json',import.meta.url)));
 const city=JSON.parse(readFileSync(new URL('../public/world/city.json',import.meta.url)));
 const open=new Set(city.tiles.map(t=>t.join()));

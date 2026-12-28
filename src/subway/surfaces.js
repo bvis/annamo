@@ -1,4 +1,4 @@
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 import { band, banded, brushed, concrete, cubes, enamel, kerb, relief, ridges, wound, edge as edging, grooves, panels, ribs, speckled, stones, tread } from './signs.js';
 import { FIELDS, comb, faces } from './fittings.js';
 /* What a station is made of: a material for each of its surfaces. They carry their own light, see light.js. */

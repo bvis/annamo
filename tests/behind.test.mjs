@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Behind, behind, hideAll, hideMoving, hideStill } from '../src/behind.js';
+import { Behind, behind, hideAll, hideMoving, hideStill } from '../src/render/behind.js';
 
 // The eye stands at the origin, 1.4 m up, and looks along -z like a rider. A front 40 m long and 15 m high stands 20 m ahead, facing it.
 const eye = (y = 1.4, look = -1) => { const c = new THREE.PerspectiveCamera(60, .6, .2, 5000); c.position.set(0, y, 0); c.lookAt(0, y, look); c.updateMatrixWorld(); return c; };

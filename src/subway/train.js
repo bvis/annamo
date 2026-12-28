@@ -3,7 +3,7 @@
    windows, front and seats are the city's (METRO.trains: a coat for each line). It runs towards +x, the platform at +z.
    One car is worked out in its own metres and shown for each of them; both trains share all of it. */
 import { METRO } from '#city/facts';
-import { THREE, canvas, hash } from '../util.js';
+import { THREE, canvas, hash } from '../shared/util.js';
 import { Kit, bendAt, rounded } from './light.js';
 import { ink, picture, short, text } from './signs.js';
 import { POLES, TRAIN, WIRE } from './service.js';

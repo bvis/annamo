@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Weather, wet } from '../src/weather.js';
-import { drawShelter } from '../src/roadFields.js';
-import { moonDirection } from '../src/skyMath.js';
-import { seaProximity, parkProximity, masterGain } from '../src/ambience.js';
+import { Weather, wet } from '../src/sky/weather.js';
+import { drawShelter } from '../src/street/roadFields.js';
+import { moonDirection } from '../src/sky/skyMath.js';
+import { seaProximity, parkProximity, masterGain } from '../src/sound/ambience.js';
 
 test('Weather produces bounded wind gusts, distant lightning flashes, and delayed thunder during rain', () => {
   const w = new Weather();

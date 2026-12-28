@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { land, H } from '../src/land.js';
-import { FORT_WALLS, PASS, CUT, DECK, deck, fort } from '../src/landmarks/fort.js';
+import { land, H } from '../src/shared/land.js';
+import { FORT_WALLS, PASS, CUT, DECK, deck, fort } from '../cities/barcelona/drawings/fort.js';
 
 land.load(JSON.parse(readFileSync(new URL('../public/world/heights.json', import.meta.url))));
 const cross = ([a, b, c, d], [e, f, g, h]) => { const s = (x, y, p, q, u, v) => Math.sign((p - x) * (v - y) - (q - y) * (u - x)); return s(a, b, c, d, e, f) !== s(a, b, c, d, g, h) && s(e, f, g, h, a, b) !== s(e, f, g, h, c, d); };

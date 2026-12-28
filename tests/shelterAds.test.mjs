@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shelterFaces} from '../src/shelterAds.js';
-import {fittings} from '../src/signStyle.js';
+import {shelterFaces} from '../src/street/shelterAds.js';
+import {fittings} from '../src/buildings/signStyle.js';
 
 test('shelter posters face outwards, differ on each side and stay tied to world coordinates',()=>{
   const campaigns=new Set();

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {KINDS,civic,placesAt,setPlaces,setUses,shopless,listed,STORES} from '../src/places.js';
-import {setAges,agesAt,agesSeen,yearOf} from '../src/ages.js';
-import {setSeen,styleOf,periodOf} from '../src/quarters.js';
-import {buildPlaces,searchPlaces} from '../src/mapSearch.js';
+import {KINDS,civic,placesAt,setPlaces,setUses,shopless,listed,STORES} from '../src/buildings/places.js';
+import {setAges,agesAt,agesSeen,yearOf} from '../src/buildings/ages.js';
+import {setSeen,styleOf,periodOf} from '../src/buildings/quarters.js';
+import {buildPlaces,searchPlaces} from '../src/ui/mapSearch.js';
 
 const read=n=>JSON.parse(fs.readFileSync(new URL('../public/world/'+n+'.json',import.meta.url)));
 const uses=read('uses'), places=read('places'), city=read('city');

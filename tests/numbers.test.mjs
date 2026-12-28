@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, lerp, smooth, smoothstep, turnTo, wrap } from '../src/numbers.js';
-import { noise, trait } from '../src/hash.js';
+import { clamp, lerp, smooth, smoothstep, turnTo, wrap } from '../src/shared/numbers.js';
+import { noise, trait } from '../src/shared/hash.js';
 
 test('clamp holds a number between its ends, 0 and 1 unless told otherwise', () => {
   assert.deepEqual([-2, .4, 7].map(v => clamp(v)), [0, .4, 1]);

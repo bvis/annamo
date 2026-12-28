@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {storeys,bayOf} from '../src/footing.js';
+import {storeys,bayOf} from '../src/buildings/footing.js';
 import {standing,holds,pieceOf} from '../src/landmarks/hallWalls.js';
-import {eaves,CHURCH} from '../src/places.js';
+import {eaves,CHURCH} from '../src/buildings/places.js';
 
 test('a ground floor starts at the pavement and leaves room for a door, on any slope',()=>{
   for(const top of [3,4.6,7.8,11,14.2,20.6,39.8]) for(let at=-9;at<=top-3.2;at+=.1) {

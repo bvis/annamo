@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {beside} from '../src/courtesy.js';
+import {beside} from '../src/traffic/courtesy.js';
 
 // Carrer de Sepúlveda between Villarroel and Urgell, as tools/sepulveda_street.py leaves it. s runs along the block, w across it.
 const read=f=>JSON.parse(fs.readFileSync(new URL('../public/world/'+f,import.meta.url)));

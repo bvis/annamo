@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { busy, guests, on, round, serve, waiters } from '../src/terraceLife.js';
-import { HALF, customers, spot, walls } from '../src/kioskPlaces.js';
+import { busy, guests, on, round, serve, waiters } from '../src/people/terraceLife.js';
+import { HALF, customers, spot, walls } from '../src/street/kioskPlaces.js';
 import { SIGHTS } from '../cities/barcelona/facts.js';
-import { shot, visitors } from '../src/sights.js';
-import { meeting, round as aside } from '../src/company.js';
+import { shot, visitors } from '../src/people/sights.js';
+import { meeting, round as aside } from '../src/people/company.js';
 
 const dir = new URL('../public/world/', import.meta.url), tiles = readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).flatMap(f => Object.entries(JSON.parse(readFileSync(new URL(f, dir)))));
 const tables = t => (t.things?.table ?? []).map(r => [r[0] / 10, 0, r[1] / 10, r[2], 1, r[3], r[4]]);

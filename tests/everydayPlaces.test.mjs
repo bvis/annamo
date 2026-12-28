@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KINDS } from '../src/places.js';
-import { POST, KINDS as SHOPS } from '../src/trades.js';
+import { KINDS } from '../src/buildings/places.js';
+import { POST, KINDS as SHOPS } from '../src/buildings/trades.js';
 import { CIVIC, TRADES } from '../cities/roma/facts.js';
 import { CIVIC as FIRST } from '../cities/barcelona/facts.js';
 
