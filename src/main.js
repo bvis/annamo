@@ -45,6 +45,7 @@ import { loadPeople } from './crowd.js';
 import { makeRider, R as WHEEL } from './scooter.js';
 import { buildSky } from './sky.js';
 import { makePost } from './post.js';
+import { RETRO, blockSize, facets, retroPicture } from './retro.js';
 import { makeSound } from './sound.js';
 import { makeRadio } from './radio.js';
 import { wireRadio } from './radioPanel.js';
@@ -92,7 +93,7 @@ async function boot(saved = {}) {
   const opt = { q: DETAIL, adapt: store.get('adapt', true), edges: store.get('edges', false), hour: +(Q.get('t') ?? (BENCH ? 16.8 : saved.hour ?? store.get('hour', 16.8))), mute: store.get('mute', false), traffic: true }, hi = opt.q === 'high';
   let view = $('#view');
   let renderer;
-  if(Q.has('webgpu') && navigator.gpu){
+  if(Q.has('webgpu') && navigator.gpu && !RETRO){
     try {
       const {nativeRenderer}=await import('./gpu.js');
       renderer=await nativeRenderer(view);
@@ -100,6 +101,7 @@ async function boot(saved = {}) {
     } catch(e){ console.warn('Using WebGL',e); }
   }
   const native=!!renderer;
+  if(RETRO) facets();
   if(native) recover=guardDevice(renderer,reason=>{
     console.warn('WebGPU failed. Returning to WebGL 2.',reason);
     const url=graphicsURL(location.href,false);
@@ -137,7 +139,7 @@ async function boot(saved = {}) {
     world.tramStops=stops;
     for(const {x,z,lines,name} of stops) if(tiles.open(x,z))
       city.metro.push([x,z,name,[...lines].sort(),'tram']);
-  }), people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe), post = native ? renderer.finish(renderer,scene,cam,hi) : makePost(renderer, scene, cam, hi, sky), sound = makeSound(); sound.mute(opt.mute);
+  }), people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe), post = native ? renderer.finish(renderer,scene,cam,hi) : RETRO ? retroPicture(renderer, scene, cam) : makePost(renderer, scene, cam, hi, sky), sound = makeSound(); sound.mute(opt.mute);
   let aranya;
   const selector=$('#travel');
   function chooseTravel(id){
@@ -176,6 +178,7 @@ async function boot(saved = {}) {
   await tiles.settle(me.x,me.z,radius,p=>progress(.44+p*.27));
   await step(.72,'Fitting windows and balconies');
   await skinSettle(me.x,me.z);
+  await step(.74,'Reticulating splines');
   me.y=me.gy=ground.height(me.x,me.z);
   const streets = streetFinder(tiles), allStreets = city.count, found = new Set(store.get('streets', [])), LAND = city.finds, seen = new Set(store.get('lands', []));
   let bench = null;
@@ -434,10 +437,10 @@ async function boot(saved = {}) {
     const w=Math.max(1,innerWidth), h=Math.max(1,innerHeight);
     pace.min=MOBILE ? .5 : floorScale(devicePixelRatio);
     const {ratio,scale}=pictureSize(w,h,devicePixelRatio,(opt.adapt ? pace.scale : 1),MOBILE,bench?.watch.dots);
-    const output=post?.resize ? ratio : ratio*scale;
+    const output=RETRO ? 1/blockSize(w,h) : post?.resize ? ratio : ratio*scale;
     if(renderer.getPixelRatio()!==output) renderer.setPixelRatio(output);
     if(view.width!==Math.floor(w*output) || view.height!==Math.floor(h*output)) renderer.setSize(w,h,false);
-    sceneHeight=Math.max(1,Math.floor(h*ratio*scale));
+    sceneHeight=Math.max(1,Math.floor(h*(RETRO ? output : ratio*scale)));
     post?.resize?.(scale);
     cam.aspect=w/h;
     cam.updateProjectionMatrix();
@@ -522,14 +525,17 @@ async function boot(saved = {}) {
   const engine=$('#webgpu'), quality=$('#quality');
   engine.checked=native;
   quality.value=DETAIL;
-  if(!navigator.gpu || (Q.has('webgpu') && !native)){
+  const looks=$('#looks'), look1990=RETRO?'retro':'today';
+  looks.value=look1990;
+  if(RETRO || !navigator.gpu || (Q.has('webgpu') && !native)){
     engine.disabled=true;
-    $('#gpuHelp').textContent='WebGPU is unavailable here. Running WebGL 2.';
+    $('#gpuHelp').textContent=RETRO ? 'The 1990s look runs on WebGL 2.' : 'WebGPU is unavailable here. Running WebGL 2.';
   }
-  const changed=()=>{ $('#re').hidden=quality.value===DETAIL && engine.checked===native; };
+  const changed=()=>{ $('#re').hidden=quality.value===DETAIL && engine.checked===native && looks.value===look1990; };
+  looks.onchange=()=>{ store.set('retro',looks.value==='retro'); changed(); };
   engine.onchange=changed;
   quality.onchange=()=>{ store.set('q',quality.value); changed(); };
-  $('#re').addEventListener('click', () => { const { x, z, yaw, gy } = flight.elevated ? flight.exit : me; try { sessionStorage.setItem(STORE + 'again', JSON.stringify({ me: { x, z, yaw, gy }, hour: opt.hour })); } catch { } const u = new URL(location); if(quality.value!==DETAIL) u.searchParams.delete('q'); for (const k of ['at', 't']) u.searchParams.delete(k);
+  $('#re').addEventListener('click', () => { const { x, z, yaw, gy } = flight.elevated ? flight.exit : me; try { sessionStorage.setItem(STORE + 'again', JSON.stringify({ me: { x, z, yaw, gy }, hour: opt.hour })); } catch { } const u = new URL(location); if(quality.value!==DETAIL) u.searchParams.delete('q'); for (const k of ['at', 't']) u.searchParams.delete(k); if(looks.value!==look1990) u.searchParams.delete('retro');
     const target=graphicsURL(u,engine.checked);
     target.href===location.href ? location.reload() : location.replace(target); });
   $('#adapt').checked = opt.adapt; $('#adapt').addEventListener('change', e => { opt.adapt = e.target.checked; store.set('adapt', opt.adapt); resizePending = true; });
