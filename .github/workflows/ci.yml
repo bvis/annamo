@@ -75,6 +75,11 @@ jobs:
           (cd "$base" && measure > base.log 2>&1 && cp lcov.info "$GITHUB_WORKSPACE/base.info") &
           measure
           wait $! || echo "::warning::No coverage of main to compare with."
+      # Those that go the wrong way, and a warning on the line of each new one. It only informs (tools/imports.mjs).
+      - name: Imports
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: npm run check:imports -- --base="$RUNNER_TEMP/base"
       - name: Complexity
         id: scans
         if: github.event_name == 'pull_request'

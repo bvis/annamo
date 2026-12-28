@@ -181,7 +181,7 @@ Both moves were tried on copies, with scripts that move the files and correct th
 
 ## Order
 
-Steps 1 to 3 are done.
+Steps 1 to 4 are done.
 
 | Step | Pull request | Waits for |
 | --- | --- | --- |
