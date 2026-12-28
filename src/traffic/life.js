@@ -396,7 +396,8 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
         if ((through || c.blocksTram > 3) && unseen(c, me)) { c.through = c.blocksTram = 0; const q = occupied.get(c.e); q?.splice(q.indexOf(c), 1); c.e = null; c.x = 1e6; continue; }
         if (!through) gap = Math.min(gap, clear);
         want = Math.min(want, approach(gap)); const was = c.v; c.v += clamp(want - c.v, -8 * dt, 2.6 * dt);
-        if (!through && clear <= Math.max(0, c.v) * dt + .02) c.v = 0; // never into another signals(c, was, dt, stop?.turn ?? (c.from >= 0 ? -Math.sign(c.shift) : bearing(c, rem)));
+        if (!through && clear <= Math.max(0, c.v) * dt + .02) c.v = 0; // never into another
+        signals(c, was, dt, stop?.turn ?? (c.from >= 0 ? -Math.sign(c.shift) : bearing(c, rem)));
         stopSignals(c,stop); c.s += Math.max(0, c.v) * dt;
         if (c.s >= c.e.L) { c.call=null; c.filter=0; c.from = -1; if (c.n) { c.s -= c.e.L; c.prev = c.e; c.e = c.n; c.n = next(c); if (!occupied.has(c.e)) occupied.set(c.e,[]); occupied.get(c.e).push(c); } else { c.e = null; if (!start(c, me)) { c.x = 1e6; continue; } } }
         // a corner is one smooth curve from this street into the next, so nothing ever slides back or sideways
