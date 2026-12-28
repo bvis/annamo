@@ -3,6 +3,7 @@ import { THREE, canvas, scatter, box, merge, rod } from '../shared/util.js';
 import { photo } from '../buildings/textures.js';
 import { stop } from './decks.js';
 import { wet, noiseGLSL } from '../sky/weather.js';
+import { mix } from '../shared/line.js';
 /* The Rondas and every other road that leaves the ground: cuttings, tunnels, flyovers and the ramps between them. tools/build_rondas.py has
    worked out where each surface lies, corner by corner; here they are drawn, and here one asks how high the road is under a wheel. */
 const CM = .01;
@@ -83,10 +84,10 @@ export function* layRoads(t, road, deck, bulb) {
     if (kind === 3) wallFace(side(true));
     else if (kind === 4 || kind === 0) {
       wallFace(kind === 4 ? [1, 1, 1] : O);
-      if (kind === 4 || (Y0 + Y1 - y0 - y1) / 2 > 1.4) { kerbed(a, b, Y0, Y1, .42, .34, nx, nz); const c0 = [a[0] + nx * .17, a[1] + nz * .17], c1 = [b[0] + nx * .17, b[1] + nz * .17]; for (const q of [.62, .82, 1.02]) bar(c0, c1, Y0 + q, Y1 + q, .045, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post([c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f], Y0 + (Y1 - Y0) * f + .4, .68, dx, dz, O); } }
+      if (kind === 4 || (Y0 + Y1 - y0 - y1) / 2 > 1.4) { kerbed(a, b, Y0, Y1, .42, .34, nx, nz); const c0 = [a[0] + nx * .17, a[1] + nz * .17], c1 = [b[0] + nx * .17, b[1] + nz * .17]; for (const q of [.62, .82, 1.02]) bar(c0, c1, Y0 + q, Y1 + q, .045, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post(mix(c0, c1, f), Y0 + (Y1 - Y0) * f + .4, .68, dx, dz, O); } }
       else kerbed(a, b, Y0, Y1, .5, .3, nx, nz);
     } else if (kind === 1) { wallFace(F); const c0 = [a[0] - nx * .22, a[1] - nz * .22], c1 = [b[0] - nx * .22, b[1] - nz * .22]; bar(c0, c1, Y0 + .44, Y1 + .44, .13, O); bar(c0, c1, Y0 + .61, Y1 + .61, .13, O); for (let e = Math.min(1, l / 2); e < l; e += 4) { const f = e / l; post([c0[0] + (c1[0] - c0[0]) * f + nx * .06, c0[1] + (c1[1] - c0[1]) * f + nz * .06], Y0 + (Y1 - Y0) * f, .74, dx, dz, O); } }
-    else if (kind === 2 || kind === 10) { const pale = kind === 10 ? [1, 1, 2] : F; wallFace(pale); kerbed(a, b, Y0 - .02, Y1 - .02, .82, .26, nx, nz, pale); const c0 = [a[0] + nx * .13, a[1] + nz * .13], c1 = [b[0] + nx * .13, b[1] + nz * .13]; bar(c0, c1, Y0 + 1.02, Y1 + 1.02, .06, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post([c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f], Y0 + (Y1 - Y0) * f + .8, .25, dx, dz, O); } }
+    else if (kind === 2 || kind === 10) { const pale = kind === 10 ? [1, 1, 2] : F; wallFace(pale); kerbed(a, b, Y0 - .02, Y1 - .02, .82, .26, nx, nz, pale); const c0 = [a[0] + nx * .13, a[1] + nz * .13], c1 = [b[0] + nx * .13, b[1] + nz * .13]; bar(c0, c1, Y0 + 1.02, Y1 + 1.02, .06, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post(mix(c0, c1, f), Y0 + (Y1 - Y0) * f + .8, .25, dx, dz, O); } }
     else if (kind === 7) { const sh = side(true, 1); for (const m of [-1, 1]) { const P = (q, o, y) => [q[0] + nx * o * m, y, q[1] + nz * o * m]; face(W, P(a, .3, Y0 - .05), P(b, .3, Y1 - .05), P(b, .17, Y1 + .32), P(a, .17, Y0 + .32), sh, run, run + l, [0, 0], [.4, .4]); face(W, P(a, .17, Y0 + .32), P(b, .17, Y1 + .32), P(b, .1, Y1 + .86), P(a, .1, Y0 + .86), sh, run, run + l, [.4, .4], [1, 1]); } face(W, [a[0] - nx * .1, Y0 + .86, a[1] - nz * .1], [b[0] - nx * .1, Y1 + .86, b[1] - nz * .1], [b[0] + nx * .1, Y1 + .86, b[1] + nz * .1], [a[0] + nx * .1, Y0 + .86, a[1] + nz * .1], sh, run, run + l, [1, 1], [1.2, 1.2]); }
     else wallFace(F);
     run += l;

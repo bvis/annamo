@@ -4,6 +4,7 @@ import { H } from '../shared/land.js';
 import { farGround } from '../nature/forestRules.js';
 import { soilAt } from '../buildings/far.js';
 import * as FACTS from '#city/facts';
+import { bySquare } from '../shared/lists.js';
 /* The port: container stacks, cranes, ships and tanks from world/port.json (tools/port.py). None of it is reached, so nothing here is
    solid. Everything is instanced, in squares of CHUNK metres; stacks far off are drawn as one box for some twenty of them. */
 const CHUNK = 500, TIER = 2.6;
@@ -14,7 +15,7 @@ function many(group, geo, mat, rows, shadow = false) {
   rows.forEach(([x, y, z, yaw, sx, sy, sz, color], i) => { m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, yaw), S.set(sx, sy, sz))); if (color) m.setColorAt(i, C.set(color)); });
   m.computeBoundingSphere(); m.castShadow = shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'port'; group.add(m); m.updateMatrixWorld(true); return m;
 }
-const squares = rows => { const o = new Map(); for (const r of rows) { const k = Math.floor(r[0] / CHUNK) + ',' + Math.floor(r[2] / CHUNK); (o.get(k) ?? o.set(k, []).get(k)).push(r); } return o; };
+const squares = rows => bySquare(rows, CHUNK);
 /** A stack is one box from the ground up; every tier and, far off, every length of it takes a color of its own. */
 function stackMaterial(far) {
   const m = new THREE.MeshStandardMaterial({ roughness: .8 });

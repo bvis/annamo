@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import {NUMBERS,SLIM,BIG} from '../cities/barcelona/drawings/punxesPlan.js';
+import { corners as cornersOf, square } from './support.mjs';
 
 // The drawing of Casa de les Punxes stands on the city's own outline. A rebuilt map must not leave it behind.
-const tile=JSON.parse(fs.readFileSync(new URL('../public/world/0_-3.json',import.meta.url)))['0_-5'];
+const tile=square(0,-5);
 const mine=tile.units.filter(u=>NUMBERS.includes(u[2])), corners=[];
-for(const u of mine) for(const r of u[6]) for(let i=0,x=0,z=-20000;i<r.length;i+=2) corners.push([(x+=r[i])/10,(z+=r[i+1])/10]);
+for(const u of mine) for(const r of u[6]) corners.push(...cornersOf(r,0,-2000));
 
 test('The map has the three numbers of Casa de les Punxes',()=>{
   for(const b of NUMBERS) assert.ok(mine.some(u=>u[2]===b),`${b} is missing`);

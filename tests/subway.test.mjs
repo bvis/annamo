@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {rail,along,site,inside,outside} from '../src/subway/lines.js';
+import {along} from '../src/shared/line.js';
+import {rail,site,inside,outside} from '../src/subway/lines.js';
 import {ESC,plan,floor,walk,carried,leaving,arrive,changing,from} from '../src/subway/plan.js';
 import {look} from '../src/subway/stations.js';
 import {entrances,links} from '../src/subway/net.js';
 import {COMES,EVERY,GOES,GONE,POLES,STAY,TRAIN,beside,between,next,room,visit,wait} from '../src/subway/service.js';
-const read=f=>JSON.parse(readFileSync(new URL('../public/world/'+f,import.meta.url)));
-const lines=read('subway.json'), metro=read('metro.json');
+import { reach, world } from './support.mjs';
+const lines=world('subway.json'), metro=world('metro.json');
 const ways=entrances(lines,metro), at=(line,name)=>plan(look(line,name),line,ways.filter(w=>w.line===line&&w.name===name),links(lines,line,name)), urgell=()=>at(lines.find(l=>l.line==='L1'),'Urgell');
 
 test('every line runs from end to end in both directions',()=>{
@@ -39,12 +39,10 @@ test('Urgell has the platforms of the real one',()=>{
   const [x,z]=outside(p,12,-3), [s,t]=inside(p,x,z); assert.ok(Math.abs(s-12)<1e-6 && Math.abs(t+3)<1e-6);
 });
 test('from every entrance one can reach both platforms and every other exit',()=>{
-  const p=urgell(), G=.25, key=q=>Math.round(q.x/G)+','+Math.round(q.z/G)+','+Math.round(q.y);
+  const p=urgell();
   for(const from of p.exits) {
     const a=arrive(p,from); assert.equal(leaving(p,a),null); assert.ok(floor(p,a.x,a.z,a.y)!==null,'stands on a floor');
-    const seen=new Set([key(a)]), out=new Set(), decks=new Set(), todo=[a];
-    while(todo.length) { const q=todo.pop(), k=leaving(p,q); if(k) { out.add(k); continue; } if(q.y<.01 && Math.abs(q.x)<30) decks.add(Math.sign(q.z));
-      for(const [dx,dz] of [[G,0],[-G,0],[0,G],[0,-G]]) { const y=floor(p,q.x+dx,q.z+dz,q.y); if(y===null) continue; const n={x:q.x+dx,z:q.z+dz,y}, c=key(n); if(!seen.has(c)) { seen.add(c); todo.push(n); } } }
+    const {out,decks}=reach(p,a,.25);
     assert.equal(decks.size,2); // over the hall from one side to the other
     assert.equal(out.size,p.exits.length);
   }
@@ -76,13 +74,6 @@ test('the escalators carry up to the hall whoever stands on them',()=>{
 test('a ride goes on to the next station, up to the end of the line',()=>{
   for(const l of lines) for(const way of [0,1]) { let name=l.ways[way].stops[0][0], n=1, to; while((to=next(l,way,name))) { assert.ok(to.metres>150); assert.ok(between(to.metres)>=0); name=to.name; n++; } assert.equal(n,l.ways[way].stops.length); }
 });
-/** Everything one can walk to from there: which platforms, street exits and passages. */
-function reach(p,a,G=.3) {
-  const key=q=>Math.round(q.x/G)+','+Math.round(q.z/G)+','+Math.round(q.y), seen=new Set([key(a)]), out=new Set(), to=new Set(), decks=new Set(), todo=[a];
-  while(todo.length) { const q=todo.pop(), k=leaving(p,q), l=changing(p,q); if(k||l) { k?out.add(k):to.add(l); continue; } if(q.y<.01&&Math.abs(q.x)<30) decks.add(Math.sign(q.z));
-    for(const [dx,dz] of [[G,0],[-G,0],[0,G],[0,-G]]) { const y=floor(p,q.x+dx,q.z+dz,q.y); if(y===null) continue; const n={x:q.x+dx,z:q.z+dz,y}, c=key(n); if(!seen.has(c)) { seen.add(c); todo.push(n); } } }
-  return { out, to, decks };
-}
 test('every station of every line has its platforms, exits and passages within reach',()=>{
   for(const l of lines) for(const [name] of l.ways[0].stops) {
     const p=at(l,name), what=`${l.line} ${name}`, r=reach(p,{x:0,z:p.edge+.6,y:0}); assert.equal(r.decks.size,2,what); assert.equal(r.out.size,p.exits.length,what); assert.equal(r.to.size,p.links.length,what);

@@ -2,6 +2,8 @@ import { Sheet, GLASS, THREE, box, ball, rod, tint, hash, drum, flat } from '../
 import { H } from '../../../src/shared/land.js';
 import { FLIGHTS, GUELL, SQUARE, frame } from './steps.js';
 import { once } from '../../../src/landmarks/once.js';
+import { areaOf, middleOf } from '../../../src/shared/ring.js';
+import { mix } from '../../../src/shared/line.js';
 /* The way into Park Güell: two gatehouses with roofs like icing, the double stairs with the salamander, the hall of columns, and on
    its roof the square with the long bench. Places from the city's map and aerial photograph, the rest by eye. */
 const RUBBLE = '#9c8a6b', WHITE = '#efeadc', SAND = '#d8c39a';
@@ -19,12 +21,11 @@ const mosaic = once(() => { const s = new Sheet(12, 1.6, 120); s.r(0, 0, 12, 1.6
 const pale = once(() => { const s = new Sheet(3, 3, 60); s.r(0, 0, 3, 3, '#e7e2d3'); s.tall = true; return shards(s, 0, 0, 3, 3, (x, y, k) => ['#f5f2e8', '#dcd5c3', '#eae5d8', '#cfd8d6'][k * 4 | 0], 900, .1); });
 
 /** Points at even distances round a ring, `n` of them, and its length. */
-const even = (r, n) => { const c = [0]; r.forEach((p, i) => { const q = r[(i + 1) % r.length]; c.push(c[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }); const L = c[r.length], o = []; for (let k = 0, i = 0; k < n; k++) { const d = k / n * L; while (c[i + 1] < d) i++; const t = (d - c[i]) / (c[i + 1] - c[i] || 1), p = r[i], q = r[(i + 1) % r.length]; o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } return [o, L]; };
-const centre = r => [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+const even = (r, n) => { const c = [0]; r.forEach((p, i) => { const q = r[(i + 1) % r.length]; c.push(c[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }); const L = c[r.length], o = []; for (let k = 0, i = 0; k < n; k++) { const d = k / n * L; while (c[i + 1] < d) i++; const t = (d - c[i]) / (c[i + 1] - c[i] || 1), p = r[i], q = r[(i + 1) % r.length]; o.push(mix(p, q, t)); } return [o, L]; };
 /** A rubble house on any outline, and over it a roof that swells and closes, set with brown and white tile. */
 function gatehouse(w, ring, y0, h, rise) {
-  const [cx, cz] = centre(ring), up = y => y - w.base, N = 60, col = new THREE.Color(), [pts, L] = even(ring, N), at = i => pts[i], n = Math.round(L / 4.4);
-  let turn = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % N]; turn += p[0] * q[1] - q[0] * p[1]; }); // one sheet runs on round the house
+  const [cx, cz] = middleOf(ring), up = y => y - w.base, N = 60, col = new THREE.Color(), [pts, L] = even(ring, N), at = i => pts[i], n = Math.round(L / 4.4);
+  const turn = areaOf(pts); // one sheet runs on round the house
   for (let i = 0; i < N; i++) { const [a, b] = [pts[i], pts[(i + 1) % N]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, s = turn > 0 ? 1 : -1, u = k => -s * k / N * n; for (const [lo, hi, v0, v1] of [[y0 - 3, y0, 0, .02], [y0, y0 + h, 0, 1]]) w.tri(lodge(), [[a[0], up(lo), a[1]], [b[0], up(lo), b[1]], [b[0], up(hi), b[1]], [a[0], up(hi), a[1]]], [[u(i), v0], [u(i + 1), v0], [u(i + 1), v1], [u(i), v1]], [s * (b[1] - a[1]) / l, 0, -s * (b[0] - a[0]) / l]); }
   const rows = [[1.02, -.1], [1.14, .1], [1.17, .5], [1.08, .9], [.94, 1.15], [.84, 1.7], [.72, 2.1 + rise * .3], [.55, 1.8 + rise * .62], [.36, 1.7 + rise * .85], [.16, 1.6 + rise * .97], [.001, 1.6 + rise]], P = (i, k) => { const [x, z] = at(i % N); return [cx + (x - cx) * rows[k][0], up(y0 + h + rows[k][1]), cz + (z - cz) * rows[k][0]]; };
   for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < N; i++) {

@@ -3,11 +3,12 @@
 import { METRO } from '#city/facts';
 import { hash } from '../shared/util.js';
 import { picture, text } from './signs.js';
+import { cellOf } from '../shared/numbers.js';
 const PI = Math.PI, STEEL = '#9aa0a3', WHITE = '#c4c7c5', far = (x, y, z) => [x * 1e4, y * 1e4, z * 1e4], lo = Math.min, hi = Math.max;
 let sheet = null;
 /** Faces and signs that are the same at every station, on one sheet: [left, bottom, right, top] of each. */
 export function faces() {
-  if (sheet) return sheet; const at = {}, W = 2048, H = 1024, box = (k, x, y, w, h) => { at[k] = [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H]; };
+  if (sheet) return sheet; const at = {}, W = 2048, H = 1024, box = (k, x, y, w, h) => { at[k] = cellOf(W, H, x, y, w, h); };
   const map = picture(W, H, g => {
     const rect = (c, x, y, w, h, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, card = (k, c, x, y, w, h) => { rect(c, x, y, w, h); box(k, x, y, w, h); }, label = (t, x, y, px, o = {}) => text(g, t, x, y, px, { align: 'center', ...o });
     // ticket machine: the upright part, the console, the front below

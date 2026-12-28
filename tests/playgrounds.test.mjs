@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { KINDS, SIZES, TONES, bows, from, unpackPlay, walls } from '../src/street/playPlaces.js';
 import { within as inside } from '../src/shared/ring.js';
+import { metres, squares } from './support.mjs';
 
 const root = new URL('../', import.meta.url), dir = new URL('public/world/', root), text = f => readFileSync(new URL(f, root), 'utf8');
-const tiles = Object.assign({}, ...readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(f => JSON.parse(readFileSync(new URL(f, dir)))));
-const abs = r => { let x = 0, z = 0; return r.map((v, i) => i % 2 ? (z += v) / 10 : (x += v) / 10); };
+const tiles = Object.fromEntries(squares());
 const play = Object.entries(tiles).flatMap(([k, t]) => unpackPlay(t.play).map(p => ({ ...p, k, t })));
 
 test('the city has its swings and slides, each of a kind that can be drawn', () => {
@@ -19,7 +19,7 @@ test('the city has its swings and slides, each of a kind that can be drawn', () 
 test('they stand on the ground of a play area, outside houses and clear of trees', () => {
   const green = new Map(), off = [], blocked = [];
   for (const p of play) {
-    if (!green.has(p.k)) green.set(p.k, { ground: (p.t.green ?? []).filter(g => g[0] === 'playground').map(g => g[1].map(abs)), houses: (p.t.units ?? []).map(u => u[6].map(abs)) });
+    if (!green.has(p.k)) green.set(p.k, { ground: (p.t.green ?? []).filter(g => g[0] === 'playground').map(g => g[1].map(metres)), houses: (p.t.units ?? []).map(u => u[6].map(metres)) });
     const { ground, houses } = green.get(p.k), at = JSON.stringify([p.k, p.kind, p.x, p.z]);
     if (!ground.some(g => inside(g, p.x, p.z))) off.push(at);
     if (houses.some(h => inside(h, p.x, p.z)) || (p.t.trees ?? []).some(t => Math.hypot(t[0] / 10 - p.x, t[1] / 10 - p.z) < .7)) blocked.push(at);

@@ -2,6 +2,7 @@ import * as FACTS from '#city/facts';
 import { canvas } from '../shared/util.js';
 import { TILE } from '../shared/land.js';
 import { arrow, dot, metroMark, pinMark, short, wayLine } from './mapMarks.js';
+import { nearestAlong } from '../shared/line.js';
 export { bigMap } from './bigMap.js';
 const $ = s => document.querySelector(s);
 export const MS = 1.5;
@@ -18,11 +19,11 @@ function roadAt(tiles, x, z, y) {
   let best = 9, name = '';
   for (const t of tiles.ready) { if (!t.deck || tiles.far(t.i, t.j, x, z) > 200) continue; const X = x - t.ox, Z = z - t.oz; // these roads reach far into the next square
     for (const e of t.W.edges) { const p = e[5], ys = e[8]; if (!ys || !e[4]) continue;
-      for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], k = Math.max(0, Math.min(1, ((X - p[i]) * dx + (Z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(X - p[i] - dx * k, Z - p[i + 1] - dz * k); if (d < best && Math.abs(ys[i / 2] + (ys[i / 2 + 1] - ys[i / 2]) * k - y) < 2.5) { best = d; name = e[4]; } } } }
+      for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], k = nearestAlong(X, Z, p[i], p[i + 1], dx, dz), d = Math.hypot(X - p[i] - dx * k, Z - p[i + 1] - dz * k); if (d < best && Math.abs(ys[i / 2] + (ys[i / 2 + 1] - ys[i / 2]) * k - y) < 2.5) { best = d; name = e[4]; } } } }
   return name;
 }
 /** The street under the wheels. */
-export function streetFinder(tiles) { return (x, z, y = null) => { const own = y === null ? '' : roadAt(tiles, x, z, y); if (own) return own; let b = 26, w = ''; for (const t of tiles.ready) { if (tiles.far(t.i, t.j, x, z) > 26) continue; const X = x - t.ox, Z = z - t.oz; for (const [n, L] of t.W.names) for (const p of L) for (let i = 0; i + 3 < p.length; i += 2) { const a = p[i], c = p[i + 1], dx = p[i + 2] - a, dz = p[i + 3] - c, k = Math.max(0, Math.min(1, ((X - a) * dx + (Z - c) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(X - a - dx * k, Z - c - dz * k); if (q < b) { b = q; w = n; } } } return w; }; }
+export function streetFinder(tiles) { return (x, z, y = null) => { const own = y === null ? '' : roadAt(tiles, x, z, y); if (own) return own; let b = 26, w = ''; for (const t of tiles.ready) { if (tiles.far(t.i, t.j, x, z) > 26) continue; const X = x - t.ox, Z = z - t.oz; for (const [n, L] of t.W.names) for (const p of L) for (let i = 0; i + 3 < p.length; i += 2) { const a = p[i], c = p[i + 1], dx = p[i + 2] - a, dz = p[i + 3] - c, k = nearestAlong(X, Z, a, c, dx, dz), q = Math.hypot(X - a - dx * k, Z - c - dz * k); if (q < b) { b = q; w = n; } } } return w; }; }
 export const say = (t, small = '', ms = 2600) => { const e = $('#tell'); e.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; e.append(s); } e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), ms); };
 export function mini(cv, tiles, me, stations, metro, pin = null, leg = null) {
   const g = cv.getContext('2d'), n = cv.width, z = 1.15;

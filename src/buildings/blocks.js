@@ -1,4 +1,6 @@
-import { within as withinRings } from '../shared/ring.js';
+import { within as withinRings, bounds } from '../shared/ring.js';
+import { listAt } from '../shared/lists.js';
+import { nearestAlong } from '../shared/line.js';
 /* The houses as solid blocks, for whoever leaves the street: walls to stick to and roofs to stand on. A block is an outline
    with holes, from `lo` up to `hi`. `open` blocks are canopies: only their roof counts. */
 const CELL = 16;
@@ -8,7 +10,7 @@ export const within = (b, x, z) => withinRings(b.rings, x, z);
 export function wallNear(b, x, z) {
   let best = Infinity, X = 0, Z = 0;
   for (const r of b.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-    const dx = r[i] - r[j], dz = r[i + 1] - r[j + 1], t = Math.max(0, Math.min(1, ((x - r[j]) * dx + (z - r[j + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    const dx = r[i] - r[j], dz = r[i + 1] - r[j + 1], t = nearestAlong(x, z, r[j], r[j + 1], dx, dz);
     const px = r[j] + dx * t, pz = r[j + 1] + dz * t, d = Math.hypot(x - px, z - pz);
     if (d < best) { best = d; X = px; Z = pz; }
   }
@@ -18,11 +20,10 @@ export function wallNear(b, x, z) {
 export class BlockMap {
   cells = new Map(); seen = 0;
   add(rings, lo, hi, open = false) {
-    const o = rings[0]; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
-    for (let i = 0; i < o.length; i += 2) { a = Math.min(a, o[i]); b = Math.max(b, o[i]); c = Math.min(c, o[i + 1]); d = Math.max(d, o[i + 1]); }
-    const block = { rings, lo, hi, open, box: [a, c, b, d], seen: 0 };
+    const box = bounds(rings[0]), [a, c, b, d] = box;
+    const block = { rings, lo, hi, open, box, seen: 0 };
     for (let i = Math.floor(a / CELL); i <= Math.floor(b / CELL); i++) for (let j = Math.floor(c / CELL); j <= Math.floor(d / CELL); j++) {
-      const k = i * 4096 + j; (this.cells.get(k) ?? this.cells.set(k, []).get(k)).push(block);
+      const k = i * 4096 + j; listAt(this.cells, k).push(block);
     }
     return block;
   }

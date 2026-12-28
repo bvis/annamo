@@ -1,6 +1,6 @@
 import { WORDS } from '#city/facts';
 import { THREE, canvas, merge, box, rod } from '../shared/util.js';
-import { plates, hang } from '../street/signs.js';
+import { plates, hang, forget } from '../street/signs.js';
 import { WIDE, HIGH, SIZE, sheet, placeStops } from './stopPlaces.js';
 /* Bus stops without a shelter: a grey post with a sign on the side away from the road, readable both ways, and a case with the timetable below it.
    Each sign has the stop's own code, name and lines (tools/bus_stops.py). The signs of a square share one sheet. */
@@ -37,5 +37,5 @@ export function* setStops(t, hi) {
   for (const [x, y] of s.at) { paint(g, x, y, rows[n][3]); if (++n % 4 === 0) yield; }
   const { posts, faces } = placeStops(rows, (x, z) => t.height(x, z), s); t.many(post, posts); yield;
   const map = new THREE.CanvasTexture(c), mat = plates(map), geos = hang(t, mat, faces, 110, hi);
-  t.dropStops = () => { for (const q of geos) { for (const a of ['position', 'normal', 'uv']) q.deleteAttribute(a); q.setIndex(null); q.dispose(); } mat.dispose(); map.dispose(); t.dropStops = null; };
+  t.dropStops = () => { forget(geos); mat.dispose(); map.dispose(); t.dropStops = null; };
 }

@@ -8,6 +8,7 @@ import { tower as glories, foot } from './glories.js';
 import { chimney, turbines } from './xemeneies.js';
 import { XEMENEIES, GLORIES, ARTS, MAPFRE, FISH, VELA, JORDI, HALL, NEEDLE, SEBASTIA, JAUME } from './skylinePlan.js';
 import { shapeFrom } from '../../../src/shared/propGeometry.js';
+import { mix } from '../../../src/shared/line.js';
 /* What is seen from half the city: it stands for good, whatever squares are up. Outlines from the city's map, the rest by eye. */
 const WHITE = '#e8ebec', at = (x, z, yaw = 0) => ({ x, z, yaw });
 const stand = (scene, x, z, draw) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = H(x, z); draw(w); w.done(g); scene.add(g); g.updateMatrixWorld(true); };
@@ -18,7 +19,7 @@ const beam = (a, b, t, c) => rod(a, b, t, c, t, 4);
 
 /** The sail: two flat walls of mirror glass that close to an edge, under one long curve from the top to the sea. */
 function vela(w) {
-  const { north: [a, b], south: [c, d], high, podium } = VELA, N = 28, top = t => high * Math.max(0, 1 - t ** 2.5) ** .62, mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  const { north: [a, b], south: [c, d], high, podium } = VELA, N = 28, top = t => high * Math.max(0, 1 - t ** 2.5) ** .62;
   const glass = tower(12, 13.6, s => { s.r(0, 0, 12, 13.6, '#7f8f9b'); for (let f = 0; f < 4; f++) { s.r(0, f * 3.4 + .5, 12, 2.75, GLASS); for (let i = 0; i < 8; i++) s.r(i * 1.5, f * 3.4 + .5, .05, 2.75, '#5d6f7c'); } });
   const steps = Array.from({ length: N + 1 }, (_, i) => Math.sin(i / N * Math.PI / 2)); // closer together where the curve is steep
   for (const [p, q, s] of [[a, b, -1], [c, d, 1]]) {

@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
 import { busy, guests, on, round, serve, waiters } from '../src/people/terraceLife.js';
 import { HALF, customers, spot, walls } from '../src/street/kioskPlaces.js';
 import { SIGHTS } from '../cities/barcelona/facts.js';
 import { shot, visitors } from '../src/people/sights.js';
 import { meeting, round as aside } from '../src/people/company.js';
+import { chance, corners, squares } from './support.mjs';
+import { insidePoints } from '../src/shared/ring.js';
 
-const dir = new URL('../public/world/', import.meta.url), tiles = readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).flatMap(f => Object.entries(JSON.parse(readFileSync(new URL(f, dir)))));
+const tiles = squares();
 const tables = t => (t.things?.table ?? []).map(r => [r[0] / 10, 0, r[1] / 10, r[2], 1, r[3], r[4]]);
-const chance = (seed = 7) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 
 test('café tables stand where the city allows them, none in another', () => {
   let all = 0, named = 0;
@@ -22,8 +22,8 @@ test('café tables stand where the city allows them, none in another', () => {
 test('the ramblas have walks down their middle, clear of tables and kiosks', () => {
   let n = 0;
   for (const [, t] of tiles) for (const [half, ...r] of t.walks ?? []) {
-    n++; assert.ok(half > 0); const p = []; let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i] / 10; z += r[i + 1] / 10; p.push([x, z]); } assert.ok(p.length > 2);
-    for (const [a, , b] of [...tables(t), ...(t.things?.kiosk ?? []).map(k => [k[0] / 10, 0, k[1] / 10])]) { let inside = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > b) !== (p[j][1] > b) && a < (p[j][0] - p[i][0]) * (b - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside; assert.ok(!inside, `something stands in the way at ${a}, ${b}`); }
+    n++; assert.ok(half > 0); const p = corners(r); assert.ok(p.length > 2);
+    for (const [a, , b] of [...tables(t), ...(t.things?.kiosk ?? []).map(k => [k[0] / 10, 0, k[1] / 10])]) assert.ok(!insidePoints(p, a, b), `something stands in the way at ${a}, ${b}`);
   }
   assert.ok(n > 200, `${n} walks`);
 });

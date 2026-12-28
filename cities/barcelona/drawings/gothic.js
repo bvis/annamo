@@ -1,6 +1,7 @@
-import { Sheet, GLASS, front, drum, cap, spire, square, pinnacle, box, ball, rod, tint, THREE, flat } from '../../../src/landmarks/kit.js';
+import { Sheet, GLASS, front, drum, cap, spire, square, pinnacle, box, ball, rod, tint, THREE, flat, largest } from '../../../src/landmarks/kit.js';
 import { portal, surround } from '../../../src/landmarks/shapes.js';
 import { lazy as once } from '../../../src/landmarks/once.js';
+import { frame } from './steps.js';
 /* The Cathedral and Santa Maria del Mar. The map has them a few metres high; the heights here are the real ones, rounded. */
 const C = '#cdbb98', L = '#e2d3b2', D = '#9b8866';
 const nave = once(() => { const s = new Sheet(8, 18, 60); s.stone(C, 1, .45).r(0, 0, 1.3, 18, L).r(1.3, 0, .25, 18, 'rgba(30,20,8,.35)').win(3.5, 6.5, 2.4, 8, { top: 'ogive', edge: L, rim: .4, cols: 2, rows: 7, bar: '#b9a681' }); return s.band(4.4, .25, L).band(16.6, .5, L, .6).stains(30, .1); });
@@ -12,8 +13,8 @@ const west = once(() => { const s = new Sheet(38, 34, 50); s.stone(C, 1.05, .46)
   for (const x of [13.1, 21.9]) s.win(x, 17.8, 3, 9.5, { top: 'ogive', edge: L, rim: .4, cols: 3, rows: 6, bar: '#cbb894' }); for (const x of [5, 30.2]) { s.win(x, 15, 2.6, 9, { top: 'ogive', edge: L, rim: .35, cols: 2, rows: 6, bar: '#cbb894' }).win(x, 4, 2.6, 7, { top: 'ogive', edge: L, rim: .35, cols: 2, rows: 5, bar: '#cbb894' }); }
   for (let i = 0; i < 38; i++) s.fill(.15 + i, 29.4, .7, 2.2, 'ogive', i % 2 ? D : '#a4906c'); return s.band(12.6, .3, L).band(28.4, .4, L, .5).band(32.2, .5, L, .5).stains(60, .1); });
 export function cathedral(w, units) {
-  const body = units.reduce((a, u) => u.area > a.area ? u : a, units[0]), low = units.filter(u => u !== body); w.clad([body], nave(), () => 18, { from: () => -3 }); w.cap(body.ring, 18, '#a59372', body.holes); w.clad(low, nave(), u => u.h < 6 ? 8 : u.h > 9.5 ? u.h : 12, { from: (u, lo) => lo < .3 ? -3 : lo }); for (const u of low) if (u.h < 9.5) w.cap(u.ring, u.h < 6 ? 8 : 12, '#a87355', u.holes);
-  const F = front(1257.1, -233.5, 1283.4, -261.7), at = (x, z) => ({ x: F.x + Math.cos(F.yaw) * x + Math.sin(F.yaw) * z, z: F.z - Math.sin(F.yaw) * x + Math.cos(F.yaw) * z, yaw: F.yaw });
+  const body = largest(units), low = units.filter(u => u !== body); w.clad([body], nave(), () => 18, { from: () => -3 }); w.cap(body.ring, 18, '#a59372', body.holes); w.clad(low, nave(), u => u.h < 6 ? 8 : u.h > 9.5 ? u.h : 12, { from: (u, lo) => lo < .3 ? -3 : lo }); for (const u of low) if (u.h < 9.5) w.cap(u.ring, u.h < 6 ? 8 : 12, '#a87355', u.holes);
+  const F = front(1257.1, -233.5, 1283.4, -261.7), at = (x, z) => frame(F, x, z);
   w.hang(F, west(), -19, 19, 0, 34, 1.1).put(F, [square(38, 34, 0, 0, -1.4, C, 4.8), box(17, .3, 5, 0, .15, 3.6, '#b8a88a'), box(15.6, .3, 4, 0, .45, 3.2, '#b8a88a'), box(14.2, .3, 3, 0, .75, 2.8, '#b8a88a')]);
   // the nave: tall middle, lower sides, flat stone roofs, buttresses to both
   const len = 62; for (const s of [-1, 1]) { const S = { ...at(s * 7.5, -3 - len / 2), yaw: F.yaw + s * Math.PI / 2 }; w.hang(S, flat_(), -len / 2, len / 2, 17, 27, 0, [0, 17 / 27, 6, 1]); for (let k = 0; k < 7; k++) w.put(at(s * 14, -8 - k * 9), [square(1.6, 8.5, 0, 17, 0, L, 1.2), ...pinnacle(.9, 5, 0, 25, 0, L), box(6.4, .8, .8, -s * 3.4, 23.4, 0, C)]); }
@@ -30,7 +31,7 @@ const clere = once(() => new Sheet(14, 32, 40).stone(M, .9, .4).disc(7, 25.5, 2.
 const marW = once(() => { const s = new Sheet(27, 33, 60); s.stone(M, .95, .42); for (const x of [2, 22.6]) s.win(x, 6.4, 2.4, 9.4, { top: 'ogive', edge: ML, rim: .4, cols: 2, rows: 8, bar: '#a98d6e' }); for (let i = 0; i < 14; i++) s.fill(7.9 + i * .82, 14.9, .5, 1.6, 'ogive', MD);
   s.band(17, .45, ML, .5).disc(13.5, 24, 5.6, ML).ring(13.5, 24, 5.4, .1, MD).rose(13.5, 24, 4.7, ML, 16); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; s.line([[13.5 + Math.cos(a) * 1.1, 24 + Math.sin(a) * 1.1], [13.5 + Math.cos(a + .2) * 2.6, 24 + Math.sin(a + .2) * 2.6], [13.5 + Math.cos(a) * 4.6, 24 + Math.sin(a) * 4.6]], .13, ML); } return s.band(31, .5, ML, .6).stains(50, .1); });
 export function santamaria(w, units) {
-  const F = front(1757.5, -157.1, 1730.6, -172.3); F.yaw = Math.atan2(-.49, .872); const at = (x, z) => ({ x: F.x + Math.cos(F.yaw) * x + Math.sin(F.yaw) * z, z: F.z - Math.sin(F.yaw) * x + Math.cos(F.yaw) * z, yaw: F.yaw });
+  const F = front(1757.5, -157.1, 1730.6, -172.3); F.yaw = Math.atan2(-.49, .872); const at = (x, z) => frame(F, x, z);
   const deep = ([x, z]) => (x - F.x) * Math.sin(F.yaw) + (z - F.z) * Math.cos(F.yaw), back = r => r.map(p => { const d = Math.max(0, deep(p) + .4); return [p[0] - d * Math.sin(F.yaw), p[1] - d * Math.cos(F.yaw)]; }); // what the map has before the front is the porch, drawn below
   const core = units.filter(u => u.h > 7 && u.area > 900), ring = units.filter(u => u.area < 900 && deep([u.x, u.z]) < 1); w.clad(ring, aisle(), u => u.area < 60 ? 12 : 17, { from: (u, lo) => lo < .3 ? -3 : Math.min(lo, 5), only: q => deep([q.x, q.z]) < -1 }); for (const u of ring) w.cap(back(u.ring), u.area < 60 ? 12 : 17, '#a1866a', u.holes); for (const u of core) w.block(back(u.ring), 12, 32, M, clere(), '#a37a5c');
   const Q = [square(26, 32, 0, 0, -1.4, M, 3.6), box(26.4, .5, 4.2, 0, 32, -1.4, ML), ...[0, 1, 2].map(i => box(9 - i * 1.1, .28, 1.6 - i * .4, 0, .14 + i * .28, 4.2 - i * .2, '#a3917c'))];

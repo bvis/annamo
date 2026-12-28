@@ -2,6 +2,9 @@
    A table is [x, height, z, turn, scale, terrace, parasol] in its tile's metres; tools/terraces.py says which terrace it belongs to. */
 import { hash } from '../shared/hash.js';
 import { follow, facing } from './company.js';
+import { listAt } from '../shared/lists.js';
+import { alongRing } from '../shared/line.js';
+import { circle } from '../shared/ring.js';
 const CHAIR = .72, WIDE = 1.35;
 /** How full the terraces are at an hour of the day: breakfast, lunch, and the long evening. */
 export function busy(hour) {
@@ -21,14 +24,14 @@ export function guests([x, , z, yaw, , g = 0], ox, oz, hour, rain = 0) {
 }
 /** The way round a terrace, at arm's length from its outer tables: a closed ring of [x, z, metres so far], `L` long. */
 export function round(tables) {
-  const p = tables.flatMap(([x, , z]) => [0, 1, 2, 3, 4, 5, 6, 7].map(k => [x + WIDE * Math.cos(k * Math.PI / 4), z + WIDE * Math.sin(k * Math.PI / 4)])).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const p = tables.flatMap(([x, , z]) => circle(x, z, WIDE)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const half = l => { const h = []; for (const q of l) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 1e-6) h.pop(); h.push(q); } h.pop(); return h; };
   const h = [...half(p), ...half(p.slice().reverse())]; let L = 0; const out = h.map((q, i) => { const r = [...q, L], e = h[(i + 1) % h.length]; L += Math.hypot(e[0] - q[0], e[1] - q[1]); return r; }); out.L = L; return out;
 }
-export const on = (ring, s) => { s = (s % ring.L + ring.L) % ring.L; let i = ring.length - 1; while (i > 0 && ring[i][2] > s) i--; const a = ring[i], b = ring[(i + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (s - a[2]) / l; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+export const on = (ring, s) => alongRing(ring, (s % ring.L + ring.L) % ring.L).slice(0, 2);
 /** The waiters of a tile: one for a terrace of six tables or more, two for the largest. `free(x, z)` in the tile's metres. */
 export function waiters(tables, free) {
-  const by = new Map(), out = []; for (const t of tables) if (t[5] !== undefined) (by.get(t[5]) ?? by.set(t[5], []).get(t[5])).push(t);
+  const by = new Map(), out = []; for (const t of tables) if (t[5] !== undefined) listAt(by, t[5]).push(t);
   for (const [g, l] of by) {
     if (l.length < 6) continue; const ring = round(l); let open = 0, n = 0; for (let s = 0; s < ring.L; s += .8, n++) if (free(...on(ring, s))) open++;
     if (open < n) { if (open < n * .4) continue; // a wall or the kerb on one side: to and fro on the longest free stretch

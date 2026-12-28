@@ -5,6 +5,7 @@ import { THREE, REACH } from '../shared/util.js';
 import { trait as roll, noise } from '../shared/hash.js';
 import { TILE } from './forestRules.js';
 import { patches, PATCH, SIDE, CELL } from './greeneryRules.js';
+import { fromSquare } from '../shared/ring.js';
 
 const COUNT = TILE / CELL;
 /** Metres from the camera where the blades begin to sink, and where they are gone; squares are made a little before. */
@@ -61,7 +62,7 @@ export function carpet(t, at) {
   first.setMatrixAt(0, M.makeScale(0, 0, 0)); first.setColorAt(0, C.set('#fff')); first.frustumCulled = false; t.group.add(first);
   const made = new Map();
   t.ups.push((x, z) => {
-    const far = k => Math.hypot(Math.max(k.x - x, 0, x - k.x - CELL), Math.max(k.z - z, 0, z - k.z - CELL));
+    const far = k => fromSquare(x, z, k.x, k.z, CELL);
     for (const [key, k] of made) if (far(k) > DROP) { for (const m of k.meshes) { t.group.remove(m); m.dispose(); } made.delete(key); }
     const reach = MAKE * Math.min(1, REACH.k);
     // one new square at a call, the nearest, so that no frame pays for many

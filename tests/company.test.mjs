@@ -5,8 +5,8 @@ import {Vector3} from 'three';
 import {ASIDE,beside,company,fade,follow,opposite,pause,reason,round} from '../src/people/company.js';
 import {CHAT,PHONE,POSE_COUNT,SNAP,TALK,poseRow,shuffled,streetPoses,variants} from '../src/people/poses.js';
 import {slab} from '../src/people/phones.js';
+import { chance } from './support.mjs';
 
-const chance=(seed=7)=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const dt=1/60, wide=()=>true;
 /** The first of two walks along the z axis, the friend keeps up. */
 function stroll(seconds,free,see=()=>{}) {

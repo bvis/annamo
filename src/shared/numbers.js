@@ -9,3 +9,5 @@ export const smoothstep = (a, b, v) => smooth((v - a) / (b - a));
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** From one heading towards another the shorter way, by no more than `most`. */
 export const turnTo = (from, to, most) => from + clamp(wrap(to - from), -most, most);
+/** Where a piece of a picture W by H lies on a surface: [left, bottom, right, top], from 0 to 1. */
+export const cellOf = (W, H, x, y, w, h) => [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H];

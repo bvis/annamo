@@ -16,12 +16,17 @@ const ALSO = {
   Church: 'church esglesia iglesia parroquia chapel', Temple: 'temple church mosque mesquita mezquita synagogue sinagoga', Museum: 'museum museu museo gallery', Theater: 'theater theatre teatre teatro cinema concert', Library: 'library biblioteca', Market: 'market mercat mercado',
   Police: 'police policia comissaria comisaria', 'Fire station': 'fire station bombers bomberos firefighters', Station: 'station estacio estacion train tren renfe', 'Public building': 'public building civic centre center centre civic',
 };
-/** The neighborhood a spot belongs to, or nothing far from all of them. */
-function hoodOf(city, x, z) {
-  let best = 1500, name = '';
-  for (const [n, hx, hz] of city.hoods ?? []) { const d = Math.hypot(hx - x, hz - z); if (d < best) { best = d; name = n; } }
+/** The name of the nearest of some places [name, x, z], or nothing when none lies within reach. */
+function nearestName(places, x, z, reach) {
+  let best = reach, name = '';
+  for (const [n, px, pz] of places ?? []) {
+    const d = Math.hypot(px - x, pz - z);
+    if (d < best) { best = d; name = n; }
+  }
   return name;
 }
+/** The neighborhood a spot belongs to, or nothing far from all of them. */
+const hoodOf = (city, x, z, reach = 1500) => nearestName(city.hoods, x, z, reach);
 
 /** Build a deduplicated, searchable list of places from city.json (plus tram stops once loaded). */
 export function buildPlaces(city) {
@@ -121,18 +126,7 @@ export function searchPlaces(places, query, limit = 8, me = null) {
 
 /** Describe an arbitrary clicked point using the nearest street or neighborhood in city.json. */
 export function nearestLabel(city, x, z) {
-  let best = 140, label = '';
-  for (const [name, sx, sz] of city.streets ?? []) {
-    const d = Math.hypot(sx - x, sz - z);
-    if (d < best) { best = d; label = name; }
-  }
-  if (label) return label;
-  best = 900;
-  for (const [name, hx, hz] of city.hoods ?? []) {
-    const d = Math.hypot(hx - x, hz - z);
-    if (d < best) { best = d; label = name; }
-  }
-  return label || 'Pinned spot';
+  return nearestName(city.streets, x, z, 140) || hoodOf(city, x, z, 900) || 'Pinned spot';
 }
 
 export function formatDistance(metres) {

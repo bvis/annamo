@@ -1,5 +1,6 @@
 import { H } from '../shared/land.js';
 import { clamp, lerp } from '../shared/numbers.js';
+import { listAt } from '../shared/lists.js';
 
 const CELL = 8;
 
@@ -13,7 +14,7 @@ export class Solid {
     for (let i = Math.floor(Math.min(a, c) / CELL); i <= Math.floor(Math.max(a, c) / CELL); i++)
       for (let j = Math.floor(Math.min(b, d) / CELL); j <= Math.floor(Math.max(b, d) / CELL); j++) {
         const k = i * 4096 + j;
-        (this.m.get(k) ?? this.m.set(k, []).get(k)).push(s);
+        listAt(this.m, k).push(s);
         cells.add(k);
       }
   }

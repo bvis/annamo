@@ -1,7 +1,7 @@
 import { THREE, hash, pick } from '../shared/util.js';
 import { loft, blob, body, herd, paintBy } from '../shared/creature.js';
 import { Walked, Loose } from './leash.js';
-import { inside as inRing } from '../shared/ring.js';
+import { inside as inRing, bounds } from '../shared/ring.js';
 import { CROWD } from './crowd.js';
 import { WAIT, poseRow, variants } from './poses.js';
 import { wind } from '../nature/nature.js';
@@ -99,7 +99,7 @@ export function dogs(scene, tiles, ground, hi) {
       for (const t of tiles.at.values()) if (t.ready && t.W.dogs?.length) t.W.dogs.forEach((ring, n) => {
         const key = t.i + ',' + t.j + ':' + n; let k = runs.get(key), d = k ? Math.hypot(k.x - me.x, k.z - me.z) : 0;
         if (!k) {
-          let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (let i = 0; i < ring.length; i += 2) { a = Math.min(a, ring[i]); c = Math.max(c, ring[i]); b = Math.min(b, ring[i + 1]); e = Math.max(e, ring[i + 1]); }
+          const [a, b, c, e] = bounds(ring);
           k = { x: t.ox + (a + c) / 2, z: t.oz + (b + e) / 2, r: Math.hypot(c - a, e - b) / 2, dogs: null, people: [] }; d = Math.hypot(k.x - me.x, k.z - me.z); if (d > reach + k.r) return; runs.set(key, k);
           const box = [t.ox + a, t.oz + b, t.ox + c, t.oz + e], inside = (x, z) => inRing(ring, x - t.ox, z - t.oz), count = Math.min(7, 2 + Math.round(Math.sqrt((c - a) * (e - b)) / 7));
           k.dogs = Array.from({ length: count }, (_, i) => { const w = breedOf(hash(key.length + i, t.seed, 5 + n)); return new Loose(w, BREEDS[w].tall, box, inside); });

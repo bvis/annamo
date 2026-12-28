@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { tramNetwork,pose } from '../src/transit/tramNetwork.js';
-const data=JSON.parse(readFileSync(new URL('../public/world/tram.json',import.meta.url)));
+import { corners, origin, world } from './support.mjs';
+import { insidePoints } from '../src/shared/ring.js';
+const data=world('tram.json');
 const {stops,timetable}=tramNetwork(data);
 test('TRAM T1–T6 serve named stops on usable paths',()=>{
   assert.deepEqual([...new Set(data.patterns.map(p=>p[1]))].sort(),['T1','T2','T3','T4','T5','T6']);
@@ -51,8 +53,8 @@ test('no house is left standing on the rails',()=>{
   for(const file of new Set([...near.keys()].map(k=>k.split('_').map(v=>v>>1).join('_')))) {
     let tiles; try { tiles=read(`world/${file}.json`); } catch { continue; }
     for(const [k,t] of Object.entries(tiles)) for(const u of near.has(k)?t.units??[]:[]) {
-      const [i,j]=k.split('_').map(Number),r=[]; let x=0,z=0; const o=u[6][0]; for(let n=0;n<o.length;n+=2) { x+=o[n]; z+=o[n+1]; r.push([i*400+x/10,j*400+z/10]); }
-      if(near.get(k).some(([a,b])=>{ let c=false; for(let m=0,n=r.length-1;m<r.length;n=m++) if((r[m][1]>b)!==(r[n][1]>b) && a<(r[n][0]-r[m][0])*(b-r[m][1])/(r[n][1]-r[m][1])+r[m][0]) c=!c; return c; })) bad.push(`${k} ${u[2]} floors ${u[1]}`);
+      const r=corners(u[6][0],...origin(k));
+      if(near.get(k).some(p=>insidePoints(r,...p))) bad.push(`${k} ${u[2]} floors ${u[1]}`);
     }
   }
   assert.ok(bad.length<=3,bad.join('; ')); if(bad.length) console.log('on the rails:',bad.join('; '));

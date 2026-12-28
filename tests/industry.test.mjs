@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-const world = new URL('../public/world/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, world)));
-const port = read('port.json'), data = read('industry.json');
+import { metres, world, squares } from './support.mjs';
+const port = world('port.json'), data = world('industry.json');
 globalThis.matchMedia ??= () => ({ matches: false });
 const { loadIndustry, industrial, works } = await import('../src/buildings/factories.js');
 
@@ -14,15 +13,14 @@ test('every yard of port.json has a height for each of its cells', () => {
 test('every factory is drawn from finite points', async () => {
   globalThis.fetch = async () => ({ ok: true, json: async () => data });
   await loadIndustry();
-  const squares = readdirSync(world).filter(f => /^-?\d+_-?\d+\.json$/.test(f));
   let houses = 0;
-  for (const f of squares) for (const [key, raw] of Object.entries(read(f))) {
+  for (const [key, raw] of squares()) {
     if (!data.tiles[key] && !data.tanks[key]) continue;
     const [i, j] = key.split('_').map(Number), made = [];
     const t = { i, j, ox: i * 400, oz: j * 400, solid: [], street: () => 0, lit: m => m, own: m => made.push(m) };
     const w = works(t);
     for (const [h, n, b, , base, , rings, chain] of raw.units ?? []) {
-      const P = rings.map(r => { let x = 0, z = 0; return r.map((v, k) => (k % 2 ? (z += v) : (x += v)) * .1); });
+      const P = rings.map(metres);
       const walls = []; let x = chain[0], z = chain[1];
       for (let k = 2; k < chain.length;) { if (chain[k] === 9999) { x = chain[k + 1]; z = chain[k + 2]; k += 3; continue; } const X = x + chain[k], Z = z + chain[k + 1]; walls.push([x * .1, z * .1, X * .1, Z * .1, chain[k + 2] * .1, chain[k + 3]]); x = X; z = Z; k += 4; }
       const u = { n, b, rings: P, base: (base ?? 0) * .1, h: h * .1, walls };

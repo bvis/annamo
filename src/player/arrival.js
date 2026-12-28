@@ -1,3 +1,4 @@
+import { nearestAlong } from '../shared/line.js';
 // The opening flight. It swings in behind the rider, comes down along the
 // street, and keeps clear of the ground and of every roof on the way.
 const STEPS=180, CLEAR=6, SMOOTH=9;
@@ -7,7 +8,7 @@ function outside(ring,x,z) { // metres from a house, 0 within it
   for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
     const [ax,az]=ring[j],[bx,bz]=ring[i], dx=bx-ax, dz=bz-az;
     if((az>z)!==(bz>z) && x<ax+dx*(z-az)/dz) inside=!inside;
-    const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+    const t=nearestAlong(x,z,ax,az,dx,dz);
     best=Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t));
   }
   return inside ? 0 : best;

@@ -6,7 +6,8 @@
 // their ramps carry heights of their own in the squares, and are left out here with everything called like one.
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {chosen,load,worldOf} from './city.mjs';
-import {highway,span} from '../src/player/courier.js';
+import {highway} from '../src/player/courier.js';
+import {span} from '../src/shared/line.js';
 
 const args=process.argv.slice(2), city=await load(chosen()), world=worldOf(city.id);
 const read=f=>JSON.parse(readFileSync(new URL(f,world),'utf8')), TILE=400;

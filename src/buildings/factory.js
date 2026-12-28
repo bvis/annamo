@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hash, pick } from '../shared/hash.js';
-import { area, inside } from '../shared/ring.js';
+import { area, inside, clip, toPoints } from '../shared/ring.js';
 /* One factory or warehouse: walls of sheet metal or brick, roller doors with their docks, a roof as a saw or in shallow bays, and what stands on it.
    See factories.js for which houses are factories. */
 const linear = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -31,12 +31,6 @@ export class Mesh {
   }
   geo() { const g = new THREE.BufferGeometry(), A = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); A('position', new Float32Array(this.p), 3); A('normal', new Int8Array(this.n), 4, true); A('color', new Uint16Array(this.c), 4, true); A('face', new Float32Array(this.f), 3); g.setIndex(this.i); return g; }
 }
-/** What of a list of points lies on the side s·(d·p - v) >= 0. */
-function clip(P, dx, dz, v, s) {
-  const o = [];
-  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], p = (a[0] * dx + a[1] * dz - v) * s, q = (b[0] * dx + b[1] * dz - v) * s; if (p >= 0) o.push(a); if (p * q < 0) { const t = p / (p - q); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
-  return o;
-}
 /** How many bays a roof of a given width has, and how high each of them rises. */
 const STYLES = {
   flat: { bays: () => 1, rise: () => 0 },
@@ -51,7 +45,7 @@ class Factory {
     this.h = Math.max(u.h, ar > 320 ? 6 + r(1) * 3.5 : ar > 90 ? 4.2 + r(1) * 1.5 : u.h);
     this.col = pick(brick ? BRICK : CLADDING, r(3)); this.kind = brick ? BRICKS : SHEET; this.roof = pick(ROOF, r(4)); this.door = pick(DOORS, r(5));
     // outlines run so that the way out of a wall from p to q is (dz, -dx)
-    this.outline = u.rings.map((ring, k) => { const p = []; for (let i = 0; i < ring.length; i += 2) p.push([ring[i], ring[i + 1]]); if (area(ring) > 0 !== (k === 0)) p.reverse(); return p; });
+    this.outline = u.rings.map((ring, k) => { const p = toPoints(ring); if (area(ring) > 0 !== (k === 0)) p.reverse(); return p; });
     this.turn(); this.strips = this.lay();
   }
   luck(k) { return hash(this.b, 71, k); }
@@ -94,7 +88,7 @@ class Factory {
   over([a, c, ya, yb], x, z) { return this.h + ya + (yb - ya) * Math.min(1, Math.max(0, (x * this.dx + z * this.dz - a) / (c - a))); }
   /** The roof over a strip. */
   cover(strip) {
-    const [a, c, ya, yb] = strip, { m, base, dx, dz, ex, ez, roof } = this, flat = this.outline.map(p => clip(clip(p, dx, dz, a, 1), dx, dz, c, -1)).filter(p => p.length > 2);
+    const [a, c, ya, yb] = strip, { m, base, dx, dz, ex, ez, roof } = this, v = p => p[0] * dx + p[1] * dz, flat = this.outline.map(p => clip(clip(p, q => v(q) - a), q => c - v(q))).filter(p => p.length > 2);
     if (!flat.length || !flat[0].length) return;
     const slope = (yb - ya) / (c - a), nl = Math.hypot(slope, 1), V = p => p.map(q => new THREE.Vector2(...q)), tri = THREE.ShapeUtils.triangulateShape(V(flat[0]), flat.slice(1).map(V)), all = flat.flat();
     const first = all.map(([x, z]) => m.vert(x, base + this.over(strip, x, z), z, -dx * slope / nl, 1 / nl, -dz * slope / nl, roof, x * ex + z * ez, x * dx + z * dz, DECK));
