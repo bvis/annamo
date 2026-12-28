@@ -121,19 +121,23 @@ for i,p in enumerate(OBp):
         q=unary_union([p,OBp[j]]); f=q.buffer(2.4,join_style=2).buffer(-2.42,join_style=2).difference(q); add+=[z.buffer(.03) for z in polys(f) if z.area>.4]
 print('street bridges',len(OBp),'joints',len(add)); OBp+=add; OT=STRtree(OBp)
 class Cell:
-    __slots__=('q','a','b','hw','j')
-    def __init__(s,q):
+    __slots__=('q','a','b','hw','j','own')
+    def __init__(s,q,own=None):
         q=np.asarray(q); k=np.hypot(*(PB[q]-PA[q]).T)>.05; q=q[k] if k.any() else q   # a piece without length seems to lie next to everything
-        s.q=q; s.a=PA[q]; s.b=PB[q]; s.hw=SH[q]; s.j=SJ[q]
-    def __call__(s,P,ref,full=False):
-        """height of the road at points P, from every road within reach on the level ref"""
-        P=np.asarray(P,float).reshape(-1,2); m=np.abs(hm[s.q]-ref)<2.1
+        s.q=q; s.a=PA[q]; s.b=PB[q]; s.hw=SH[q]; s.j=SJ[q]; s.own=None
+        m=np.isin(s.j,own) if own else np.zeros(len(q),bool)
+        if m.any(): on=np.r_[SA[q[m]],SB[q[m]]]; s.own=m|np.isin(SA[q],on)|np.isin(SB[q],on)   # and what they go on into
+    def __call__(s,P,ref):
+        """height of the road at points P: that of the road one is on, eased into those beside it that lie less than a metre higher or lower"""
+        P=np.asarray(P,float).reshape(-1,2); m=s.own
+        if m is None: m=np.abs(hm[s.q]-ref)<2.1
         if not m.any(): m=np.abs(hm[s.q]-ref)<=np.abs(hm[s.q]-ref).min()+.5
-        a,b,q,hw=s.a[m],s.b[m],s.q[m],s.hw[m]; ab=b-a; l2=(ab**2).sum(1)+1e-9; t=((P[:,None]-a)*ab).sum(2)/l2; tc=t.clip(0,1); e=P[:,None]-(a+ab*tc[...,None]); l=np.sqrt(l2); side=np.abs((P[:,None]-a)[...,0]*ab[:,1]-(P[:,None]-a)[...,1]*ab[:,0])/l; over=np.maximum(0,np.maximum(-t,t-1))*l; dd=np.maximum(0,side-hw)+over
-        wt=1/(1+(dd/.6)**4); # one voice for each road: the nearest of its pieces speaks loudest
-        jj=s.j[m]; 
-        for k in np.unique(jj): c=jj==k; best=dd[:,c].min(1,keepdims=True); wt[:,c]*=np.exp(-(dd[:,c]-best)*3)
-        W=wt.sum(1); f=(wt*(h[SA[q]]+(h[SB[q]]-h[SA[q]])*tc)).sum(1)/W; gg=(wt*(g[SA[q]]+(g[SB[q]]-g[SA[q]])*tc)).sum(1)/W; ns=(wt*(near_street[SA[q]]+(near_street[SB[q]]-near_street[SA[q]])*tc)).sum(1)/W; le=(wt*lead[s.j[m]]).sum(1)/W
+        a,b,q,hw=s.a,s.b,s.q,s.hw; ab=b-a; l2=(ab**2).sum(1)+1e-9; t=((P[:,None]-a)*ab).sum(2)/l2; tc=t.clip(0,1); l=np.sqrt(l2); side=np.abs((P[:,None]-a)[...,0]*ab[:,1]-(P[:,None]-a)[...,1]*ab[:,0])/l; over=np.maximum(0,np.maximum(-t,t-1))*l; dd=np.maximum(0,side-hw)+over
+        hs=h[SA[q]]+(h[SB[q]]-h[SA[q]])*tc; me=np.where(m,dd+.3*side/hw,1e9).argmin(1); k=np.clip((np.abs(hs-hs[np.arange(len(P)),me][:,None])-.1)/.5,0,1)
+        wt=(1-k*k*(3-2*k))/(1+(dd/.6)**4); # one voice for each road: the nearest of its pieces speaks loudest
+        for k in np.unique(s.j): c=s.j==k; best=dd[:,c].min(1,keepdims=True); wt[:,c]*=np.exp(-(dd[:,c]-best)*3)
+        wt[np.arange(len(P)),me]+=1e-9
+        W=wt.sum(1); f=(wt*hs).sum(1)/W; gg=(wt*(g[SA[q]]+(g[SB[q]]-g[SA[q]])*tc)).sum(1)/W; ns=(wt*(near_street[SA[q]]+(near_street[SB[q]]-near_street[SA[q]])*tc)).sum(1)/W; le=(wt*lead[s.j]).sum(1)/W
         r=f-gg; k=np.clip((np.abs(r)-.25)/2,0,1); k=1-k*k*(3-2*k); lim=np.maximum(.3,np.where(le>.5,5,5*np.clip(1-ns/22,0,1))); gh=H(*P.T); y=f+k*np.where(gh<1.5,0,np.clip(gh-gg,-lim,lim))   # off the edge of the city's map there is no ground to follow
         return y
 cells=collections.defaultdict(list)
@@ -171,9 +175,9 @@ def work(ks):
                 if AP[L[i][1]]!=AP[L[k][1]]: continue
                 if shapely.distance(L[i][2],L[k][2])>.3: continue
                 x=shapely.intersection(L[i][2],L[k][2]); c=x.representative_point() if x.area>.05 else shapely.shortest_line(L[i][2],L[k][2]).centroid; c=[[c.x,c.y]]
-                if abs(L[i][3](c,L[i][0])[0]-L[k][3](c,L[k][0])[0])<1: up[root(i)]=root(k)
+                if abs(L[i][3](c,L[i][0])[0]-L[k][3](c,L[k][0])[0])<.5: up[root(i)]=root(k)
         G=collections.defaultdict(list); [G[root(i)].append(a) for i,a in enumerate(L)]; G=list(G.values())
-        fill=[shapely.intersection(gp[k],B) for k in GT.query(B,predicate='intersects')]; fill=[f for f in fill if f.area>.02]
+        fill=[shapely.intersection(gp[k].buffer(.06),B) for k in GT.query(B,predicate='intersects')]; fill=[f for f in fill if f.area>.02]
         refs=[float(np.mean([a[0] for a in c])) for c in G]
         extra=[[] for _ in G]
         for f in fill:
@@ -187,7 +191,7 @@ def work(ks):
             else: refs.append(r); G.append([]); extra.append([(f,q)])
         cu_cut=1; every=near
         for c,r,ex in zip(G,refs,extra):
-            near=every[AP[SJ[every]]==(bool(c) and bool(AP[c[0][1]]))]; near=near if len(near) else every; E=Cell(near)   # a walkway with a height of its own and the cars beside it do not share theirs
+            near=every[AP[SJ[every]]==(bool(c) and bool(AP[c[0][1]]))]; near=near if len(near) else every; own=[a[1] for a in c]; E=Cell(near,own)   # a walkway with a height of its own and the cars beside it do not share theirs
             cov=[a[2] for a in c if tunnel[a[1]]]+[f for f,q in ex if tunnel[SJ[q]].mean()>.5]; opn=[a[2] for a in c if not tunnel[a[1]]]; med=[f for f,q in ex if tunnel[SJ[q]].mean()<=.5]
             if cu_cut is not None and len(G)>1:
                 me=[a[2] for a in c]; up_=[a[2] for x,rr in zip(G,refs) if x is not c and 0<rr-r<4 for a in x]
@@ -205,9 +209,9 @@ def work(ks):
                 if p.is_empty: continue
                 if lids: 
                     l=unary_union(lids); x=p.intersection(l); p=p.difference(l)
-                    out+=[((u,v),near,r,True,False,kind,q) for q in polys(x) if q.area>.02]
-                out+=[((u,v),near,r,False,br,kind,q) for q in polys(p) if q.area>.02]
-            out+=[((u,v),near,r,True,False,0,q) for q in polys(cu) if q.area>.02]
+                    out+=[((u,v),near,r,True,False,kind,q,own) for q in polys(x) if q.area>.02]
+                out+=[((u,v),near,r,False,br,kind,q,own) for q in polys(p) if q.area>.02]
+            out+=[((u,v),near,r,True,False,0,q,own) for q in polys(cu) if q.area>.02]
     return out
 if __name__=='__main__':
     from multiprocessing import Pool,cpu_count

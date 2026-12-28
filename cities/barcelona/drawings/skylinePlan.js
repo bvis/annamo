@@ -13,7 +13,7 @@ export const GONE = [
   [-701, 2072, 30, 0, 8172099], // Palau Sant Jordi
   [-611, 1515, 100, 5, 5115153], // Palau Nacional
   [2243, 986.5, 12, 60, 4493784], // Torre de Sant Sebastià
-  ...[7105820, 7182473, 2294729].map((id, i) => [...XEMENEIES[i], 14, 10, id]), [6230, -4972, 6, 10, 5583304], [6277, -5016, 6, 10, 5583850],
+  ...[7105820, 7182473, 2294729].map((id, i) => [...XEMENEIES[i], 14, 10, id]), [6222, -4964, 14, 10, 5583304], [6277, -5016, 6, 10, 5583850],
 ];
 export const gone = (x, z, h) => unseen(x, z) || GONE.some(([a, b, r, low]) => h > low && Math.hypot(x - a, z - b) < r);
 export const GLORIES = [2385.5, -2386], ARTS = [2944.7, -539.1], MAPFRE = [3039.1, -637.9], FISH = [3007, -447];

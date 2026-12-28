@@ -23,6 +23,7 @@ def tang(m):
         d_=shapely.distance(CT.geometries[i],Point(*m))
         if best is None or d_-SH[i]<best[0]: best=(d_-SH[i],i)
     return best and best[1]
+WHITE=[(np.array([5224.,-4685]),np.array([.837,.546]),17.5,112)]   # bridges with parapets of white concrete: middle, square to its length, half its width, half its length. Pont de Cristòfol de Moura
 cnt=collections.Counter()
 for kind,A,B_,n,y,go,z in E:
     m=(A+B_)/2-n*.05; k=tk(*m)
@@ -40,6 +41,7 @@ for kind,A,B_,n,y,go,z in E:
     elif kind==3: kk=3; lo=y-.3; hi=go+.05
     elif kind==4: kk=4; lo=y; hi=np.maximum(go,y+.3)
     else: kk=6; lo=y; hi=go
+    if kk in(1,2,5) and any(np.hypot(*(m-c))<r and abs((m-c)@u)<v for c,u,v,r in WHITE): kk=10 if kk<5 or y.mean()-go.mean()>.15 else 5; lo=np.minimum(lo,go-.4) if kk==10 and y.mean()-go.mean()<2 else lo   # white from end to end, and no crash barrier
     cnt[kk]+=1; R[k]['w'].append([kk,*[cm(v) for v in (*(A-o),*(B_-o),*lo,*hi)]])
 print('edges',cnt,round(time.time()-T1,1))
 # ---- what is painted, and the barrier down the middle

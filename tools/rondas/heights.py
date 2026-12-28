@@ -17,7 +17,7 @@ BIG=('motorway','trunk','motorway_link','trunk_link')
 T_={tuple(map(int,k.split('_'))) for f in glob.glob(R+'[-0-9]*_*.json') for k in json.load(open(f))}
 def inside_(p,m=90): return any((int((x+a)//400),int((z+b)//400)) in T_ for x,z in p for a in(-m,m) for b in(-m,m))
 W=[w for w in W if inside_(w['p'])]
-import os
+import os; LASER=os.path.exists(S+'ground_stays')   # ways_overture.py
 OVER={28822311, 29379316, 37457945, 82321817, 96807516, 96807534, 96807540, 114729916, 463852822, 464736746, 1021882216}   # bridges of ordinary streets over a road that is not sunk: they need a surface of their own
 def under(t): return t.get('tunnel') in('yes','covered') 
 def num(v,d):
@@ -54,7 +54,7 @@ main=[w for w in main if w['id'] not in drop]
 # the streets that lead down to a tunnel's mouth
 reach={}
 for w in main:
-    if w['t']['highway'] in BIG and not under(w['t']): continue
+    if w['t']['highway'] in BIG and not under(w['t']) and not (LASER and 'link' in w['t']['highway'] and lay(w['t'])<0): continue   # where a sunk slip road ends the street is still on its way up
     for n in(w['n'][0],w['n'][-1]): reach[n]=0
 q=sorted(reach)
 while q:
@@ -134,7 +134,7 @@ for j,w in enumerate(X):
     if under(w['t']) : continue
     c=IT.geometries[j]; q=[i for i in np.array(STRtree(SP).query(c,predicate='contains')) ] if False else None
 SPT=STRtree(SP); a,b=SPT.query(inn,predicate='contains')
-LASER=os.path.exists(S+'ground_stays'); over_tunnel=set(SPT.query([f for f,w in zip(foot,X) if under(w['t'])],predicate='contains')[1].tolist()) if LASER else set()   # the heights of a tunnel are not those of the street on top
+over_tunnel=set(SPT.query([f for f,w in zip(foot,X) if under(w['t'])],predicate='contains')[1].tolist()) if LASER else set()   # the heights of a tunnel are not those of the street on top
 for j,i in zip(a,b):
     w=X[j]
     if under(w['t']) and not os.path.exists(S+'ground_stays') or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
@@ -199,11 +199,15 @@ if LASER:   # a road does not hold on to the one that crosses over it
     AP={n for w in X if w.get('apart') for n in(w['n'][0],w['n'][-1])}
     for w in X:
         if w['k']=='lead' and w['t'].get('foot') and {w['n'][0],w['n'][-1]}&AP: w['apart']=True   # and so are its ends on land
-    ok|=~apart&BR[i_]&BR[j_]&(QU[i_]|QU[j_])&(LV[i_]==LV[j_])&(i_!=j_)&(np.abs((W_[i_]*W_[j_]).sum(1))>.985)&(dd<HW[i_]+HW[j_]+5)
-    far={(i,j) for i,j in {*zip(smp[qa[ok],0].tolist(),SG[qb[ok],0].tolist())} if not set(X[i]['n'])&set(X[j]['n']) and lay(X[i]['t'])!=lay(X[j]['t']) and X[i]['g'].crosses(X[j]['g'])}
+    LD=np.array([w['k']=='lead' for w in X]); AX=np.array([bool(w.get('apart')) for w in X]); ok|=~apart&~AX[i_]&~AX[j_]&(BR[i_]&BR[j_]|LD[i_]&LD[j_])&(QU[i_]|QU[j_])&(LV[i_]==LV[j_])&(i_!=j_)&(np.abs((W_[i_]*W_[j_]).sum(1))>.985)&(dd<HW[i_]+HW[j_]+5)
+    def foot_of(i,j):   # a street that passes the very foot of a bridge crosses it on the level
+        if (X[j] if BR[i] else X[i])['k']!='lead': return False
+        g_=X[i if BR[i] else j]['g']; p=X[i]['g'].intersection(X[j]['g']).representative_point(); return min(p.distance(Point(g_.coords[k])) for k in(0,-1))<12
+    far={(i,j) for i,j in {*zip(smp[qa[ok],0].tolist(),SG[qb[ok],0].tolist())} if not set(X[i]['n'])&set(X[j]['n']) and lay(X[i]['t'])!=lay(X[j]['t']) and X[i]['g'].crosses(X[j]['g']) and not foot_of(i,j)}
     ok&=np.array([(i,j) not in far for i,j in zip(smp[qa,0].tolist(),SG[qb,0].tolist())])
 
 o=np.lexsort((dd,SG[qb,0],qa)); o=o[ok[o]]; key=qa[o]*10000+SG[qb[o],0]; _,f_=np.unique(key,return_index=True); o=o[f_]; PN,PA,PB,PTT=smp[qa[o],1],SG[qb[o],1],SG[qb[o],2],tc[o]; print('samples beside another road',len(PN))
+TW=np.where(LASER&(dd[o]<HW[smp[qa[o],0]]+HW[SG[qb[o],0]]-3),30.,4.)   # two that lie on top of one another are one
 CP=L2(np.r_[(np.arange(len(PN)),)*3].ravel(),np.r_[PN,PA,PB],np.r_[np.ones(len(PN)),PTT-1,-PTT],len(PN)); wp=np.zeros(len(PN))
 # where one road crosses over another there is room for a lorry between them
 K_=[]; KW=[]
@@ -216,7 +220,7 @@ if LASER:
 KN=np.array(K_).reshape(-1,6); r_=np.arange(len(KN)); CK=L2(np.r_[r_,r_,r_,r_],KN[:,:4].T.ravel().astype(int),np.r_[1-KN[:,4],KN[:,4],KN[:,5]-1,-KN[:,5]],len(KN)); wk=np.zeros(len(KN)); ROOM=5.8; fair=np.ones(len(KN))
 on_foot=np.array([bool(w['t'].get('foot')) for w in X for _ in w['s'][1:]])   # in the order of E2
 for it in range(20):
-    if it>=4: wp=np.where(np.abs(CP@h)<3.2,4.,0.)
+    if it>=4: wp=np.where(np.abs(CP@h)<3.2,TW,0.)
     A=(O.T@sp.diags(w1)@O)+C3.T@C3*60+Id*0; A=A+sp.diags(weak*(~tn)+pins+deepw+pull); rhs=O.T@(w1*V_)+(weak*(~tn)+pins)*g+deepw*(g-CLEAR)+pull*(g-CLEAR-.3)
     A=A+C2.T@sp.diags(gr)@C2; cap=np.where(on_foot,.16,np.where(ld[a2]|ld[b2]|tn[a2],.08,.065)); rhs=rhs+C2.T@(gr*np.sign(C2@h)*cap)
     A=A+C2.T@C2*1e-3+CP.T@sp.diags(wp)@CP; A=A+CK.T@sp.diags(wk)@CK; rhs=rhs+CK.T@(wk*ROOM); h=sl.spsolve(A.tocsc(),rhs); wk=np.where(CK@h<ROOM+.02,20.,wk*.5)*fair

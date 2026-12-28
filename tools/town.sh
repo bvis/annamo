@@ -30,5 +30,7 @@ $P tools/enlarge.py "$B" "$W/plan.json" "$W/heights.npz"
 $P tools/build_lamps.py
 $P tools/beaches.py "$W/coast/land.json" --write; $P tools/water.py "$W/coast/water.json" "$W/coast/fountains.json" --write; $P tools/seafront.py "$W/coast/land_use.json" --write
 $P tools/trades_overture.py "$W/overture" "$2" "$B"
+# what stands in the parks
+$P tools/catalana.py; $P tools/playgrounds.py "$W/play" --write
 $P tools/enlarge.py keep "$B" "$W/plan.json"
 $P tools/extend.py shore "$W/coast/land.json"
