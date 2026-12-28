@@ -4,7 +4,7 @@ import { contacts } from '../render/contact.js';
 import { bays } from '../street/kerb.js';
 import { Fleet } from './fleet.js';
 import { wheelGrade } from './rolling.js';
-import { model } from './vehicleMix.js';
+import { parkedModel } from './vehicleMix.js';
 import { axles, shade } from './vehicles.js';
 /* What is parked, each in its own bay: the map has them all. */
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(0, 0, 0, 'YXZ'), F = new THREE.Vector3();
@@ -25,7 +25,7 @@ export class Parked {
   }
   drop(t) { this.#rows.delete(t); this.#stale = true; }
   #car(t, k, [x, z, yaw]) {
-    const n = model(k, hash(x * 10, z * 10, 5)), car = this.kinds[n], X = x + t.ox, Z = z + t.oz;
+    const X = x + t.ox, Z = z + t.oz, n = parkedModel(k, hash(x * 10, z * 10, 5), X, Z, H), car = this.kinds[n];
     fence(t, X, Z, yaw, car.l / 2, car.w / 2);
     const { y, pitch, roll } = wheelGrade(H, X, Z, yaw, axles(car.base ?? n), car.w);
     // Keep the bay's kerb height without treating a kerb lip as road camber.

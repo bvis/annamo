@@ -7,16 +7,20 @@ import { bearing, bend, later, nth, off, on, outward, spot } from './lane.js';
 import { signals } from './signals.js';
 import { clearway, insist, meets } from './solid.js';
 import { busGap } from './spacing.js';
-import { movingModel } from './vehicleMix.js';
+import { H } from '../shared/land.js';
+import { hilly, movingModel } from './vehicleMix.js';
 import { shade } from './vehicles.js';
 /* Those who drive: where they set out, what holds them up, and how they move. What they look like is in vehicles.js.
    In each step a car gathers in `go` what it wants: no faster than `want`, no farther than `gap` metres, and `aside` metres beside its lane. */
 
 /** The `i`th car of the fleet, with its own look and habits. */
-function car(i) {
-  const [k, m] = movingModel(i), color = m === 'ambulance' ? [.86, .87, .02] : m === 'guardia' ? [1, 1, 1] : shade(m, hash(i, 9));
+function appearance(i, hill) {
+  const [k, m] = movingModel(i, hill), color = m === 'ambulance' ? [.86, .87, .02] : m === 'guardia' ? [1, 1, 1] : shade(m, hash(i, 9));
   color[0] += (i * 37 % 997) / 57000; // too little to see: its plate and who sits in it
-  return { k, m, serial: i, c: color, e: null, s: 0, v: 6, top: 9.5 + hash(i, 4) * 3, n: null, lane: hash(i, 5) * 12 | 0, x: 0, z: 0, yaw: null, tilt: 0 };
+  return { k, m, c: color };
+}
+function car(i) {
+  return { ...appearance(i, false), serial: i, e: null, s: 0, v: 6, top: 9.5 + hash(i, 4) * 3, n: null, lane: hash(i, 5) * 12 | 0, x: 0, z: 0, yaw: null, tilt: 0 };
 }
 /** Out of the rider's sight: far off, or behind. */
 function unseen(c, me) {
@@ -60,7 +64,9 @@ export class Drivers {
       if (!e || e.L < 30 || t < 9 && fast && !e.ys) continue;
       const s = 8 + Math.random() * (e.L - 16), [x, z] = on(e, s, off(e, c.lane));
       if (!this.#vacant(c, x, z, me)) continue;
-      Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x, z, shift: 0, call: null, filter: 0, from: -1, mind: null, honk: '' });
+      // Pick once at spawn. Keep the same body while crossing into another neighbourhood.
+      const look = appearance(c.serial, hilly(H, x, z)), body = this.kinds[look.m];
+      Object.assign(c, look, { half: body.l / 2, w: body.w, e, s, n: null, prev: null, yaw: null, v: 5, x, z, shift: 0, call: null, filter: 0, from: -1, mind: null, honk: '' });
       return true;
     }
     return false;
