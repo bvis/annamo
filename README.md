@@ -23,6 +23,10 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 
 The city is cut into 400 m tiles that are fetched and built round the player (`src/tiles.js`), with a plain skyline beyond them (`src/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
 
+## The 1990s look
+
+The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/retro.js` and works for every city.
+
 ## Start a new city
 
 1. Copy the files of `cities/roma/` that you need into `cities/<city>/` and replace what they say. You need `facts.js`, `radio.js`, `site.js`, `credits.html`, `frame.json` and `public/` with its own `PHOTOS.md`, `social.jpg` and favicons. `scenery.js` can be one line until you draw landmarks.
