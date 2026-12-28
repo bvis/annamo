@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {land,Drape,TILE} from '../src/shared/land.js';
 import {fill,preparePavement,SIDE,F} from '../src/street/pavement.js';
+import { metres } from './support.mjs';
 
 const load=name=>JSON.parse(readFileSync('public/world/'+name+'.json'));
 land.load(load('heights'));
@@ -13,15 +14,7 @@ test('worker geometry matches the synchronous street mesh, normals and mask',()=
   const expected=new Drape(-TILE,-TILE);
   const mask=new Uint8Array(SIDE*SIDE);
   for(const polygon of raw){
-    const rings=polygon.map(r=>{
-      const result=[];
-      let x=0,z=0;
-      for(let i=0;i<r.length;i+=2){
-        x+=r[i]; z+=r[i+1];
-        result.push(x*.1,z*.1);
-      }
-      return result;
-    });
+    const rings=polygon.map(metres);
     fill(mask,rings);
     expected.poly(rings,.14);
   }

@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import { placed, squares } from './support.mjs';
+import { inside } from '../src/shared/ring.js';
 
-const dir=new URL('../public/world/',import.meta.url);
-const tiles=readdirSync(dir).filter(f=>/^-?\d+_-?\d+\.json$/.test(f)).flatMap(f=>Object.entries(JSON.parse(readFileSync(new URL(f,dir)))));
-const run=r=>{ let x=0,z=0; return r.map((v,i)=>i%2 ? z+=v : x+=v); };
-const inside=(r,x,z)=>{ let c=false; for(let i=0,j=r.length-2;i<r.length;j=i,i+=2) if((r[i+1]>z)!==(r[j+1]>z) && x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) c=!c; return c; };
+const tiles=squares();
 
 test('no wall stands twice in the same place, which would flicker',()=>{
   // corner to corner, in decimetres of the whole city: two tiles may not both have it
@@ -30,7 +28,7 @@ test('a set-back top floor stands on its own house',()=>{
   let n=0;
   for(const [key,t] of tiles) for(const [i,[,...r]] of Object.entries(t.setbacks??{})) {
     const x=(r[0]+r[2]+r[4]+r[6])/4,z=(r[1]+r[3]+r[5]+r[7])/4;
-    n++; assert.ok(t.units[i] && inside(run(t.units[i][6][0]),x,z),`${key} ${i}`);
+    n++; assert.ok(t.units[i] && inside(placed(t.units[i][6][0]),x,z),`${key} ${i}`);
   }
   assert.ok(n>100);
 });

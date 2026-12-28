@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { land, H } from '../src/shared/land.js';
 import { FALLS, FLIGHTS, FORUM, GUELL, PALACE, SQUARE, WALLS, frame, profile, slope, steps, taken } from '../cities/barcelona/drawings/steps.js';
+import { square, world } from './support.mjs';
 
-land.load(JSON.parse(readFileSync(new URL('../public/world/heights.json', import.meta.url))));
-const tile = (i, j) => JSON.parse(readFileSync(new URL(`../public/world/${i >> 1}_${j >> 1}.json`, import.meta.url)))[`${i}_${j}`];
+land.load(world('heights.json'));
 
 test('every flight of steps falls all the way, without a jump, and starts and ends near something to stand on', () => {
   assert.equal(FLIGHTS.length, 6);
@@ -28,5 +27,5 @@ test('trees and lamps make room for the steps, and walls keep riders out of the 
   assert.ok(WALLS.every(w => w.length === 4 && w.every(Number.isFinite))); assert.ok(FORUM.high - FORUM.low === 12);
 });
 test('the buildings drawn by hand are on the map under the numbers they are looked up by', () => {
-  for (const [i, j, id] of [[-3, -6, 7695766], [-2, -9, 6137372], [5, -3, 20000092], [-3, 1, 8724002], [5, -6, 4144910], [12, -9, 4347845], [-2, 3, 5115153], [-8, 0, 738295], [-4, -13, 47446], [4, 2, 6912504], [6, -1, 3372536], [12, -9, 6023933], [5, -6, 5295891], [5, -6, 6447641], [4, -3, 2662504], [-7, 4, 20000190], [-6, 4, 20000397], [5, -2, 8970384], [5, -5, 2165056], [-5, 0, 2234470], [-5, 0, 20000182], [12, -9, 5856093]]) assert.ok(tile(i, j).units.some(u => u[2] === id), `${id}`);
+  for (const [i, j, id] of [[-3, -6, 7695766], [-2, -9, 6137372], [5, -3, 20000092], [-3, 1, 8724002], [5, -6, 4144910], [12, -9, 4347845], [-2, 3, 5115153], [-8, 0, 738295], [-4, -13, 47446], [4, 2, 6912504], [6, -1, 3372536], [12, -9, 6023933], [5, -6, 5295891], [5, -6, 6447641], [4, -3, 2662504], [-7, 4, 20000190], [-6, 4, 20000397], [5, -2, 8970384], [5, -5, 2165056], [-5, 0, 2234470], [-5, 0, 20000182], [12, -9, 5856093]]) assert.ok(square(i, j).units.some(u => u[2] === id), `${id}`);
 });

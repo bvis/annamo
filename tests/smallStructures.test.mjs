@@ -1,17 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
 import {postsUnder} from '../src/shared/posts.js';
-
-const dir=new URL('../public/world/',import.meta.url);
-const inside=(r,x,z)=>{ let c=false; for(let i=0,j=r.length-2;i<r.length;j=i,i+=2) if((r[i+1]>z)!==(r[j+1]>z) && x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) c=!c; return c; };
-const run=r=>{ let x=0,z=0; return r.map((v,i)=>i%2 ? z+=v : x+=v); };
+import { placed, squares, square } from './support.mjs';
+import { inside } from '../src/shared/ring.js';
 
 test('houses show their walls to the street, not their backs',()=>{
   const back=[]; let seen=0;
-  for(const f of readdirSync(dir).filter(f=>/^-?\d+_-?\d+\.json$/.test(f)))
-    for(const [key,t] of Object.entries(JSON.parse(readFileSync(new URL(f,dir))))) for(const [,,b,,,,rings,c] of t.units??[]) {
-      const R=rings.map(run); let x=c[0],z=c[1],good=0,bad=0;
+  for(const [key,t] of squares()) for(const [,,b,,,,rings,c] of t.units??[]) {
+      const R=rings.map(r=>placed(r)); let x=c[0],z=c[1],good=0,bad=0;
       for(let i=2;i<c.length;) {
         if(c[i]===9999) { x=c[i+1]; z=c[i+2]; i+=3; continue; }
         const dx=c[i],dz=c[i+1],l=Math.hypot(dx,dz); // decimetres; a drawn wall has the house on its inner side
@@ -24,7 +20,7 @@ test('houses show their walls to the street, not their backs',()=>{
 });
 
 test('the bare walls on La Rambla by Portal de Santa Madrona are gone',()=>{
-  const {units}=JSON.parse(readFileSync(new URL('1_0.json',dir)))['3_1'];
+  const {units}=square(3,1);
   assert.ok(!units.some(u=>u[2]===20001712));
 });
 
