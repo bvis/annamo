@@ -1,4 +1,4 @@
-import { cullInstances } from '../render/visibility.js';
+import { cullInstances } from '../shared/visibility.js';
 import { hideMoving } from '../render/behind.js';
 import { TAXI } from '#city/facts';
 import {spinShader,rollingDepth,flexDepth} from './rolling.js';

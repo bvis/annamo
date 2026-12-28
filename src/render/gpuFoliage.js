@@ -1,8 +1,7 @@
 import {attribute,vec3,cross,atan,positionLocal,positionGeometry,smoothstep,uniform} from 'three/tsl';
-import {DIR,GUST} from '../sky/breeze.js';
 /* The wind of breeze.js for WebGPU. Twigs turn before the trees are set in place, trunks and limbs bend after. Trees share one beat here,
    told apart by where they stand. */
-export function foliage(m,{wind,wet,part}){
+export function foliage(m,{wind,wet,part,DIR,GUST}){
   const t=uniform(0).onRenderUpdate(()=>wind.value), gust=uniform(0).onRenderUpdate(()=>wet.uGust.value);
   const air=vec3(DIR[0],0,DIR[1]), side=vec3(-DIR[1],0,DIR[0]), up=vec3(0,1,0);
   const beat=(w,a)=>t.mul(w).add(a).sin(), hinge=part==='crown' ? attribute('aHinge','vec4') : null;

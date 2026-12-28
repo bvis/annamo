@@ -1,4 +1,4 @@
-import { cullInstances } from '../render/visibility.js';
+import { cullInstances } from '../shared/visibility.js';
 import { hideMoving } from '../render/behind.js';
 import { neighbours, extendCast, atlasUV } from '../traffic/neighbours.js';
 import { raised, Umbrellas } from './umbrella.js';

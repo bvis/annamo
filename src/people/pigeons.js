@@ -1,7 +1,7 @@
 import { THREE, shapeFrom } from '../shared/util.js';
 import { Flock, roosts } from './flocks.js';
 import { loft, blob, body, herd, paintBy } from '../shared/creature.js';
-import { lampLevel } from '../render/lamps.js';
+import { lampLevel } from '../street/lamps.js';
 import { wet } from '../sky/weather.js';
 import { TILE, reaches } from '../shared/land.js';
 /* Pigeons: two bodies, one that walks and one that flies, drawn many at a time. The wings and the pecking neck move on the graphics card. */

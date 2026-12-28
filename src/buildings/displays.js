@@ -1,7 +1,8 @@
 import {cityHour,moment,inhabited} from './business.js';
 import { THREE } from '../shared/util.js';
+import { ACROSS, DOWN, HOMES } from './homeRooms.js';
 import { roomSheet } from './interiors.js';
-import { later, oneColor } from '../render/later.js';
+import { later, oneColor } from '../shared/later.js';
 
 // The pictures behind every shop window: the rooms, the same rooms without what
 // stands in front, and how near each point is (see shopRooms.js, tools/shop_rooms.py).
@@ -24,3 +25,9 @@ function daily(shader){
 export const showHomes = shader => { daily(shader); if (hasHomes()) ['uHomes', 'uHomesDepth'].forEach((n, i) => { shader.uniforms[n] = { value: homes[i] }; }); else shader.uniforms.uRooms = { value: roomSheet() }; };
 export const hasDisplays = () => !!sheets;
 export const showRooms = shader => { daily(shader); ['uDisplay', 'uDisplayBehind', 'uDisplayDepth'].forEach((n, i) => { shader.uniforms[n] = { value: sheets?.[i] ?? roomSheet() }; }); };
+/** The same rooms for WebGPU (gpuWindows.js), which builds its shaders from nodes: the pictures, and how the sheet of homes is divided. Null without photographs. */
+export function roomPhotos() {
+  if (!hasHomes()) return null;
+  const shader = { uniforms: {} }; showRooms(shader); showHomes(shader);
+  return { U: shader.uniforms, ACROSS, DOWN, HOMES };
+}

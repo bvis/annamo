@@ -93,7 +93,7 @@ const ride=(page,short)=>page.evaluate(async short=>{
   const draw=[g.renderer.render,g.post?.draw], hush=on=>{ g.renderer.render=on ? ()=>{} : draw[0]; if(g.post) g.post.draw=on ? ()=>{} : draw[1]; };
   const run=async n=>{ hush(true); for(let i=1;i<n;i++) g.frame(time+=50); hush(false); g.frame(time+=50); await new Promise(r=>setTimeout(r,0)); };
   document.querySelector('#go').click(); g.mode='ride'; await run(1);
-  await g.settled(); await run(1); // the pictures that may come after the start (src/render/later.js)
+  await g.settled(); await run(1); // the pictures that may come after the start (src/shared/later.js)
   if(short) { g.key.KeyW=1; await run(8); g.key.KeyW=0; if(!(g.me.v>0)) out.push('The scooter does not move'); const e=g.renderer.getContext().getError(); return e ? [...out,'WebGL error '+e] : out; }
   for(const code of ['Digit2','Digit3','Digit4','Digit5','Digit6','Digit1']) {
     dispatchEvent(new KeyboardEvent('keydown',{code})); dispatchEvent(new KeyboardEvent('keyup',{code}));

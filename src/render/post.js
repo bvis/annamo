@@ -1,5 +1,4 @@
 import {MOBILE} from '../shared/detail.js';
-import { wet } from '../sky/weather.js';
 import { THREE, clamp } from '../shared/util.js';
 import { behind } from './behind.js';
 import { H } from '../shared/land.js';
@@ -10,7 +9,7 @@ const HALF = THREE.HalfFloatType, L = 'float lum(vec3 c){ return dot(c,vec3(.212
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const DEEP = 'uniform highp sampler2D tD; uniform mat4 uInv; vec3 at(vec2 p,float d){ vec4 q=uInv*vec4(p*2.-1.,d*2.-1.,1.); return q.xyz/q.w; }\n';
 
-export function makePost(renderer, scene, cam, hi, sky) {
+export function makePost(renderer, scene, cam, hi, sky, wet) {
   const gl = renderer.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
   /** Shaders are made for the picture they will draw into: for the screen they would be others. For the whole scene, or for one thing. */
   const shadersFor = (picture, what = scene) => { renderer.setRenderTarget(picture); try { return renderer.compileAsync(what, cam, scene); } finally { renderer.setRenderTarget(null); } };

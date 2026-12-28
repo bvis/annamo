@@ -1,7 +1,7 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
 import { THREE, canvas, hash, late, SPARE, IMG } from '../shared/util.js';
-import { oneColor } from '../render/later.js';
+import { oneColor } from '../shared/later.js';
 import { RETRO, patches } from '../render/retro.js';
 import PARTS from './parts.json';
 import { PAVING } from '#city/facts';

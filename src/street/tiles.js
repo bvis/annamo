@@ -1,7 +1,7 @@
 import {MOBILE} from '../shared/detail.js';
 import {crossings} from '../shared/streets.js';
 import {pieces} from '../traffic/cycling.js';
-import { borders } from '../render/lamps.js';
+import { borders } from './lamps.js';
 import { planTiles } from './stream.js';
 import { warm } from '../render/warm.js';
 import { behind, hideAll } from '../render/behind.js';
