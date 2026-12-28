@@ -16,21 +16,26 @@ export function received(lamps, p, n, base) {
   }
   return Math.min(e, 2.4);
 }
+const less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 export class Kit {
   constructor() { this.by = new Map(); this.lamps = []; this.base = .1; }
   under(lamps, base) { this.lamps = lamps; this.base = base; return this; }
   bin(mat) { return this.by.get(mat) ?? this.by.set(mat, { p: [], n: [], t: [], c: [], i: [] }).get(mat); }
-  /** A flat piece from corner o along u and v, turned towards `to`. uv: [left, bottom, right, top]. glow: lit from within. */
-  sheet(mat, o, u, v, { to = null, uv = [0, 0, 1, 1], color = '#fff', step = 1.6, glow = 0 } = {}) {
-    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(a => a / l);
-    const back = to && n[0] * (to[0] - o[0]) + n[1] * (to[1] - o[1]) + n[2] * (to[2] - o[2]) < 0; if (back) n = n.map(a => -a);
-    const nu = Math.max(1, Math.ceil(Math.hypot(...u) / step)), nv = Math.max(1, Math.ceil(Math.hypot(...v) / step)), B = this.bin(mat), at = B.p.length / 3; col.set(color);
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const a = i / nu, b = j / nv, p = [0, 1, 2].map(k => o[k] + u[k] * a + v[k] * b), e = glow || received(this.lamps, p, n, this.base);
-      B.p.push(...p); B.n.push(...n); B.t.push(uv[0] + (uv[2] - uv[0]) * a, uv[1] + (uv[3] - uv[1]) * b); B.c.push(col.r * e, col.g * e, col.b * e);
-    }
+  /** One corner at p facing n, with its place on the picture (s, t) and the light that falls on it. */
+  corner(B, p, n, s, t, glow = 0) { const e = glow || received(this.lamps, p, n, this.base); B.p.push(...p); B.n.push(...n); B.t.push(s, t); B.c.push(col.r * e, col.g * e, col.b * e); }
+  /** The triangles between rows of corners, the first of them number `at`: nu pieces long and nv high. */
+  net(B, at, nu, nv, back) {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = at + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; B.i.push(...(back ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }
     return this;
+  }
+  /** A flat piece from corner o along u and v, turned towards `to`. uv: [left, bottom, right, top]. glow: lit from within. */
+  sheet(mat, o, u, v, { to = null, uv = [0, 0, 1, 1], color = '#fff', step = 1.6, glow = 0 } = {}) {
+    let n = unit(cross(u, v)); const back = to && dot(n, less(to, o)) < 0; if (back) n = n.map(a => -a);
+    const nu = Math.max(1, Math.ceil(Math.hypot(...u) / step)), nv = Math.max(1, Math.ceil(Math.hypot(...v) / step)), B = this.bin(mat), at = B.p.length / 3; col.set(color);
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const a = i / nu, b = j / nv; this.corner(B, [0, 1, 2].map(k => o[k] + u[k] * a + v[k] * b), n, uv[0] + (uv[2] - uv[0]) * a, uv[1] + (uv[3] - uv[1]) * b, glow);
+    }
+    return this.net(B, at, nu, nv, back);
   }
   /** A block between two corners. skip: faces nobody sees, such as '-y'. */
   block(mat, x0, y0, z0, x1, y1, z1, { skip = '', ...o } = {}) {
@@ -46,7 +51,7 @@ export class Kit {
     for (let k = 0; k + 1 < line.length; k++) {
       const [a, b] = [line[k], line[k + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = B.p.length / 3;
       const bend = i => { const p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)], m = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let n = [-(q[1] - p[1]) / m, (q[0] - p[0]) / m]; if (n[0] * (to[0] - line[i][0]) + n[1] * (to[1] - line[i][1]) < 0 !== away) n = [-n[0], -n[1]]; return [0, n[1], n[0]]; };
-      for (const [i, q] of [[k, a], [k + 1, b]]) { const n = bend(i); for (let j = 0; j <= nx; j++) { const x = x0 + (x1 - x0) * j / nx, p = [x, q[1], q[0]], e = received(this.lamps, p, n, this.base); B.p.push(...p); B.n.push(...n); B.t.push(x / tile[0], (along + (i > k ? l : 0)) / tile[1]); B.c.push(col.r * e, col.g * e, col.b * e); } }
+      for (const [i, q] of [[k, a], [k + 1, b]]) { const n = bend(i); for (let j = 0; j <= nx; j++) { const x = x0 + (x1 - x0) * j / nx, p = [x, q[1], q[0]]; this.corner(B, p, n, x / tile[0], (along + (i > k ? l : 0)) / tile[1]); } }
       const n = bend(k), face = (b[1] - a[1]) * n[2] - (b[0] - a[0]) * n[1]; // which way the triangles have to turn to be seen from inside
       for (let j = 0; j < nx; j++) { const p = at + j, q = p + 1, r = p + nx + 1, s = r + 1; B.i.push(...(face > 0 ? [p, q, r, q, s, r] : [p, r, q, q, r, s])); }
       along += l;
@@ -65,36 +70,32 @@ Kit.prototype.web = function (mat, A, B, rows, { to, uv = (i, j) => [i, j], colo
   const at = (i, j) => [0, 1, 2].map(k => A[i][k] + (B[i][k] - A[i][k]) * j / rows);
   for (let i = 0; i + 1 < A.length; i++) for (let j = 0; j < rows; j++) {
     const q = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)], u = q[1].map((v, k) => v - q[0][k] + q[3][k] - q[2][k]), v = q[2].map((w, k) => w - q[0][k] + q[3][k] - q[1][k]);
-    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n); if (l < 1e-9) continue; n = n.map(a => a / l); const back = n[0] * (to[0] - q[0][0]) + n[1] * (to[1] - q[0][1]) + n[2] * (to[2] - q[0][2]) < 0; if (back) n = n.map(a => -a);
+    let n = cross(u, v); if (Math.hypot(...n) < 1e-9) continue; n = unit(n); const back = dot(n, less(to, q[0])) < 0; if (back) n = n.map(a => -a);
     const P = this.bin(mat), s = P.p.length / 3; col.set(color);
-    q.forEach((p, k) => { const e = glow || received(this.lamps, p, n, this.base); P.p.push(...p); P.n.push(...n); P.t.push(...uv(i + (k & 1), (j + (k >> 1)) / rows, p)); P.c.push(col.r * e, col.g * e, col.b * e); });
-    P.i.push(...(back ? [s, s + 2, s + 1, s + 1, s + 2, s + 3] : [s, s + 1, s + 2, s + 1, s + 3, s + 2]));
+    q.forEach((p, k) => this.corner(P, p, n, ...uv(i + (k & 1), (j + (k >> 1)) / rows, p), glow)); this.net(P, s, 1, 1, back);
   }
   return this;
 };
-const less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 /** Added to Kit: a rounded surface. f(u, v) with u and v from 0 to 1 gives its points; `to` is where it is seen from (or, with away, the side it turns its back on). */
 Kit.prototype.patch = function (mat, f, nu, nv, { to, away = false, color = '#fff', glow = 0, uv = (u, v) => [u, v] } = {}) {
   const B = this.bin(mat), at = B.p.length / 3, e = 1e-3, P = (u, v) => f(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
   const over = (u, v) => cross(less(P(u + e, v), P(u - e, v)), less(P(u, v + e), P(u, v - e))), across = (u, v) => { const n = over(u, v); return unit(Math.hypot(...n) > 1e-9 ? n : over(u, v < .5 ? v + .04 : v - .04)); }, n0 = across(.5, .5), back = dot(n0, less(to, f(.5, .5))) < 0 !== away; col.set(color);
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v); let n = across(u, v); if (back) n = [-n[0], -n[1], -n[2]]; const l = glow || received(this.lamps, p, n, this.base); B.p.push(...p); B.n.push(...n); B.t.push(...uv(u, v, p)); B.c.push(col.r * l, col.g * l, col.b * l); }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = at + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; B.i.push(...(back ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }
-  return this;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v); let n = across(u, v); if (back) n = [-n[0], -n[1], -n[2]]; this.corner(B, p, n, ...uv(u, v, p), glow); }
+  return this.net(B, at, nu, nv, back);
 };
 /** Added to Kit: a round bar that follows the points. */
 Kit.prototype.tube = function (mat, points, r, { sides = 7, color = '#fff', glow = 0 } = {}) {
   const B = this.bin(mat), at = B.p.length / 3, n = points.length; col.set(color); let side = null;
   points.forEach((p, k) => {
     const d = unit(less(points[Math.min(n - 1, k + 1)], points[Math.max(0, k - 1)])); side = side ? unit(less(side, d.map(a => a * dot(side, d)))) : unit(cross(d, Math.abs(d[1]) > .8 ? [1, 0, 0] : [0, 1, 0])); const other = cross(d, side);
-    for (let i = 0; i <= sides; i++) { const a = i / sides * 2 * Math.PI, m = [0, 1, 2].map(j => side[j] * Math.cos(a) + other[j] * Math.sin(a)), q = p.map((v, j) => v + m[j] * r), l = glow || received(this.lamps, q, m, this.base); B.p.push(...q); B.n.push(...m); B.t.push(i / sides, k); B.c.push(col.r * l, col.g * l, col.b * l); }
+    for (let i = 0; i <= sides; i++) { const a = i / sides * 2 * Math.PI, m = [0, 1, 2].map(j => side[j] * Math.cos(a) + other[j] * Math.sin(a)), q = p.map((v, j) => v + m[j] * r); this.corner(B, q, m, i / sides, k, glow); }
   });
-  for (let k = 0; k + 1 < n; k++) for (let i = 0; i < sides; i++) { const a = at + k * (sides + 1) + i, b = a + 1, c = a + sides + 1, d = c + 1; B.i.push(a, b, c, b, d, c); }
-  return this;
+  return this.net(B, at, sides, n - 1, false);
 };
 /** Added to Kit: a disc or drum lying along x, y or z, closed at both ends. */
 Kit.prototype.drum = function (mat, [x, y, z], r, long, axis = 'z', { sides = 18, color = '#fff', hub = color } = {}) {
   const k = 'xyz'.indexOf(axis), end = s => { const p = [x, y, z]; p[k] += s * long / 2; return p; }, A = end(-1), C = end(1); this.tube(mat, [A, C], r, { sides, color });
-  for (const [c, s] of [[A, -1], [C, 1]]) { const n = [0, 0, 0]; n[k] = s; const u = k === 1 ? [1, 0, 0] : [0, 1, 0], v = cross(n, u), B = this.bin(mat), at = B.p.length / 3; col.set(hub); const put = p => { const l = received(this.lamps, p, n, this.base); B.p.push(...p); B.n.push(...n); B.t.push(0, 0); B.c.push(col.r * l, col.g * l, col.b * l); }; put(c); for (let i = 0; i <= sides; i++) { const a = i / sides * 2 * Math.PI; put(c.map((q, j) => q + r * (u[j] * Math.cos(a) + v[j] * Math.sin(a)))); } for (let i = 1; i <= sides; i++) B.i.push(at, at + i, at + i + 1); }
+  for (const [c, s] of [[A, -1], [C, 1]]) { const n = [0, 0, 0]; n[k] = s; const u = k === 1 ? [1, 0, 0] : [0, 1, 0], v = cross(n, u), B = this.bin(mat), at = B.p.length / 3; col.set(hub); const put = p => this.corner(B, p, n, 0, 0); put(c); for (let i = 0; i <= sides; i++) { const a = i / sides * 2 * Math.PI; put(c.map((q, j) => q + r * (u[j] * Math.cos(a) + v[j] * Math.sin(a)))); } for (let i = 1; i <= sides; i++) B.i.push(at, at + i, at + i + 1); }
   return this;
 };
 let levels = []; // all plates bend at the same heights, so that no light shows between them
