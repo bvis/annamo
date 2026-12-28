@@ -25,6 +25,9 @@ export const falls = () => {};
     `bench` (the metal one), `shelter`, `signal` and `walk` (the lenses stay where they are), `basket`, `bin(color, kind)`, `bollards` (a list, in the order of src/street/streetPosts.js). And `men`, the
     colors and heights of the red and the green man. What is left out looks as in src/nature/nature.js. */
 export const PROPS = {};
+/** What buses wear on their sides, by their paint in BUSES (facts.js): `width` in metres, `draw(ctx)` on 512 by 128 dots, and `coat`, shader code that paints the side
+    first. A paint left out stays bare. busBadge.js has the common oval. */
+export const BUS_BADGES = {};
 /** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/buildings/textures.js, a function of the drawing kit
     and which of three; doors by their names there, a function of the sheet. */
 export const WINDOWS = {}, DOORS = {};
