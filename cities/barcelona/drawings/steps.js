@@ -1,10 +1,12 @@
-import { FALLS } from '../facts.js';
 import { FORT_WALLS, fort, inFort } from './fort.js';
 import { H } from '../../../src/shared/land.js';
 import { JAUME_FOOT } from './skylinePlan.js';
 import { STORE_WALLS } from './cortePlan.js';
 import { seafront, cleared } from './seafrontPlan.js';
 import { insidePoints as within } from '../../../src/shared/ring.js';
+/** The Cascada in the Ciutadella: a pool between two arms of steps that climb to the terrace round the arch. Heights over the ground. */
+export const FALLS = { x: 2136.5, z: -882, yaw: 0, terrace: 6.8, ring: [[2109.4, -872], [2109.6, -876], [2122.6, -889.6], [2150.4, -889.5], [2163.6, -876.5], [2163.6, -872], [2150, -872], [2142.9, -879.9], [2128.4, -879.9], [2122.3, -872]],
+  pool: [[2103.4, -834], [2110, -828], [2123, -816.4], [2132, -813.7], [2142, -813.6], [2154, -818], [2161, -825.5], [2169.6, -834], [2169.6, -844], [2149.7, -844], [2149.7, -872], [2142.8, -879.7], [2128.5, -879.7], [2122.4, -871], [2122.4, -844.6], [2103.4, -844.6]] };
 /* Great flights of steps outdoors: a strip on the hillside that whoever walks there climbs. No graphics here. A flight runs from its
    head at (x, z) in the direction `yaw` (forward = sin, cos), `w` metres wide and `l` long, and never dips below the ground. */
 const D = .5;
@@ -19,7 +21,7 @@ export function profile(f, lift = .3) {
 /** A flight that falls evenly from a terrace, `fall` above the ground at the head, to the ground at its foot. */
 export const slope = f => { const n = Math.ceil(f.l / D), a = H(FALLS.x, FALLS.z) + f.fall, p = frame(f, 0, f.l), b = H(p.x, p.z) + .3; return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 const PALACE = { x: -626.4, z: 1493.2, yaw: Math.PI + Math.atan2(.4615, .8871) };
-export { FALLS, PALACE };
+export { PALACE };
 /** The Palau Nacional's two flights beside the cascades. */
 export const FLIGHTS = [-1, 1].map(s => ({ ...frame(PALACE, s * 21, 47), w: 10, l: 96 }));
 /** Park Güell: the hall of columns faces the gate; `d` runs down to it. The square on its roof is level, its hill side lies on the ground. */

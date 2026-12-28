@@ -1,4 +1,4 @@
-import { THREE, box, merge, tint } from '../shared/util.js';
+import { THREE, box, merge, tint } from '../../../src/shared/util.js';
 
 // The MTM outline at Comte d'Urgell is a racetrack, about 4.65 by 2.6 m.
 // The municipal orthophoto shows a pale rounded roof beside the crossing.

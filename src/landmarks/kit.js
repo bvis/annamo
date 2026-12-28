@@ -6,6 +6,7 @@ import { POLES } from '#city/facts';
 import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
 import { grain } from '../buildings/textures.js';
 import { night } from '../buildings/city.js';
+import { noiseGLSL, wet } from '../sky/weather.js';
 import {homeLightGLSL} from '../buildings/homeLight.js';
 import { reflects, through } from '../render/glass.js';
 /* What the well-known buildings are drawn with. Walls are painted on sheets measured in metres, x to the right and y up from the
@@ -142,3 +143,5 @@ const cloth = (X, y, z, c, i, k, n, h, upright) => { const w = upright ? .82 / n
 /** The flags of a public building, the first `n` of the city's POLES. */
 export const flags = (x, y, z, n = 3) => POLES.slice(0, n).flatMap(({ stripes, upright }, i, all) => { const X = x + (i - (all.length - 1) / 2) * 1.1, o = [rod([X, y, z], [X, y + .9, z + 1.7], .025, '#d9d9d6', .02, 5)]; stripes.forEach((c, k) => o.push(...cloth(X, y + .78, z + 1.45, c, i, k, stripes.length, 1.15, upright))); return o; });
 export { THREE, box, ball, rod, tint, hash };
+/** For drawings with a shader of their own: how dark it is, and rain, wind and the clock. */
+export { night, wet, noiseGLSL };

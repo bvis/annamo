@@ -1,5 +1,5 @@
-import { THREE, box, merge } from '../shared/util.js';
-import { lengthwise } from '../shared/ring.js';
+import { THREE, box, merge } from '../../../src/shared/util.js';
+import { lengthwise } from '../../../src/shared/ring.js';
 
 // The two west canopies share the hall ID. Exclude its cross-shaped ring.
 const covers = new Set([2645554,7097495,3730455,4063958]);
