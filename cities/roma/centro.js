@@ -5,6 +5,7 @@ import { THREE, Sheet, drum, cap, box, ball, rod, tint, flat } from '../../src/l
 import { once } from '../../src/landmarks/once.js';
 import { H } from '../../src/shared/land.js';
 import { COLOSSEUM } from './facts.js';
+import { circle, sidesOf } from '../../src/shared/ring.js';
 
 export { once };
 export const TRAVERTINE = '#d8ccb2', PALE = '#e4dac4', LEAD = '#8f9ba1', TILE = '#a5674a', BRONZE = '#4f5a4c', MARBLE = '#efebe0', GRANITE = '#a39a90', PINK = '#bd8670', WATER = '#54808a';
@@ -73,8 +74,10 @@ export const later = { build(w, units) { w.clad(units, plaster(), u => u.h - 3);
 export const tower = { build(w, units) { w.clad(units, belfry(), u => u.h); for (const u of units) w.add(drum(Math.sqrt(u.area) * .76, .1, Math.sqrt(u.area) * .8, u.x, u.h, u.z, TILE, 4, Math.PI / 4)); } };
 
 // ---- triumphal arches
+/** A round-headed opening in a wall, for the holes of a shape: its middle, half its width, its height, and where it begins. */
+export const archway = (m, r, h, from = .01) => { const p = new THREE.Path(); p.moveTo(m - r, from); p.lineTo(m - r, h - r); p.absarc(m, h - r, r, Math.PI, 0, true); p.lineTo(m + r, from); p.closePath(); return p; };
 export function triumph(w, x, z, turn, L, W, Y, three, y = 0) {
-  const S = new THREE.Shape([[-L / 2, 0], [L / 2, 0], [L / 2, Y], [-L / 2, Y]].map(p => new THREE.Vector2(...p))), hole = (c, r, h) => { const p = new THREE.Path(); p.moveTo(c - r, 0); p.lineTo(c - r, h - r); p.absarc(c, h - r, r, Math.PI, 0, true); p.lineTo(c + r, 0); p.closePath(); S.holes.push(p); };
+  const S = new THREE.Shape([[-L / 2, 0], [L / 2, 0], [L / 2, Y], [-L / 2, Y]].map(p => new THREE.Vector2(...p))), hole = (c, r, h) => S.holes.push(archway(c, r, h, 0));
   hole(0, L * .13, Y * .56); if (three) for (const s of [-1, 1]) hole(s * L * .3, L * .066, Y * .36);
   const g = new THREE.ExtrudeGeometry(S, { depth: W, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -W / 2), F = { x, z, yaw: turn }, P = [tint(g, '#d3c6a9'), box(L + 1, .9, W + 1.2, 0, Y * .7, 0, PALE), box(L + .8, .7, W + 1, 0, Y - .3, 0, PALE)];
   for (const s of [-1, 1]) for (const k of three ? [-.47, -.2, .2, .47] : [-.42, .42]) P.push(...column(k * L, s * (W / 2 + .8), 0, Y * .68, .5, '#d9c08c'), ...(three ? figure(k * L, Y * .74, s * (W / 2 + .5), 1.3, PALE) : []));
@@ -129,7 +132,7 @@ export function fountain(w, x, z, r, kind = 'bowl') { const y = street(x, z); w.
 function ruin(w, x, z, turn, n, step, h, r, c = '#d6cab0') { const y = street(x, z), F = { x, z, yaw: turn }; w.put(F, [box(n * step + 1, 1.6, 4, 0, .8, 0, '#a8957a'), ...Array.from({ length: n }, (_, i) => column((i - (n - 1) / 2) * step, 0, 1.6, h, r, c)).flat(), box((n - 1) * step + r * 3, h * .14, r * 2.6, 0, 1.6 + h * 1.07, 0, c)], y); }
 const RINGS = [[865.6, -256, 3], [595.4, 1050, 3.4], [1522.4, 1399.5, 3.2], [1167.2, 839.5, 3.2], [1057.7, 858.3, 2.4], [2774.7, 1264.8, 2.6], [1723.8, 1032.4, 5], [2514.3, 633.6, 15], [1870.7, 526.9, 5], [898.2, 1010.2, 4.4], [364.5, 2098, 3.6]];
 /** What stops a wheel. */
-export const BARRIERS = [...loop(94, 78, 56).map((p, i, a) => [...p, ...a[(i + 1) % a.length]]), ...RINGS.flatMap(([x, z, r]) => Array.from({ length: 8 }, (_, i) => [i, i + 1].flatMap(k => [x + r * Math.cos(k * Math.PI / 4), z + r * Math.sin(k * Math.PI / 4)])))];
+export const BARRIERS = [...sidesOf(loop(94, 78, 56)), ...RINGS.flatMap(q => sidesOf(circle(...q)))];
 /** Far blocks that would stand inside a dome. */
 export const domed = (x, z, h) => h > 23 && DOMES.some(d => Math.abs(d[1] - x) < 3 && Math.abs(d[2] - z) < 3 && h > d[5] + 6);
 /** Everything that stands by itself, whichever squares are up; `stand` gives each its own group, drawn from so many metres on. */

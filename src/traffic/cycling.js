@@ -1,5 +1,6 @@
 import {lane} from '../shared/streets.js';
 import { clamp, wrap } from '../shared/numbers.js';
+import { along as onLine } from '../shared/line.js';
 /* Cyclists ride on from one marked lane to the next. Each lane is held twice, once per direction, in world metres.
    Between two lanes they follow a curve; where nothing goes on, they turn round. */
 const SIDE=.46, REACH=48;
@@ -46,11 +47,6 @@ export function curve(p,q) {
   }
   return {pts,L};
 }
-const bent=(c,s)=>{
-  let i=1; while(i<c.pts.length-1 && c.pts[i][2]<s) i++;
-  const a=c.pts[i-1],b=c.pts[i],l=b[2]-a[2]||1,t=clamp((s-a[2])/l,0,1);
-  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/l,(b[1]-a[1])/l];
-};
 
 /** Where one can ride on to, best first: straight ahead and near. */
 export function onward(p,all,raised=()=>false) {
@@ -156,7 +152,7 @@ export class Cyclists {
         if(c.way){ if(c.s<c.way.L) break; c.s-=c.way.L; c.way=null; c.p=c.then; c.then=c.link=null; }
         else { if(c.s<c.p.L) break; c.link??=this.choose(c.p,raised); c.s-=c.p.L; c.then=c.link.q; c.way=c.link.way; if(!c.way){ c.p=c.then; c.then=c.link=null; } }
       }
-      const [x,z,dx,dz]=c.way ? bent(c.way,c.s) : spot(c.p,c.s);
+      const [x,z,dx,dz]=c.way ? onLine(c.way.pts,clamp(c.s,0,c.way.L)) : spot(c.p,c.s);
       c.dx=dx; c.dz=dz;
       c.x=x-dz*c.off; c.z=z+dx*c.off;
       const yaw=Math.atan2(-dx,-dz), turn=wrap(yaw-c.yaw);

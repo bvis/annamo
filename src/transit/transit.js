@@ -1,5 +1,6 @@
 import {CLOCK} from '#city/facts';
 import {rail} from '../subway/lines.js';
+import { listAt } from '../shared/lists.js';
 
 const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:CLOCK.timeZone,
   year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -64,7 +65,7 @@ export class Transit {
   /** When the next vehicles are timed at stops: refs are [pattern, stop] pairs. Sorted, soonest first. */
   arrivals(now,refs,horizon=1800) {
     const {trips,times}=this.data;
-    this.byPattern??=trips.reduce((m,t)=>(m.get(t[2])??m.set(t[2],[]).get(t[2])).push(t)&&m,new Map());
+    this.byPattern??=trips.reduce((m,t)=>listAt(m, t[2]).push(t)&&m,new Map());
     const [day,midnight]=local(now), found=[];
     for(const offset of [1,0,-1]) {
       const kind=dayKind(day+offset*86400000), start=midnight+offset*86400;

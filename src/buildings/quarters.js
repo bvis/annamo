@@ -1,11 +1,12 @@
 import { hash, pick } from '../shared/hash.js';
 import { QUARTERS } from '#city/facts';
 import * as FACTS from '#city/facts';
+import { listAt, bySquare } from '../shared/lists.js';
 /* How a house looks: read from its photograph where there is one (tools/facades.md); beside photographed houses, after one of them of about
    its height and age; elsewhere after the period it was built in, its quarter and its size. Codes as in tools/facades.md. */
 let SEEN = {}, near = new Map(), all = [], built = new Map(), coats = new Map();
-export function setSeen(d, years = new Map()) { SEEN = d; built = new Map(Object.entries(d).map(([b, s]) => [s, years.get(+b) ?? 0])); near = new Map(); all = Object.values(d); for (const s of all) { const k = Math.floor(s[6] / 250) + ',' + Math.floor(s[7] / 250); (near.get(k) ?? near.set(k, []).get(k)).push(s); }
-  coats = new Map(); for (const s of all) { const p = periodOf(built.get(s)); if (p >= 0) { const k = p + s[0][1]; const c = calm(s[5]); if (c) (coats.get(k) ?? coats.set(k, []).get(k)).push(c); } } }
+export function setSeen(d, years = new Map()) { SEEN = d; built = new Map(Object.entries(d).map(([b, s]) => [s, years.get(+b) ?? 0])); all = Object.values(d); near = bySquare(all, 250, [6, 7]);
+  coats = new Map(); for (const s of all) { const p = periodOf(built.get(s)); if (p >= 0) { const k = p + s[0][1]; const c = calm(s[5]); if (c) listAt(coats, k).push(c); } } }
 /** A photographed color for a house of which there is no photograph: a quarter grayer, so that no guess stands out, and no greens, which are rare. */
 export function calm(hex) { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), m = .3 * r + .59 * g + .11 * b; return g > r && g > b ? null : '#' + [r, g, b].map(v => Math.round(v + (m - v) * .28).toString(16).padStart(2, '0')).join(''); }
 /** The colors that photographed houses of the period and the material have, if there are enough of them to choose from. */

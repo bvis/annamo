@@ -2,10 +2,11 @@ import { PARKS } from '#city/facts';
 import * as FACTS from '#city/facts';
 
 import { clamp } from '../shared/numbers.js';
+import { nearestAlong } from '../shared/line.js';
 
 function pointSegDist(x, z, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;
-  const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
+  const t = nearestAlong(x, z, ax, az, dx, dz);
   const px = ax + dx * t, pz = az + dz * t;
   const dist = Math.hypot(x - px, z - pz);
   // Coastline runs SW -> NE; cross > 0 is seaward (SE).

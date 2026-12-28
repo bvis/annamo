@@ -1,5 +1,6 @@
 import { THREE, box, merge, tint } from '../shared/util.js';
 import { postsUnder } from '../shared/posts.js';
+import { area } from '../shared/ring.js';
 
 // Open roofs that the municipal map draws like houses: filling stations, shelters, covered yards.
 // tools/small_structures.py marks them with 3 in the fourth place of a unit. The outline is the
@@ -10,9 +11,8 @@ const light = new THREE.MeshBasicMaterial({ color: '#fff1c8' });
 
 export function openRoof(t, u) {
   if (u.pub !== OPEN_ROOF) return false;
-  const { rings } = u, { spots, angle } = postsUnder(rings), o = rings[0]; let area = 0;
-  for (let i = 0; i < o.length; i += 2) { const j = (i + 2) % o.length; area += o[i] * o[j + 1] - o[j] * o[i + 1]; }
-  const small = Math.abs(area) / 2 < 45, clear = small ? 2.6 : 4.3, deep = small ? .16 : .5, y = u.base + clear, V = r => { const p = []; for (let i = 0; i < r.length; i += 2) p.push(new THREE.Vector2(r[i], -r[i + 1])); return p; };
+  const { rings } = u, { spots, angle } = postsUnder(rings), o = rings[0];
+  const small = Math.abs(area(o)) < 45, clear = small ? 2.6 : 4.3, deep = small ? .16 : .5, y = u.base + clear, V = r => { const p = []; for (let i = 0; i < r.length; i += 2) p.push(new THREE.Vector2(r[i], -r[i + 1])); return p; };
   const shape = new THREE.Shape(V(o)); for (const h of rings.slice(1)) shape.holes.push(new THREE.Path(V(h)));
   const slab = (from, high, color) => tint(new THREE.ExtrudeGeometry(shape, { depth: high, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y + from, 0), color);
   const parts = [slab(0, deep * .8, '#d9d8d2'), slab(deep * .8, deep * .2, '#8d9190')], lamps = [];

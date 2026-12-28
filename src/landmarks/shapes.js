@@ -1,23 +1,23 @@
 import { THREE, flat, front, tint, box, drum } from './kit.js';
+import { areaOf, outward } from '../shared/ring.js';
+import { mix } from '../shared/line.js';
 /* Shapes that several landmarks share: rows of gabled halls over any outline, walls round an outline with holes, skylights. */
 export { once } from './once.js';
-export { insidePoints as inside } from '../shared/ring.js';
+export { insidePoints as inside, outward } from '../shared/ring.js';
 const V2 = p => new THREE.Vector2(...p);
-/** The outline running so that `front` of each of its sides looks outward. */
-export const outward = ring => { let A = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; A += p[0] * q[1] - q[0] * p[1]; }); return A > 0 ? ring : [...ring].reverse(); };
 export const sides = ring => { const r = outward(ring); return r.map((p, i) => front(...p, ...r[(i + 1) % r.length])).filter(F => F.w > .05); };
 /** Walls round an outline (or, with `hole`, round a courtyard) under a repeating sheet. */
 export function walls(w, ring, sheet, y0, y1, hole = false) {
   for (const F of sides(ring)) { const f = hole ? { ...F, yaw: F.yaw + Math.PI } : F, n = F.w < sheet.W * .5 ? F.w / sheet.W : Math.round(F.w / sheet.W); w.hang(f, sheet, -F.w / 2, F.w / 2, y0, y1, 0, [0, 0, n, sheet.tall ? (y1 - y0) / sheet.H : 1]); }
 }
-export const cut = (poly, v, at, keep) => { const o = []; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], a = (v(p) - at) * keep, b = (v(q) - at) * keep; if (a >= 0) o.push(p); if (a > 0 !== b > 0 && a !== b) { const t = a / (a - b); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return o; };
+export const cut = (poly, v, at, keep) => { const o = []; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], a = (v(p) - at) * keep, b = (v(q) - at) * keep; if (a >= 0) o.push(p); if (a > 0 !== b > 0 && a !== b) { const t = a / (a - b); o.push(mix(p, q, t)); } }); return o; };
 /** Halls side by side, each `P` wide with a gable roof along `yaw`: the first valley lies `v0` metres from the middle of the map. Gives the height of the roof anywhere. */
 export function halls(w, ring, { yaw, P, v0, eave, rise, color, gable }) {
   const c = Math.cos(yaw), s = Math.sin(yaw), v = p => p[0] * s + p[1] * c, top = p => { const k = (((v(p) - v0) / P) % 1 + 1) % 1; return eave + rise * (1 - Math.abs(2 * k - 1)); };
   const r = outward(ring), l = Math.hypot(P / 2, rise);
   for (const f of THREE.ShapeUtils.triangulateShape(r.map(V2), [])) {
     const T = f.map(i => r[i]), lo = Math.floor((Math.min(...T.map(v)) - v0) / (P / 2)), hi = Math.ceil((Math.max(...T.map(v)) - v0) / (P / 2));
-    for (let k = lo; k < hi; k++) { let q = cut(cut(T, v, v0 + k * P / 2, 1), v, v0 + (k + 1) * P / 2, -1); if (q.length < 3) continue; const up = (k & 1) ? 1 : -1, n = [s * rise / l * up, P / 2 / l, c * rise / l * up], y = p => { const t = (v(p) - v0) / (P / 2) - k; return eave + rise * ((k & 1) ? 1 - t : t); }; const A = q.reduce((a, p, i) => { const z = q[(i + 1) % q.length]; return a + p[0] * z[1] - z[0] * p[1]; }, 0); if (A > 0) q = q.reverse(); w.add(flat(q.map(p => [p[0], y(p), p[1]]), n, color)); }
+    for (let k = lo; k < hi; k++) { let q = cut(cut(T, v, v0 + k * P / 2, 1), v, v0 + (k + 1) * P / 2, -1); if (q.length < 3) continue; const up = (k & 1) ? 1 : -1, n = [s * rise / l * up, P / 2 / l, c * rise / l * up], y = p => { const t = (v(p) - v0) / (P / 2) - k; return eave + rise * ((k & 1) ? 1 - t : t); }; if (areaOf(q) > 0) q = q.reverse(); w.add(flat(q.map(p => [p[0], y(p), p[1]]), n, color)); }
   }
   for (const F of sides(ring)) { // the gables over the walls
     const cs = Math.cos(F.yaw), sn = Math.sin(F.yaw), at = u => [F.x + u * cs, F.z - u * sn], a = v(at(-F.w / 2)), b = v(at(F.w / 2)), U = [-F.w / 2, F.w / 2]; if (Math.abs(b - a) > .2) for (let k = Math.ceil((Math.min(a, b) - v0) / (P / 2)); v0 + k * P / 2 < Math.max(a, b); k++) U.push(-F.w / 2 + (v0 + k * P / 2 - a) / (b - a) * F.w); U.sort((p, q) => p - q);

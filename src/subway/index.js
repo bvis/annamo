@@ -8,12 +8,13 @@ import { SIT, WAIT, PHONE, variants } from '../people/poses.js';
 import { wet } from '../sky/weather.js';
 import { look } from './stations.js';
 import { entrances, links } from './net.js';
-import { along, rail, outside } from './lines.js';
+import { rail, outside } from './lines.js';
 import { ESC, arrive, carried, changing, floor, from, leaving, plan, walk } from './plan.js';
 import { build } from './station.js';
 import { screen } from './screen.js';
 import { EVERY, GOES, GONE, TRAIN, beside, between, closing, next, room, since, visit, wait } from './service.js';
 import { train } from './train.js';
+import { along } from '../shared/line.js';
 const NEAR = 6.5;
 export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
   const plans = new Map(), net = lines.map(l => { const p = rail(l.ways[0].track); return { color: l.color, p, s: l.ways[0].stops.map(s => { let i = 1; while (i < p.length - 1 && p[i][2] < s[1]) i++; return p[i]; }) }; });
@@ -102,10 +103,11 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
       show.sky?.color.set('#d9e8f4').lerp(new THREE.Color('#141c33'), dark);
       if (walkers) {
         const rain = wet.uRain.value; wet.uRain.value = 0; walkers.begin(0, 0); // no umbrellas down here
-        for (const q of show.people) { const d = Math.hypot(q.x - you.x, q.z - you.z); if (d < .45) continue; M.compose(P.set(q.x, 0, q.z), Q.setFromAxisAngle(Y, q.yaw), ONE); walkers.put(Math.floor(q.seed * variants), d, M.elements, T * .1 + q.seed, .75 + .25 * (q.seed * 7 % 1), q.sits ? SIT : q.reads ? PHONE : WAIT); }
+        const stay = (q, d) => walkers.put(Math.floor(q.seed * variants), d, M.elements, T * .1 + q.seed, .75 + .25 * (q.seed * 7 % 1), q.sits ? SIT : q.reads ? PHONE : WAIT);
+        for (const q of show.people) { const d = Math.hypot(q.x - you.x, q.z - you.z); if (d < .45) continue; M.compose(P.set(q.x, 0, q.z), Q.setFromAxisAngle(Y, q.yaw), ONE); stay(q, d); }
         for (const t of show.trains) if (t.now) for (const q of t.aboard) {
           const x = t.group.position.x + t.d * q.x, z = t.group.position.z + t.d * q.z, d = Math.hypot(x - you.x, z - you.z); if (d > 48 || d < .45) continue;
-          M.compose(P.set(x, 0, z), Q.setFromAxisAngle(Y, q.yaw + (t.d > 0 ? 0 : Math.PI)), ONE); walkers.put(Math.floor(q.seed * variants), d, M.elements, T * .1 + q.seed, .75 + .25 * (q.seed * 7 % 1), q.sits ? SIT : q.reads ? PHONE : WAIT);
+          M.compose(P.set(x, 0, z), Q.setFromAxisAngle(Y, q.yaw + (t.d > 0 ? 0 : Math.PI)), ONE); stay(q, d);
         }
         walkers.end(); wet.uRain.value = rain;
       }

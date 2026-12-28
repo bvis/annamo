@@ -1,6 +1,7 @@
 import { Sheet, GLASS, THREE, box, hash } from '../../../src/landmarks/kit.js';
 import { frame, FORUM } from './steps.js';
 import { once } from '../../../src/landmarks/once.js';
+import { areaOf } from '../../../src/shared/ring.js';
 /* Two great solids on the Diagonal: the Disseny Hub, a metal shell that juts out over the street at both ends (drawn after a photograph
    by its south-west side), and the Fòrum building, a blue triangle that floats over the square with mirror cut into its walls. */
 const STEEL = '#8c8e91', zinc = once(() => { const s = new Sheet(12, 9, 80); s.tall = true; s.r(0, 0, 12, 9, '#66686b'); for (let j = 0; j < 18; j++) { let x = 0; for (let i = 0; x < 12; i++) { const l = 1.5 + hash(i, j, 3) * 1.2, k = hash(i, j, 7), W = Math.min(l, 12 - x); s.r(x, j * .5 + .02, W - .02, .47, k < .08 ? '#a9abaf' : ['#888a8d', '#8f9194', '#818386', '#96989b'][Math.floor(k * 4)]).r(x, j * .5 + .4, W - .02, .06, 'rgba(210,214,218,.22)'); x += l; } } return s; });
@@ -10,7 +11,7 @@ export function dissenyHub(w, units) {
   const F = { x: 2258.9, z: -2280.6, yaw: -Math.PI / 4 }, D = 10.1, side = [[-36.5, 10], [-38.2, 23.3], [-21, 22.6], [-21, 27], [-38.7, 27], [-38.7, 33.4], [38.7, 33.4], [36.2, 14], [17, 7.6], [17, -8], [-17, -8], [-17, 10]], V = side.map(p => new THREE.Vector2(...p)), tris = THREE.ShapeUtils.triangulateShape(V, []);
   const at = (x, y, z) => { const p = frame(F, x, z); return [p.x, y, p.z]; }, n = (x, y, z) => { const c = Math.cos(F.yaw), s = Math.sin(F.yaw); return [x * c + z * s, y, z * c - x * s]; };
   for (const k of [-1, 1]) for (const t of tris) w.tri(zinc(), t.map(i => at(side[i][0], side[i][1], k * D)), t.map(i => [side[i][0] / 12, side[i][1] / 9]), n(0, 0, k));
-  let area = 0; side.forEach((p, i) => { const q = side[(i + 1) % side.length]; area += p[0] * q[1] - q[0] * p[1]; }); const s = area > 0 ? 1 : -1;
+  const s = areaOf(side) > 0 ? 1 : -1;
   side.forEach((p, i) => { const q = side[(i + 1) % side.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), N = n((q[1] - p[1]) / l * s, -(q[0] - p[0]) / l * s, 0), glazed = i === 11 || i === 8 || i === 2; w.tri(glazed ? panes() : zinc(), [at(...p, -D), at(...p, D), at(...q, D), at(...q, -D)], glazed ? [[0, 0], [D / 3, 0], [D / 3, l / 4.5], [0, l / 4.5]] : [[0, 0], [D / 6, 0], [D / 6, l / 9], [0, l / 9]], N); });
   const P = [box(17, 4, D * 2 - 3, -28.5, 25, 0, '#4d565c'), box(24, 5, 1.6, 9, 16.6, D + .8, STEEL), box(10, 4, 1.6, -3, 17.3, -D - .8, STEEL)]; w.put(F, P); // the glass gallery in the notch, and the box window that leans out
   for (const k of [-1, 1]) w.hang(frame(F, -29, k * (D - 1.4), k > 0 ? 0 : Math.PI), panes(), -8, 8, 22.8, 27, .05, [0, 0, 2.7, 1]); w.hang(frame(F, -37.3, 0, -Math.PI / 2), panes(), -D + 1.4, D - 1.4, 23.2, 27, -.3, [0, 0, 3, 1]);
@@ -23,7 +24,7 @@ const blue = once(() => { const s = new Sheet(16, 12, 60); s.r(0, 0, 16, 12, '#2
 const mirror = once(() => { const s = new Sheet(4, 12, 40); s.r(0, 0, 4, 12, GLASS); for (let i = 0; i < 14; i++) s.shape([[hash(i, 1) * 4, hash(i, 2) * 12], [hash(i, 3) * 4, hash(i, 4) * 12], [hash(i, 5) * 4, hash(i, 6) * 12]], i % 2 ? '#24394f' : '#263f5c'); return s; });
 const ceiling = once(() => { const s = new Sheet(9, 9, 40); s.tall = true; s.r(0, 0, 9, 9, '#a9b1b6'); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const x = i * 1.5, y = j * 1.5; s.shape([[x, y], [x + 1.5, y], [x, y + 1.5]], ['#c3cace', '#8d979d', '#dfe4e6'][Math.floor(hash(i, j) * 3)]).shape([[x + 1.5, y + 1.5], [x + 1.5, y], [x, y + 1.5]], ['#99a3a9', '#b7bfc3', '#7f8a91'][Math.floor(hash(j, i, 4) * 3)]); } return s; });
 export function forum(w) {
-  const { ring, low, high, cores } = FORUM, y0 = low - w.base, y1 = high - w.base; let area = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % 3]; area += p[0] * q[1] - q[0] * p[1]; }); const s = area > 0 ? 1 : -1;
+  const { ring, low, high, cores } = FORUM, y0 = low - w.base, y1 = high - w.base, s = areaOf(ring) > 0 ? 1 : -1;
   ring.forEach((p, k) => {
     const q = ring[(k + 1) % 3], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, N = [uz * s, 0, -ux * s], P = (u, y, o = 0) => [p[0] + ux * u + N[0] * o, y, p[1] + uz * u + N[2] * o];
     w.tri(blue(), [P(0, y0), P(L, y0), P(L, y1), P(0, y1)], [[0, 0], [L / 16, 0], [L / 16, 1], [0, 1]], N);

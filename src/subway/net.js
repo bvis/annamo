@@ -2,7 +2,8 @@
 import { METRO } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { TILE } from '../shared/land.js';
-import { along, rail } from './lines.js';
+import { rail } from './lines.js';
+import { along } from '../shared/line.js';
 const hub = n => FACTS.HUBS?.[n] ?? n;
 /** What tells an exit from the others, by the way it lies from the platforms. */
 export const sideOf = (x, z, sides = METRO.sides) => sides.reduce((a, b) => b[1][0] * x + b[1][1] * z > a[1][0] * x + a[1][1] * z ? b : a)[0];

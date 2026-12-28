@@ -1,3 +1,4 @@
+import { cellOf } from '../shared/numbers.js';
 export const WIDE = 156, HIGH = 306, SIZE = [.51, 1]; // a sign in pixels and in metres
 const GAP = 4;
 /** Where each of `n` signs goes on the square's sheet. */
@@ -9,7 +10,7 @@ export function sheet(n) {
 export function placeStops(rows, height, { w, h, at }) {
   const posts = [], faces = [], off = SIZE[0] / 2 + .05;
   rows.forEach(([x, z, yaw], i) => {
-    const y = height(x, z), sx = Math.sin(yaw), cz = Math.cos(yaw), [u, v] = at[i], cell = [u / w, 1 - (v + HIGH) / h, (u + WIDE) / w, 1 - v / h];
+    const y = height(x, z), sx = Math.sin(yaw), cz = Math.cos(yaw), [u, v] = at[i], cell = cellOf(w, h, u, v, WIDE, HIGH);
     posts.push([x, y, z, yaw, 1]);
     for (const s of [1, -1]) faces.push([x + sx * off + s * cz * .013, y + 2.72, z + cz * off - s * sx * .013, yaw + s * Math.PI / 2, ...SIZE, ...cell]);
   });

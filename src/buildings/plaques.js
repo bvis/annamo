@@ -1,6 +1,8 @@
 import * as FACTS from '#city/facts';
 import { THREE, canvas } from '../shared/util.js';
-import { hang, plates } from '../street/signs.js';
+import { hang, plates, forget } from '../street/signs.js';
+import { listAt } from '../shared/lists.js';
+import { cellOf } from '../shared/numbers.js';
 /* Stone plates with the street's name on the corners of houses, for a city that has them: PLAQUES in its facts.js. */
 export const SIZE = [.98, .56];
 const PLAQUES = FACTS.PLAQUES;
@@ -18,7 +20,7 @@ export function streetOf(names, x, z, { dx, dz, nx, nz }, reach = 24) {
 /** Where plates go: on both sides of every corner that sticks out, one for each name. Fronts run from x, z along -dx, -dz (see raise() in city.js). */
 export function placePlaques(fronts, names, hoods) {
   const out = [], key = (x, z) => Math.round(x * 5) + ',' + Math.round(z * 5), ends = new Map();
-  for (const f of fronts) for (const [s, x, z] of [[0, f.x, f.z], [1, f.x - f.dx * f.len, f.z - f.dz * f.len]]) { const k = key(x, z); (ends.get(k) ?? ends.set(k, []).get(k)).push([f, s, x, z]); }
+  for (const f of fronts) for (const [s, x, z] of [[0, f.x, f.z], [1, f.x - f.dx * f.len, f.z - f.dz * f.len]]) { const k = key(x, z); listAt(ends, k).push([f, s, x, z]); }
   for (const l of ends.values()) {
     if (l.length !== 2 || l[0][1] === l[1][1]) continue; const [[f, s], [g]] = l;
     const away = s ? 1 : -1; // from the corner outward along f
@@ -50,6 +52,6 @@ export function* hangPlaques(t) {
   const at = new Map(); for (const p of l) { const k = p.name + '#' + p.hood; if (!at.has(k)) at.set(k, [at.size, p]); } // one picture for all plates that say the same
   const cols = Math.ceil(Math.sqrt(at.size * H / W)), rows = Math.ceil(at.size / cols), w = cols * (W + 4), h = rows * (H + 4), c = canvas(w, h), g = c.getContext('2d'), cell = i => [i % cols * (W + 4) + 2, (i / cols | 0) * (H + 4) + 2];
   for (const [i, p] of at.values()) { paint(g, ...cell(i), p); if (i % 8 === 7) yield; }
-  const map = new THREE.CanvasTexture(c), mat = plates(map), geos = hang(t, mat, l.map(p => { const [x, y] = cell(at.get(p.name + '#' + p.hood)[0]); return [p.x, p.y, p.z, p.yaw, ...SIZE, x / w, 1 - (y + H) / h, (x + W) / w, 1 - y / h]; }), 90, false);
-  t.dropPlaques = () => { for (const q of geos) { for (const a of ['position', 'normal', 'uv']) q.deleteAttribute(a); q.setIndex(null); q.dispose(); } mat.dispose(); map.dispose(); t.dropPlaques = null; }; yield;
+  const map = new THREE.CanvasTexture(c), mat = plates(map), geos = hang(t, mat, l.map(p => { const [x, y] = cell(at.get(p.name + '#' + p.hood)[0]); return [p.x, p.y, p.z, p.yaw, ...SIZE, ...cellOf(w, h, x, y, W, H)]; }), 90, false);
+  t.dropPlaques = () => { forget(geos); mat.dispose(); map.dispose(); t.dropPlaques = null; }; yield;
 }

@@ -1,4 +1,4 @@
-import { Sheet, GLASS, box, drum, front, hash } from '../../../src/landmarks/kit.js';
+import { Sheet, GLASS, box, drum, front, hash, largest } from '../../../src/landmarks/kit.js';
 import { once, sides, outward } from '../../../src/landmarks/shapes.js';
 /* Barcelona Sants (1979): a wide hall whose upper floor, clad in pale metal ribs, floats over an open ground floor, and beside it a concrete
    frame of three open levels, as on a street photograph of January 2025. The hotel stands on the roof: a block of six floors, and two long
@@ -18,7 +18,7 @@ export function overhang(w) {
   const r = [[-1829, 305.2], [-1840.1, 314.1], [-1754.2, 419.5], [-1743.4, 410.2]]; w.block(r, FOOT, TOP, METAL, ribs(), '#a5a8a7'); soffit(w, r, FOOT); const F = front(-1754.2, 419.5, -1840.1, 314.1), S = sides(outward(r)).reduce((a, f) => f.w > 100 && f.x + -f.z < a.x - a.z ? f : a, sides(outward(r)).find(f => f.w > 100)); posts(w, S, 11, 2, FOOT, .9, '#4b4f52'); w.hang(S, sign(), -13, 13, 9.4, 11.4, .12);
 }
 export function sants(w, units) {
-  const big = units.reduce((a, u) => u.area > a.area ? u : a); w.clad([big], hall(), () => FOOT, { from: () => -6 }).clad([big], ribs(), () => TOP, { from: () => FOOT }); w.cap(big.ring, TOP, '#a3a49f');
+  const big = largest(units); w.clad([big], hall(), () => FOOT, { from: () => -6 }).clad([big], ribs(), () => TOP, { from: () => FOOT }); w.cap(big.ring, TOP, '#a3a49f');
   for (const F of sides(big.ring)) if (F.w > 60) w.put(F, [box(F.w, .5, 1.4, 0, FOOT, .6, '#8d9296'), box(F.w, .4, .5, 0, TOP + .15, -.1, '#dfe2e3')]);
   for (const u of units) if (u !== big && !SIDE(u)) { if (u.h > 9) w.block(u.ring, TOP, TOP + 2, '#cfd3d3', null, '#9fb0b8'); else { w.block(u.ring, 3.7, 4.2, '#d4d6d5'); w.clad([u], hall(), () => 3.7); } }
   w.block(PODIUM, TOP, 23.5, '#c6c3ba', rooms(), '#a6a39b'); SLABS.forEach((r, i) => { const y = [45, 46.5, 45][i]; w.block(r, 23.5, y, '#c6c3ba', rooms(), '#aaa79f'); for (const F of sides(r)) w.put(F, [box(F.w + .2, .9, .4, 0, y + .4, -.1, '#d6d3ca')]); });

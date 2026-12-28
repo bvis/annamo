@@ -1,7 +1,8 @@
-import { Sheet, GLASS, box, rod, front, hash } from '../../../src/landmarks/kit.js';
+import { Sheet, GLASS, box, rod, front, hash, largest } from '../../../src/landmarks/kit.js';
 import { once, columns, cut, outward } from '../../../src/landmarks/shapes.js';
 import { frame, TNC } from './steps.js';
 import { H } from '../../../src/shared/land.js';
+import { middleOf } from '../../../src/shared/ring.js';
 /* On Plaça de les Glòries: the Teatre Nacional (Ricardo Bofill, 1997), a Greek temple of concrete columns under one roof of metal and glass with a
    span of 50 m, on a grid of 8 m; and the Mercat dels Encants (b720, 2013), a flea market under folded bands of mirror, high over the stalls. */
 const SAND = '#d8c7a4', PALE = '#e6d9bb', ZINC = '#8f979b', L = 98.4, W = 59;
@@ -21,8 +22,8 @@ export function nationalTheatre(w) {
 const mirror = once(() => { const s = new Sheet(24, 12, 40); s.r(0, 0, 24, 12, '#a9aca8'); for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { const k = hash(i, j, 3); s.r(i * 3 + .03, j * 2 + .03, 2.94, 1.94, ['#c4c4ba', '#b4babc', '#d0cbb6', '#9da6aa', '#bcb396'][Math.floor(k * 5)]).shape([[i * 3 + k * 2, j * 2 + .1], [i * 3 + 2.6, j * 2 + .1], [i * 3 + 2 * k + .6, j * 2 + 1.9]], 'rgba(90,110,120,.35)'); } return s; });
 const BANDS = [13, 9, 16, 11, 14, 8, 15, 12, 10, 16, 9, 14, 12];
 export function encants(w, units) {
-  const u = units.reduce((a, b) => b.area > a.area ? b : a), r = outward(u.ring), c = Math.SQRT1_2, v = p => (p[0] + p[1]) * c, lo = Math.min(...r.map(v)), hi = Math.max(...r.map(v)), tot = BANDS.reduce((a, b) => a + b); let at = lo;
-  const cx = r.reduce((a, p) => a + p[0], 0) / r.length, cz = r.reduce((a, p) => a + p[1], 0) / r.length, big = r.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz); return [x + (x - cx) / l * 3, z + (z - cz) / l * 3]; }); let low = 24;
+  const u = largest(units), r = outward(u.ring), c = Math.SQRT1_2, v = p => (p[0] + p[1]) * c, lo = Math.min(...r.map(v)), hi = Math.max(...r.map(v)), tot = BANDS.reduce((a, b) => a + b); let at = lo;
+  const [cx, cz] = middleOf(r), big = r.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz); return [x + (x - cx) / l * 3, z + (z - cz) / l * 3]; }); let low = 24;
   BANDS.forEach((b, i) => { const W = b / tot * (hi - lo), q = cut(cut(big, v, i ? at : -1e9, 1), v, i < BANDS.length - 1 ? at + W : 1e9, -1), next = i % 2 ? 22.6 + hash(i, 1) * 1.4 : 17.6 + hash(i, 2) * 2.6, a = low, k = (next - a) / W, y = p => a + (v(p) - at) * k, l = Math.hypot(1, k); if (q.length > 2) { const A = at; w.tri(mirror(), q.map(p => [p[0], y(p), p[1]]), q.map(p => [(p[0] - p[1]) * c / 24, (v(p) - A) / 12]), [-k * c / l, 1 / l, -k * c / l]); q.forEach((p, j) => { const t = q[(j + 1) % q.length]; w.add(rod([p[0], y(p), p[1]], [t[0], y(t), t[1]], .16, '#7d8588', .16, 4)); }); } at += W; low = next; });
   const P = [], g = (x, z) => H(x, z) - w.base, inside = (x, z) => r.every((p, i) => { const t = r[(i + 1) % r.length]; return (t[0] - p[0]) * (z - p[1]) - (t[1] - p[1]) * (x - p[0]) > 2.5 * Math.hypot(t[0] - p[0], t[1] - p[1]); });
   const roofAt = (x, z) => { let s = lo, a = 24; const q = (x + z) * c; for (let i = 0; i < BANDS.length; i++) { const W = BANDS[i] / tot * (hi - lo), n = i % 2 ? 22.6 + hash(i, 1) * 1.4 : 17.6 + hash(i, 2) * 2.6; if (q < s + W) return a + (n - a) * (q - s) / W; s += W; a = n; } return a; };

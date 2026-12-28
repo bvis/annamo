@@ -1,4 +1,5 @@
 import { smooth } from '../shared/numbers.js';
+import { listAt } from '../shared/lists.js';
 /* Tram platforms, from public/world/platforms.json (tools/tram_tracks.py): where they are and how high. No graphics here, so tests can read it. */
 const STEP = 3, CELL = 40;
 export const TOP = .28;
@@ -23,7 +24,7 @@ export let stands = [];
 const cells = new Map();
 export function setStands(list) {
   stands = list.map(r => shape(...r)); cells.clear();
-  for (const s of stands) if (s.rows) { const seen = new Set(); for (const [a, t0, t1] of s.rows) for (const t of [t0, t1]) for (const e of [-STEP, STEP]) { const [x, z] = spot(s, a + e, t), k = Math.floor(x / CELL) * 65536 + Math.floor(z / CELL); if (!seen.has(k)) { seen.add(k); cells.has(k) ? cells.get(k).push(s) : cells.set(k, [s]); } } }
+  for (const s of stands) if (s.rows) { const seen = new Set(); for (const [a, t0, t1] of s.rows) for (const t of [t0, t1]) for (const e of [-STEP, STEP]) { const [x, z] = spot(s, a + e, t), k = Math.floor(x / CELL) * 65536 + Math.floor(z / CELL); if (!seen.has(k)) { seen.add(k); listAt(cells, k).push(s); } } }
 }
 /** How high a platform stands over the bare ground at a point, in metres. Its tracks may lie on pavement: `bed`. */
 export function rise(x, z) {

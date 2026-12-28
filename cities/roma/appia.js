@@ -1,13 +1,14 @@
 /* What is drawn by hand south of the old walls: the gasometers and bridges of Ostiense, San Paolo, and the tombs, ruins and churches along
    the Appia. Where things stand and how high the houses are comes from the regional map and OpenStreetMap; ruins, fronts and all their
    detail are by eye. */
-import { THREE, Sheet, drum, box, cap, rod, tint } from '../../src/landmarks/kit.js';
+import { THREE, Sheet, drum, box, cap, rod, tint, largest } from '../../src/landmarks/kit.js';
 import { BRONZE, GRANITE, MARBLE, PALE, TILE, TRAVERTINE, all, clad, column, facing, figure, front, gable, once, place, plain, street, tower } from './centro.js';
-import { V2, closed, footings, modern, pierced, plainBrick, ruined, slab } from './east.js';
+import { V2, footings, modern, pierced, plainBrick, ruined, slab } from './east.js';
 import { trait } from '../../src/shared/hash.js';
+import { listAt } from '../../src/shared/lists.js';
+import { circle, sidesOf } from '../../src/shared/ring.js';
 
 const IRON = '#5d5a58', RUST = '#7a5a4a', TUFF = '#a89072';
-const circle = (x, z, r, n = 16) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * Math.PI * 2), z + r * Math.sin(i / n * Math.PI * 2)]);
 
 // ---- the gasometers: iron cages in which the holders rose and fell; middle, radius, height, posts, rings
 const HOLDERS = [[729.5, 4320.3, 31, 89, 24, 9], [994.4, 4256, 24, 38, 16, 4], [944, 4277.6, 17.8, 32, 14, 3], [905, 4300.4, 17.8, 32, 14, 3]];
@@ -60,7 +61,7 @@ const METELLA = [4558.5, 6247], marble = once(() => { const s = new Sheet(15.4, 
 const rubble = once(() => { const s = new Sheet(12, 12, 40); s.stone('#a3927a', .6, .32, 'rgba(60,46,30,.35)', 0, 0, 12, 12, .2).stains(30, .14); s.tall = true; return s; });
 function metella(w) {
   const [x, z] = METELLA, y = street(x, z), F = facing(x, z, -.77, -.64); w.block([[-15, -15], [15, -15], [15, 15], [-15, 15]].map(p => place(F, p)), y - 1, y + 7, TUFF, rubble()); const c = circle(x, z, 14.7, 24);
-  for (const [a, b, d, e] of closed(c)) { const l = Math.hypot(d - a, e - b), G = facing((a + d) / 2, (b + e) / 2, (a + d) / 2 - x, (b + e) / 2 - z); w.hang(G, marble(), -l / 2 - .02, l / 2 + .02, y + 7, y + 18, 0, [0, 0, .25, 1]); } w.cap(c, y + 18, TUFF); w.block(circle(x, z, 13.4, 24), y + 17.9, y + 20.4, TUFF, rubble());
+  for (const [a, b, d, e] of sidesOf(c)) { const l = Math.hypot(d - a, e - b), G = facing((a + d) / 2, (b + e) / 2, (a + d) / 2 - x, (b + e) / 2 - z); w.hang(G, marble(), -l / 2 - .02, l / 2 + .02, y + 7, y + 18, 0, [0, 0, .25, 1]); } w.cap(c, y + 18, TUFF); w.block(circle(x, z, 13.4, 24), y + 17.9, y + 20.4, TUFF, rubble());
   for (let i = 0; i < 24; i += 1) { const a = i / 24 * 6.2832; w.add(box(1, 2, 1.9, 13, y + 21.2, 0, i % 3 ? TUFF : '#97836a').rotateY(-a).translate(x, 0, z)); }
 }
 /** The Caetani castle beside it, and other walls without a roof: lines with their height. */
@@ -86,12 +87,12 @@ const works = once(() => { const s = new Sheet(6, 24, 40); s.r(0, 0, 6, 24, '#d8
 /** The station of 1940: a long porch on plain square pillars, all of travertine. */
 const porch = once(() => { const s = new Sheet(5.6, 10.5, 50); s.stone('#ddd3bf', 1.5, .75, 'rgba(70,55,35,.13)', 0, 0, 5.6, 10.5, .05).r(.9, 0, 3.8, 7.8, '#3a3630').r(.9, 3, 3.8, .12, '#8d8576'); for (const x of [.9, 2.15, 3.4]) s.r(x + 1.15, 0, .1, 7.8, '#8d8576'); return s.band(8.6, .4, PALE); });
 /** Annia Regilla's tomb, in bricks of two colors. */
-const regilla = { build(w, units) { const u = units.reduce((a, b) => b.area > a.area ? b : a); w.clad(units, plainBrick(), v => v.h - 1.6); w.ridge(u, u.h - 1.6, 2.2, TILE); w.roofs(units.filter(v => v !== u), v => v.h - 1.6, TILE); } };
+const regilla = { build(w, units) { const u = largest(units); w.clad(units, plainBrick(), v => v.h - 1.6); w.ridge(u, u.h - 1.6, 2.2, TILE); w.roofs(units.filter(v => v !== u), v => v.h - 1.6, TILE); } };
 const stump = { build(w, units) { w.clad(units, ruined(), u => u.h).roofs(units, u => u.h - .3, '#8f8a5c'); } };
 const keep = { build(w, units) { w.clad(units, ruined(), u => u.h); for (const u of units) { w.cap(u.ring, u.h - 1, TUFF); u.ring.forEach(([a, b], i) => { const [c, d] = u.ring[(i + 1) % u.ring.length], L = Math.hypot(c - a, d - b), n = Math.round(L / 2.2); if (L > 3 && u.h > 12) for (let k = 0; k < n; k++) w.add(box(1.1, 1.4, 1.1, a + (c - a) * (k + .5) / n, u.h + .6, b + (d - b) * (k + .5) / n, TUFF)); }); } } };
 
-const cage = ([x, z, r]) => closed(circle(x, z, r, r < 20 ? 10 : 16)), box4 = (F, a, b, c, d) => closed([[a, b], [c, b], [c, d], [a, d]].map(p => place(F, p)));
-export const BARRIERS = [...HOLDERS.flatMap(cage), ...box4(facing(...METELLA, -.77, -.64), -15, -15, 15, 15), ...TOWERS.flatMap(p => closed(circle(...p, 5, 8))), ...footings(facing(...ARCO, .9994, .036), 14, [[0, 2.4]], 2), ...STUBS.filter(s => s.h > 1.4).map(s => [...s.p, ...s.r]),
+const cage = ([x, z, r]) => sidesOf(circle(x, z, r, r < 20 ? 10 : 16)), box4 = (F, a, b, c, d) => sidesOf([[a, b], [c, b], [c, d], [a, d]].map(p => place(F, p)));
+export const BARRIERS = [...HOLDERS.flatMap(cage), ...box4(facing(...METELLA, -.77, -.64), -15, -15, 15, 15), ...TOWERS.flatMap(p => sidesOf(circle(...p, 5, 8))), ...footings(facing(...ARCO, .9994, .036), 14, [[0, 2.4]], 2), ...STUBS.filter(s => s.h > 1.4).map(s => [...s.p, ...s.r]),
   ...[-33.6, 33.6].map(u => [...place(PAOLO, [u, 0]), ...place(PAOLO, [u, 70])]), ...box4(facing(...place(PAOLO, [0, 35]), -.978, -.208), -1.7, -1.7, 1.7, 1.7), ...[-4.8, 4.8].map(v => [...place(INDUSTRIA, [-61.5, v]), ...place(INDUSTRIA, [61.5, v])])];
 
 export const APPIA = Object.fromEntries([
@@ -103,5 +104,5 @@ export const APPIA = Object.fromEntries([
 
 export function appia(stand) {
   for (const h of HOLDERS) stand(w => holder(w, h), h[3] > 60 ? 2600 : 1200); stand(industria, 900); stand(settimia, 1400); stand(quadriporticus, 700); stand(metella, 1000); stand(circus, 800);
-  const at = new Map(); for (const s of STUBS) { const k = `${Math.floor(s.p[0] / 400)}_${Math.floor(s.p[1] / 400)}`; (at.get(k) ?? at.set(k, []).get(k)).push(s); } for (const l of at.values()) stand(w => stubs(w, l), 600);
+  const at = new Map(); for (const s of STUBS) { const k = `${Math.floor(s.p[0] / 400)}_${Math.floor(s.p[1] / 400)}`; listAt(at, k).push(s); } for (const l of at.values()) stand(w => stubs(w, l), 600);
 }

@@ -3,6 +3,7 @@ import { later, oneColor } from '../shared/later.js';
 import { night } from '../buildings/city.js';
 import FACES from './signFaces.json';
 import { SHEET, placeSigns } from './signPlaces.js';
+import { bySquare } from '../shared/lists.js';
 /* Traffic signs from the city's inventory, each at its real spot (tools/signs.py). All the usual faces come from one sheet (tools/sign_sheet.mjs), and the posts stand bare until it is here;
    plates with a street's name and numbers and the blades of the pedestrian signposts are painted into a small sheet of the square. */
 const quad = new THREE.PlaneGeometry(1, 1);
@@ -43,11 +44,18 @@ function own(texts) {
   for (const s of texts) { const sides = []; for (const left of s[0] === 'W' ? [false, true] : [false]) { const [X, Y] = at[n++], [a, b] = paint(g, s, X, Y, k, left); sides.push([a, b, X / w, 1 - (Y + b * k) / h, (X + a * k) / w, 1 - Y / h]); } cells.push(sides); }
   return { cells, map: new THREE.CanvasTexture(c) };
 }
+/** Lets go of what hang() made; the shape they share stays. */
+export function forget(geos) {
+  for (const g of geos) {
+    for (const a of ['position', 'normal', 'uv']) g.deleteAttribute(a);
+    g.setIndex(null);
+    g.dispose();
+  }
+}
 /** Signs in cells of 100 m, seen from `far`. */
 export function hang(t, mat, rows, far, shadow) {
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), groups = new Map(), plain = quad;
-  for (const r of rows) { const k = Math.floor(r[0] / 100) + ',' + Math.floor(r[2] / 100); (groups.get(k) ?? groups.set(k, []).get(k)).push(r); }
-  const list = [...groups.values()].map(l => {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), plain = quad;
+  const list = [...bySquare(rows, 100).values()].map(l => {
     const g = new THREE.BufferGeometry(); g.setIndex(plain.index); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, plain.attributes[a]);
     const cell = new Float32Array(l.length * 4), m = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([x, y, z, yaw, w, h, ...c], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, yaw), new THREE.Vector3(w, h, 1))); cell.set(c, i * 4); });
     g.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 4)); m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; t.group.add(m); const s = m.boundingSphere; return [m, s.center.x, s.center.z, s.radius];
@@ -70,5 +78,5 @@ export function* hangRoadSigns(t, hi) {
   }
   geos.push(...hang(t, common.mat, usual, 135, hi)); yield;
   if (mine && named.length) { const mat = plates(mine.map); geos.push(...hang(t, mat, named, 110, hi)); shut.push(() => { mat.dispose(); mine.map.dispose(); }); }
-  t.dropSigns = () => { for (const g of geos) { for (const a of ['position', 'normal', 'uv']) g.deleteAttribute(a); g.setIndex(null); g.dispose(); } shut.forEach(f => f()); t.dropSigns = null; };
+  t.dropSigns = () => { forget(geos); shut.forEach(f => f()); t.dropSigns = null; };
 }

@@ -6,6 +6,7 @@ import { hideStill } from '../render/behind.js';
 import { outlook } from '../sky/skyMath.js';
 import { industrial, CLADDING } from './factories.js';
 import { gone, reef, skyline } from '#city/scenery';
+import { clip, toPoints } from '../shared/ring.js';
 /* The town beyond the streets that stand: every house as a plain block under its own roof from the city's aerial photograph, the same
    photograph on the ground, the hills behind and the sea before. */
 const PH = `uniform sampler2D uO; uniform vec4 uR,uA; vec3 seen(vec2 p){ if(p.x<uA.x||p.y<uA.y||p.x>uA.z||p.y>uA.w) return vec3(.075,.095,.045); vec2 u=clamp((p-uR.xy)/(uR.zw-uR.xy),0.,1.); return texture2D(uO,vec2(u.x,1.-u.y)).rgb; }\n`;
@@ -26,18 +27,16 @@ export let soilAt = null, brine = null; // the photograph on the ground, also fo
 export function seaSurface(dry, S = 1000, n = 20) {
   const p = [], N = [], I = [], add = (P, T) => { const k = p.length / 3; for (const [x, z] of P) { p.push(x, 0, z); N.push(0, 1, 0); } for (const [a, b, c] of T) { const [A, B, C] = [P[a], P[b], P[c]], up = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0; I.push(k + a, k + (up ? b : c), k + (up ? c : b)); } };
   for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
-    const x = i * S, z = j * S, holes = dry.map(r => clip(r, x, z, x + S, z + S)).filter(r => r.length > 2), sq = [[x, z], [x + S, z], [x + S, z + S], [x, z + S]];
+    const x = i * S, z = j * S, holes = dry.map(r => inSquare(r, x, z, x + S, z + S)).filter(r => r.length > 2), sq = [[x, z], [x + S, z], [x + S, z + S], [x, z + S]];
     if (!holes.length) { add(sq, [[0, 1, 2], [0, 2, 3]]); continue; }
     const V = r => r.map(q => new THREE.Vector2(...q)); add([...sq, ...holes.flat()], THREE.ShapeUtils.triangulateShape(V(sq), holes.map(V)));
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setIndex(I); return g;
 }
 /** What of a ring [x, z, x, z…] lies in a square, a hair inside its sides, so that it can be a hole in it. */
-function clip(r, x0, z0, x1, z1) {
-  let P = []; for (let i = 0; i < r.length; i += 2) P.push([r[i], r[i + 1]]);
-  for (const [k, v, s] of [[0, x0 + .01, 1], [0, x1 - .01, -1], [1, z0 + .01, 1], [1, z1 - .01, -1]]) {
-    const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], p = (a[k] - v) * s, q = (b[k] - v) * s; if (p >= 0) o.push(a); if (p * q < 0) { const t = p / (p - q); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } P = o;
-  }
+function inSquare(r, x0, z0, x1, z1) {
+  let P = toPoints(r);
+  for (const [k, v, s] of [[0, x0 + .01, 1], [0, x1 - .01, -1], [1, z0 + .01, 1], [1, z1 - .01, -1]]) P = clip(P, p => (p[k] - v) * s);
   return P;
 }
 export function buildFar(scene, city, hi, me) {

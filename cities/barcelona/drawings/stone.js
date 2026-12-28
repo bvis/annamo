@@ -1,6 +1,7 @@
 import { Sheet, GLASS, front, drum, cap, spire, square, pinnacle, flags, box, ball, rod, tint, THREE, flat } from '../../../src/landmarks/kit.js';
 import { columns } from '../../../src/landmarks/shapes.js';
 import { lazy as once } from '../../../src/landmarks/once.js';
+import { along, measured } from '../../../src/shared/line.js';
 /* The University, the Faculty of Medicine with the Clínic behind it, Sant Pau, and the station: drawn after street photographs. */
 const SAND = '#cda878', PALE = '#e3cda4', SHADE = '#a98458';
 
@@ -59,7 +60,7 @@ const gareName = once(() => new Sheet(26, 2, 50).stone('#ddd2bc', 1.2, .5).text(
 const gareFront = once(() => { const s = new Sheet(28, 17, 60), L = '#ece3cf', B = '#4c5550'; s.stone('#ddd2bc', 1.2, .5, 'rgba(60,45,25,.22)').r(0, 0, 28, 1, '#a9a08c'); for (let i = 0; i < 3; i++) { const x = 3.4 + i * 7.6; s.fill(x - .5, .3, 7, 11.4, 'round', L).fill(x, .3, 6, 10.8, 'round', '#6f675a').win(x + .15, .5, 5.7, 10.4, { top: 'round', edge: null, cols: 5, rows: 6, bar: B }).r(x, 3.9, 6, .8, B); } return s.band(12.7, .3, L).band(16.2, .5, L, .6).stains(16, .05); });
 /** The two iron sheds of 1929, 29 m high in the middle of their curve: glass and zinc over the tracks, open at the far end. */
 function sheds(w) {
-  const N = [[2068, -297], [2110, -279.5], [2168.5, -253.9], [2194, -244.8], [2224.8, -237.9], [2243.9, -235.5]], S = [[2028.5, -211.8], [2070, -192.6], [2110.7, -174.8], [2141.7, -165.4], [2172.9, -161], [2220.2, -162.1]]; const run = L => { const d = [0]; for (let i = 1; i < L.length; i++) d.push(d[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); return t => { const q = t * d.at(-1); let i = 1; while (i < d.length - 1 && d[i] < q) i++; const k = (q - d[i - 1]) / (d[i] - d[i - 1]); return [L[i - 1][0] + (L[i][0] - L[i - 1][0]) * k, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * k]; }; }, a = run(N), b = run(S), E = 9.5, R = 17, K = 14, T = 26;
+  const N = [[2068, -297], [2110, -279.5], [2168.5, -253.9], [2194, -244.8], [2224.8, -237.9], [2243.9, -235.5]], S = [[2028.5, -211.8], [2070, -192.6], [2110.7, -174.8], [2141.7, -165.4], [2172.9, -161], [2220.2, -162.1]]; const run = L => { const way = measured(L); return t => along(way, t * way.at(-1)[2]).slice(0, 2); }, a = run(N), b = run(S), E = 9.5, R = 17, K = 14, T = 26;
   const P = (t, h, k) => { const u = (h + (1 - Math.cos(k / K * Math.PI)) / 2) / 2, p = a(t), q = b(t); return [p[0] + (q[0] - p[0]) * u, E + R * Math.sin(k / K * Math.PI) * .86, p[1] + (q[1] - p[1]) * u]; }, face = (q, c) => { const A = new THREE.Vector3(...q[0]), n = new THREE.Vector3(...q[1]).sub(A).cross(new THREE.Vector3(...q[2]).sub(A)); if (n.y < 0) { n.negate(); q = [...q].reverse(); } n.normalize(); w.add(flat(q, n.toArray(), c), flat([...q].reverse(), n.negate().toArray(), '#6f7a7c')); };
   for (let h = 0; h < 2; h++) { for (let i = 0; i < T; i++) for (let k = 0; k < K; k++) face([P(i / T, h, k), P((i + 1) / T, h, k), P((i + 1) / T, h, k + 1), P(i / T, h, k + 1)], k > 4 && k < 9 ? i % 2 ? '#6d8794' : '#78919d' : i % 2 ? '#a3adae' : '#aeb7b7');
     for (let i = 0; i <= T; i += 2) for (let k = 0; k < K; k++) { const p = P(i / T, h, k), q = P(i / T, h, k + 1); w.add(rod([p[0], p[1] + .15, p[2]], [q[0], q[1] + .15, q[2]], .22, '#6a7476', .22, 4)); }

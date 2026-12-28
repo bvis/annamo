@@ -1,6 +1,7 @@
 import { METRO } from '#city/facts';
 import { THREE, canvas, hash } from '../shared/util.js';
 import { picture, text } from './signs.js';
+import { cellOf } from '../shared/numbers.js';
 
 /** The coat of the train being made: colors, windows, front and seats of a line (METRO.trains). */
 export let coat = null;
@@ -83,7 +84,7 @@ function coatSigns(g, card) {
 export function atlas() {
   if (marks) return marks;
   const at = {}, N = 1024;
-  const box = (k, x, y, w, h) => { at[k] = [x / N, 1 - (y + h) / N, (x + w) / N, 1 - y / N]; };
+  const box = (k, x, y, w, h) => { at[k] = cellOf(N, N, x, y, w, h); };
   const map = picture(N, N, g => {
     const card = (k, x, y, w, h, color) => {
       g.fillStyle = color;

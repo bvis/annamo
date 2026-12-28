@@ -2,12 +2,13 @@ import { Sheet, GLASS, THREE, box, rod, tint, drum, cap, front } from '../../../
 import { frame } from './steps.js';
 import { H } from '../../../src/shared/land.js';
 import { once, sides, strips, around } from '../../../src/landmarks/shapes.js';
+import { chalk } from './pitch.js';
 /* The Olympic Stadium: the walls of 1929 round stands sunk into the hill in 1989, the gate with its tower, the great canopy over the
    western stand and the cauldron. Outlines from the city's map, the rest by eye. */
 const SAND = '#d5bd93', PALE = '#e6d7b6', MID = [-445, 1921], TOP = 108.4, LAWN = 93.2, N = 96;
 const facade = once(() => { const s = new Sheet(9, 15, 60); s.stone(SAND, .95, .5, 'rgba(80,55,30,.2)', 0, 0, 9, 15, .07).r(0, 0, 9, 1, '#b99f75'); s.fill(2.2, 1, 4.6, 6.6, 'round', PALE).fill(2.6, 1, 3.8, 6.1, 'round', '#3c3228').fill(2.75, 1, 3.6, 5.9, 'round', GLASS); for (const x of [3.6, 4.5, 5.4]) s.r(x - .05, 1, .1, 5.5, '#54483a'); s.r(2.6, 4.2, 3.8, .12, '#54483a'); for (const x of [0, 8.2]) s.r(x, 1, .8, 9.6, PALE); s.band(8.4, .3, PALE); for (const x of [2.7, 4.05, 5.4]) s.win(x, 9, .9, 1.4, { edge: PALE, cols: 1, rows: 2 }); s.band(11, .6, PALE, .7).r(0, 11.6, 9, 3.4, SAND); for (let i = 0; i < 12; i++) s.r(i * .75 + .2, 12.1, .32, 1.5, PALE); return s.r(0, 13.9, 9, 1.1, PALE).r(0, 13.8, 9, .1, 'rgba(60,40,20,.4)'); });
 const seats = once(() => { const s = new Sheet(12, 24, 40); s.r(0, 0, 12, 24, '#b9bbb8'); for (let j = 0; j < 27; j++) { if (j === 13) { s.r(0, j * .88, 12, .88, '#9a9b97'); continue; } for (let i = 0; i < 21; i++) s.r(1 + i * .52, j * .88 + .2, .44, .46, (i * 7 + j * 5) % 11 ? '#3f7f8f' : '#5796a3'); s.r(0, j * .88, 12, .14, '#8b8c88'); } for (const x of [4, 8]) s.r(x, 11.5, .9, .8, '#4a4945'); return s; });
-const grass = once(() => { const s = new Sheet(68, 105, 14); for (let i = 0; i < 15; i++) s.r(0, i * 7, 68, 7, i % 2 ? '#4e8a3a' : '#5b9945'); const L = '#eef2ea', b = .14; s.r(0, 0, 68, b, L).r(0, 105 - b, 68, b, L).r(0, 0, b, 105, L).r(68 - b, 0, b, 105, L).r(0, 52.5, 68, b, L).ring(34, 52.5, 9.15, b, L); for (const y of [0, 1]) { const Y = (a, h) => y ? 105 - a - h : a; s.r(13.8, Y(0, 16.5), b, 16.5, L).r(54.2, Y(0, 16.5), b, 16.5, L).r(13.8, Y(16.5, b), 40.5, b, L).r(24.8, Y(0, 5.5), b, 5.5, L).r(43.1, Y(0, 5.5), b, 5.5, L).r(24.8, Y(5.5, b), 18.4, b, L); } return s; });
+const grass = once(() => { const s = new Sheet(68, 105, 14); for (let i = 0; i < 15; i++) s.r(0, i * 7, 68, 7, i % 2 ? '#4e8a3a' : '#5b9945'); chalk(s); return s; });
 const lanes = once(() => { const s = new Sheet(10, 9.76, 60); s.r(0, 0, 10, 9.76, '#b5533c'); for (let i = 0; i <= 8; i++) s.r(0, i * 1.215, 10, .06, '#f0e6dc'); return s; });
 export function olympicStadium(w, units) {
   const u = units.find(u => u.area > 40000), up = y => y - w.base, top = up(TOP);
