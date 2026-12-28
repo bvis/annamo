@@ -1,9 +1,9 @@
 import { THREE, Sheet, Work, flat, box, rod, tint, hash } from './kit.js';
 import { spot } from './sepulveda.js';
+import { once } from './once.js';
 /* What stands on the pavements of Carrer de Sepúlveda between Villarroel and Urgell and nowhere else: the signs of the bus lane and of the
    bays, the red parasol of the dumpling bar, the mirror by the garage, and the planted terrace of the bakery. Places in `s` and `w` as in sepulveda.js. */
 const sans = (b = 700) => b + ' 1px Arial, Helvetica, sans-serif', POLE = '#a9adac';
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const lane = once(() => { const s = new Sheet(1, 1.25, 180); s.r(0, 0, 1, 1.25, '#e9ecee').r(.025, .025, .95, 1.2, '#1f56a4').r(.12, .93, .5, .16, '#f2f4f5').r(.16, .985, .34, .07, '#1f56a4').r(.7, .93, .16, .16, '#f2f4f5').text('taxi', .5, .68, .27, '#f2f4f5', sans()).text('Laborables', .5, .43, .1, '#f2f4f5', sans(400)).text('de dilluns a divendres', .5, .31, .085, '#f2f4f5', sans(400), .86).text('7–22 h', .5, .15, .13, '#f2f4f5', sans()); return s; });
 const park = once(() => { const s = new Sheet(.6, .85, 180); s.r(0, 0, .6, .85, '#eef0f1').r(.02, .27, .56, .56, '#1f56a4').text('P', .3, .55, .5, '#f5f6f7', sans()).r(.05, .15, .5, .03, '#30343a').r(.05, .08, .34, .03, '#30343a'); return s; });
 const rules = once(() => { const s = new Sheet(.5, .8, 180); s.r(0, 0, .5, .8, '#eef0ef').r(.02, .66, .46, .12, '#2f94c4').text('ÀREA', .25, .72, .09, '#fff', sans()); disc(s, .25, .43, .15); for (let i = 0; i < 4; i++) s.r(.07, .2 - i * .05, .36 - i * .05, .02, '#44494e'); return s; });

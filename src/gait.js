@@ -1,11 +1,10 @@
 import {Matrix4,Quaternion,Vector3} from 'three';
+import { clamp, smoothstep as ease } from './numbers.js';
 import {bend,UMBRELLA_ARM as ARM} from './poses.js';
 
 /* How the player stands, walks and runs on foot. The recorded movements in models/playerClips.json (made by
    tools/models/player_clips.mjs) share one stride: at the same phase the same foot is down in all of them. So they can be
    mixed by speed, and the stride grows with the mix, which keeps the feet from sliding. */
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-const ease=(a,b,v)=>{ const t=clamp((v-a)/(b-a)); return t*t*(3-2*t); };
 const PARENT=[-1,0,1,2,3,4,3,6,7,8,0,10,11,12,3,14,15,16,0,18,19,20];
 const NAMES=['idle','walk','run','sprint'];
 /** Knees up, both feet off the ground: the moment of the run held during a hop. */

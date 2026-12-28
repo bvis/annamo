@@ -1,6 +1,6 @@
+import { insidePoints as inside } from '../ring.js';
 /* The landmarks up on the Collserola ridge, in metres from the start. No graphics here. Outlines from Overture Maps (release 2026-12-16;
    OpenStreetMap contributors, ODbL); where the amusement park's rides stand is an estimate. */
-const inside = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 /** The church on Tibidabo: the middle of the upper church, the way its front looks, the square before it and the whole ground it takes. */
 export const TEMPLE = [-3514.5, -4457], FACING = .37, PLAZA = [-3501, -4423];
 export const GROUND = [[-3522.5, -4476], [-3525, -4472.7], [-3524.8, -4478.9], [-3540.7, -4481.3], [-3551.1, -4486.3], [-3557.2, -4473.8], [-3557, -4456.7], [-3538.6, -4457.6], [-3532.4, -4440.9], [-3524.5, -4437.5], [-3536.3, -4433.1], [-3523.9, -4424], [-3510.1, -4418.7], [-3495, -4424.4], [-3489.5, -4435.7], [-3489.6, -4456.8], [-3495.5, -4473.7], [-3510.9, -4475.8]];

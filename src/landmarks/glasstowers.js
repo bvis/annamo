@@ -1,6 +1,7 @@
 import { Sheet, GLASS, THREE, box, rod, tint, front, hash } from './kit.js';
 import { once, sides, outward } from './shapes.js';
 import { dress } from './blocks.js';
+import { shapeFrom } from '../propGeometry.js';
 /* Towers. The Mare Nostrum (EMBT, 2006), 86 m of blue mirror with a wing of five floors that juts out over the square; and at the sea end of the
    Diagonal, side by side: Diagonal One, once Diagonal ZeroZero (EMBA, 2011), a white prism of 110 m; the Hotel Princess (Tusquets, 2004); and
    Antares (Odile Decq, 2020). Their colours and shapes follow a street photograph, the rest their outlines and published heights. */
@@ -36,6 +37,6 @@ export function antares(w, units) {
   const quad = (a, b, d, e, k) => { c.set(k); for (const p of [a, b, d, a, d, e]) { pos.push(...p); col.push(c.r, c.g, c.b); } }; w.block(core, -4, 30 * h, '#e9ebea', flats(), '#d9dbd9');
   for (let f = 1; f <= 30; f++) { const y = f * h, red = f > 28, K = red ? '#c8232b' : '#f3f4f2', out = core.map((p, i) => { let o = 1.75 + .35 * Math.sin(f * .33 + i * .29); for (let q = 0; q < 4; q++) { const m = (q + .5) * N / 4 + 3.2 * Math.sin(f * .24 + q * 1.7), d = ((i - m + N * 1.5) % N) - N / 2; o -= 1.6 * Math.exp(-d * d / 3); } return [p[0] + nor[i][0] * o, p[1] + nor[i][1] * o]; });
     for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = out[i], b = out[j], d = core[i], e = core[j], y0 = y - .35, y1 = y + .55; quad([b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], K); quad([b[0], y1, b[1]], [a[0], y1, a[1]], [d[0], y1, d[1]], [e[0], y1, e[1]], K); quad([a[0], y0, a[1]], [b[0], y0, b[1]], [e[0], y0, e[1]], [d[0], y0, d[1]], red ? K : '#e2e3e0'); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); w.add(g); w.put({ x: 4858, z: -3326, yaw: .75 }, [box(9, 3, 6, 0, 30 * h + 1.5, 0, '#e4e6e4')]);
+  w.add(shapeFrom(pos, { colors: col })); w.put({ x: 4858, z: -3326, yaw: .75 }, [box(9, 3, 6, 0, 30 * h + 1.5, 0, '#e4e6e4')]);
   for (const v of units) if (v !== u && v.h < 58) { w.block(v.ring, -2, 3.7, '#e9ebea', flats(), '#7f9160'); for (const F of sides(v.ring)) w.put(F, [box(F.w + .8, .3, .9, 0, 3.8, 0, '#f3f4f2')]); } // the garden pavilions; the map gives them the height of the tower
 }

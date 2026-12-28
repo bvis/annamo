@@ -1,9 +1,9 @@
 import { Sheet, GLASS, front, flat, drum, box, ball, rod, tint, THREE, hash } from './kit.js';
 import { H } from '../land.js';
 import { SLIM, BIG } from './punxesPlan.js';
+import { lazy as once } from './once.js';
 /* Casa de les Punxes (Casa Terrades, 1905): a block of its own between the Diagonal, Rosselló and Bruc. The towers and the walls stand
    where the city's map has them; heights and details are read from street photographs on Wikimedia Commons. y counts from the foot of the lowest corner. */
-const once = f => { let v; return () => v ??= f(); };
 const BRICK = '#9d6c55', CREAM = '#e2d4b4', STONE = '#b99d80', IRON = '#26282a', GREEN = '#2f4a3a', TILE = '#7d4334', BUD = '#c9b893', EAVE = 22, LEDGE = 5.6;
 const bricks = (s, x = 0, y = 0, w = s.W, h = s.H) => s.stone(BRICK, .3, .1, 'rgba(70,28,14,.3)', x, y, w, h, .12);
 const quoin = (s, x, y0 = LEDGE, y1 = EAVE) => { for (let y = y0, k = 0; y < y1; y += .5, k++) s.r(x - (k % 2 ? .42 : .28), y, k % 2 ? .84 : .56, .47, k % 3 ? '#b7977a' : '#c4a78a'); return s; };

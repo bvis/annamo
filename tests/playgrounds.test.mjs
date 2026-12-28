@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { KINDS, SIZES, TONES, bows, from, unpackPlay, walls } from '../src/playPlaces.js';
-import { inRing } from '../src/postPlaces.js';
+import { within as inside } from '../src/ring.js';
 
 const root = new URL('../', import.meta.url), dir = new URL('public/world/', root), text = f => readFileSync(new URL(f, root), 'utf8');
 const tiles = Object.assign({}, ...readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(f => JSON.parse(readFileSync(new URL(f, dir)))));
 const abs = r => { let x = 0, z = 0; return r.map((v, i) => i % 2 ? (z += v) / 10 : (x += v) / 10); };
-const inside = (rings, x, z) => rings.reduce((c, r) => inRing(r, x, z) ? !c : c, false);
 const play = Object.entries(tiles).flatMap(([k, t]) => unpackPlay(t.play).map(p => ({ ...p, k, t })));
 
 test('the city has its swings and slides, each of a kind that can be drawn', () => {

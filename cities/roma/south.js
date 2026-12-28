@@ -2,8 +2,9 @@
    the Acqua Paola fountain and the churches of the Aventine and Trastevere. Where things stand comes from the regional map and
    OpenStreetMap; heights of walls and ruins, and all their detail, are by eye. */
 import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
-import { BRONZE, GRANITE, MARBLE, PALE, TRAVERTINE, church, column, facing, figure, fountain, gable, later, once, place, street, tower, triumph } from './centro.js';
+import { BRONZE, GRANITE, MARBLE, PALE, TRAVERTINE, church, column, facing, figure, fountain, gable, later, once, place, plain, street, tower, triumph } from './centro.js';
 import RIVER from './river.json';
+import { trait } from '../../src/hash.js';
 
 const BRICK = '#a87458', DARK = '#8f6049';
 const masonry = once(() => { const s = new Sheet(12, 9, 44); s.stone(BRICK, .5, .16, 'rgba(70,35,20,.22)', 0, 0, 12, 9, .2); for (const [x, y, w, h] of [[1, 1.2, 3, 1.6], [6.4, 4.8, 3.6, 1.4], [9.4, .8, 1.8, 2.2]]) s.r(x, y, w, h, 'rgba(206,180,142,.4)'); for (const x of [2.6, 8.4]) s.r(x, 5.8, .3, 1.1, '#3b2a21'); s.tall = true; return s.r(0, 0, 12, 1, 'rgba(70,64,44,.3)').band(8.3, .3, '#c2a07e', .3).stains(40, .16); });
@@ -60,12 +61,11 @@ const RUINS = [
   [-60, -55, -60, 55, 27, row(5, 110, 5, 13)], [60, -55, 60, 55, 28, row(5, 110, 5, 13)], [-60, 22, 60, 22, 30, row(5, 120, 7.5, 18)], [-60, -24, 60, -24, 29, row(5, 120, 7.5, 17)], [-28, -24, -28, 22, 31, row(2, 46, 6, 16)], [28, -24, 28, 22, 31, row(2, 46, 6, 16)], [-82, -40, -82, 40, 12, row(5, 80, 4, 8)], [82, -40, 82, 40, 14, row(5, 80, 4, 8)],
 ];
 const CALDARIUM = Array.from({ length: 8 }, (_, i) => { const a = (i + .5) / 8 * Math.PI * 1.5 + Math.PI * .75; return [17.5 * Math.cos(a), -66 + 17.5 * Math.sin(a), [27, 11, 8, 30, 28, 7, 13, 24][i]]; });
-const torn = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 function baths(w) {
   const y = Math.min(...FLOOR.map(p => street(...place(BATHS, p)))), P = [];
   RUINS.forEach(([a, b, c, d, h, arches], k) => {
     const L = Math.hypot(c - a, d - b), n = Math.max(4, Math.round(L / 7)), S = new THREE.Shape(); S.moveTo(0, -2); S.lineTo(L, -2);
-    for (let i = n; i > 0; i--) { const v = h * (1 - .4 * torn(i, k) ** 3); S.lineTo(L * i / n, v); S.lineTo(L * (i - .55 - .3 * torn(i, k + 40)) / n, v - torn(i, k + 20) * 1.3); } S.closePath(); // worn, with gaps
+    for (let i = n; i > 0; i--) { const v = h * (1 - .4 * trait(i, k) ** 3); S.lineTo(L * i / n, v); S.lineTo(L * (i - .55 - .3 * trait(i, k + 40)) / n, v - trait(i, k + 20) * 1.3); } S.closePath(); // worn, with gaps
     for (const [m, r, q] of arches) { const t = Math.min(q, h * .6), p = new THREE.Path(); p.moveTo(m - r, -1.99); p.lineTo(m - r, t - r); p.absarc(m, t - r, r, Math.PI, 0, true); p.lineTo(m + r, -1.99); p.closePath(); S.holes.push(p); if (h > 20 && t + 6.5 < h * .6 + 2) { const q = new THREE.Path(), e = t + 2.4; q.moveTo(m - 1.6, e); q.lineTo(m - 1.6, e + 1.8); q.absarc(m, e + 1.8, 1.6, Math.PI, 0, true); q.lineTo(m + 1.6, e); q.closePath(); S.holes.push(q); } }
     P.push(tint(new THREE.ExtrudeGeometry(S, { depth: 3.6, bevelEnabled: false, curveSegments: 7 }).translate(0, 0, -1.8), ['#b98a6c', '#c09373', '#b08163'][k % 3]).rotateY(-Math.atan2(d - b, c - a)).translate(a, 0, b));
   });
@@ -96,7 +96,6 @@ const RINGS = [[925, 3206, 5.6], [632, 2349, 5.3], [1443, 3645, 7.6]];
 export const BARRIERS = [...RUNS.flatMap(({ a, b, nx, nz }) => [1, -1].map(s => [a[0] + nx * THICK * s, a[1] + nz * THICK * s, b[0] + nx * THICK * s, b[1] + nz * THICK * s])), ...GATES.flatMap(doorway), ...piers, ...PAOLA_POOL.map((p, i, l) => [...place(PAOLA, p), ...place(PAOLA, l[(i + 1) % l.length])]),
   ...RINGS.flatMap(([x, z, r]) => Array.from({ length: 8 }, (_, i) => [i, i + 1].flatMap(k => [x + r * Math.cos(k * Math.PI / 4), z + r * Math.sin(k * Math.PI / 4)])))];
 
-const plain = (b, color) => [b, church(b, { plain: true, color })];
 export const SOUTH = Object.fromEntries([
   [6388235, pyramid], [2090227, church(2090227, { look: [.89, .46], color: 1, wide: 24 })], [3823240, church(3823240, { look: [-.66, -.75], wide: 20 })], [1296765, church(1296765, { look: [-.42, .91], wide: 14 })], [3552202, church(3552202, { look: [.7, -.7], color: 1, wide: 34 })], [3983711, church(3983711, { look: [-1, -.3], color: 1, wide: 26 })], [1207715, church(1207715, { look: [.91, .41], color: 2, wide: 20 })],
   plain(668729, 2), plain(4527606, 0), plain(4050314, 1), plain(585638, 2), plain(1320201, 2), plain(3150208, 2), plain(6249116, 1), plain(3272566, 2), plain(5676832, 0), plain(6411049, 0), plain(171944, 1), plain(2084457, 2), plain(2989716, 0), plain(3497899, 1), plain(7120518, 2), plain(3573903, 1),

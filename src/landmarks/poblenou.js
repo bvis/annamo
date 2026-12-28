@@ -1,8 +1,8 @@
 import { Sheet, GLASS, THREE, box, hash } from './kit.js';
 import { frame, FORUM } from './steps.js';
+import { once } from './once.js';
 /* Two great solids on the Diagonal: the Disseny Hub, a metal shell that juts out over the street at both ends (drawn after a photograph
    by its south-west side), and the Fòrum building, a blue triangle that floats over the square with mirror cut into its walls. */
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const STEEL = '#8c8e91', zinc = once(() => { const s = new Sheet(12, 9, 80); s.tall = true; s.r(0, 0, 12, 9, '#66686b'); for (let j = 0; j < 18; j++) { let x = 0; for (let i = 0; x < 12; i++) { const l = 1.5 + hash(i, j, 3) * 1.2, k = hash(i, j, 7), W = Math.min(l, 12 - x); s.r(x, j * .5 + .02, W - .02, .47, k < .08 ? '#a9abaf' : ['#888a8d', '#8f9194', '#818386', '#96989b'][Math.floor(k * 4)]).r(x, j * .5 + .4, W - .02, .06, 'rgba(210,214,218,.22)'); x += l; } } return s; });
 const panes = once(() => { const s = new Sheet(6, 4.5, 70); s.tall = true; s.r(0, 0, 6, 4.5, '#5f6c74'); for (let i = 0; i < 4; i++) s.r(i * 1.5 + .05, .05, 1.4, 4.4, GLASS); return s; });
 const green = once(() => { const s = new Sheet(6, 3.2, 50); s.r(0, 0, 6, 3.2, '#7fa287').r(0, 2.5, 6, .7, '#dfe2de'); for (let i = 0; i < 5; i++) s.r(i * 1.2, 0, .05, 2.5, '#5f8069'); return s; });

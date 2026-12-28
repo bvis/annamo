@@ -6,6 +6,7 @@ import { temple } from './tibidabo.js';
 import { sebastia, jaume, line } from './teleferic.js';
 import { tower as glories, foot } from './glories.js';
 import { GLORIES, ARTS, MAPFRE, FISH, VELA, JORDI, HALL, NEEDLE, SEBASTIA, JAUME } from './skylinePlan.js';
+import { shapeFrom } from '../propGeometry.js';
 /* What is seen from half the city: it stands for good, whatever squares are up. Outlines from the city's map, the rest by eye. */
 const WHITE = '#e8ebec', at = (x, z, yaw = 0) => ({ x, z, yaw });
 const stand = (scene, x, z, draw) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = H(x, z); draw(w); w.done(g); scene.add(g); g.updateMatrixWorld(true); };
@@ -51,7 +52,7 @@ function fish(scene) {
   const N = 22, M = 14, spine = t => [(t - .5) * 52, 15 + 7 * Math.sin(t * Math.PI * .92) + 9 * Math.max(0, t - .72) ** 1.2 * 3.4, 0], size = t => t < .8 ? 9.5 * Math.sin(Math.min(1, .16 + t * 1.05) * Math.PI) ** .75 + .5 : 1.5 + (t - .8) * 48, thick = t => t < .8 ? .62 : .62 - (t - .8) * 2.6;
   const pt = (i, j, k = 1) => { const t = i / N, a = j / M * Math.PI * 2, [x, y] = spine(t), r = size(t) * k; return [x, y + Math.cos(a) * r, Math.sin(a) * r * Math.max(.06, thick(t))]; }, P = [], col = [], C = new THREE.Color();
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]; for (const k of [0, 1, 2, 0, 2, 3]) P.push(...q[k]); C.set('#a8662a').lerp(new THREE.Color('#d99a4a'), hash(i, j, 8)); for (let k = 0; k < 6; k++) col.push(C.r, C.g, C.b); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const g = shapeFrom(P, { colors: col });
   const skin = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .38, side: THREE.DoubleSide }), net = []; for (let i = 0; i <= N; i += 2) for (let j = 0; j < M; j++) net.push(...pt(i, j, 1.02), ...pt(i, j + 1, 1.02)); for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) net.push(...pt(i, j, 1.02), ...pt(i + 1, j + 1, 1.02));
   const o = new THREE.Group(), body = new THREE.Mesh(g, skin), lines = new THREE.BufferGeometry(); lines.setAttribute('position', new THREE.Float32BufferAttribute(net, 3)); body.castShadow = true; o.add(body, new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: '#6d3f18' })));
   o.position.set(FISH[0], H(...FISH), FISH[1]); o.rotation.y = Math.PI / 4; scene.add(o); o.updateMatrixWorld(true);

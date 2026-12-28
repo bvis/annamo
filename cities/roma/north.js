@@ -3,7 +3,8 @@
    regional map and OpenStreetMap; the stadiums' sections, fronts and all detail are by eye. */
 import { THREE, Sheet, drum, box, cap, rod, tint } from '../../src/landmarks/kit.js';
 import { leaning } from './appia.js';
-import { BRONZE, LEAD, MARBLE, PALE, TILE, TRAVERTINE, church, clad, column, facing, figure, gable, once, place, street, tower } from './centro.js';
+import { BRONZE, LEAD, MARBLE, PALE, TILE, TRAVERTINE, all, clad, column, facing, figure, front, gable, once, place, plain, street, tower } from './centro.js';
+import { shapeFrom } from '../../src/propGeometry.js';
 import { closed, footings, modern, pierced, plainBrick, slab } from './east.js';
 
 // ---- rings: a stadium is a few of them, one above the other
@@ -12,7 +13,7 @@ const N = 48, oval = (a, b, y, k = 2, n = N) => Array.from({ length: n }, (_, i)
 /** The surface between two rings, seen from above or outside; `under`: from the other side. */
 function skin(A, B, color, under = false) {
   const P = []; A.forEach((p, i) => { const j = (i + 1) % A.length, q = [p, B[i], B[j], p, B[j], A[j]]; P.push(...(under ? q.reverse() : q).flat()); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return tint(g, color);
+  return tint(shapeFrom(P), color);
 }
 /** The highest ground below an oval, so that no field is drowned by its own meadow. */
 const level = (F, a, b) => Math.max(...oval(a, b, 0, 2, 12).concat(oval(a / 2, b / 2, 0, 2, 8)).map(([u, , v]) => street(...place(F, [u, v])))) + .4;
@@ -117,7 +118,6 @@ const bare = once(() => { const s = new Sheet(8, 6, 40); s.r(0, 0, 8, 6, '#b3aea
 /** Vignola's little church of 1553, the first with an oval dome. */
 const vignola = { build(w, units) { const u = units.reduce((a, b) => b.area > a.area ? b : a); w.clad(units, modern[0](), v => v === u ? 9.4 : v.h).roofs(units, v => v === u ? 9.4 : v.h, PALE); w.add(drum(1, 1, 2.6, 0, 0, 0, '#ddd2bb', 24).scale(5.6, 1, 4.6).translate(u.x, 9.3, u.z), cap(1, 2.6, 0, 0, 0, LEAD, 24).scale(5.6, 1, 4.6).translate(u.x, 11.9, u.z)); } };
 
-const plain = (b, color) => [b, church(b, { plain: true, color })], front = (b, look, wide, color) => [b, church(b, { look, wide, color })], all = (l, v) => l.map(b => [b, v]);
 export const NORTH = Object.fromEntries([
   [2755331, palazzetto], [327457, beetle(1.5)], [8134972, beetle(1.25)], [4024382, beetle(1.3)], [2074420, mosque], [277572, minaret], [300345, clad(bare, '#a9a498')], [6585516, clad(ribbon, '#d3d1cb')], [1482515, solar], [3738213, clad(loggia, '#cfcabd')], [2606010, clad(ministry, '#cfc7b6')], [8236791, clad(modern[0], '#c4bba9')], [7950492, vignola],
   ...all([6712758, 7659038, 5607309, 8452090, 2540666, 2017510, 5514692], clad(pompeian, '#c4bba9')), ...all([4657824, 6755368, 748321, 1633432, 489199], palace), [2484196, { build() { } }], ...all([4436139, 776770], tower), [7748826, clad(plainBrick, TILE)], [794510, clad(plainBrick, TILE)], [2227091, clad(plainBrick, TILE)],

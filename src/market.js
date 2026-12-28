@@ -1,4 +1,5 @@
 import { THREE, box, merge } from './util.js';
+import { lengthwise } from './ring.js';
 
 // The two west canopies share the hall ID. Exclude its cross-shaped ring.
 const covers = new Set([2645554,7097495,3730455,4063958]);
@@ -8,16 +9,7 @@ export function marketCover(t,u) {
   if (!covers.has(u.b) || t.i!==0 || (t.j!==0 && t.j!==1)) return false;
   const r=u.rings[0];
   if (r.length>12 || Math.hypot(r[0]-91,r[1]+t.oz-380)>94) return false;
-  let angle=0,longest=0;
-  for(let i=0;i<r.length;i+=2) {
-    const dx=r[(i+2)%r.length]-r[i],dz=r[(i+3)%r.length]-r[i+1];
-    if(Math.hypot(dx,dz)>longest) { longest=Math.hypot(dx,dz); angle=Math.atan2(dz,dx); }
-  }
-  const c=Math.cos(angle), s=Math.sin(angle), a=[],b=[];
-  for(let i=0;i<r.length;i+=2) {
-    a.push(r[i]*c+r[i+1]*s);
-    b.push(-r[i]*s+r[i+1]*c);
-  }
+  const {angle,c,s,a,b}=lengthwise(r);
   const length=Math.max(...a)-Math.min(...a), width=Math.min(...b)+Math.min(8,Math.max(...b)-Math.min(...b));
   const w=width-Math.min(...b), mid=Math.min(...a)+length/2, z=width-w/2;
   const X=mid*c-z*s,Z=mid*s+z*c,Y=t.height(X,Z);

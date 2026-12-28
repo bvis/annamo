@@ -1,6 +1,6 @@
 import { Sheet, GLASS, front, box, flat, flags, rod } from './kit.js';
+import { once } from './once.js';
 /* Buildings of the last decades, after street photographs. */
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const STONE = '#b9b8b3', SLATE = '#5a5d60', PALE = '#cfcac0';
 const slabs = (s, c, w, h, x0 = 0, y0 = 0, W = s.W, H = s.H) => s.stone(c, w, h, 'rgba(50,50,48,.22)', x0, y0, W, H, .05);
 

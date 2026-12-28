@@ -1,12 +1,9 @@
 import { WORDS } from '#city/facts';
-import { THREE } from './util.js';
+import { THREE, canvas } from './util.js';
 
 // Project lettering onto painted panels only, leaving glass, wheels and trim intact.
 export function livery(material, medical) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
-  const g = canvas.getContext('2d');
+  const sheet = canvas(1024, 512), g = sheet.getContext('2d');
   const rect = (color,x,y,w,h) => {
     g.fillStyle = color;
     g.fillRect(x,y,w,h);
@@ -35,7 +32,7 @@ export function livery(material, medical) {
     label('#ffffff',WORDS.police[0],512,310,49,460);
     label('#ffffff',WORDS.police[1],512,350,29,270);
   }
-  const map = new THREE.CanvasTexture(canvas);
+  const map = new THREE.CanvasTexture(sheet);
   map.colorSpace = THREE.SRGBColorSpace;
   material.livery={map,medical};
   const compile = material.onBeforeCompile, key = material.customProgramCacheKey();

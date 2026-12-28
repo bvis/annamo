@@ -1,7 +1,7 @@
+import { smooth as ease } from './numbers.js';
 /* Sizes and cuts that need no graphics, so the tests can check them. Metres. */
 // ---- the helmet, from the joint at the base of the skull; ahead is -z
 export const SKULL = [0, .115, -.012], SHELL = [.121, .141, .146]; const C = SKULL, R = SHELL, BROW = .152, EDGE = .002;
-const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 /** How far down the shell reaches, going round from the face (0) to the neck (pi). */
 export const edge = a => BROW + (EDGE - BROW) * ease((Math.abs(a) - .82) / .5);
 /** A point of the shell: round it by a, and k of the way from the crown (0) to its edge (1); size 1 is the outside. */

@@ -10,12 +10,13 @@ import { APPIA, BARRIERS as FURTHER, appia } from './appia.js';
 import { BARRIERS as NORTHERN, NORTH, north } from './north.js';
 import { BARRIERS as RAILINGS, HOUSES, SIDES, monuments, replaced, settings } from './monuments.js';
 import RIVER from './river.json';
+import { once } from '../../src/landmarks/once.js';
+import { insidePoints as inRing } from '../../src/ring.js';
 export * from '../../src/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
 export { steps, taken } from './monuments.js';
 
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const TRAVERTINE = '#d8ccb2', PALE = '#e4dac4', BRONZE = '#4f5a4c';
 const street = (x, z) => H(x, z, 0); // the ground above the walls
 const solidRing = r => r.map((p, i) => [...p, ...r[(i + 1) % r.length]]);
@@ -28,7 +29,6 @@ export const WALLS = pieces([...RIVER.walls.flatMap(solidRing), ...solidRing(rou
 
 // ---- the river
 const embankment = once(() => { const s = new Sheet(12, 14, 40); s.stone('#d2c7ae', 1.3, .6).r(0, 12.7, 12, .5, '#e0d6be').stains(40, .12); s.r(0, 0, 12, 2.2, 'rgba(60,62,42,.38)'); return s; });
-const inRing = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i + 1) % r.length], dx = c - a, dz = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - dx * t, z - b - dz * t); }));
 function banks(w) {
   for (const r of RIVER.walls) {

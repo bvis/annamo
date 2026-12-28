@@ -1,6 +1,6 @@
 import { RADIO as STATIONS } from '#city/facts';
 
-const clamp = v => Math.min(1, Math.max(0, v));
+import { clamp } from './numbers.js';
 
 export const PATIENCE = 12e3; // ms for a stream to start, or to come back, before it counts as lost
 const SETTLED = 10e3; // ms of play after which a break is a hiccup and not a bad address

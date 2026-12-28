@@ -1,8 +1,8 @@
 import { THREE, flat, front, tint, box, drum } from './kit.js';
 /* Shapes that several landmarks share: rows of gabled halls over any outline, walls round an outline with holes, skylights. */
-export const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
+export { once } from './once.js';
+export { insidePoints as inside } from '../ring.js';
 const V2 = p => new THREE.Vector2(...p);
-export const inside = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 /** The outline running so that `front` of each of its sides looks outward. */
 export const outward = ring => { let A = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; A += p[0] * q[1] - q[0] * p[1]; }); return A > 0 ? ring : [...ring].reverse(); };
 export const sides = ring => { const r = outward(ring); return r.map((p, i) => front(...p, ...r[(i + 1) % r.length])).filter(F => F.w > .05); };
