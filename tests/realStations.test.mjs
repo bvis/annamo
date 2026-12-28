@@ -1,22 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { cities, load, worldOf } from '../tools/city.mjs';
 import { arrive, changing, floor, leaving, plan } from '../src/subway/plan.js';
 import { coatOf, entrances, links } from '../src/subway/net.js';
 import { TRAIN, room } from '../src/subway/service.js';
+import { reach, world } from './support.mjs';
 
-/** Everywhere one can walk to from a spot, in steps of G metres. */
-function reach(p, a, G = .3) {
-  const key = q => Math.round((q.x - a.x) / G) + ',' + Math.round((q.z - a.z) / G) + ',' + Math.round(q.y), seen = new Set([key(a)]), out = new Set(), to = new Set(), decks = new Set(), todo = [a];
-  while (todo.length) {
-    const q = todo.pop(), k = leaving(p, q), l = changing(p, q); if (k || l) { k ? out.add(k) : to.add(l); continue; } if (q.y < .01 && Math.abs(q.x) < 30) decks.add(Math.sign(q.z));
-    for (const [dx, dz] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const y = floor(p, q.x + dx, q.z + dz, q.y); if (y === null) continue; const n = { x: q.x + dx, z: q.z + dz, y }, c = key(n); if (!seen.has(c)) { seen.add(c); todo.push(n); } }
-  }
-  return { out, to, decks };
-}
 for (const id of cities()) {
-  const { facts } = await load(id), read = f => JSON.parse(readFileSync(new URL(f, worldOf(id)))), lines = read('subway.json'), ways = entrances(lines, read('metro.json'));
+  const { facts } = await load(id), read = f => world(f, worldOf(id)), lines = read('subway.json'), ways = entrances(lines, read('metro.json'));
   for (const [key, spec] of Object.entries(facts.PLATFORMS)) test(`${id}: ${key}, read from photographs, can be walked and its trains boarded`, () => {
     const line = lines.find(l => l.line === spec.line); assert.ok(line?.ways[0].stops.some(s => s[0] === spec.name), 'no such station on that line'); assert.ok(key === spec.name || key === `${spec.line} ${spec.name}`);
     const p = plan(spec, line, ways.filter(w => w.line === line && w.name === spec.name), links(lines, line, spec.name)), r = reach(p, { x: 0, z: p.edge + .6, y: 0 });
@@ -27,7 +18,7 @@ for (const id of cities()) {
   });
 }
 for (const id of cities()) {
-  const { facts: { METRO, PLATFORMS } } = await load(id), lines = JSON.parse(readFileSync(new URL('subway.json', worldOf(id)))), long = METRO.cars * TRAIN.car;
+  const { facts: { METRO, PLATFORMS } } = await load(id), lines = world('subway.json', worldOf(id)), long = METRO.cars * TRAIN.car;
   test(`${id}: every line has trains, and they fit its platforms and windows`, () => {
     for (const [key, p] of Object.entries(PLATFORMS)) if (p.half) assert.ok(long <= 2 * p.half + .1, key);
     for (const { line } of lines) {

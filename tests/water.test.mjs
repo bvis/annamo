@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import { placed, squares, world } from './support.mjs';
+import { insidePoints as inside, toPoints } from '../src/shared/ring.js';
 const {SWELL,fanGeometry,level,offshore,ripples,throwJet} = await import('../src/nature/water.js');
 
-const W=new URL('../public/world/',import.meta.url), tiles={};
-for(const f of readdirSync(W)) if(/^-?\d+_-?\d+\.json$/.test(f)) Object.assign(tiles,JSON.parse(readFileSync(new URL(f,W))));
-const water=JSON.parse(readFileSync(new URL('water.json',W)));
-const ring=r=>{ const o=[]; let x=0,z=0; for(let i=0;i<r.length;i+=2) o.push([x+=r[i],z+=r[i+1]]); return o; };
-const inside=(R,x,z)=>{ let c=false; for(let i=0,j=R.length-1;i<R.length;j=i++) if((R[i][1]>z)!==(R[j][1]>z)&&x<(R[j][0]-R[i][0])*(z-R[i][1])/(R[j][1]-R[i][1])+R[i][0]) c=!c; return c; };
+const tiles=Object.fromEntries(squares());
+const water=world('water.json');
+const ring=r=>toPoints(placed(r));
 
 test('every pond has a kind, in the order of its tile',()=>{
   for(const [k,t] of Object.entries(tiles)) assert.equal(water[k]?.k?.length ?? 0,t.pond?.length ?? 0,`tile ${k}: run tools/water.py again`);
