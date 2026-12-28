@@ -7,8 +7,9 @@ import { WORDS } from '#city/facts';
 import { THREE, late, hash } from '../util.js';
 import { oneColor } from '../later.js';
 import { bench, fire } from './fittings.js';
+import { pair } from './light.js';
 import { dice, picture, short, text } from './signs.js';
-const D = [1, -1], pair = (a, b) => [Math.min(a, b), Math.max(a, b)], speck = (g, w, h, n, tones, seed) => { const roll = dice(seed); for (let i = 0; i < n; i++) { g.fillStyle = tones[Math.floor(roll() * tones.length)]; const s = 1 + 2 * roll(); g.fillRect(roll() * w, roll() * h, s, s); } };
+const D = [1, -1], speck = (g, w, h, n, tones, seed) => { const roll = dice(seed); for (let i = 0; i < n; i++) { g.fillStyle = tones[Math.floor(roll() * tones.length)]; const s = 1 + 2 * roll(); g.fillRect(roll() * w, roll() * h, s, s); } };
 const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
 
 // ---- surfaces
