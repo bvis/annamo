@@ -6,4 +6,8 @@ Versions and releases are automatic. Every push to `main` that passes the checks
 
 ## Cities
 
-The game in `src/` serves every city in `cities/`. Put names, places and words of a city into its folder, not into `src/`, and never let one city's page mention another's. See "More than one city" in the README.
+The game in `src/` serves every city in `cities/`. Put names, places and words of a city into its folder, not into `src/`, and never let one city's page mention another's. See "More than one city" in the README. Drawings of a city's own places also belong to its folder.
+
+## Folders
+
+Each file of `src/` lies in the folder of the part of the game it serves; only `main.js` stands outside. `docs/adr/0001-folders-and-typescript.md` says which folder holds what.
