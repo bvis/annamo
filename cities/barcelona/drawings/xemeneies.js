@@ -1,11 +1,11 @@
 import { THREE, box, rod, tint, hash, drum, flat } from '../../../src/landmarks/kit.js';
-import { DOOR, HALL, PITS, STAIR, ground, hallFloor, spot } from './turbinesPlan.js';
+import { DOOR, HALL, PITS, STAIR, ground, hallFloor, hollow, spot } from './turbinesPlan.js';
 import { TURBINES, XEMENEIES } from './skylinePlan.js';
-import { WALLED, YARD } from './yardPlan.js';
-import { H } from '../../../src/shared/land.js';
+import { BOILER, WALLED, YARD } from './yardPlan.js';
+import { H as land } from '../../../src/shared/land.js';
 /* The three chimneys of Sant Adrià: on each an oval boiler house split by a passage that is open to the sea, and the shaft on top.
    Places and outlines from the Catastro, heights from the laser survey: 95 m to the roof, 176 the concrete, 200 the steel, all above the sea. The rest by eye. */
-const YAW = .75, A = 14.6, B = 19.7, GAP = 8.8, ROOF = 90, HIGH = 171, TOP = 195; // x runs along the turbine hall, z to the sea
+const { YAW, A, B, GAP } = BOILER, ROOF = 90, HIGH = 171, TOP = 195; // x runs along the turbine hall, z to the sea
 const CONCRETE = new THREE.Color('#c3b8a4'), DIRT = '#77675a', RUST = '#6e4236', DARK = '#2a2724', STEEL = '#a9adad';
 const grey = (i, j, k) => '#' + CONCRETE.clone().multiplyScalar(.9 + .14 * hash(i, j, k)).getHexString();
 export function chimney(w, n) {
@@ -36,7 +36,7 @@ export function chimney(w, n) {
   P.push(drum(2.1, 2.1, TOP - HIGH - 3.4, 0, HIGH, 0, STEEL, 18));
   for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) P.push(tint(new THREE.CylinderGeometry(2.2, 2.2, 1.2, 3, 1, false, i * Math.PI / 4, Math.PI / 4).translate(0, TOP - 3 + k * 1.2, 0), (i + k) % 2 ? '#b5443a' : '#ece9e2'));
   for (let i = 0; i < 24; i++) { const p = k => [A * .97 * Math.cos(k * Math.PI / 12), ROOF + 1, B * .97 * Math.sin(k * Math.PI / 12)]; P.push(rod(p(i), p(i + 1), .06, STEEL, .06, 4)); }
-  w.put(F, P);
+  w.put(F, P); w.hollow = (x, z) => Math.abs((x - F.x) * Math.sin(YAW) + (z - F.z) * Math.cos(YAW)) < GAP - .6 ? land(F.x, F.z) + 9 : undefined; // one goes through under the beams
 }
 
 /* The turbine hall. Its walls have real windows, so that light falls in; they are seen from afar and always drawn. What is inside goes up with its tile. */
@@ -64,7 +64,7 @@ export function turbines(w) {
   end(-1, -W, -6, W, floor, SKIN); end(-1, -W, floor, DOOR[0], 15.6, SKIN); end(-1, DOOR[1], floor, W, 15.6, SKIN); end(-1, DOOR[0], 14.9, DOOR[1], 15.6, SKIN); end(-1, -W, 32.8, W, top + .7, SKIN);
   for (let i = 0; i <= 14; i++) end(-1, -W + i * W / 7 - .07, 15.6, -W + i * W / 7 + .07, 32.8, '#8d8f8a', .22, .04); for (let j = 1; j < 9; j++) end(-1, -W, 15.6 + j * 1.91 - .05, W, 15.6 + j * 1.91 + .05, '#8d8f8a', .2, .06);
   end(1, -W, -6, W, top + .7, PLASTER); for (let i = 0; i <= 6; i++) end(1, -W + i * W / 3 - .5, -6, -W + i * W / 3 + .5, top, PIER, .3, -.25);
-  w.put(place(), S); w.cap(TURBINES, top, '#8f8879');
+  w.put(place(), S); w.cap(TURBINES, top, '#8f8879'); w.hollow = hollow;
 }
 /** The hall one walks into: ochre pillars under the rails of a red crane, a dark roof, terrazzo worn to the concrete, and the pits where the turbines stood. */
 export function turbineHall(w) {
@@ -103,12 +103,12 @@ function yard(w) {
   for (const [p, high] of WALLED) for (let i = 1; i < p.length; i++) {
     const [a, b] = [p[i - 1], p[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(long / 5), yaw = -Math.atan2(b[1] - a[1], b[0] - a[0]);
     for (let k = 0; k < n; k++) {
-      const x = a[0] + (b[0] - a[0]) * (k + .5) / n, z = a[1] + (b[1] - a[1]) * (k + .5) / n, y = H(x, z), at = g => S.push(g.rotateY(yaw).translate(x, y, z));
+      const x = a[0] + (b[0] - a[0]) * (k + .5) / n, z = a[1] + (b[1] - a[1]) * (k + .5) / n, y = land(x, z), at = g => S.push(g.rotateY(yaw).translate(x, y, z));
       at(box(long / n + .02, high + 1, .2, 0, (high - 1) / 2, 0, ['#b9ae9b', '#b1a693', '#c0b6a3'][Math.floor(hash(i, k, high) * 3)])); at(box(.3, high + 1.1, .32, -long / n / 2, (high - 1) / 2 + .05, 0, '#a89d8a'));
     }
   }
   const c = Math.cos(YARD.yaw), s = Math.sin(YARD.yaw), inside = (x, z) => YARD.ring.reduce((odd, [a, b], i, r) => { const [d, e] = r[(i + 1) % r.length]; return b > z !== e > z && x < (d - a) * (z - b) / (e - b) + a ? !odd : odd; }, false);
-  const P = [], wide = 7, deep = 10, clear = (u, v) => [[0, 0], [wide, 0], [0, 3], [wide, 3]].every(([a, b]) => inside(YARD.x + (u + a) * c + (v + b) * s, YARD.z - (u + a) * s + (v + b) * c)), y = H(YARD.x, YARD.z), F = { x: YARD.x, z: YARD.z, yaw: YARD.yaw };
+  const P = [], wide = 7, deep = 10, clear = (u, v) => [[0, 0], [wide, 0], [0, 3], [wide, 3]].every(([a, b]) => inside(YARD.x + (u + a) * c + (v + b) * s, YARD.z - (u + a) * s + (v + b) * c)), y = land(YARD.x, YARD.z), F = { x: YARD.x, z: YARD.z, yaw: YARD.yaw };
   for (let u = -YARD.l; u < YARD.l; u += wide + 2) for (let v = -YARD.w; v < YARD.w; v += deep) {
     if (!clear(u, v)) continue; const tall = hash(u, v, 3) < .3 ? 9 : 6.5;
     P.push(box(.22, tall + 1, .22, u, tall / 2 - .5, v, '#8f9492'), box(.22, tall + 1, .22, u + wide, tall / 2 - .5, v, '#8f9492'), box(wide + .5, .3, .3, u + wide / 2, tall, v, '#9aa09d'));

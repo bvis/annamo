@@ -11,7 +11,7 @@ import { shapeFrom } from '../../../src/shared/propGeometry.js';
 import { mix } from '../../../src/shared/line.js';
 /* What is seen from half the city: it stands for good, whatever squares are up. Outlines from the city's map, the rest by eye. */
 const WHITE = '#e8ebec', at = (x, z, yaw = 0) => ({ x, z, yaw });
-const stand = (scene, x, z, draw) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = H(x, z); draw(w); w.done(g); scene.add(g); g.updateMatrixWorld(true); };
+const stand = (scene, x, z, draw) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = H(x, z); draw(w); g.userData.hollow = w.hollow; w.done(g); scene.add(g); g.updateMatrixWorld(true); };
 const tower = (W, h, dress) => { const s = new Sheet(W, h, 48); s.tall = true; dress(s); return s; };
 const SIDES = [0, 1, 2, 3].map(k => Math.PI / 4 + k * Math.PI / 2);
 const face = ([x, z], yaw, out) => at(x + Math.sin(yaw) * out, z + Math.cos(yaw) * out, yaw);

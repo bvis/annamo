@@ -39,11 +39,12 @@ export class BlockMap {
   }
 }
 /** A drawing without an outline on the map, such as a dome or a spire, as a field of heights read from its own triangles.
-    Close by it is as fine as FINE metres; for looking far it is COARSE. */
+    Close by it is as fine as FINE metres; for looking far it is COARSE. What one can walk into says so by userData.hollow(x, z): the height
+    up to which it is empty there, or nothing. */
 const FINE = .5, COARSE = 2;
 export class Field {
   constructor(root) {
-    root.updateMatrixWorld(true); const tri = []; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; this.lo = root.matrixWorld.elements[13] - 8;
+    root.updateMatrixWorld(true); this.hollow = root.userData.hollow; const tri = []; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; this.lo = root.matrixWorld.elements[13] - 8;
     root.traverse(o => {
       const p = o.isMesh && !o.isInstancedMesh && o.geometry.attributes.position; if (!p) return;
       const e = o.matrixWorld.elements, I = o.geometry.index, n = I ? I.count : p.count;
@@ -67,7 +68,7 @@ export class Field {
   near(x, z, r, f) {
     const fine = r < 3, s = fine ? FINE : COARSE, W = fine ? this.w : this.W, D = fine ? this.d : this.D, h = fine ? this.h : this.g;
     for (let j = Math.max(0, Math.floor((z - r - this.z) / s)); j <= Math.min(D - 1, Math.floor((z + r - this.z) / s)); j++) for (let i = Math.max(0, Math.floor((x - r - this.x) / s)); i <= Math.min(W - 1, Math.floor((x + r - this.x) / s)); i++) {
-      const hi = h[j * W + i]; if (hi < this.lo + 9) continue; const a = this.x + i * s, c = this.z + j * s; f({ rings: [[a, c, a + s, c, a + s, c + s, a, c + s]], lo: this.lo, hi, open: false, field: fine ? this : null });
+      const hi = h[j * W + i]; if (hi < this.lo + 9) continue; const a = this.x + i * s, c = this.z + j * s; f({ rings: [[a, c, a + s, c, a + s, c + s, a, c + s]], lo: this.hollow?.(a + s / 2, c + s / 2) ?? this.lo, hi, open: false, field: fine ? this : null });
     }
   }
 }

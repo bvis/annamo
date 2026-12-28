@@ -22,6 +22,11 @@ export function hallFloor(x, z) {
   if (!onStair(u, v)) return -Infinity;
   const k = Math.min(1, (v - STAIR.v0) / (STAIR.v1 - STAIR.v0)), foot = H(...out((STAIR.u0 + STAIR.u1) / 2, STAIR.v0)); return foot + (y - foot) * k;
 }
+/** How high over the sea the hall is empty at a point, up to its roof or to the lintel of its door; nothing where it is wall. */
+export function hollow(x, z) {
+  const [u, v] = local(x, z); if (Math.abs(u) < HALL.l - .6 && Math.abs(v) < HALL.w - .6) return ground() + HALL.top - 1.4;
+  return u < 0 && u > -HALL.l - .6 && v > DOOR[0] + .3 && v < DOOR[1] - .3 ? ground() + 14.9 : undefined;
+}
 export const inTurbines = (x, z) => { const [u, v] = local(x, z); return Math.abs(u) < HALL.l + 1 && Math.abs(v) < HALL.w + 1 || onStair(u, v); };
 const line = (a, b) => [...out(...a), ...out(...b)], round = ([a, b, e, d]) => [line([a, b], [e, b]), line([e, b], [e, d]), line([e, d], [a, d]), line([a, d], [a, b])];
 const { l, w } = HALL, { u0, u1, v0, v2 } = STAIR;
