@@ -105,6 +105,12 @@ Use `?bench=start&q=high` to measure a minute standing still at the starting poi
 
 The result also says how long the game's own work took in slow and in other frames, and whether slow frames follow a renewal of shadows or reflections. Add `&why` to find out what slows a device down: after the minute, short laps on the slowest stretch leave out one thing at a time, such as the graphics card's work, most of the dots, or traffic and people. Everything is on again in the lap before and after each, whose rates stand beside it: a cut only helped if it is faster than both. That takes about 90 seconds more and needs WebGL. Use `?bench&q=mobile&why=hidden` to ride short laps by turns with and without the things that houses hide, about 50 seconds more. `&why=reflections` does the same for the reflections alone and tells how long the frames took that renew one.
 
+## Speed check
+
+`npm run check:speed` rides half a minute of the same street in Chromium with Mobile settings, four times, and reports the time the game's own work takes, how long the start and building the streets take, draw calls, triangles, shaders and the size of the download. `CITY` picks the city. With `--base=/path/to/another/dist` it rides both builds by turns and shows what changed; GitHub does that for every pull request that touches the game and writes the result in a comment.
+
+Nothing is drawn, as there is no graphics card on GitHub's machines. The check therefore cannot tell frames per second: for those, use the speed test above on a real device. Counts (draw calls, triangles, shaders, download) hardly vary between runs, and a change of more than 2% shows. Times vary, so a change shows only from 15 to 25% on, and only if every run of one build lies outside those of the other. Shaders built while riding are felt as hitches.
+
 ## Ride and streaming checks
 
 Run a production preview with `npm run build && npm run preview`. With Playwright and Chromium installed, run these checks against the preview.

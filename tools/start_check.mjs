@@ -8,8 +8,7 @@
 // See "Launch check" in the README.
 import {execSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {openBrowser} from './browser.mjs';
 import {chosen,outDir} from './city.mjs';
 import {checkGamepad} from './gamepad_check.mjs';
 
@@ -23,25 +22,6 @@ if(flag('ci') && (!CLOUDFLARE || BRANCH && BRANCH!=='main')) {
 const PATIENCE=420e3, SAMPLE=60;
 // Each commit looks at other squares, so that a few pushes cover the whole city.
 const turn=()=>{ try { return parseInt((process.env.WORKERS_CI_COMMIT_SHA ?? process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD',{stdio:['ignore','pipe','ignore']}).toString()).slice(0,6),16)||0; } catch { return 0; } };
-
-/** The browser that comes with the project, or CHROMIUM=/path/to/another. */
-async function openBrowser() {
-  const {chromium}=await import('playwright-core');
-  const flags=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
-  if(flag('webgpu')) flags.push('--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader');
-  const own=process.env.CHROMIUM;
-  if(own) return chromium.launch({executablePath:own,args:flags});
-  const {default:pack,inflate}=await import('@sparticuz/chromium');
-  const executablePath=await pack.executablePath(), options={executablePath,args:[...flags,'--no-sandbox','--no-zygote']};
-  try { return await chromium.launch(options); }
-  catch(first) {
-    // Build machines may lack the few system libraries it needs. The package brings them.
-    const libs=join(tmpdir(),'al2023','lib');
-    if(!existsSync(libs)) await inflate(new URL('../node_modules/@sparticuz/chromium/bin/al2023.tar.br',import.meta.url).pathname);
-    try { return await chromium.launch({...options,env:{...process.env,LD_LIBRARY_PATH:[libs,process.env.LD_LIBRARY_PATH].filter(Boolean).join(':')}}); }
-    catch { throw first; }
-  }
-}
 
 // Some browser extensions wrap these calls and expect an element, never text.
 // The game once stopped at 98% in Safari for that reason.
@@ -156,7 +136,7 @@ async function main() {
     url=server.resolvedUrls.local[0];
   }
   try {
-    try { browser=await openBrowser(); }
+    try { browser=await openBrowser(flag('webgpu') ? ['--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader'] : []); }
     catch(e) {
       const why=`Launch check: no browser would run here, so the game was NOT checked.\n${String(e.message).slice(0,1200)}`;
       // A problem of the build machine should not lock the game out of its own site. GitHub still reports it.

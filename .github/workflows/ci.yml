@@ -109,6 +109,93 @@ jobs:
           artifact: 'true'
           markdown: ${{ needs.tests.outputs.report }}
 
+  # How fast the game is before and after a pull request, side by side on one machine (tools/speed_check.mjs). It only
+  # informs: whatever it finds, and even if it breaks, the checks pass and nothing waits for it.
+  speed:
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    name: speed (${{ matrix.city }})
+    strategy:
+      fail-fast: false
+      matrix:
+        city: [barcelona, roma]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    outputs: # one for each city; a job fills in only its own
+      barcelona: ${{ steps.compare.outputs.barcelona }}
+      roma: ${{ steps.compare.outputs.roma }}
+    env:
+      CITY: ${{ matrix.city }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the merge and the commit under it
+      - name: Is the game touched?
+        id: game
+        run: |
+          git diff --quiet HEAD^1 HEAD -- src cities public index.html vite.config.js package.json package-lock.json \
+            tools/city.mjs tools/models tools/browser.mjs tools/speed_check.mjs tools/speed_table.mjs ||
+            echo "touched=true" >> "$GITHUB_OUTPUT"
+      - if: steps.game.outputs.touched
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Compare
+        id: compare
+        if: steps.game.outputs.touched
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add --detach "$base" HEAD^1
+          npm ci --no-audit --no-fund
+          # Another version of a library is part of what is compared.
+          if cmp -s package-lock.json "$base/package-lock.json"; then ln -s "$PWD/node_modules" "$base/node_modules"
+          else (cd "$base" && npm ci --no-audit --no-fund); fi
+          npx vite build
+          (cd "$base" && npx vite build)
+          out=dist; [ "$CITY" = barcelona ] || out="dist-$CITY"
+          npm run check:speed -- --base="$base/$out" --out="$RUNNER_TEMP/speed.md"
+          cat "$RUNNER_TEMP/speed.md" >> "$GITHUB_STEP_SUMMARY"
+          { echo "$CITY<<END_OF_TABLE"; cat "$RUNNER_TEMP/speed.md"; echo END_OF_TABLE; } >> "$GITHUB_OUTPUT"
+      - if: steps.compare.outcome == 'failure'
+        run: echo "::warning::The speed of $CITY could not be compared. This does not hold anything up."
+
+  # One comment on the pull request, renewed with every push. Apart, like the report above, for the right to write.
+  speed-report:
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      && (needs.speed.outputs.barcelona != '' || needs.speed.outputs.roma != '')
+    needs: speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      pull-requests: write
+    steps:
+      - continue-on-error: true
+        run: |
+          mark="<!-- speed check -->"
+          body="$mark
+          ## Speed check
+
+          $BARCELONA
+
+          $ROMA
+
+          Half a minute along the street of the speed test with Mobile settings, for ${COMMIT:0:7}. There is no graphics card here, so nothing is drawn: this is the game's own work and what it asks of the card, not frames per second. For those, open the preview with \`?bench\` on a phone. It never blocks a merge."
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- speed check -->"))) | .id' | head -1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$body" --silent; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          BARCELONA: ${{ needs.speed.outputs.barcelona }}
+          ROMA: ${{ needs.speed.outputs.roma }}
+
   # Every commit on main gets a release after the checks pass, or at once while the repository is private.
   release:
     if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
