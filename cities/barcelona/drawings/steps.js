@@ -52,7 +52,7 @@ function square(x, z, y) {
 }
 /** Height of the steps in metres above the sea, or -Infinity beside them. */
 export function steps(x, z, y) {
-  const q = Math.max(square(x, z, y), fort(x, z), seafront(x, z), hallFloor(x, z)); if (q > -Infinity) return q;
+  const q = Math.max(square(x, z, y), fort(x, z), seafront(x, z), hallFloor(x, z, y)); if (q > -Infinity) return q;
   for (const f of FLIGHTS) {
     const X = x - f.x, Z = z - f.z; if (Math.abs(X) + Math.abs(Z) > f.l * 1.5 + f.w) continue;
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw), a = X * c - Z * s, d = X * s + Z * c;
