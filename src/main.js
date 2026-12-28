@@ -10,7 +10,6 @@ import {loadSignFonts} from './buildings/signStyle.js';
 import {bringDisplays} from './buildings/city.js';
 import { begin, ride as calm, settled } from './shared/later.js';
 import {hinge} from './traffic/articulation.js';
-import { setStands } from './transit/stands.js';
 import {travel,switchTravel,limitSpeed,drive,driveScooter,integrateMove,resolveWalls,resolveWallImpact,resolveCarBump} from './player/travel.js';
 import {strideAt} from './player/gait.js';
 import {makeAranya} from './player/aranya.js';
@@ -22,24 +21,20 @@ import {makeFeedback,spotLink} from './ui/feedback.js';
 import { soak } from './street/ground.js';
 import { Weather, KINDS, makeRain, wet } from './sky/weather.js';
 import { makeStorm, aim as aimBolt } from './sky/storm.js';
-import { lampLevel, setBorders } from './street/lamps.js';
-import { setTrades } from './buildings/shops.js';
+import { lampLevel } from './street/lamps.js';
 import { arrival } from './player/arrival.js';
 import { THREE, clamp, lerp, loadImages, NIMG, PHONE, REACH, SMALL } from './shared/util.js';
-import { setPlaces, setUses, listed, nearby } from './buildings/places.js';
-import { BELLS, PEAKS, START, STORE, WORDS } from '#city/facts';
+import { listed, nearby } from './buildings/places.js';
+import { PEAKS, START, WORDS } from '#city/facts';
 import * as FACTS from '#city/facts';
-import { TEMPLE, moving, setSeafront } from '#city/scenery';
-import { land, H, TILE } from './shared/land.js';
-import { Tiles, Solid } from './street/tiles.js';
+import { TEMPLE, moving } from '#city/scenery';
+import { H, TILE } from './shared/land.js';
+import { Tiles } from './street/tiles.js';
 import { buildFar, loadFar } from './buildings/far.js';
 import { buildForest } from './nature/forest.js';
 import { buildPort } from './street/port.js';
-import { loadIndustry } from './buildings/factories.js';
-import { setSeen } from './buildings/quarters.js';
-import { setAges, agesSeen } from './buildings/ages.js';
-import { setSkins, setUploader, skinStep, skinSettle } from './buildings/skin.js';
-import { wind, lit, setBotany } from './nature/nature.js';
+import { setUploader, skinStep, skinSettle } from './buildings/skin.js';
+import { wind, lit } from './nature/nature.js';
 import { buildTraffic } from './traffic/life.js';
 import { buildPeople } from './people/walkers.js';
 import { loadModels } from './traffic/fleet.js';
@@ -60,15 +55,22 @@ import { makeBench, steady, ROUTE } from './render/bench.js';
 import { streetFinder, say, mini, bigMap } from './ui/ui.js';
 import { formatDistance, recordTrail } from './ui/mapSearch.js';
 import { loadWater } from './nature/water.js';
-import { Courier, clock as minutes, euros } from './player/courier.js';
+import { Courier } from './player/courier.js';
 import { makeDoor } from './player/parcel.js';
+import { keepRide, keptRide, store } from './shared/store.js';
+import { cityFile, loadCity } from './street/cityFiles.js';
+import { Walls } from './street/walls.js';
+import { nearestRoad } from './traffic/nearestRoad.js';
+import { makeHearing } from './sound/hearing.js';
+import { makeNoonGun } from './sound/noonGun.js';
+import { makeDayClock } from './ui/dayClock.js';
+import { makeDelivery } from './ui/delivery.js';
+import { wirePictureSettings } from './ui/pictureSettings.js';
 import { wireModes } from './ui/modes.js';
 import { makeSubway } from './subway/index.js';
 import { makeRide } from './transit/ride.js';
 import { advance } from './transit/transitClock.js';
-import { seaProximity, parkProximity } from './sound/ambience.js';
-let tours = [], front = null;
-const COURIER = FACTS.COURIER, NOON = FACTS.NOON;
+const COURIER = FACTS.COURIER;
 const BENCH = new URLSearchParams(location.search).has('bench'); if (BENCH) steady();
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const bar=$('#bar i');
@@ -84,14 +86,6 @@ async function step(p,label){
   if(!document.hidden) await new Promise(resolve=>requestAnimationFrame(resolve));
   await new Promise(resolve=>setTimeout(resolve,0));
 }
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(STORE + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch { } } };
-/** What the wheel and the eye run into. */
-class Walls extends Solid {
-  near(x, z, f) { const n = 8, I = Math.floor(x / n), J = Math.floor(z / n); for (let i = I - 1; i <= I + 1; i++) for (let j = J - 1; j <= J + 1; j++) { const l = this.m.get(i * 4096 + j); if (l) for (const s of l) f(s); } }
-  /** Walls count only on their own level: those of the Rondas say how low and how high they stand (lo, hi), all others stand on the ground. */
-  met(s, y, g) { return s.lo === undefined ? y > g - 2 && y < g + 4 : y > s.lo - .8 && y < s.hi; }
-  out(p, r, y) { let hit = null; const g = H(p.x, p.z); y ??= g; for (let k = 0; k < 2; k++) this.near(p.x, p.z, s => { if (!this.met(s, y, g)) return; const [a, b, c, d] = s; const dx = c - a, dz = d - b, t = clamp(((p.x - a) * dx + (p.z - b) * dz) / (dx * dx + dz * dz || 1)), ex = p.x - a - dx * t, ez = p.z - b - dz * t, l = Math.hypot(ex, ez); if (l < r && l > 1e-5) { p.x += ex / l * (r - l); p.z += ez / l * (r - l); hit = [ex / l, ez / l]; } }); return hit; }
-  ray(ax, az, bx, bz, y) { let t = 1; const g = H(ax, az); y ??= g; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 6), seen = new Set(); for (let k = 0; k <= n; k++) this.near(lerp(ax, bx, k / n), lerp(az, bz, k / n), s => { if (seen.has(s)) return; seen.add(s); if (!this.met(s, y, g) || y > s.top - .6) return; const [a, b, c, d] = s, rx = bx - ax, rz = bz - az, sx = c - a, sz = d - b, q = rx * sz - rz * sx; if (Math.abs(q) < 1e-9) return; const u = ((a - ax) * sz - (b - az) * sx) / q, v = ((a - ax) * rz - (b - az) * rx) / q; if (u > 0 && u < t && v >= 0 && v <= 1) t = u; }); return t; } }
 let recover;
 async function boot(saved = {}) {
   const opt = { q: DETAIL, adapt: store.get('adapt', true), edges: store.get('edges', false), hour: +(Q.get('t') ?? (BENCH ? 16.8 : saved.hour ?? store.get('hour', 16.8))), mute: store.get('mute', false), traffic: true }, hi = opt.q === 'high';
@@ -110,14 +104,12 @@ async function boot(saved = {}) {
     console.warn('WebGPU failed. Returning to WebGL 2.',reason);
     const url=graphicsURL(location.href,false);
     const {x,z,yaw,gy}=window.__game?.restart ?? saved.me ?? {};
-    try {
-      sessionStorage.setItem(STORE + 'again',JSON.stringify({me:x==null ? undefined : {x,z,yaw,gy},hour:opt.hour}));
-      // Explicit start parameters would override the restored ride.
-      if(window.__game && !BENCH){
-        url.searchParams.delete('at');
-        url.searchParams.delete('t');
-      }
-    } catch {}
+    keepRide({me:x==null ? undefined : {x,z,yaw,gy},hour:opt.hour});
+    // Explicit start parameters would override the restored ride.
+    if(window.__game && !BENCH){
+      url.searchParams.delete('at');
+      url.searchParams.delete('t');
+    }
     location.replace(url);
   });
   if(!native) try { renderer = new THREE.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' }); } catch { $('#what').textContent = 'This browser can’t draw 3D (WebGL 2 is off or missing).'; return; }
@@ -128,8 +120,7 @@ async function boot(saved = {}) {
   const gathered=Promise.all([loadSignFonts(),loadModels(),loadPeople(),loadWater(),loadFar(),
     loadImages(()=>++n)]);
   gathered.catch(()=>{}); // told where it is waited for
-  await step(.02, 'Unfolding the map'); let busNames = []; const get = f => fetch('./world/' + f).then(r => { if (!r.ok) throw Error('missing ' + f); return r.json(); }), [city, heights, seenHouses, skins, trades, botany, border, metro, rails] = await Promise.all([get('city.json'), get('heights.json'), get('facades.json'), get('skins.json'), get('trades.json').catch(() => []),
-    get('botany.json').catch(()=>({})), get('lights.json').catch(()=>({})), get('metro.json').catch(()=>[]), get('subway.json').catch(()=>[]), get('places.json').then(setPlaces).catch(() => {}), get('uses.json').then(setUses).catch(() => {}), get('ages.json').then(setAges).catch(() => {}), get('platforms.json').then(setStands).catch(() => {}), get('bus_names.json').then(d => { busNames = d; }).catch(() => {}), get('tours.json').then(t => { tours = t; }).catch(() => {}), get('seafront.json').then(d => { front = d; }).catch(() => {}), loadIndustry()]); land.load(heights); if (front) { land.split(front); setSeafront(front); } setSeen(seenHouses, agesSeen(seenHouses)); setSkins(skins); setTrades(trades); setBotany(botany); setBorders(border); city.metro=metro.slice(); city.busStops=busNames;
+  await step(.02, 'Unfolding the map'); const { city, metro, rails, tours, busNames } = await loadCity();
   setUploader(renderer); const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls(), world = { scene, renderer, solid, metro, camera:cam }, tiles = new Tiles(world, city.tiles, hi), ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
   const me = { x: START.x, y: 0, z: START.z, yaw: START.yaw, v: 0, steer: 0, lean: 0, pitch: 0, roll: 0, vy: 0, air: 0, h: 0, hands: 0, stand: 0, foot: 1, slip: 0, spin: 0, ...(saved.me ?? {}) }; if (Q.has('at')) [me.x, me.z, me.yaw = 0] = Q.get('at').split(',').map(Number); if (BENCH) Object.assign(me, { x: ROUTE.x, z: ROUTE.z, yaw: ROUTE.yaw }); if (!tiles.open(me.x, me.z)) Object.assign(me, START);
   const radius=hi?330:200;
@@ -231,8 +222,10 @@ async function boot(saved = {}) {
       const s = guide.start(id, at); follow(); if (!there) { act.map(); say(guide.tour.name, `First to ${s.name}`); return; }
       await jump([s.x, s.z, s.name], { yaw: heading(guide.tour.legs[at]) }); if (auto) { if (me.travel === 'aranya' || me.travel === 'glider') chooseTravel('scooter'); pilot.start(null, me); } showPilot();
     }, open: (x, z) => tiles.open(x, z), pin, onPin: p => { if (guide.on) { guide.end(); pilot.off(me); store.set('tour', null); showPilot(); } pin = p; store.set('pin', p); if (p) say(p.name, 'Waypoint set'); else { pinHud.hidden = true; say('Waypoint cleared'); } }, onTrail: t => store.set('trail', t), onClose: () => act.map() });
-  function ride(X, Z, name = '') { // onto the nearest road, along it: the one asked for if it has a name, and a street rather than what runs under it
-    let b = 1e9, o = null; for (const e of traffic.streets()) for (let i = 1; i < e.p.length; i++) { const [ax, az] = e.p[i - 1], dx = e.p[i][0] - ax, dz = e.p[i][1] - az, l = Math.hypot(dx, dz); if (l < (e.ys ? 1 : 9)) continue; const t = clamp(((X - ax) * dx + (Z - az) * dz) / l / l, .15, .85), x = ax + dx * t, z = az + dz * t, d = Math.hypot(x - X, z - Z) + (tiles.tile(x, z) ? 0 : 500) + (name && e.name === name ? -60 : e.ys ? 12 : 0); if (d < b) { b = d; o = [x, z, Math.atan2(dx, -dz), e.ys ? lerp(e.ys[i - 1], e.ys[i], t) : undefined]; } } Object.assign(me, o ? { x: o[0], z: o[1], yaw: o[2] } : { x: X, z: Z }); me.gy = o?.[3]; lastSafe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy }; }
+  function ride(x, z, name = '') { // onto the nearest road, along it
+    Object.assign(me, nearestRoad(traffic.streets(), x, z, name, (x, z) => tiles.tile(x, z)) ?? { x, z, gy: undefined });
+    lastSafe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy };
+  }
   const award = (t, s) => { if (t) say(t, s); }, act = {
     hop() {
       if (me.travel === 'glider') {
@@ -261,35 +254,25 @@ async function boot(saved = {}) {
     },
     time() {
       if (mode !== 'ride' && mode !== 'menu') return;
-      chooseHour(dark >= .5 ? daytime : nighttime);
-      if (mode === 'ride') say(out.textContent);
+      dayClock.swap(dark >= .5);
+      if (mode === 'ride') say(dayClock.text);
     },
     radio() { radio.on ? radio.off() : radio.play(); }, stationDown() { radio.turn(-1); }, stationUp() { radio.turn(1); },
     rain() { chooseWeather(KINDS[(KINDS.indexOf(weather.kind) + 1) % 3]); if (mode === 'ride') say({ clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in' }[weather.kind]); },
     menu() { if (bench) return; if (big.on) return act.map(); const on = mode !== 'menu'; if (mode === 'cover' || mode === 'fly' || mode === 'wait') return; mode = on ? 'menu' : 'ride'; $('#menu').hidden = !on; if (on) { $('#returnLabel').textContent = flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street'; feedback(); $('#finds').textContent = `${found.size} of ${allStreets} streets ridden, ${seen.size} of ${LAND.length} landmarks found.`; $('#camera').value = camMode; $('#display').checked = !bare; drawModes(play); pages.open(); $('#on').focus({ preventScroll: true }); } } };
   // Below ground only some of it makes sense.
   for (const k of ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'back']) { const f = act[k]; act[k] = (...a) => below.on ? k === 'back' && mode === 'ride' ? below.back() : undefined : f(...a); }
+  const whereabouts = () => below.on ? below.above() : me;
   // The courier: its jobs in the menu, the parcel in the street and what is left of the time.
-  let play = 'free', courier = null; const chip = $('#job'), parcelAt = makeDoor(scene);
-  const drawModes = wireModes({ $, courier: () => courier, by: () => me.travel, here: () => below.on ? below.above() : me, choose: mode => choose(mode), drop: () => dropJob(),
+  let play = 'free', courier = null; const parcelAt = makeDoor(scene);
+  const drawModes = wireModes({ $, courier: () => courier, by: () => me.travel, here: whereabouts, choose: mode => choose(mode), drop: () => delivery.drop(),
     take(route) {
       if (me.flight || flight.running) { $('#jobHead').textContent = 'Land before taking a parcel'; return; }
       if (guide.on) { guide.end(); follow(); } if (pilot.on) { pilot.off(me); showPilot(); }
       if (me.roof) flight.descend();
-      courier.take(route); if (me.travel === 'aranya' || me.travel === 'glider') chooseTravel('bike'); act.menu(); showJob(); say(`Pick up ${route.parcel}`, `${route.from.name}, ${route.from.street}`, 5200);
+      courier.take(route); if (me.travel === 'aranya' || me.travel === 'glider') chooseTravel('bike'); act.menu(); delivery.show(); say(`Pick up ${route.parcel}`, `${route.from.name}, ${route.from.street}`, 5200);
     } });
-  function dropJob() { if (!courier?.on) return; courier.drop(); showJob(); }
-  function showJob() {
-    const g = courier?.goal; chip.hidden = !g; if (!g) return; const at = below.on ? below.above() : me, left = courier.left, late = left !== null && left < 0;
-    chip.classList.toggle('late', late); chip.classList.toggle('hurry', left !== null && left >= 0 && left < 60);
-    $('#jobTime').textContent = left === null ? '' : late ? '+' + minutes(-left) : minutes(left); $('#jobTo').textContent = g.name; $('#jobFar').textContent = `${courier.carrying ? late ? 'Late' : 'Deliver' : 'Pick up'} · ${formatDistance(Math.hypot(g.x - at.x, g.z - at.z))}`;
-  }
-  function errand() { // looked at a few times a second, above ground
-    if (!courier?.on) return; const n = courier.step(me.x, me.z, me.v, me.travel); if (n?.stop) { if (T - (errand.t ?? -9) > 4) { errand.t = T; say('Slow down', courier.carrying ? 'Stop here to deliver' : 'Stop here to pick up'); } }
-    else if (n?.got) { sound.bell(); say(`You have ${n.got.parcel}`, `${minutes(n.got.allowed)} min to ${n.got.to.name}`, 5200); }
-    else if (n?.paid) { store.set('courier', courier.record); sound.bell(); say(n.late ? 'Delivered, but late' : n.record ? 'Delivered, your best time' : 'Delivered', `${minutes(n.paid.t)} min · ${euros(n.sum)}${n.tip ? `, ${euros(n.tip)} of it tip` : ''}. ${PHONE ? 'The menu has' : 'J shows'} more parcels`, 7000); }
-    showJob();
-  }
+  const delivery = makeDelivery({ $, courier: () => courier, me, here: whereabouts, store, sound, say });
   const VIEWS = ['First person', 'Chase view', 'From above'], pages = makeMenu({ box: $('#menu'), resume() { document.activeElement?.blur(); act.menu(); }, map() { act.menu(); act.map(); } });
   VIEWS.forEach((name, i) => $('#camera').add(new Option(name, i))); $('#camera').addEventListener('change', e => { camMode = +e.target.value; store.set('cam', camMode); }); $('#display').addEventListener('change', act.hide);
   const radio = makeRadio({ station: store.get('station', undefined), volume: store.get('radioVolume', .6), changed: (...a) => panel(...a) }), panel = wireRadio(radio, { $, say, store, riding: () => mode === 'ride' }); radio.mute(opt.mute);
@@ -431,7 +414,7 @@ async function boot(saved = {}) {
   const steer = () => { const p = padRide; return { go: Math.max(p.go, key.KeyW || key.ArrowUp ? 1 : 0, touch.on ? clamp(.75 + touch.y) : 0), brake: Math.max(p.brake, key.KeyS || key.ArrowDown ? 1 : 0, touch.on && touch.y < -.45 ? 1 : 0), turn: clamp((key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + p.x + touch.x, -1, 1), boost: p.stand || key.ShiftLeft || key.ShiftRight || (touch.on && touch.y > .55) }; };
   /** A moment below ground: walk, listen, draw. */
   function under(dt) {
-    if (mode === 'ride') { T += dt; courier?.tick(dt); const k = below.step(dt, steer(), opt.hour); if (k) return void (k.front ? ascend(k) : change(k)); const n = below.news; if (n?.place) { here.textContent = street = n.place; const q = below.above(); tiles.settle(q.x, q.z, 190); /* the map above, and a quicker way up */ } else if (n) { say(n.title, n.text); if (n.stop ?? n.soon) sound.announce(n.stop ?? n.soon, !!n.stop); } if (!ptr.size) { const q = Math.exp(-dt * (Math.abs(below.you.v) > .3 ? 1.6 : 0)); look.x *= q; look.y *= q; } if ((ui -= dt) < 0) { ui = .12; mini(mc, tiles, below.above(), city.docks, city.metro, courier?.goal ?? pin, null); showJob(); sp.textContent = Math.round(Math.abs(below.you.v) * 3.6); } }
+    if (mode === 'ride') { T += dt; courier?.tick(dt); const k = below.step(dt, steer(), opt.hour); if (k) return void (k.front ? ascend(k) : change(k)); const n = below.news; if (n?.place) { here.textContent = street = n.place; const q = below.above(); tiles.settle(q.x, q.z, 190); /* the map above, and a quicker way up */ } else if (n) { say(n.title, n.text); if (n.stop ?? n.soon) sound.announce(n.stop ?? n.soon, !!n.stop); } if (!ptr.size) { const q = Math.exp(-dt * (Math.abs(below.you.v) > .3 ? 1.6 : 0)); look.x *= q; look.y *= q; } if ((ui -= dt) < 0) { ui = .12; mini(mc, tiles, below.above(), city.docks, city.metro, courier?.goal ?? pin, null); delivery.show(); sp.textContent = Math.round(Math.abs(below.you.v) * 3.6); } }
     sound.rain(0, 0, 0, 0); sound.street(false, me, [], opt.hour, heard); sound.motor(0, 0, 0, false, 'foot'); if (below.on) sound.metro(below.noise);
     if (resizePending) { size(); resizePending = false; } if (mode !== 'map' && below.on) { below.eye(cameraLook); below.draw(dark); }
   }
@@ -471,43 +454,15 @@ async function boot(saved = {}) {
     }
     return v;
   }
-  const clock = $('#hour'), out = $('#hourt'), lightButton = $('#light');
-  let daytime = store.get('daytime', 16.8), nighttime = store.get('nighttime', 22);
-  function setHour(h) {
+  const dayClock = makeDayClock({ $, store, moved: makeNoonGun(me, sound, say), turn(h) {
     cityHour.value = opt.hour = world.hour = h;
-    const v = shine();
-    const minutes = Math.round(h * 60);
-    out.textContent = [Math.floor(minutes / 60) % 24, minutes % 60].map(n => String(n).padStart(2, '0')).join(':');
-    clock.value = h;
-    clock.setAttribute('aria-valuetext', out.textContent);
-    const isNight = v >= .5;
-    if (isNight) nighttime = h;
-    else daytime = h;
-    const action = isNight ? 'Switch to day' : 'Switch to night';
-    lightButton.classList.toggle('night', isNight);
-    lightButton.setAttribute('aria-label', action);
-    lightButton.title = action + ' (N)';
-    $('#switchTime').textContent = action;
-  }
-  function chooseHour(h) {
-    setHour(h);
-    store.set('hour', h);
-    store.set('daytime', daytime);
-    store.set('nighttime', nighttime);
-  }
-  // A gun that marks noon, where the city has one: it goes off when the clock is moved on to twelve or past it.
-  let fired = -1e9;
-  function noon(was, h) {
-    if (!NOON || was >= 12 || h < 12 || h > 13 || performance.now() - fired < 8000) return;
-    fired = performance.now(); const far = Math.hypot(me.x - NOON.at[0], me.z - NOON.at[1]);
-    setTimeout(() => sound.gun(clamp(1.1 - far / 5000)), far / 343 * 1000); say(NOON.says); // sound takes its time
-  }
-  clock.addEventListener('input', () => { const was = opt.hour; chooseHour(+clock.value); noon(was, opt.hour); });
+    return shine();
+  } });
   weather.set(Q.has('storm') ? 'storm' : Q.has('rain') ? 'rain' : BENCH ? 'clear' : store.get('weather', store.get('rain', false)), true); $('#weather').value = weather.kind; $('#weather').onchange = e => chooseWeather(e.target.value);
-  setHour(opt.hour);
+  dayClock.set(opt.hour);
   // One mode at a time: free, courier or zombies.
   function choose(mode) {
-    play = mode; if (mode !== 'courier') dropJob(); if (mode === 'zombies' && ride_.aboard) ride_.leave(1);
+    play = mode; if (mode !== 'courier') delivery.drop(); if (mode === 'zombies' && ride_.aboard) ride_.leave(1);
     if (people.zombies !== (mode === 'zombies')) {
       people.zombies = !people.zombies;
       if(people.zombies) people.clearExtras();
@@ -515,7 +470,7 @@ async function boot(saved = {}) {
       if (!people.zombies) people.again();
     }
     drawModes(play);
-    if (mode === 'courier' && !courier) get('courier.json').then(plan => { courier ??= new Courier(plan, store.get('courier', null)); drawModes(play); }).catch(() => { $('#jobHead').textContent = 'No parcels today'; });
+    if (mode === 'courier' && !courier) cityFile('courier.json').then(plan => { courier ??= new Courier(plan, store.get('courier', null)); drawModes(play); }).catch(() => { $('#jobHead').textContent = 'No parcels today'; });
   }
   people.zombies = Q.has('zombies');
   traffic.setQuiet(people.zombies,me);
@@ -526,22 +481,10 @@ async function boot(saved = {}) {
     if(T-lastThud>.09) { sound.thud(1); shake=Math.max(shake,.08); lastThud=T; }
   };
   // Detail is built in from the start, so a change needs the city built again, at the same spot.
-  const engine=$('#webgpu'), quality=$('#quality');
-  engine.checked=native;
-  quality.value=DETAIL;
-  const looks=$('#looks'), look1990=RETRO?'retro':'today';
-  looks.value=look1990;
-  if(RETRO || !navigator.gpu || (Q.has('webgpu') && !native)){
-    engine.disabled=true;
-    $('#gpuHelp').textContent=RETRO ? 'The 1990s look runs on WebGL 2.' : 'WebGPU is unavailable here. Running WebGL 2.';
-  }
-  const changed=()=>{ $('#re').hidden=quality.value===DETAIL && engine.checked===native && looks.value===look1990; };
-  looks.onchange=()=>{ store.set('retro',looks.value==='retro'); changed(); };
-  engine.onchange=changed;
-  quality.onchange=()=>{ store.set('q',quality.value); changed(); };
-  $('#re').addEventListener('click', () => { const { x, z, yaw, gy } = flight.elevated ? flight.exit : me; try { sessionStorage.setItem(STORE + 'again', JSON.stringify({ me: { x, z, yaw, gy }, hour: opt.hour })); } catch { } const u = new URL(location); if(quality.value!==DETAIL) u.searchParams.delete('q'); for (const k of ['at', 't']) u.searchParams.delete(k); if(looks.value!==look1990) u.searchParams.delete('retro');
-    const target=graphicsURL(u,engine.checked);
-    target.href===location.href ? location.reload() : location.replace(target); });
+  wirePictureSettings({ $, store, native, ride() {
+    const { x, z, yaw, gy } = flight.elevated ? flight.exit : me;
+    return { me: { x, z, yaw, gy }, hour: opt.hour };
+  } });
   $('#adapt').checked = opt.adapt; $('#adapt').addEventListener('change', e => { opt.adapt = e.target.checked; store.set('adapt', opt.adapt); resizePending = true; });
   // Only Mobile draws without smooth edges unless asked to.
   $('#edgesRow').hidden = !post?.smooth; $('#edges').checked = opt.edges; post?.smooth?.(opt.edges);
@@ -804,7 +747,7 @@ async function boot(saved = {}) {
     return;
   } const list = me.travel === 'aranya' ? LINES : HINT; list.forEach((h, i) => setTimeout(() => mode === 'ride' && !bare && !padMode && me.travel !== 'glider' && !me.roof && (me.travel === 'aranya') === (list === LINES) && say(h), 700 + i * 4200)); }
   $('#go').addEventListener('click', () => { sound.start(); document.body.classList.add('gone'); view.focus({ preventScroll: true }); eye.copy(cam.position); over.path = null; over.a.copy(cam.position); over.b.set(me.x, H(me.x, me.z) + 45, me.z); if (bench) { camMode = 0; mode = 'ride'; document.body.classList.add('riding'); return; } mode = 'fly'; fly = Q.has('nofly') ? 1 : matchMedia('(prefers-reduced-motion: reduce)').matches ? .97 : 0; });
-  const heard = { trees: 0, tables: 0, sea: 0, park: 0, bells: m => Math.max(.08, ...BELLS.map(b => clamp(1.15 - Math.hypot(m.x - b[0], m.z - b[1]) / 450))) }, hear = () => { heard.cafe = null; let nearest = 16; let a = 0, b = 0; for (const t of tiles.ready) { if (tiles.far(t.i, t.j, me.x, me.z) > 28) continue; const x = me.x - t.ox, z = me.z - t.oz; for (const q of t.W.trees) if (Math.abs(q[0] - x) < 22 && Math.abs(q[1] - z) < 22) a++; for (const q of t.tables) { const d = Math.hypot(q[0] - x, q[2] - z); if (d < nearest) { nearest = d; heard.cafe = { x: t.ox + q[0], z: t.oz + q[2] }; } if (d < 28) b += 1 - d / 28; } } heard.trees = clamp(a / 10); heard.tables = clamp(b / 3); heard.sea = seaProximity(me.x, me.z); heard.park = parkProximity(me.x, me.z, me.y, heard.trees); heard.dog = people.pack.all.reduce((b, d) => !b || Math.hypot(d.x - me.x, d.z - me.z) < Math.hypot(b.x - me.x, b.z - me.z) ? d : b, null); heard.flock = people.birds.nearest(me); };
+  const { heard, listen } = makeHearing(me, tiles, people);
   const mc = $('#mini'), sp = $('#speed'), here = $('#here'), spot = $('#spot'); let ui = 0, last = performance.now(), cull = 9;
   sky.probe.hide = on => { player.hide(on); if (on) drops.mesh.visible = false; else drops.mesh.visible = weather.rain > .02; };
   let lamp = -1; const lens = () => { const y = H(cam.position.x, cam.position.z), high = cam.position.y - y > 40; return high ? [me.x, H(me.x, me.z) + 70, me.z] : [me.x + Math.sin(me.yaw) * 1.5, me.y + 2.6, me.z - Math.cos(me.yaw) * 1.5]; };
@@ -859,10 +802,10 @@ async function boot(saved = {}) {
       ? wheelGrade((x, z) => ground.height(x, z, me.gy), me.x, me.z, -me.yaw, 'fiat5', traffic.kinds.fiat5.w)
       : null;
     rider.brake(mode === 'ride' && (me.braking || Math.abs(me.v) < .2)); player.loaded = !!courier?.carrying; player.update(me, dt, ride_.aboard || camMode === 0 && mode !== 'cover' && !(mode === 'fly' && (!over.path || eye.distanceTo(over.to) > 1.7))); if (!(mode === 'ride' && ride_.eye(cam, camMode, cameraLook))) camera(dt); else if (!ptr.size) { const q = Math.exp(-dt * (Math.abs(ride_.state.you.v) > .3 ? 1.6 : 0)); look.x *= q; look.y *= q; } drops.dry = ride_.aboard ? camMode === 0 : camMode === 0 && me.travel === 'car' && mode !== 'cover' && mode !== 'fly'; { const p = cam.position; shelter += ((mode === 'ride' && ground.under(p.x, p.z, me.gy ?? me.y) ? 1 : 0) - shelter) * (1 - Math.exp(-dt * 6)); } drops.roofs = ride_.roofs(); drops.step(dt, weather.rain * (1 - shelter), mode === 'ride' ? me : { yaw: 0, v: 0 }, cam, sky.U.haze.value, dark, sceneHeight); const f = me;
-    if (++cull > 8) { cull = 0; hear(); for (const c of world.cyclists?.list ?? []) if (c.ring) { c.ring = false; if (mode === 'ride') sound.ring(c, me); } const x = cam.position.y > 90 ? f.x : cam.position.x, z = cam.position.y > 90 ? f.z : cam.position.z; tiles.update(x, z); skinStep(x, z); port.step(x, z); }
+    if (++cull > 8) { cull = 0; listen(); for (const c of world.cyclists?.list ?? []) if (c.ring) { c.ring = false; if (mode === 'ride') sound.ring(c, me); } const x = cam.position.y > 90 ? f.x : cam.position.x, z = cam.position.y > 90 ? f.z : cam.position.z; tiles.update(x, z); skinStep(x, z); port.step(x, z); }
     if (people.birds.rose) { if (live) sound.flutter(people.birds.rose, me); people.birds.rose = null; }
     sound.street(mode === 'ride' || mode === 'fly' && fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies);
-    if (mode === 'ride' && !bench && (ui -= dt) < 0) { ui = .12; flightHud(); if (!ride_.aboard) { const n = flight.elevated ? null : below.near(me.x, me.z); if (n !== door) { door = n; stairs.hidden = !n; if (n) stairs.querySelector('b').textContent = n.name; } } if (!ride_.aboard) { const n = me.deck ? null : nearby(me.x, me.z, spot.hidden ? null : spot.textContent); spot.hidden = !n; if (n && n !== spot.textContent) spot.textContent = n; } if (!flight.elevated && recordTrail(trail, me.x, me.z)) store.set('trail', trail); if (!ride_.aboard) errand(); else showJob(); mini(mc, tiles, me, city.docks, city.metro, courier?.goal ?? pin, courier?.leg ?? guide.leg); const stop = !flight.elevated && guide.step(me.x, me.z, pilot.on ? pilot.ended(me, 9) ? 12 : 5 : undefined); if (stop) { if (pilot.on) pilot.arrive(stop.done ? null : guide.leg, stop.sight); say(stop.done ? stop.name + ' · tour complete' : stop.name, stop.done ? stop.note : `${stop.note}. Next: ${stop.next.name}`, 5200); follow(); } if (pin) { const pd = Math.hypot(pin.x - me.x, pin.z - me.z); if (!flight.elevated && !guide.on && pd < 35) { say(pin.name, 'Arrived'); setPin(null); } else { pinName.textContent = (pin.step ? pin.step + ' ' : '★ ') + pin.name; pinFar.textContent = formatDistance(pd); pinHud.hidden = false; } } else pinHud.hidden = true; sp.textContent = Math.round((me.travel === 'aranya' ? aranya.swing.speed : Math.abs(me.v)) * 3.6); const s = streets(me.x, me.z, me.deck ? me.gy : null); if (flight.elevated) { here.textContent = me.roof?.name ?? s ?? ''; street = ''; } else if (s && s !== street) { street = s; here.textContent = s; if (!found.has(s)) { found.add(s); store.set('streets', [...found]); } } for (const [n, x, z, r] of LAND) if (!flight.elevated && !seen.has(n) && Math.hypot(me.x - x, me.z - z) < r) { seen.add(n); store.set('lands', [...seen]); say(n, `Landmark ${seen.size} of ${LAND.length}`); } }
+    if (mode === 'ride' && !bench && (ui -= dt) < 0) { ui = .12; flightHud(); if (!ride_.aboard) { const n = flight.elevated ? null : below.near(me.x, me.z); if (n !== door) { door = n; stairs.hidden = !n; if (n) stairs.querySelector('b').textContent = n.name; } } if (!ride_.aboard) { const n = me.deck ? null : nearby(me.x, me.z, spot.hidden ? null : spot.textContent); spot.hidden = !n; if (n && n !== spot.textContent) spot.textContent = n; } if (!flight.elevated && recordTrail(trail, me.x, me.z)) store.set('trail', trail); if (!ride_.aboard) delivery.step(T); else delivery.show(); mini(mc, tiles, me, city.docks, city.metro, courier?.goal ?? pin, courier?.leg ?? guide.leg); const stop = !flight.elevated && guide.step(me.x, me.z, pilot.on ? pilot.ended(me, 9) ? 12 : 5 : undefined); if (stop) { if (pilot.on) pilot.arrive(stop.done ? null : guide.leg, stop.sight); say(stop.done ? stop.name + ' · tour complete' : stop.name, stop.done ? stop.note : `${stop.note}. Next: ${stop.next.name}`, 5200); follow(); } if (pin) { const pd = Math.hypot(pin.x - me.x, pin.z - me.z); if (!flight.elevated && !guide.on && pd < 35) { say(pin.name, 'Arrived'); setPin(null); } else { pinName.textContent = (pin.step ? pin.step + ' ' : '★ ') + pin.name; pinFar.textContent = formatDistance(pd); pinHud.hidden = false; } } else pinHud.hidden = true; sp.textContent = Math.round((me.travel === 'aranya' ? aranya.swing.speed : Math.abs(me.v)) * 3.6); const s = streets(me.x, me.z, me.deck ? me.gy : null); if (flight.elevated) { here.textContent = me.roof?.name ?? s ?? ''; street = ''; } else if (s && s !== street) { street = s; here.textContent = s; if (!found.has(s)) { found.add(s); store.set('streets', [...found]); } } for (const [n, x, z, r] of LAND) if (!flight.elevated && !seen.has(n) && Math.hypot(me.x - x, me.z - z) < r) { seen.add(n); store.set('lands', [...seen]); say(n, `Landmark ${seen.size} of ${LAND.length}`); } }
     // Resizing clears the WebGL drawing buffer. Always redraw in the same frame.
     if (opt.adapt && mode === 'ride' && !bench && !Q.has('fix')) { if (frameClock?.rate!==30 && pace.step(raw)) resizePending = true; }
     if(mode!=='map' && mode!=='wait'){
@@ -903,11 +846,11 @@ async function boot(saved = {}) {
   const clear=()=>{ release(); $('#atlas')?.remove(); };
   if(weather.calm) clear();
   else setTimeout(clear,950);
-  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture, sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour, frame, traffic, people, set mode(m) { mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return mode; }, set cam3(v) { camMode = v; eye.set(0, 0, 0); }, snapCam() { place(camMode, eye, aim); cam.fov = camMode ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
+  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture, sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour: dayClock.set, frame, traffic, people, set mode(m) { mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return mode; }, set cam3(v) { camMode = v; eye.set(0, 0, 0); }, snapCam() { place(camMode, eye, aim); cam.fov = camMode ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
   if (BENCH) bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   $('#speedtest').addEventListener('click', () => { const u = graphicsURL(new URL(location.pathname, location.href),native); u.searchParams.set('bench', ''); u.searchParams.set('q', opt.q); location.assign(u); });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }
-const go = d => boot(d).catch(e => { if(recover) return recover(e); console.error(e); $('#what').textContent = 'Something failed while building the city: ' + e.message; }); const hot = window.claude?.hot; const again = () => { try { const v = JSON.parse(sessionStorage.getItem(STORE + 'again')); sessionStorage.removeItem(STORE + 'again'); return v; } catch { return null; } }; hot?.ready ? hot.ready(go) : go(hot?.data ?? again() ?? {});
+const go = d => boot(d).catch(e => { if(recover) return recover(e); console.error(e); $('#what').textContent = 'Something failed while building the city: ' + e.message; }); const hot = window.claude?.hot; hot?.ready ? hot.ready(go) : go(hot?.data ?? keptRide() ?? {});
