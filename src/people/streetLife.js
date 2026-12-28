@@ -1,5 +1,5 @@
 /* Those who do something in the streets: who waits, crosses, cycles, sits, serves, sells, poses or smokes at a door.
-   Walkers and drivers are in life.js, which draws the bodies. */
+   Walkers are in walkers.js, which draws the bodies, and drivers in src/traffic/drivers.js. */
 import {kioskOpen,openness} from '../buildings/business.js';
 import { stands, onRails } from '../transit/stands.js';
 import {wet} from '../sky/weather.js';
@@ -289,7 +289,7 @@ class StreetLife {
     for(const m of meshes) m.instanceMatrix.needsUpdate=true;
   }
 }
-/** Returns the step that life.js takes with its walkers. */
+/** Returns the step that walkers.js takes with its own. */
 export function streetLife(scene,ground,tiles,hi){
   const life=new StreetLife(scene,ground,tiles,hi);
   return (me,crowd,feet,quiet,also)=>life.update(me,crowd,feet,quiet,also);

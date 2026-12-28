@@ -89,7 +89,7 @@ test('On a two-way street everyone keeps to their own side',()=>{
   assert.deepEqual(ownSide([-1.6,1.6],false,7),[-1.6,1.6]);
 });
 
-// A car's way straight north, sampled as src/traffic/life.js does; people cross from the right (+x) or the left.
+// A car's way straight north, sampled as src/traffic/lane.js does; people cross from the right (+x) or the left.
 const straight=Array.from({length:22},(_,i)=>({x:0,z:-(2.1+1.5*i),dx:0,dz:-1,at:2.1+1.5*i}));
 test('A driver yields to whoever crosses the way ahead, not to who stands beside it or has passed',()=>{
   const gap=(p,v=6)=>heed(straight,L/2,W/2,v,[p]);

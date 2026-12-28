@@ -1,5 +1,5 @@
 """Keeps the roadway free of what does not belong there. Usage: python tools/clear_lanes.py [--write | --check]
-Traffic follows the lanes of `edges` and, from one street into the next, the curves of src/traffic/life.js. Lanes were measured again after the furniture had been set
+Traffic follows the lanes of `edges` and, from one street into the next, the curves of src/traffic/lane.js. Lanes were measured again after the furniture had been set
 (tools/carriageways.py), and pavements were cut, so that some of it ended up in the way. Here every object is held against the lanes as they are driven now:
   signals, lamps, signs, shelters, benches and the like    stand on the pavement and beside every lane, else they take the nearest free spot that does
   Bicing docks                                             lie wholly along the kerb or wholly on the pavement, across no lane line or crossing, else they move, get shorter, or go

@@ -1,7 +1,7 @@
 import {openness,cityHour,kioskOpen} from '../buildings/business.js';
 import { turnTo as turn } from '../shared/numbers.js';
 /* What walkers do besides walking: go in twos, look into a shop window, stop to talk or to read their phone.
-   Nothing in here draws, so the tests can run it: see buildPeople() in life.js.
+   Nothing in here draws, so the tests can run it: see walkers.js.
    A walker q has a place (x, z), a direction (yaw), a speed over the ground (vx, vz) and a point of its stride (ph). */
 export const ASIDE = .64;      // from one friend to the other, walking
 const FACING = .98;            // and when they stop to talk
