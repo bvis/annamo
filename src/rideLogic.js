@@ -44,6 +44,26 @@ export const SHAPES = {
 export const DOOR = .75; // half the width of a doorway
 export const doorAt = (shape, a) => shape.doors.find(d => Math.abs(a - d) < DOOR);
 
+/** The one of several places along a vehicle that is nearest to `a`. */
+export const nearest = (places, a) => places.reduce((b, p) => Math.abs(p - a) < Math.abs(b - a) ? p : b);
+/** The sides with doors: a tram opens on both (-1 left, 1 right), a bus on the right only. */
+export const sidesOf = kind => kind === 'tram' ? [-1, 1] : [1];
+/** The rigid pieces of a bus: one, or two with a joint between them. */
+export function busFrames(c, bendy, y = c.y) {
+  const { x, z, yaw, trailer: t } = c;
+  if (!bendy) return [{ from: -5.8, to: 5.8, mid: 0, x, y, z, yaw }];
+  return [{ from: -3.5, to: 5.8, mid: 0, x, y, z, yaw }, { from: -11.7, to: -3.5, mid: -7.77, x: t.x, y: t.y ?? y, z: t.z, yaw: t.yaw }];
+}
+/** Who sits and stands inside already: the same people whenever the same vehicle is boarded. */
+export function passengers(id, { doors, seats, half, to }) {
+  let seed = 0; for (const ch of String(id)) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
+  const rnd = () => (seed = (seed * 7919 + 13) % 9973) / 9973, list = [];
+  for (const a of seats) for (const s of [-1, 1]) if (rnd() < .38) list.push({ a: a + .02, u: s * (half - .36), h: 0, does: 'sits', seed: rnd() });
+  for (const d of doors.slice(1)) if (rnd() < .7) list.push({ a: d + (rnd() - .5), u: -.62 * (rnd() < .5 ? -1 : 1), h: rnd() * 6, does: rnd() < .4 ? 'reads' : 'stands', seed: rnd() });
+  list.push({ a: to - .75, u: -.55, h: 0, does: 'sits', seed: .5 }); // the driver
+  return list;
+}
+
 /** Where a step from [a, u] ends: in the aisle, in a doorway, or out. `sides`: -1, 1 for the sides whose doors stand open. */
 export function walkIn(shape, a, u, da, du, sides) {
   const na = Math.min(shape.to - .5, Math.max(shape.from + .5, a + da)); let nu = u + du;
@@ -76,6 +96,8 @@ export function stopIndex(transit, names, open = () => true) {
   return { stops, near };
 }
 
+/** The first stop that a vehicle `s` metres along its way has not left behind by more than `slack`. */
+export function stopAhead(dist, s, slack = 3) { let i = 0; while (i < dist.length - 1 && dist[i] < s - slack) i++; return i; }
 /** The last stop of a pattern that lies inside the map, seen from stop `from` on. */
 export function lastInside(transit, pattern, from, open) {
   const [, , path, dist] = transit.data.patterns[pattern]; let i = from;
