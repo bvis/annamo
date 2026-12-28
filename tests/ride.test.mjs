@@ -2,7 +2,7 @@ import { snap } from '../tools/snap_stops.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { PACE, SHAPES, boardWait, drivenStep, lastInside, namer, place, stopIndex, walkIn } from '../src/rideLogic.js';
+import { PACE, SHAPES, boardWait, busFrames, drivenStep, lastInside, namer, nearest, passengers, place, stopAhead, stopIndex, walkIn } from '../src/rideLogic.js';
 import { boarding } from '../src/kerb.js';
 import { Transit } from '../src/transit.js';
 import { clip, spokenStop, LEAD } from '../src/subway/voice.js';
@@ -102,4 +102,24 @@ test('The wait shown is until the bus can be boarded', () => {
   assert.equal(boardWait(a, 1000, dist, { s: 100, door: 0 }, true), due - 1000, 'waits at the stop before');
   assert.equal(boardWait(a, 1300, dist, { s: 480, door: 0 }, true), 120 / PACE, 'late, and still on its way');
   assert.equal(boardWait(a, 1300, dist, { s: 620, door: 0 }, true), null, 'gone');
+});
+
+test('A stop counts as ahead until the vehicle has clearly left it', () => {
+  const dist = [0, 100, 200];
+  assert.deepEqual([-5, 102, 104, 199, 900].map(s => stopAhead(dist, s)), [0, 1, 2, 2, 2]);
+  assert.equal(stopAhead(dist, 102.5, 2), 2);
+});
+
+test('A bendy bus is two pieces that meet at the joint, any other bus one', () => {
+  const c = { x: 1, y: 2, z: 3, yaw: .5, trailer: { x: 4, z: 9, yaw: .1 } }, [front, rear] = busFrames(c, true);
+  assert.equal(busFrames(c, false).length, 1); assert.equal(front.from, rear.to); assert.equal(rear.y, 2, 'level with the front until it has a height of its own');
+  assert.equal(place([front, rear], -9, 0).yaw, .1);
+});
+
+test('The same bus has the same people inside, each in a seat or by a door, and a driver', () => {
+  for (const shape of Object.values(SHAPES)) {
+    const list = passengers('bus 7', shape); assert.deepEqual(passengers('bus 7', shape), list); assert.notDeepEqual(passengers('bus 8', shape), list);
+    for (const p of list.slice(0, -1)) assert.ok(Math.abs(nearest(p.does === 'sits' ? shape.seats : shape.doors, p.a) - p.a) <= .5);
+    assert.deepEqual([list.at(-1).does, list.at(-1).a], ['sits', shape.to - .75]);
+  }
 });

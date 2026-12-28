@@ -93,6 +93,8 @@ To correct balconies that are wrong, look with `tools/skin/balconies.py --look D
 
 ## Sources and what is estimated
 
+The grass blades (`src/blades.js`), tufts and shrubs in parks (`src/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
+
 The outlines of the beaches come from [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, ODbL). Their slope into the water is an estimate. `src/beach.js` draws the sand, its wet edge and the waves that run up it.
 
 From Carrer de Pepe Rubianes to the Hotel Arts the waterfront stands on two levels. The wall, its stairs, ramps and footbridge follow OpenStreetMap contributors (ODbL), through Overture Maps, release 2026-12-16. The upper heights are those of the street on the municipal map; the lower ones are read off the beach and good to some 30 cm. Railings, lamps, the long bench, the shade sails and L'Estel Ferit are drawn by eye from photographs. The names and places of the ten restaurants below the wall come from Overture Maps (places, CDLA-Permissive-2.0); their fronts and colors are made up. `tools/seafront.py` writes `public/world/seafront.json`, `src/land.js` lays the two grounds against each other and `src/landmarks/seafront.js` draws what stands there.

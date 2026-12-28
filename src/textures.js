@@ -2,6 +2,7 @@ import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
 import { THREE, canvas, hash, late, SPARE, IMG } from './util.js';
 import { oneColor } from './later.js';
+import { RETRO, patches } from './retro.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, PAVING, WINDOWS } from '#city/facts';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
@@ -125,7 +126,7 @@ export function panot() {
 export const reliefOf = (c, k = 2) => { const s = c.width, a = c.getContext('2d').getImageData(0, 0, s, s).data, o = canvas(s), g = o.getContext('2d'), d = g.createImageData(s, s), H = (x, y) => a[(((y + s) % s) * s + (x + s) % s) * 4]; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const i = (y * s + x) * 4; d.data[i] = 128 + (H(x - 1, y) - H(x + 1, y)) * k; d.data[i + 1] = 128 + (H(x, y + 1) - H(x, y - 1)) * k; d.data[i + 2] = 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return o; };
 // One copy each on the graphics card, whichever street asks. Shaders ask again for every tile.
 const shared = new Map(), once = (k, make) => { if (!shared.has(k)) shared.set(k, make()); return shared.get(k); };
-export const photo = n => once(n, () => tex(IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'] ?? late(n + '_n', oneColor(128, 128, 255)), { srgb: false })); // smooth until it is here
+export const photo = n => once(n, () => tex(RETRO ? patches(IMG[n]) : IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'] ?? late(n + '_n', oneColor(128, 128, 255)), { srgb: false })); // smooth until it is here
 /** The plaster's relief with its grain in the blue channel, as linear light. The house fronts have no texture unit to spare:
     a Mac or a phone gives a shader sixteen, and one more turns every house black. */
 export const plasterBoth = () => once('plaster_both', () => { const s = IMG.plaster_n.width, c = canvas(s), g = c.getContext('2d', { willReadFrequently: true }), read = i => { g.drawImage(i, 0, 0, s, s); return g.getImageData(0, 0, s, s); }, a = read(IMG.plaster), n = read(IMG.plaster_n);
