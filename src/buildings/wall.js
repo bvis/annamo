@@ -1,6 +1,6 @@
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
-import { LAY } from './textures.js';
+import { LAY } from './facadeSheets.js';
 export const WHITE = new THREE.Color('#fff');
 export const hexOf = c => '#' + c.getHexString();
 /** One wall of a house. Seen from outside, left is the wall's end and right its start: `s` counts metres from the left. */

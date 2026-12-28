@@ -1,5 +1,5 @@
 import { hash, lerp, pick } from '../shared/util.js';
-import { LAY } from './textures.js';
+import { LAY } from './facadeSheets.js';
 import { hexOf } from './wall.js';
 /* Balconies and glazed bays on the floors of a front, as compose() in fronts.js has planned them. `f` numbers the floors over the ground floor. */
 const PLANTS = ['#fff9e4', '#e8f4dc', '#e4cda9'];

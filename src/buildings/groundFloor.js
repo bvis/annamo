@@ -9,7 +9,7 @@ import { showPhoto } from './photoFront.js';
 import { INDUSTRY } from './places.js';
 import { displayRoom, variantRoom, roomSeed } from './shopRooms.js';
 import { doorCentre, frontage } from './shops.js';
-import { GROUND, LAY, shutterPart } from './textures.js';
+import { GROUND, LAY, shutterPart } from './facadeSheets.js';
 import { KINDS, VACANT, unknown } from './trades.js';
 import { THREE, hash, pick } from '../shared/util.js';
 import { WHITE } from './wall.js';
