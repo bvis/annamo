@@ -5,6 +5,7 @@ import { gritAt } from './grime.js';
 import { groundFloor } from './groundFloor.js';
 import { hangBalconies } from './balconies.js';
 import { onSkin } from './recess.js';
+import { inside } from './ring.js';
 import { shopless } from './places.js';
 import { showPhoto } from './photoFront.js';
 import { LAY } from './textures.js';
@@ -15,7 +16,6 @@ import { Wall, WHITE, hexOf } from './wall.js';
 const SHEETS = ['#a9aaa6', '#bdbab2', '#9b9d9c'].map(c => new THREE.Color(c)), STEEL = new THREE.Color('#b9bdb9'), SLATE = new THREE.Color('#5d6068');
 /** How high over the floor the openings end, as a share of the floor: the moulding goes above. */
 const HEAD = WINDOWS.D ? {} : { D: .825, G: .85 };
-export const inside = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 /** The middle of an outline, its area and how many corners it has. */
 function outline(o) {
   const m = o.length / 2; let cx = 0, cz = 0, ar = 0;
