@@ -99,6 +99,10 @@ Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browse
 
 To check the native shaders in Chromium, run `node tools/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
 
+## Shaders that a phone refuses
+
+If a graphics card refuses the shader of the houses, they get a simpler one: first without the pictures behind the windows, then with the color of the wall alone (`src/render/shaderTrouble.js`). Without it they would stay black, because only their bare shape would be drawn. Open the game with `?gpu` to see on the screen what the card allows and which shaders it refused, with its own error text.
+
 ## Speed test
 
 Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** under Pause, **Picture**. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.

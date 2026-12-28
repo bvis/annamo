@@ -63,8 +63,8 @@ async function start(browser,url,label,strict) {
     if(settings.quality!=='mobile' || !settings.adaptive || settings.radius!==215)
       throw Error('Unexpected touch settings '+JSON.stringify(settings));
   }
-  const units=await page.evaluate(crowded,UNITS);
-  if(units) throw Error(`${label}: a shader reads ${units} textures. Macs and phones allow ${UNITS}, and what it paints turns black there.`);
+  const units=await tooMany(page);
+  if(units) throw Error(`${label}: ${units}`);
   return {page,wrong,label};
 }
 
@@ -84,6 +84,8 @@ const crowded=limit=>{
   }
   return most>limit ? most : 0;
 };
+
+const tooMany=async page=>{ const n=await page.evaluate(crowded,UNITS); return n && `a shader reads ${n} textures. Macs and phones allow ${UNITS}, and what it paints turns black there.`; };
 
 /** Press Start, then ride a little by every means, through day, night and storm.
     The full picture gets a short ride, as it draws slowly here. */
@@ -221,7 +223,7 @@ async function main() {
       },
       full:async()=>{
         const g=await start(browser,url+'?still&nofly&q=high&t=17','full picture');
-        report(g,await ride(g.page,true)); console.log('  rode with the full picture'+at()); await g.page.close();
+        report(g,await ride(g.page,true)); report(g,[await tooMany(g.page)].filter(Boolean)); console.log('  rode with the full picture'+at()); await g.page.close();
       },
       squares:async ready=>{
         const g=ready ?? await start(browser,low,'lighter picture',true);
