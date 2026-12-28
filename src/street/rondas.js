@@ -22,10 +22,10 @@ const cave = (m, body = '', head = '') => {
 };
 let kit = null;
 function materials() {
-  const std = o => new THREE.MeshStandardMaterial(o), RA = { value: photo('road_b') }, CO = { value: photo('concrete') };
-  const road = std({ color: '#fff', roughness: .9 }); road.userData.extra = { uA: RA };
-  // vS.z: 0 asphalt, 1 the paved strip between carriageways
-  cave(road, `{ vec3 a=mix(texture2D(uA,vR.xz/2.6).rgb,texture2D(uA,vR.zx/7.3+.4).rgb,.4); float w=n2(vR.xz*.05)*.6+n2(vR.xz*.21+4.)*.4; vec3 c=mix(vec3(dot(a,vec3(.33))),a,.25)*(.68+.26*w)*vec3(.98,1.,1.03); c=mix(c,vec3(.42,.40,.36)*(.7+.7*n2(vR.xz*1.3))*(.85+.3*w),step(.5,vS.z)); c*=1.-.45*uWet*vS.x; diffuseColor.rgb*=c; }`, 'uniform sampler2D uA; uniform float uWet;');
+  const std = o => new THREE.MeshStandardMaterial(o), RA = { value: photo('road_b') }, RS = { value: photo('road_a') }, CO = { value: photo('concrete') };
+  const road = std({ color: '#fff', roughness: .9 }); road.userData.extra = { uA: RA, uS: RS };
+  // vS.z: 0 asphalt, 1 the paved strip between carriageways, up to .4 where the asphalt turns into that of the street it meets (groundMaterials.js)
+  cave(road, `{ vec3 a=mix(texture2D(uA,vR.xz/2.6).rgb,texture2D(uA,vR.zx/7.3+.4).rgb,.4); float w=n2(vR.xz*.05)*.6+n2(vR.xz*.21+4.)*.4; vec3 c=mix(vec3(dot(a,vec3(.33))),a,.25)*(.68+.26*w)*vec3(.98,1.,1.03); { float k=smoothstep(.02,.36,vS.z)*step(vS.z,.5); if(k>0.){ float big=n2(vR.xz*.043)*.6+n2(vR.zx*.131+7.)*.4; vec3 o=mix(texture2D(uS,vR.xz/1.7).rgb,texture2D(uS,vR.zx/3.9+.3).rgb,.42)*.88, d=texture2D(uA,vR.xz/2.3).rgb*vec3(1.16,1.143,1.206); c=mix(c,mix(o,d,smoothstep(.42,.6,big+(n2(vR.xz*.9)-.5)*.16))*(1.02+.5*n2(vR.xz*.31+3.)*(.7+.6*big))*.7*vec3(1.,.956,.89),k); } } c=mix(c,vec3(.42,.40,.36)*(.7+.7*n2(vR.xz*1.3))*(.85+.3*w),step(.5,vS.z)); c*=1.-.45*uWet*vS.x; diffuseColor.rgb*=c; }`, 'uniform sampler2D uA,uS; uniform float uWet;');
   const R = road.onBeforeCompile; road.onBeforeCompile = q => { R(q); q.fragmentShader = q.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.88-.1*n2(vR.xz*.4),.3,uWet*vS.x*.85);'); };
   // concrete cast against boards, in panels of 2.5 m; uv runs in metres along the wall and up from the road. vS.z: 0 ribbed wall, 1 smooth, 2 smooth and white
   const wall = std({ color: '#fff', roughness: .93, side: THREE.DoubleSide }); wall.userData.extra = { uC: CO };
@@ -68,6 +68,8 @@ export function* layRoads(t, road, deck, bulb) {
     let q = [l[i], l[i + 1], l[i + 2]]; if (k === 'm') q = q.map(a => twin.get(a) ?? (twin.set(a, top.p.length / 3), top.p.push(...top.p.slice(a * 3, a * 3 + 3)), top.n.push(0, 0, 0), top.s.push(1, 1, 1), twin.get(a)));
     top.i.push(q[0], q[2], q[1]);
   } strip.clear();
+  // edges of kind 5 are where a street goes on at the same height
+  { const joint = new Set(w.filter(e => e[0] === 5).flatMap(e => [e[1] + ',' + e[2], e[3] + ',' + e[4]])); for (let i = 0; i < n; i++) if (joint.has(v[i * 3] + ',' + v[i * 3 + 1])) top.s[i * 3 + 2] = .4; }
   { const P = top.p, M = top.n; for (let i = 0; i < top.i.length; i += 3) { const [a, b, d] = [top.i[i] * 3, top.i[i + 1] * 3, top.i[i + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], x = P[d] - P[a], y = P[d + 1] - P[a + 1], z = P[d + 2] - P[a + 2], N = [uy * z - uz * y, uz * x - ux * z, ux * y - uy * x]; for (const q of [a, b, d]) for (let e = 0; e < 3; e++) M[q + e] += N[e]; } for (let i = 0; i < M.length; i += 3) { const l = Math.hypot(M[i], M[i + 1], M[i + 2]) || 1; for (let e = 0; e < 3; e++) M[i + e] /= l; } }
   own(top, t.lit(K.road)); yield;
   const slab = (l, y, d) => { const at = new Map(), id = a => at.get(a) ?? (at.set(a, lid.p.length / 3), lid.p.push(v[a * 3] * CM, y(a), v[a * 3 + 1] * CM), lid.n.push(0, -1, 0), lid.s.push(d(a), .8, 1), lid.u.push(v[a * 3] * CM, 3 + v[a * 3 + 1] * CM), at.get(a)); for (let i = 0; i < (l?.length ?? 0); i += 3) lid.i.push(id(l[i]), id(l[i + 1]), id(l[i + 2])); };

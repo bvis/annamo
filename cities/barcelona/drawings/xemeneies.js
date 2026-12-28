@@ -1,6 +1,8 @@
 import { THREE, box, rod, tint, hash, drum, flat } from '../../../src/landmarks/kit.js';
 import { DOOR, HALL, PITS, STAIR, ground, hallFloor, spot } from './turbinesPlan.js';
 import { TURBINES, XEMENEIES } from './skylinePlan.js';
+import { WALLED, YARD } from './yardPlan.js';
+import { H } from '../../../src/shared/land.js';
 /* The three chimneys of Sant Adrià: on each an oval boiler house split by a passage that is open to the sea, and the shaft on top.
    Places and outlines from the Catastro, heights from the laser survey: 95 m to the roof, 176 the concrete, 200 the steel, all above the sea. The rest by eye. */
 const YAW = .75, A = 14.6, B = 19.7, GAP = 8.8, ROOF = 90, HIGH = 171, TOP = 195; // x runs along the turbine hall, z to the sea
@@ -93,4 +95,24 @@ export function turbineHall(w) {
   const post = (v, y) => S.push(rod([u0 + .1, y, v], [u0 + .1, y + 1.05, v], .025, '#8d8f8a', .025, 5)), y = v => v < v1 ? foot + (v - v0) / (v1 - v0) * (floor - foot) : floor;
   for (let v = v0; v <= v2; v += .5) post(v, y(v)); S.push(rod([u0 + .1, foot + 1.05, v0], [u0 + .1, floor + 1.05, v1], .035, '#8d8f8a', .035, 5), rod([u0 + .1, floor + 1.05, v1], [u0 + .1, floor + 1.05, v2], .035, '#8d8f8a', .035, 5), rod([u0 + .1, floor + 1.05, v2 - .1], [u1, floor + 1.05, v2 - .1], .035, '#8d8f8a', .035, 5));
   w.put(place(), S, up);
+  yard(w);
+}
+/** The walls round the field and the switchyard: portals in rows, with their insulators and the wires from one to the next. */
+function yard(w) {
+  const S = [], still = { x: 0, z: 0, yaw: 0 };
+  for (const [p, high] of WALLED) for (let i = 1; i < p.length; i++) {
+    const [a, b] = [p[i - 1], p[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(long / 5), yaw = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    for (let k = 0; k < n; k++) {
+      const x = a[0] + (b[0] - a[0]) * (k + .5) / n, z = a[1] + (b[1] - a[1]) * (k + .5) / n, y = H(x, z), at = g => S.push(g.rotateY(yaw).translate(x, y, z));
+      at(box(long / n + .02, high + 1, .2, 0, (high - 1) / 2, 0, ['#b9ae9b', '#b1a693', '#c0b6a3'][Math.floor(hash(i, k, high) * 3)])); at(box(.3, high + 1.1, .32, -long / n / 2, (high - 1) / 2 + .05, 0, '#a89d8a'));
+    }
+  }
+  const c = Math.cos(YARD.yaw), s = Math.sin(YARD.yaw), inside = (x, z) => YARD.ring.reduce((odd, [a, b], i, r) => { const [d, e] = r[(i + 1) % r.length]; return b > z !== e > z && x < (d - a) * (z - b) / (e - b) + a ? !odd : odd; }, false);
+  const P = [], wide = 7, deep = 10, clear = (u, v) => [[0, 0], [wide, 0], [0, 3], [wide, 3]].every(([a, b]) => inside(YARD.x + (u + a) * c + (v + b) * s, YARD.z - (u + a) * s + (v + b) * c)), y = H(YARD.x, YARD.z), F = { x: YARD.x, z: YARD.z, yaw: YARD.yaw };
+  for (let u = -YARD.l; u < YARD.l; u += wide + 2) for (let v = -YARD.w; v < YARD.w; v += deep) {
+    if (!clear(u, v)) continue; const tall = hash(u, v, 3) < .3 ? 9 : 6.5;
+    P.push(box(.22, tall + 1, .22, u, tall / 2 - .5, v, '#8f9492'), box(.22, tall + 1, .22, u + wide, tall / 2 - .5, v, '#8f9492'), box(wide + .5, .3, .3, u + wide / 2, tall, v, '#9aa09d'));
+    for (const e of [1.4, 3.5, 5.6]) P.push(box(.16, 1.1, .16, u + e, tall - .7, v, '#6b4a3a'), box(.7, 1.5, .7, u + e, .5, v + 3, '#a9ada8'), box(.2, 1.7, .2, u + e, 2, v + 3, '#6b4a3a'), rod([u + e, tall - 1.25, v], [u + e, 2.85, v + 3], .025, '#3a3c3c', .025, 4));
+  }
+  w.put(still, S, -w.base); w.put(F, P, y - w.base);
 }

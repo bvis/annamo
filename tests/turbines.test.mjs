@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { land, H } from '../src/shared/land.js';
+import { YARD_WALLS } from '../cities/barcelona/drawings/yardPlan.js';
 import { DOOR, HALL, HALL_WALLS, PITS, STAIR, ground, spot } from '../cities/barcelona/drawings/turbinesPlan.js';
 import { steps } from '../cities/barcelona/drawings/steps.js';
 import { corners, crosses, world } from './support.mjs';
@@ -21,4 +22,8 @@ test('the pits lie inside the hall, and the plain house of the map gives way to 
   for (const [a, b, c, d] of PITS) assert.ok(a > -HALL.l && c < HALL.l && b > -HALL.w && d < HALL.w);
   const units = Object.values(world('7_-7.json')).flatMap(t => t.units ?? []).filter(u => u[2] === 5583304); assert.ok(units.length);
   for (const u of units) { const r = corners(u[6][0], 6000, -5200), mid = k => r.reduce((t, p) => t + p[k], 0) / r.length; assert.ok(gone(mid(0), mid(1), u[0] / 10)); }
+});
+test('One can walk into the field beside the chimneys from the street and out of it to the sea, and not through its walls', () => {
+  const free = (a, b) => !YARD_WALLS.some(w => crosses(w, [...a, ...b]));
+  assert.ok(free([5975, -4925], [5970, -4870])); assert.ok(free([6190, -4702], [6225, -4699])); assert.ok(!free([6100, -4830], [6110, -4850]));
 });
