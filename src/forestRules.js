@@ -1,3 +1,4 @@
+import { noise } from './hash.js';
 /* Where woodland may grow: the arithmetic of src/forest.js, without any drawing. */
 export const TILE = 400, CELL = 8, N = TILE / CELL, FAR_STEP = 80, FAR_SINK = .35;
 export const OPEN = 0, WOOD = 1, SCRUB = 2;
@@ -8,7 +9,6 @@ export function decode(text) {
   for (let i = 0; i < out.length; i++) out[i] = b.charCodeAt(i >> 2) >> (i & 3) * 2 & 3;
   return out;
 }
-const noise = (i, j, k = 0) => { const x = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return x - Math.floor(x); };
 /** The trees of a tile: [x, z (from its corner), kind (0 holm oak, 1 pine, 2 scrub), size, two more numbers from 0 to 1]. Always the same. */
 export function spots(cells, ti, tj) {
   const out = [];

@@ -1,6 +1,6 @@
+import { clamp } from './numbers.js';
 // Pilot and wing as one mass. Speeds are relative to the air, in m/s.
 const gravity = 9.81, trim = 12, glideAngle = -Math.atan(.1);
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 /** Check terrain ahead in the direction of the run. A bridge, a kerb, or a
  * single cliff sample followed by level ground doesn't make a launch site. */

@@ -1,9 +1,9 @@
-import { THREE } from './util.js';
+import { THREE, shapeFrom } from './util.js';
 import { Flock, roosts } from './flocks.js';
-import { loft, blob, body, paintBy } from './creature.js';
+import { loft, blob, body, herd, paintBy } from './creature.js';
 import { lampLevel } from './lamps.js';
 import { wet } from './weather.js';
-import { TILE } from './land.js';
+import { TILE, reaches } from './land.js';
 /* Pigeons: two bodies, one that walks and one that flies, drawn many at a time. The wings and the pecking neck move on the graphics card. */
 const grey = '#7e858d', pale = '#a9afb4', dark = '#3a3e45', neck = '#48635a', violet = '#6d5674', pink = '#c0574c', beak = '#34302f';
 // rig: 1 the neck, bending round a point; 2 and 3 the wings, right and left, by how far out
@@ -27,7 +27,7 @@ function blade(s, few = 0) {
   const rows = [[.03, -.055, .06], [.09, -.078, .055], [.16, -.075, .05], [.23, -.03, .052], [.3, .035, .058], [.325, .06, .064]].filter((_, i) => !few || i === 0 || i === 2 || i === 5), p = [], c = [], index = [], C = new THREE.Color();
   rows.forEach(([x, a, b], i) => { for (let j = 0; j < 4; j++) { const t = j / 3, z = a + (b - a) * t; p.push(s * x, .022 - t * .006 + .006 * Math.sin(t * 3), z); C.set(i >= rows.length - (few ? 1 : 2) || j === 3 ? dark : j === 2 && i > 0 ? '#5a6068' : pale).toArray(c, c.length); } });
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; s > 0 ? index.push(a, a + 1, b, a + 1, b + 1, b) : index.push(a, b, a + 1, a + 1, b, b + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+  return shapeFrom(p, { colors: c, index });
 }
 function flying() {
   const { trunk, tail, head } = torso(true);
@@ -51,14 +51,14 @@ export function pigeons(scene, tiles, ground, hi) {
   const cap = hi ? 640 : 260, near = hi ? 24 : 14, reach = hi ? 85 : 55, group = new THREE.Group(); scene.add(group);
   const mat = paintBy(rig, { roughness: .78, side: THREE.DoubleSide });
   mat.creature='bird';
-  const make = g => { const o = new THREE.InstancedMesh(g, mat, cap); g.setAttribute('iD', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage)); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); o.frustumCulled = false; o.count = 0; o.visible = false; o.castShadow = false; o.receiveShadow = true; group.add(o); return o; };
+  const make = g => { const o = herd(g, mat, cap); group.add(o); return o; };
   const sit = make(standing()), fly = make(flying()), sitFar = make(plain(false)), flyFar = make(plain(true)), all = [sit, fly, sitFar, flyFar], live = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3();
   const free = (x, z) => ground.raised(x, z), floor = (x, z) => ground.height(x, z);
   return { live, /** Where a flock last took off, until somebody hears it. */ rose: null, reset() { live.clear(); }, nearest(me) { let b = null, d = 26; for (const f of live.values()) { const q = Math.hypot(f.x - me.x, f.z - me.z); if (q < d && !f.away) { d = q; b = f; } } return b; },
     update(dt, me, movers, feet, at) {
       const roost = lampLevel.value > .55 || wet.uRain.value > .75, X = Math.floor(me.x / TILE) * TILE, Z = Math.floor(me.z / TILE) * TILE; group.position.set(X, 0, Z); for (const o of all) o.count = 0; let total = 0;
       for (const t of tiles.at.values()) {
-        if (!t.ready || Math.abs(t.ox + TILE / 2 - me.x) > TILE / 2 + reach || Math.abs(t.oz + TILE / 2 - me.z) > TILE / 2 + reach) continue;
+        if (!t.ready || !reaches(t, me, reach)) continue;
         for (const r of t.roosts ??= roosts(t)) {
           const x = t.ox + r.x, z = t.oz + r.z, d = Math.hypot(x - me.x, z - me.z), f = live.get(r);
           if (!f && d < reach && !roost) live.set(r, new Flock({ ...r, x, z, n: hi ? r.n : Math.ceil(r.n * .75) }, floor, free)); else if (f && d > reach + 12) live.delete(r);

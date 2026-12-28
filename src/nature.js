@@ -3,7 +3,7 @@ import {shelterFaces} from './shelterAds.js';
 import {season,leafTint} from './season.js';
 import {esmorzar,terrace,terraceFar,wasteBin} from './terrace.js';
 import benchParts from './metalBench.json';
-import { THREE, hash, rod, merge, box, ball, tint, pick, lerp } from './util.js';
+import { THREE, hash, rod, merge, box, ball, tint, traced, pick, lerp } from './util.js';
 import { lower, TILE } from './land.js';
 import { wood, rootBed, palmCrown, fanCrown, soilBed } from './trees.js';
 import { crown, farCrown } from './crown.js';
@@ -133,13 +133,7 @@ function wares() {
   K.lamp = [PROPS.lamp?.() ?? merge([rod([0, 0, 0], [0, 1, 0], .11, g, .09), rod([0, 1, 0], [0, 7.6, 0], .07, g, .05), rod([0, 7.5, 0], [0, 7.7, 1.7], .035, g), rod([0, 4.6, 0], [0, 4.7, -.8], .03, g), box(.3, .1, .75, 0, 7.7, 1.75, g), box(.24, .08, .4, 0, 4.7, -.85, g)]), m, PROPS.lampFar ? { far: 30, cell: 100, lod: { geo: PROPS.lampFar(), far: 800 } } : { far: 800 }]; // every ring and flute only for lamps close by
   // a pale post on a concrete foot, a fork, and a round head on it
   K.disc = [merge([rod([0, -.1, 0], [0, 1.1, 0], .15, '#a5a198', .1, 10), rod([0, 1.1, 0], [0, 7.3, 0], .085, '#c9cbc7', .06), rod([0, 7.2, 0], [-.34, 8.05, 0], .035, '#c9cbc7'), rod([0, 7.2, 0], [.34, 8.05, 0], .035, '#c9cbc7'), rod([0, 8.08, 0], [0, 8.24, 0], .52, '#565b5a', .4, 18)]), m, { far: 800 }]; K.discBulb = [rod([0, 8.03, 0], [0, 8.09, 0], .4, '#fff', .4, 18), bulb, { far: 800, shadow: false }];
-  K.metalBench=[PROPS.bench?.() ?? merge(benchParts.map(([mm,indices],i)=>{
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(mm.map(v=>v*.001),3));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    return tint(g,i===2?'#a6aaa5':'#515854');
-  })),m,{far:110}];
+  K.metalBench=[PROPS.bench?.() ?? merge(benchParts.map((part,i)=>traced(part,i===2?'#a6aaa5':'#515854'))),m,{far:110}];
   K.bench = [parkSeat(),m,{far:145}];
   K.rack = [merge([-1.6, -.8, 0, .8, 1.6].flatMap(x => [hoop(x), rod([x - .36, 0, 0], [x - .36, .45, 0], .025, '#a9adaf'), rod([x + .36, 0, 0], [x + .36, .45, 0], .025, '#a9adaf')])), m, { far: 210 }];
   K.bus = [(PROPS.shelter ?? shelter)(),m,{far:210}];

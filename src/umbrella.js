@@ -1,4 +1,5 @@
-import { InstancedMesh, MeshStandardMaterial, DoubleSide, BufferGeometry, BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, Color, Matrix4, Quaternion, Vector3 } from 'three';
+import { InstancedMesh, MeshStandardMaterial, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, Color, Matrix4, Quaternion, Vector3 } from 'three';
+import { shapeFrom } from './propGeometry.js';
 import { bend, UMBRELLA_ARM as ARM, UMBRELLA_REACH as REACH } from './poses.js';
 /* Umbrellas: a walk with the right hand held up, and the thing it holds. */
 export const grip = J => new Vector3(...J[ARM]).add(REACH);
@@ -30,7 +31,7 @@ function shape() {
   const tri = (a, b, d, s) => { for (const v of [a, b, d]) { p.push(...v); c.push(s, s, s); } };
   for (let i = 0; i < RIBS; i++) { const s = i % 2 ? .93 : 1; tri(ring(0, 0), ring(1, i + 1), ring(1, i), s); tri(ring(1, i), ring(1, i + 1), ring(2, i + 1), s); tri(ring(1, i), ring(2, i + 1), ring(2, i), s); }
   for (const [x, z] of [[.008, 0], [0, .008]]) { const a = new Vector3(-x, -.09, -z), b = new Vector3(x, -.09, z), d = TOP.clone().add(b).setY(TOP.y + .05), e = TOP.clone().add(a).setY(TOP.y + .05); tri(a, b, d, .08); tri(a, d, e, .08); }
-  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); g.computeVertexNormals(); return g;
+  return shapeFrom(p, { colors: c });
 }
 const COLORS = ['#16181c', '#16181c', '#1c2436', '#16181c', '#7c1d24', '#23402f', '#b98a1e', '#c9ced2', '#2a5d86', '#16181c'].map(c => new Color(c));
 export class Umbrellas {

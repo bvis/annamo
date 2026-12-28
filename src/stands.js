@@ -1,7 +1,7 @@
+import { smooth } from './numbers.js';
 /* Tram platforms, from public/world/platforms.json (tools/tram_tracks.py): where they are and how high. No graphics here, so tests can read it. */
 const STEP = 3, CELL = 40;
 export const TOP = .28;
-const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 /** Rows of [distance along, one edge, other edge] across a platform, along its longest side. */
 export function shape(name, ring, sheds) {
   const p = []; let x = 0, z = 0; for (let i = 0; i < ring.length; i += 2) { x += ring[i] / 10; z += ring[i + 1] / 10; p.push([x, z]); }

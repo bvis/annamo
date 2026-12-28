@@ -1,5 +1,5 @@
 /* How a dog keeps to its owner, and what dogs do on their own in a dog area. Nothing in here draws: see dogs.js. */
-const turn = (from, to, most) => { const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + Math.max(-most, Math.min(most, d)); };
+import { turnTo as turn } from './numbers.js';
 export const LEASH = 1.75;
 class Dog {
   constructor(breed, size, rnd) { Object.assign(this, { breed, size, rnd, x: null, z: null, yaw: 0, v: 0, step: rnd(), sniff: 0, wag: .4, tone: rnd(), T: rnd() * 60 }); }

@@ -1,5 +1,5 @@
 /* Drives a tour: keeps to the route, slows for bends, stops at red lights and behind traffic, and goes round what is parked in the way. */
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+import { clamp, wrap } from './numbers.js';
 export const CRUISE = { scooter: 9.5, car: 10, bike: 6, foot: 2.6 }; // m/s
 const STEP = 1.2, BASE = { scooter: 1.3, car: 2.3, bike: 1.06 };
 /** Points about STEP apart along [x, z, x, z, ...], with the corners rounded. */

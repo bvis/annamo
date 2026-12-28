@@ -4,7 +4,7 @@ import {bend} from './poses.js';
 
 /* Aranya, drawn: a body on bones that hangs, flies, climbs and runs, in a suit of broken tiles after the benches of Park Güell;
    and the lines. A city can dress somebody else instead: SWINGER in its scenery.js. */
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), lerp=(a,b,t)=>a+(b-a)*t;
+import { clamp, lerp, wrap } from './numbers.js';
 const V=(...a)=>new THREE.Vector3(...a), ARM=[7,15], LEG=[10,18], MIDDLE=1.1;
 const TILES=['#17807c','#e3a02f','#efe4cb','#6a9f4b','#c9643a'];
 
@@ -89,7 +89,7 @@ export class Swinger {
   }
   update(me,dt,s,eye,first) {
     if(!this.last) { this.gait.reset(); this.last=me.yaw; this.air=this.hang=this.climb=0; }
-    const {gait}=this, k=n=>1-Math.exp(-dt*n), rate=dt>0 ? Math.atan2(Math.sin(me.yaw-this.last),Math.cos(me.yaw-this.last))/dt : 0; this.last=me.yaw;
+    const {gait}=this, k=n=>1-Math.exp(-dt*n), rate=dt>0 ? wrap(me.yaw-this.last)/dt : 0; this.last=me.yaw;
     const up=!s.ground, roped=s.lines.length>0, wall=!!s.wall, [vx,vy,vz]=s.v, sin=Math.sin(me.yaw), cos=Math.cos(me.yaw), ahead=vx*sin-vz*cos;
     if(this.was.up && !up) this.sink=clamp(this.was.vy/-16); this.sink*=1-k(5); this.crouch+=(this.sink-this.crouch)*k(18); this.was.up=up; this.was.vy=vy;
     const pace=Math.hypot(vx,vy,vz); this.fast=wall && pace>(this.fast ? 2.6 : 3.3); this.sprint=(this.sprint??0)+((this.fast ? 1 : 0)-(this.sprint??0))*k(9);

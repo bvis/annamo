@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { hash } from './hash.js';
 import { H, TILE } from './land.js';
+import { clamp } from './numbers.js';
+import { inside } from './ring.js';
 import { wet, noiseGLSL } from './weather.js';
 import { SEA } from './beach.js';
 import { FALLS, SHORE, TAP, WATER } from '#city/facts';
@@ -13,7 +15,6 @@ export const U = {
   uShore: { value: null }, uRip: { value: null }, uShoreR: { value: new THREE.Vector4(...shoreVec(SHORE)) },
   uEye: { value: new THREE.Vector3() }, uTurn: { value: 0 }, uReach: { value: 260 }, uLamp: { value: 0 }, uTone: { value: new THREE.Color(1, 1, 1) }, uPx: { value: .001 },
 };
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 let shore = null, basins = {};
 
 /** A tile of rippled water: slopes in red and green, the net of light or foam in blue, height in alpha. It repeats without a seam. */
@@ -228,7 +229,7 @@ function cascade(rows, ox, oz, thin) {
 /** Jets, bowls and the taps in the street of one tile. */
 export function* playFountains(t, taps = []) {
   const { ox, oz } = t, own = basinsAt(t.i, t.j), rows = [], thin = fine ? 1 : .5; let s = 1;
-  const under = (x, z) => { for (const [p, y] of t.pans ?? []) { const r = p[0]; let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; if (c) return y; } return null; };
+  const under = (x, z) => { for (const [p, y] of t.pans ?? []) if (inside(p[0], x, z)) return y; return null; };
   const bowls = (own.b ?? []).map(b => b.map(v => v / 10)), P = [], N = [], I = [], W = [], WI = [];
   for (const [x, z, r] of bowls) {
     // a round basin of stone: outside, rim, inside

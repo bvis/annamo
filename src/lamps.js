@@ -1,8 +1,9 @@
 import {beamGLSL,poolGLSL,spillUniforms} from './spill.js';
 import { drawLights } from './roadFields.js';
-import { THREE, canvas } from './util.js';
+import { canvas } from './util.js';
 import { TILE } from './land.js';
 import { brings, brought } from './warm.js';
+import { tileMask } from './tileMask.js';
 import { wet } from './weather.js';
 
 // One stationary irradiance map shared by the road, paint, pavement and façades.
@@ -14,14 +15,7 @@ export function setBorders(data) { border=data; }
 export const borders=(i,j)=>border[i+'_'+j]??[];
 export function lampField(tile,lights) {
   const size=512, data=lights ?? drawLights(canvas,[...tile.W.lamps,...tile.W.masts??[],...borders(tile.i,tile.j)]);
-  const tex=new THREE.DataTexture(data,size,size,THREE.RedFormat);
-  tex.magFilter=tex.minFilter=THREE.LinearFilter;
-  tex.needsUpdate=true;
-  const surfaces=new Map();
-  tile.group.addEventListener('removed',()=>{
-    for(const mat of surfaces.values()) mat.dispose();
-    tex.dispose();
-  });
+  const surfaces=new Map(), tex=tileMask(tile,data,size,surfaces);
   return (base,wall=false)=>{
     if(surfaces.has(base)) return surfaces.get(base);
     const mat=brings(base.clone(), tex, ...brought(base));

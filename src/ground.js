@@ -6,7 +6,7 @@ import { lampField } from './lamps.js';
 import { laneWear, tracksGLSL } from './wear.js';
 import { drawShelter } from './roadFields.js';
 import { tileBotany } from './nature.js';
-import { brings, brought } from './warm.js';
+import { masked } from './tileMask.js';
 import { gritGLSL, paveGLSL } from './grime.js';
 import { THREE, lerp, hash, late, IMG, canvas } from './util.js';
 import { oneColor } from './later.js';
@@ -15,6 +15,7 @@ import { soilAt, brine } from './far.js';
 import { trodden, SEA } from './beach.js';
 import { basinsAt, level, panOf } from './water.js';
 import { H, G, TILE, Drape, folds, drops } from './land.js';
+import { area, within } from './ring.js';
 /* Streets, pavements, kerbs, parks and paint, one tile at a time. */
 const WORN = `uniform sampler2D uH; varying vec2 vW; ${tracksGLSL} ${noiseGLSL}${wetGLSL}`;
 /** Paint on asphalt goes first where the stones stand out and where wheels run. */
@@ -30,25 +31,7 @@ const lay = (m, scale, turn = 0, more) => { const c = (Math.cos(turn) * scale).t
 function shelterField(tile) {
   const size = 256;
   const data = drawShelter(tile.W.trees ?? [], tile.W.things?.bus ?? [], tileBotany(tile.i, tile.j), tile.seed, size);
-  const texture = new THREE.DataTexture(data, size, size, THREE.RedFormat);
-  texture.magFilter = texture.minFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
-  const instances = [];
-  tile.group.addEventListener('removed', () => {
-    texture.dispose();
-    for (const m of instances) m.dispose();
-  });
-  return base => {
-    const m = brings(base.clone(), texture, ...brought(base));
-    instances.push(m);
-    m.customProgramCacheKey = base.customProgramCacheKey;
-    m.onBeforeCompile = shader => {
-      base.onBeforeCompile(shader);
-      shader.uniforms.uShelter = { value: texture };
-      shader.uniforms.uShOrigin = { value: new THREE.Vector2(tile.ox, tile.oz) };
-    };
-    return m;
-  };
+  return masked(tile, data, size, 'uShelter', 'uShOrigin');
 }
 /** The promenades by the sea: long slabs of grey stone in courses, no two of one shade. */
 function slabs() {
@@ -138,8 +121,8 @@ const KIND = { setts: 'setts', settsup: 'settsup', grass: 'grass', garden: 'gras
 export function* pave(t, high, prepared) {
   kit ??= materials(); t.lit = lampField(t,prepared?.lights); yield; const wornSurface = laneWear(t, high,prepared?.tracks); const shelter = shelterField(t); yield; const { ox, oz, W } = t, h = (x, z) => H(x + ox, z + oz), mask = t.mask = prepared?.mask ?? new Uint8Array(SIDE * SIDE), show = (d, m, shade = true) => { if (!d.i.length) return; const o = new THREE.Mesh(d.geo(), m === 'street' ? t.lit(shelter(wornSurface(kit[m]))) : m==='pave' ? t.lit(shelter(kit[m])) : m === 'beach' || m === 'slab' || m === 'pavers' || m === 'smooth' || m === 'band' || m === 'earth' || m.startsWith('setts') ? t.lit(kit[m]) : kit[m]); o.receiveShadow = shade; t.own(o); };
   if (!prepared) for (const p of W.raised) { fill(mask, p); yield; }
-  const area = r => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(a) / 2; }, kinds = basinsAt(t.i, t.j).k, salt = W.floor ? W.pond.filter(([p, y], i) => kinds ? kinds[i] === 3 : y < 10 && area(p[0]) > 400) : []; // the harbor, as against a pond in a park
-  const street = new Drape(ox, oz); if (W.cut) for (const p of W.cut[0]) street.poly(p, 0); else if (W.floor) for (const p of W.floor) street.poly(p, 0); else street.square(0); show(street, 'street'); yield; if (W.floor) { const past = new Drape(ox, oz); if (W.cut?.[1]) for (const p of W.cut[1]) past.poly(p, -.3); else past.square(-.3); const wet = (x, z) => salt.some(([p]) => p.reduce((c, r) => { for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }, false));
+  const kinds = basinsAt(t.i, t.j).k, salt = W.floor ? W.pond.filter(([p, y], i) => kinds ? kinds[i] === 3 : y < 10 && Math.abs(area(p[0])) > 400) : []; // the harbor, as against a pond in a park
+  const street = new Drape(ox, oz); if (W.cut) for (const p of W.cut[0]) street.poly(p, 0); else if (W.floor) for (const p of W.floor) street.poly(p, 0); else street.square(0); show(street, 'street'); yield; if (W.floor) { const past = new Drape(ox, oz); if (W.cut?.[1]) for (const p of W.cut[1]) past.poly(p, -.3); else past.square(-.3); const wet = (x, z) => salt.some(([p]) => within(p, x, z));
     if (salt.length) { for (let i = 0; i < past.p.length; i += 3) { const x = past.p[i], z = past.p[i + 2]; deep: for (const a of [0, -17, 17]) for (const b of [0, -17, 17]) if (wet(x + a, z + b)) { past.p[i + 1] = -1; break deep; } } yield;
       const sea = []; for (const [p] of salt) { const V = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(new THREE.Vector2(r[i], -r[i + 1])); return o; }; sea.push(new THREE.ShapeGeometry(new THREE.Shape(V(p[0])), 1)); } for (const g of sea) { g.rotateX(-Math.PI / 2).translate(0, .32, 0); const o = new THREE.Mesh(g, brine); o.receiveShadow = true; t.own(o); } } const o = new THREE.Mesh(past.geo(), soilAt(ox + TILE / 2, oz + TILE / 2)); o.receiveShadow = true; t.own(o); yield; }
   let d = new Drape(ox, oz), n = 0;

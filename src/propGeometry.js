@@ -8,6 +8,14 @@ export function tint(g, color) {
   for (let i = 0; i < n; i++) c.toArray(a, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
 }
+/** A shape from its corners, with a color or a place on the picture for each and the order of the triangles where these are given. */
+export function shapeFrom(corners, { colors, uv, index } = {}) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+  if (colors) g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (index) g.setIndex(index);
+  g.computeVertexNormals(); return g;
+}
+/** One traced from a photograph or a model: its corners in millimetres, the order of the triangles, and one color. */
+export const traced = ([corners, index], color) => tint(shapeFrom(corners.map(v => v * .001), { index }), color);
 export const box = (w, h, d, x = 0, y = 0, z = 0, color = '#fff') => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color);
 export function rod(a, b, r = .02, color = '#fff', r2 = r, seg = 8) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r2, r, d.length(), seg);
