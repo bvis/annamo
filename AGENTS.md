@@ -10,4 +10,4 @@ The game in `src/` serves every city in `cities/`. Put names, places and words o
 
 ## Folders
 
-Each file of `src/` lies in the folder of the part of the game it serves; only `main.js` stands outside. `docs/adr/0001-folders-and-typescript.md` says which folder holds what. Imports go from `main.js` to the features, to `render`, to `shared`, never back: `npm run check:imports` lists those that do, and the tests fail on them.
+Each file of `src/` lies in the folder of the part of the game it serves; only `main.js` stands outside. `docs/adr/0001-folders-and-typescript.md` says which folder holds what. Imports go from `main.js` to the features, to `render`, to `shared`, never back: `npm run check:imports` lists those that do, by the rules in `.dependency-cruiser.js`, and GitHub fails on them.
