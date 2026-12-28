@@ -116,15 +116,27 @@ export function makePost(renderer, scene, cam, hi, sky) {
     } };
 }
 
+/** From a dot on a side of the cube, (across, up, 1), to where it looks: the six sides as graphics cards lay them out. */
+const SIDES = [[0, 0, 1, 0, -1, 0, -1, 0, 0], [0, 0, -1, 0, -1, 0, 1, 0, 0], [1, 0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 0, -1, 0, -1, 0], [1, 0, 0, 0, -1, 0, 0, 0, 1], [-1, 0, 0, 0, -1, 0, 0, 0, -1]].map(m => new THREE.Matrix3(...m));
+/** An empty cube for surroundings the way three.js keeps them for its materials: sharp at the first level, softer on each smaller one.
+    three.js makes its own no smaller than 256 dots a side, which takes several times the work and shows no more than was photographed. */
+function softened(n) {
+  const c = new THREE.WebGLCubeRenderTarget(n, { type: HALF, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.LinearSRGBColorSpace });
+  for (let s = n; s >= 8; s /= 2) c.texture.mipmaps.push({ width: s, height: s });
+  c.texture.name = 'PMREM'; c.texture.isPMREMTexture = true; return c;
+}
 /** Light as it is in this very street: now and then the surroundings are photographed all round, one side at a time, and what they give back lights the shade. */
 export class Probe {
   constructor(renderer, scene, hi) {
     this.r = renderer; this.scene = scene; this.n = hi ? 128 : 64; this.rt = new THREE.WebGLCubeRenderTarget(this.n, { type: HALF, generateMipmaps: false }); this.cc = new THREE.CubeCamera(.4, 5200, this.rt); this.cc.coordinateSystem = renderer.coordinateSystem; this.cc.updateCoordinateSystem(); this.pm = new THREE.PMREMGenerator(renderer); this.side = 0; this.wait = 0; this.left = 0; this.every = MOBILE ? 10 : hi ? 3 : 6; this.stride = MOBILE ? 27 : 9; /* metres from one round to the next: each side draws the street once more */ this.live = null; this.fresh = null;
-    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: HEAD + 'uniform sampler2D tA; uniform float uK; void main(){ o=vec4(textureLod(tA,uv,0.).rgb,uK); }', uniforms: { tA: { value: null }, uK: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); this.quad.frustumCulled = false; this.stage = new THREE.Scene(); this.stage.add(this.quad); this.eye = new THREE.Camera();
+    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: HEAD + 'uniform samplerCube tA; uniform mat3 uSide; uniform float uK,uLod; void main(){ o=vec4(textureLod(tA,uSide*vec3(uv*2.-1.,1.),uLod).rgb,uK); }', uniforms: { tA: { value: null }, uSide: { value: null }, uLod: { value: 0 }, uK: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); this.quad.frustumCulled = false; this.stage = new THREE.Scene(); this.stage.add(this.quad); this.eye = new THREE.Camera();
   }
   one(i) { const r = this.r, s = r.shadowMap, a = s.autoUpdate, b = s.needsUpdate, e = this.scene.environmentIntensity; s.autoUpdate = s.needsUpdate = !this.shadows; this.shadows = true; this.scene.environmentIntensity = Math.min(e, .85); this.hide?.(true); r.setRenderTarget(this.rt, i); r.clear(); const c = this.cc.children[i], p = this.cc.position; if (behind.mirrors) behind.begin(c, H(p.x, p.z)); r.render(this.scene, c); behind.end(); this.hide?.(false); r.setRenderTarget(null); s.autoUpdate = a; s.needsUpdate = b; this.scene.environmentIntensity = e; }
-  bake() { this.fresh = this.pm.fromCubemap(this.rt.texture, this.fresh); const t = this.fresh.texture; if (!this.live) { this.live = new THREE.WebGLRenderTarget(this.fresh.width, this.fresh.height, { type: HALF, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); const q = this.live.texture; q.mapping = t.mapping; q.name = t.name; q.colorSpace = t.colorSpace; q.isPMREMTexture = true; this.blend(1); } else this.left = 40; }
-  blend(k) { const m = this.quad.material, r = this.r, a = r.autoClear; m.uniforms.tA.value = this.fresh.texture; m.uniforms.uK.value = k; r.autoClear = false; r.setRenderTarget(this.live); r.render(this.stage, this.eye); r.setRenderTarget(null); r.autoClear = a; this.scene.environment = this.live.texture; }
+  bake() { const first = !this.live; if (first) { this.fresh = softened(this.n); this.live = softened(this.n); } this.pm.fromCubemap(this.rt.texture, this.fresh); if (first) this.blend(1); else this.left = 40; }
+  /** Brings the picture in use nearer to the fresh one, on every level of softness or on each second one. */
+  blend(k, turn = -1) { const u = this.quad.material.uniforms, r = this.r, a = r.autoClear, { live } = this; u.tA.value = this.fresh.texture; u.uK.value = k; r.autoClear = false;
+    live.texture.mipmaps.forEach(({ width }, lod) => { if (lod % 2 === turn) return; u.uLod.value = lod; live.viewport.set(0, 0, width, width); for (let i = 0; i < 6; i++) { u.uSide.value = SIDES[i]; r.setRenderTarget(live, i, lod); r.render(this.stage, this.eye); } });
+    live.viewport.set(0, 0, this.n, this.n); r.setRenderTarget(null); r.autoClear = a; this.scene.environment = live.texture; }
   // Bootstrap the sky once. Scene materials need this environment when
   // their programs are compiled, before the first street reflection.
   prime(x,y,z) {
@@ -161,7 +173,7 @@ export class Probe {
     // Landing from the aerial view changes altitude without moving a block.
     // Replace all six faces together, including when the flight was skipped.
     if (Math.abs(this.cc.position.y - y) > 35) return this.now(x,y,z);
-    if (this.left > 0) { this.left--; this.blend(.09); } if (!this.side && this.seen && Math.hypot(x - this.seen[0], z - this.seen[1]) < this.stride || ++this.wait < this.every) return; if (!this.side) this.seen = [x, z]; this.wait = 0; if (!this.side) { this.cc.position.set(x, y, z); this.cc.updateMatrixWorld(true); } this.one(this.side++); if (this.side === 6) { this.side = 0; this.bake(); } }
+    if (this.left > 0) { this.left--; this.blend(.17, this.left % 2); } if (!this.side && this.seen && Math.hypot(x - this.seen[0], z - this.seen[1]) < this.stride || ++this.wait < this.every) return; if (!this.side) this.seen = [x, z]; this.wait = 0; if (!this.side) { this.cc.position.set(x, y, z); this.cc.updateMatrixWorld(true); } this.one(this.side++); if (this.side === 6) { this.side = 0; this.bake(); } }
 }
 
 // With smooth edges each dot looks at four spots. An iPhone 15 took 2.3 ms more for a picture, so the player chooses.
