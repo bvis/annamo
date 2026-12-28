@@ -4,7 +4,8 @@ import { THREE, canvas, hash, late, SPARE, IMG } from '../shared/util.js';
 import { oneColor } from '../render/later.js';
 import { RETRO, patches } from '../render/retro.js';
 import PARTS from './parts.json';
-import { DOORS as OWN_DOORS, PAVING, WINDOWS } from '#city/facts';
+import { PAVING } from '#city/facts';
+import { DOORS as OWN_DOORS, WINDOWS } from '#city/scenery';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
 const S = SPARE ? 256 : 512;
 export class Tile {

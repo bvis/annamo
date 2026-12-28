@@ -181,6 +181,8 @@ Both moves were tried on copies, with scripts that move the files and correct th
 
 ## Order
 
+Steps 1 and 2 are done.
+
 | Step | Pull request | Waits for |
 | --- | --- | --- |
 | 1 | Move the files: Barcelona's drawings to its folder, the rest of `src/` into folders | Pull request 12, and a quiet moment |
@@ -192,5 +194,4 @@ Both moves were tried on copies, with scripts that move the files and correct th
 
 ## Still open
 
-- **When to move the files.** The day has to suit theletterf, whose branches that are nearly ready go in first.
 - **Whether to go on with TypeScript.** This is decided after the trial, and with it whether new files are written in TypeScript.

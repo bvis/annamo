@@ -55,7 +55,7 @@ if __name__=='__main__':
     # the country round the city
     gr=heights.Ground(HTS); r=np.load(REL); s=100; X0,X1,Z0,Z1=(min(t[0] for t in have)*T-7200)//400*400,(max(t[0] for t in have)*T+T+7600)//400*400,(min(t[1] for t in have)*T-7200)//400*400,(max(t[1] for t in have)*T+T+7200)//400*400; X,Z=np.meshgrid(np.arange(X0,X1+1,s),np.arange(Z0,Z1+1,s)); n=2**int(r['z']); lon=G.lon0+X/G.kx; lat=G.lat0-Z/G.ky; cx=((lon+180)/360*n-int(r['x0']))*256; cy=((1-np.arcsinh(np.tan(np.radians(lat)))/np.pi)/2*n-int(r['y0']))*256
     e=cv2.GaussianBlur(r['h'],(0,0),1.6)[np.clip(cy.astype(int),0,r['h'].shape[0]-1),np.clip(cx.astype(int),0,r['h'].shape[1]-1)]; e=np.where(e>8,e-8,e*.5); inn=np.zeros(X.shape,bool); H2=(g['x0']+5)*16,(g['x0']+h.shape[1]-6)*16,(g['z0']+5)*16,(g['z0']+h.shape[0]-6)*16; inn=(X>H2[0])&(X<H2[1])&(Z>H2[2])&(Z<H2[3]); e=np.where(inn,gr(X,Z),e); e=np.where(e<.9,-6,e); e=np.round(e).astype(int); ed=np.diff(e,axis=1,prepend=np.r_[0,e[:-1,0]][:,None])
-    import re; src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'../cities/{G.CITY}/facts.js')).read(); ts={tuple(t) for t in have}; finds=[]
+    import re; src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'../cities/{G.CITY}/facts.js')).read(); ts={tuple(t) for t in have}; finds=[] # FINDS there: name, longitude, latitude, how near counts
     for nm,lo,la,rad in re.findall(r"\['([^']+)', ([\d.]+), ([\d.]+), (\d+)\]",src):
         x,z=G.ll(float(lo),float(la)); (finds.append([nm,round(x),round(z),int(rad)]) if (int(x//T),int(z//T)) in ts else print('out of the map:',nm))
     hoods=[]; land=Polygon(plan['land']).buffer(0)

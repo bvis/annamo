@@ -21,6 +21,9 @@ export function* park() {}
     `bench` (the metal one), `shelter`, `signal` and `walk` (the lenses stay where they are), `basket`, `bin(color, kind)`, `bollards` (a list, in the order of src/street/streetPosts.js). And `men`, the
     colors and heights of the red and the green man. What is left out looks as in src/nature/nature.js. */
 export const PROPS = {};
+/** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/buildings/textures.js, a function of the drawing kit
+    and which of three; doors by their names there, a function of the sheet. */
+export const WINDOWS = {}, DOORS = {};
 /** Who swings on lines, if not Aranya: `body`, a name in models/people.json, `geometry(person)` and `material(map)`. */
 export const SWINGER = null;
 /** Street furniture of single tiles. */

@@ -1,8 +1,9 @@
 /* A metro train of open cars. Its shape is that of the series 8000 of Barcelona's line 1, modeled after photographs of the real one
    (trenscat.com, looked at and not copied; PHOTOS.md). Measures of the 6000 (wefer.com): 86.2 m, 3.1 m wide, doors of 1.24 m. Colors,
-   windows, front and seats are the city's (METRO.trains: a coat for each line). It runs towards +x, the platform at +z.
+   windows, front and seats are the city's (METRO.trains: the coat of each line). It runs towards +x, the platform at +z.
    One car is worked out in its own metres and shown for each of them; both trains share all of it. */
 import { METRO } from '#city/facts';
+import { coatOf } from './net.js';
 import { THREE, canvas, hash } from '../shared/util.js';
 import { Kit, bendAt, rounded } from './light.js';
 import { ink, picture, short, text } from './signs.js';
@@ -238,7 +239,7 @@ function stock(coat, lamps, base) {
 }
 /** lamps: how far the rows of tubes hang from the middle of this train, near and far side. */
 export function train(line, way, lamps, { base = .16, power = 2.1, high = 2.72 } = {}) {
-  const group = new THREE.Group(), half = TRAIN.long / 2, out = lamps.map(c => ({ along: 'x', a: -999, b: 999, y: high, c, power })), { built, common } = stock(METRO.trains(line.line), out, base), leaves = [], skins = [], own = [];
+  const group = new THREE.Group(), half = TRAIN.long / 2, out = lamps.map(c => ({ along: 'x', a: -999, b: 999, y: high, c, power })), { built, common } = stock(coatOf(line.line), out, base), leaves = [], skins = [], own = [];
   const pane = canvas(1536, 512), shown = new THREE.CanvasTexture(pane); shown.colorSpace = THREE.SRGBColorSpace; shown.anisotropy = 4; const screen = basic({ map: shown }), lamp = [new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.3, 3.6) }), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .12, .06) })]; own.push(screen, ...lamp);
   for (let i = 0; i < TRAIN.cars; i++) {
     const nose = i ? i === TRAIN.cars - 1 ? 1 : 0 : -1, { body, leaves: L } = built[nose + 1], at = -half + (i + .5) * TRAIN.car; // paint of its own, for the light of the station ends somewhere along the train

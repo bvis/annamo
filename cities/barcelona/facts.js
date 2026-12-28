@@ -1,6 +1,9 @@
 /* Barcelona in numbers and words: all the game has to know about the city that is no drawing (those are in scenery.js) and no
    survey (public/world). Nothing here touches the page, so tests and the build can read it too. Metres count from Sepúlveda with
-   Villarroel, x east, z south. Another city has a file like this one with the same names in it: see "More than one city" in the README. */
+   Villarroel, x east, z south. Another city has a file like this one: see "More than one city" in the README.
+   Only values stand here, no functions. What a city lacks it leaves out, and the game then does without: no `null`, no empty list. */
+import frame from './frame.json' with { type: 'json' };
+import { metres } from '../../src/shared/frame.js';
 export { STATIONS as RADIO } from './radio.js';
 
 export const CITY = 'Barcelona', GAME = 'SimBarna';
@@ -40,15 +43,16 @@ export const BELLS = [[-281, -196], SAGRADA];
 export const SPIRES = [{ x: -3898, z: -3916, h: 288 }, { x: -3514.5, z: -4457, h: 70 }, { x: SAGRADA[0], z: SAGRADA[1], h: 172 }, { x: 2385.5, z: -2386, h: 144 }];
 /** Landmarks that are no houses, for the opening flight to go round: x, z, radius, height. */
 export const PEAKS = [[...SAGRADA, 62, 176], [2385.5, -2386, 22, 146], [1402, 696, 9, 60]];
-/** Metres that world/shore.png covers, and from where on east an empty square on the map is sea. */
-export const SHORE = [0, -5600, 7168, 4640], SEA_EAST = 2600;
-
-// Barcelona Mediterranean coastline from Montjuïc/Port to Fòrum (metres in city coords).
-export const COAST = [
-  [-1000, 3200], [900, 2200], [1450, 950], [2250, 1150],
-  [2700, 320], [3220, -560], [3920, -1620], [4520, -2520],
-  [5220, -3260], [5800, -3900],
-];
+/** The sea. `line`: the coast from Montjuïc and the port to the Fòrum; `shore`: metres that world/shore.png covers; `east`: from where on east an
+    empty square on the map is sea. A city without this has no sea, beach or surf. */
+export const COAST = {
+  line: [
+    [-1000, 3200], [900, 2200], [1450, 950], [2250, 1150],
+    [2700, 320], [3220, -560], [3920, -1620], [4520, -2520],
+    [5220, -3260], [5800, -3900],
+  ],
+  shore: [0, -5600, 7168, 4640], east: 2600,
+};
 
 // Major Barcelona parks & green hillside zones: [x, z, radius].
 export const PARKS = [
@@ -61,8 +65,8 @@ export const PARKS = [
   [-3900, -1600, 650], // Pedralbes / Collserola foothills
 ];
 
+const at = metres(frame);
 /** What visitors take pictures of: x, z, how far it reaches, how far off people stand. */
-const at = (lon, lat) => [(lon - 2.16096) * 83531, (41.38204 - lat) * 111130];
 export const SIGHTS = [
   ['Sagrada Família', 1122, -2396, 62, 34], ['Casa Batlló', ...at(2.1649, 41.3917), 16, 14], ['La Pedrera', ...at(2.16185, 41.39535), 26, 16], ['Cathedral', 1262, -245, 38, 26],
   ['Arc de Triomf', ...at(2.18063, 41.39105), 14, 24], ['Columbus Monument', ...at(2.17774, 41.37580), 9, 22], ['Palau de la Música', ...at(2.1752, 41.3876), 30, 9], ['Casa de les Punxes', ...at(2.16350, 41.39800), 30, 15],
@@ -72,37 +76,43 @@ export const SIGHTS = [
 /** Living statues of the lower Rambla, on a box, each in a pose of its own that never moves. x, z, the way they look, pose phase. Spots by eye. */
 export const STATUES = [[1257, 479], [1268, 498], [1279, 519], [1290, 541]];
 
-const has = (h, ...l) => l.some(s => h.includes(s));
-/** What a quarter was mostly built as, by height: up to 3 floors, up to 8, above. */
-export const quarter = h =>
-  has(h,'Barceloneta') ? ['beach','beach','mid'] :
-  has(h,'Gràcia') ? ['village','old','mid'] :
-  has(h,'Poblenou') && !has(h,'Diagonal Mar','Vila Olímpica','Parc i la Llacuna','Provençals') ? ['mills','mixed','now'] :
-  has(h, 'Eixample', 'Sagrada', 'Sant Antoni', 'Fort Pienc') ? ['low', 'grid', 'up'] : has(h, 'Gòtic', 'Raval', 'Ribera') ? ['old', 'old', 'mid'] : has(h, 'Poble-sec', 'Hostafrancs', 'Camp d') ? ['old', 'old', 'mid'] : has(h, 'Diagonal Mar', 'Vila Olímpica', 'Parc i la Llacuna', 'Provençals', 'Prat Vermell', 'Superilla') ? ['shed', 'now', 'now'] : has(h, 'Pedralbes', 'Tres Torres', 'Bonanova', 'Galvany', 'Putxet', 'les Corts', 'Maternitat', 'Sarrià') ? ['low', 'up', 'up'] : has(h, 'Sants', 'Clot', 'Sant Andreu', 'Horta', 'Bordeta', 'Navas', 'Baix Guinardó') ? ['low', 'mixed', 'mid'] : ['low', 'mid', 'mid'];
+/** What a quarter was mostly built as, by height: up to 3 floors, up to 8, above. The first row with a word of the quarter's name counts, the last one for all the rest. */
+export const QUARTERS = [
+  [['Barceloneta'], ['beach', 'beach', 'mid']],
+  [['Gràcia'], ['village', 'old', 'mid']],
+  [['Diagonal Mar', 'Vila Olímpica', 'Parc i la Llacuna', 'Provençals', 'Prat Vermell'], ['shed', 'now', 'now']],
+  [['Poblenou'], ['mills', 'mixed', 'now']],
+  [['Eixample', 'Sagrada', 'Sant Antoni', 'Fort Pienc'], ['low', 'grid', 'up']],
+  [['Gòtic', 'Raval', 'Ribera', 'Poble-sec', 'Hostafrancs', 'Camp d'], ['old', 'old', 'mid']],
+  [['Pedralbes', 'Tres Torres', 'Bonanova', 'Galvany', 'Putxet', 'les Corts', 'Maternitat', 'Sarrià'], ['low', 'up', 'up']],
+  [['Sants', 'Clot', 'Sant Andreu', 'Horta', 'Bordeta', 'Navas', 'Baix Guinardó'], ['low', 'mixed', 'mid']],
+  [[''], ['low', 'mid', 'mid']],
+];
 
 /** The Cascada in the Ciutadella: a pool between two arms of steps that climb to the terrace round the arch. Heights over the ground. */
 export const FALLS = { x: 2136.5, z: -882, yaw: 0, terrace: 6.8, ring: [[2109.4, -872], [2109.6, -876], [2122.6, -889.6], [2150.4, -889.5], [2163.6, -876.5], [2163.6, -872], [2150, -872], [2142.9, -879.9], [2128.4, -879.9], [2122.3, -872]],
   pool: [[2103.4, -834], [2110, -828], [2123, -816.4], [2132, -813.7], [2142, -813.6], [2154, -818], [2161, -825.5], [2169.6, -834], [2169.6, -844], [2149.7, -844], [2149.7, -872], [2142.8, -879.7], [2128.5, -879.7], [2122.4, -871], [2122.4, -844.6], [2103.4, -844.6]] };
-/** Looks of houses beside those in src/buildings/quarters.js, for `quarter` to name, and how high a floor is. */
-export const LOOKS = {}, STOREY = 3.2;
+/** How high a floor is. LOOKS would be looks of houses beside those in src/buildings/quarters.js, for QUARTERS to name. */
+export const STOREY = 3.2;
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */
 export const VOICES = [['ca', 40], ['es', 16], ['en', 4]];
-/** What the pavements are laid with (src/buildings/textures.js), and the color of a river's water (src/nature/water.js); none by the sea. */
-export const PAVING = 'flowers', WATER = null;
+/** What the pavements are laid with (src/buildings/textures.js). WATER would be the color of a river's water (src/nature/water.js). */
+export const PAVING = 'flowers';
 /** The colors of the metro's lines. */
 export const LINES = {L1:'#cf1026',L2:'#93258d',L3:'#187c36',L4:'#e8ab00',L5:'#0268b2',
   L6:'#797fb1',L7:'#ad5889',L8:'#d94689',L9N:'#e37d00',L9S:'#e37d00',
   L10N:'#2095c3',L10S:'#2095c3',L11:'#88b438',L12:'#9399cb'};
 /** The metro: whether its square sign stands on a corner, that sign's red, whether public/metro has a voice, what tells two exits
-    of one hall apart (x, z: the way it lies), and what is written on trains, platforms and halls. */
+    of one hall apart (`sides`: names, each with a way x, z; the nearest to where an exit lies counts, the first of two as near), the coats of its
+    trains by line (`*`: all others), and what is written on trains, platforms and halls. */
 /** The series 8000 of line 1: white, red under the roof and on the doors. How to read it: "A city's metro trains" in the README. */
 const TRAIN = {
   side: '#dcdcd8', top: '#c9151d', low: '#3a4047', door: '#c9151d', nose: '#c9151d', edge: '#8c1016', seam: '#2a0c0e', rail: '#a51218', front: 'mask', number: 1.77, numbers: ['8021', '8028', '8035'], seat: '#1f55ad', kept: '#c22a20', floor: { tone: '#7d8b96', dark: '#68757f50', light: '#97a4ae60' },
   window: { half: .74, y0: .93, y1: 1.8, r: .1, rim: .035, sill: .035, split: 1.53 }, pane: { y0: .62, y1: 1.72, r: .08 },
 };
 export const METRO = {
-  cars: 5, trains: () => TRAIN,
-  turned: true, red: '#ed192b', voice: true, side: (x, z) => x + z > 0 ? 'mar' : 'muntanya',
+  cars: 5, trains: { '*': TRAIN },
+  turned: true, red: '#ed192b', voice: true, sides: [['muntanya', [-1, -1]], ['mar', [1, 1]]],
   words: {
     direction: 'Direcció', next: 'Pròxima estació', end: 'Final de línia', side: 'Sortida per la dreta', changes: 'Correspondències', change: 'Correspondència',
     now: 'Entra', track: 'VIA', lift: 'ascensor', net: 'Xarxa de metro', near: ' i rodalia', info: 'Informació', alarm: 'Alarma', care: 'Atenció!', thanks: 'Gràcies',
@@ -111,13 +121,15 @@ export const METRO = {
 };
 /** Trams: the name on their side, the colors of roof edge and body (linear), and their mark and writing on the map, their seats. */
 export const TRAM = { name: 'Tram', band: [.004, .262, .187], body: [.70, .72, .71], mark: '#007b79', ink: '#005854', seat: '#1f6f55' };
-const LONG = { tmb: new Set(['D20', 'D40', 'H6', 'H8', 'H12', 'H16', 'V15', 'V21', 'V27', '7', '33', '34']), amb: new Set(['M12', 'M19']) };
-/** Buses by operator (as in world/buses.json) and line: their color, which are long ones with a joint and which can be boarded; behind the line's number and on the seats. */
+/** Buses by operator (as in world/buses.json; `*` would be all others): their color, that of single `lines`, the color behind the line's number (`mark`), which
+    lines have long ones with a joint, and `closed` where nobody can board. And the color of the seats. */
 export const BUSES = {
-  color: (op, line) => op === 'tmb' ? '#df292c' : /^A[12]$/.test(line) ? '#3399c3' : '#ecb82c',
-  long: (op, line) => !!LONG[op]?.has(line),
-  // The other operator's yellow lines and blue airport buses leave the city: nobody boards them.
-  boardable: op => op !== 'amb', mark: () => '#c81f27', seat: '#b3262c',
+  seat: '#b3262c',
+  operators: {
+    tmb: { color: '#df292c', mark: '#c81f27', long: ['D20', 'D40', 'H6', 'H8', 'H12', 'H16', 'V15', 'V21', 'V27', '7', '33', '34'] },
+    // Yellow lines and blue airport buses. They leave the city: nobody boards them.
+    amb: { color: '#ecb82c', lines: { A1: '#3399c3', A2: '#3399c3' }, mark: '#c81f27', long: ['M12', 'M19'], closed: true },
+  },
 };
 /** One place, two names. */
 export const HUBS = { 'Plaça Catalunya': 'Catalunya', 'Plaça Espanya': 'Espanya', Provença: 'Diagonal' };
@@ -165,15 +177,13 @@ export const TRADES = [
   'FLORISTERIA', 'TALLER', 'ESTANC', '', 'MOBLES', 'MENJAR  PER  EMPORTAR', 'INFORMÀTICA', '', '',
   'CORREUS',
 ], DINING = ['RESTAURANT', 'BAR', 'CAFÈ', 'PIZZERIA'];
-/** Colors of a taxi, as light: body, then doors and boot. `shield` would be the two halves of a badge on the front doors. */
-export const TAXI = { body: [.008, .008, .008], doors: [.87, .47, .004], shield: null };
+/** Colors of a taxi, as light: body, then doors and boot. `shield` would be the colors of the two halves of a badge on the front doors. */
+export const TAXI = { body: [.008, .008, .008], doors: [.87, .47, .004] };
 /** Where the water of a drinking fountain comes out, in metres, how fast, and whether it always runs. */
 export const TAP = { reach: .26, high: .68, speed: .28, runs: false };
 /** Squares known for their pigeons: x, z, how many, how far they spread. */
 export const PIGEONS = [[763, -551, 130, 11], [1231, -207, 60, 7], [1206, 227, 50, 6], [1640, -1009, 45, 6]];
-/** Street names on the corners of houses (src/buildings/plaques.js), and a gun that marks noon: this city has neither. */
-export const PLAQUES = null, NOON = null;
-/** Number plates: `0` a figure, `A` one of the letters; on how many ends they are blue. And the windows of houses with an `o` in LOOKS or src/buildings/quarters.js. */
+/** Number plates: `0` a figure, `A` one of the letters; on how many ends they are blue. */
 export const PLATE = { pattern: '0000 AAA', letters: 'BCDFGHJKLMNPRSTVWXYZ', bands: 1 };
 /** Doors of the courier mode, by their name in world/places.json, and what is sent from there. None by a highway: tools/courier.mjs checks, and has to run again after a change here. */
 export const COURIER = [
@@ -183,14 +193,6 @@ export const COURIER = [
   ['Casino l\'Aliança del Poblenou', 'a stack of vinyl'], ['Mercat de Sant Martí', 'a sack of coffee'], ['Sant Andreu Teatre', 'a pair of dancing shoes'], ['Cosmocaixa', 'a fossil'],
   ['Mercat de la Guineueta', 'a box of tangerines'],
 ];
-/** Pictures that another city shows instead: rooms behind shop windows (src/buildings/shopRooms.js) by the ones to choose from, street photographs (src/buildings/parts.json) by one. */
-export const INSIDE = {};
-/** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/buildings/textures.js, a function of the drawing kit and which of three; doors by their names there, a function of the sheet. */
-export const WINDOWS = {}, DOORS = {};
-/** How the fronts of older houses are put together where that is not as in src/buildings/fronts.js, which says what each name means. */
-export const FRONTS = null;
-/** Public buildings look as in src/buildings/places.js. */
-export const CIVIC = null;
 /** The flag on some balconies: its stripes from top to bottom, or `upright` from the pole. */
 export const FLAG = { stripes: ['#f1bc32', '#b32321', '#f1bc32', '#b32321', '#f1bc32', '#b32321', '#f1bc32', '#b32321', '#f1bc32'] };
 /** The flags in front of public buildings, in the order they are put up: some buildings have only the first. */

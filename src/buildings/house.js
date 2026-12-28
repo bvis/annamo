@@ -1,4 +1,6 @@
-import { FRONTS, PLAQUES, STOREY, WINDOWS } from '#city/facts';
+import { STOREY } from '#city/facts';
+import * as FACTS from '#city/facts';
+import { WINDOWS } from '#city/scenery';
 import { attachToWall } from '../street/lampMount.js';
 import { compose } from './fronts.js';
 import { gritAt } from './grime.js';
@@ -15,7 +17,7 @@ import { Wall, WHITE, hexOf } from './wall.js';
    see raise() in city.js. */
 const SHEETS = ['#a9aaa6', '#bdbab2', '#9b9d9c'].map(c => new THREE.Color(c)), STEEL = new THREE.Color('#b9bdb9'), SLATE = new THREE.Color('#5d6068');
 /** How high over the floor the openings end, as a share of the floor: the moulding goes above. */
-const HEAD = WINDOWS.D ? {} : { D: .825, G: .85 };
+const HEAD = { D: .825, G: .85 }, headOf = open => !WINDOWS.D && HEAD[open] || .93;
 /** The middle of an outline, its area and how many corners it has. */
 function outline(o) {
   const m = o.length / 2; let cx = 0, cz = 0, ar = 0;
@@ -124,7 +126,7 @@ function narrow(w, upper) {
 function facade(w, foot, upper) {
   const { site: { t }, house, len, hi, street, grounded } = w; w.bays = Math.max(1, Math.round(len / w.look.bay)); w.bay = len / w.bays;
   const { base, floors } = grounded ? groundFloor(w, foot) : { base: w.lo, floors: 0 };
-  if (street && grounded && PLAQUES) (t.fronts ??= []).push({ x: w.x1, z: w.z1, dx: w.dx, dz: w.dz, nx: w.nx, nz: w.nz, len, y: w.base + base, top: w.base + hi, hood: house.u.hood });
+  if (street && grounded && FACTS.PLAQUES) (t.fronts ??= []).push({ x: w.x1, z: w.z1, dx: w.dx, dz: w.dz, nx: w.nx, nz: w.nz, len, y: w.base + base, top: w.base + hi, hood: house.u.hood });
   if (upper && hi > base + 1) {
     if (grounded) w.quad(0, len, base - .14, base + .1, 0, 0, len / 3, .1, LAY.plain, 1, w.color.clone().lerp(WHITE, .35), .12);
     showPhoto(w, upper, base, hi + .9);
@@ -149,7 +151,7 @@ function windows(w, { base, floors, high, first }, plan) {
 }
 /** The cornice: a face, and what is seen from below and above. */
 function cornice(w, base) {
-  const { len, hi, pale, street } = w, old = street && w.look.old, out = old ? FRONTS?.eaves ?? .5 : .18, y = hi - .12, Y = hi + .22;
+  const { len, hi, pale, street } = w, old = street && w.look.old, out = old ? FACTS.FRONTS?.eaves ?? .5 : .18, y = hi - .12, Y = hi + .22;
   if (old && len > 2) for (let k = Math.round(len / .85), i = 0; i < k; i++) w.site.things.corb.push([...w.spot((i + .5) * len / k, y), 1, hexOf(pale)]);
   w.quad(0, len, y, Y, 0, 0, len / 3, .1, LAY.plain, 1, pale, out); w.soffit(out, y, .2, pale); w.shelf(out, Y, .2, pale);
   if (street && w.grounded) { w.quad(0, len, base - .2, base + .12, 0, 0, len / 3, .1, LAY.plain, 1, pale, .16); w.shelf(.16, base + .12, .1, pale); }
@@ -171,7 +173,7 @@ function mouldings(w, { base, floors, high }, plan) {
   if (plan.courses || plan.slabs) for (let f = 1; f < floors; f++) things.trim.push([...w.spot(len / 2, base + f * high), plan.slabs ? [len, .24, .05] : [len, .15, .1], plan.slabs ? '#c6c1b5' : light]);
   if (plan.quoins && len > 5) for (let f = 0; f < floors; f++) { things.quoins.push([...w.spot(0, base + f * high), [1, high, 1], light]); things.quoinsR.push([...w.spot(len, base + f * high), [1, high, 1], light]); }
   for (const j of plan.piers) things.trim.push([...w.spot(Math.min(len - .14, Math.max(.14, j * bay)), (base + hi) / 2), [.28, hi - base, glass ? .3 : .16], glass ? '#a5a9a9' : light]);
-  const head = high * (HEAD[open] ?? .93); plan.heads.forEach((on, f) => { if (on) heads(w, plan.glazed, base + f * high + head, light); });
+  const head = high * headOf(open); plan.heads.forEach((on, f) => { if (on) heads(w, plan.glazed, base + f * high + head, light); });
 }
 function heads(w, glazed, y, light) {
   for (let j = 0; j < w.bays; j++) if (!glazed.includes(j)) w.site.things.heads.push([...w.spot((j + .5) * w.bay, y), [Math.min(w.bay * .6, 2), 1, 1], light]);

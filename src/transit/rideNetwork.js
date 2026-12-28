@@ -1,4 +1,5 @@
-import { SHAPES, boardWait, boardable, busFrames, lastInside, namer, place, sidesOf, stopAhead, stopIndex, tidy } from './rideLogic.js';
+import { SHAPES, boardWait, busFrames, lastInside, namer, place, sidesOf, stopAhead, stopIndex, tidy } from './rideLogic.js';
+import { boardable } from './operators.js';
 import { transitNow } from './transitClock.js';
 /* What a rider can take: the stops, the buses and trams near by, and when the next ones come. */
 const ROWS = 4;

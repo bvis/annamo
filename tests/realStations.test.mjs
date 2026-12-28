@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cities, load, worldOf } from '../tools/city.mjs';
 import { arrive, changing, floor, leaving, plan } from '../src/subway/plan.js';
-import { entrances, links } from '../src/subway/net.js';
+import { coatOf, entrances, links } from '../src/subway/net.js';
 import { TRAIN, room } from '../src/subway/service.js';
 
 /** Everywhere one can walk to from a spot, in steps of G metres. */
@@ -31,7 +31,7 @@ for (const id of cities()) {
   test(`${id}: every line has trains, and they fit its platforms and windows`, () => {
     for (const [key, p] of Object.entries(PLATFORMS)) if (p.half) assert.ok(long <= 2 * p.half + .1, key);
     for (const { line } of lines) {
-      const c = METRO.trains(line); assert.equal(METRO.trains(line), c, 'the same coat each time'); assert.equal(c.numbers.length, 3);
+      const c = coatOf(line, METRO.trains); assert.ok(c, `no train for line ${line}`); assert.equal(c.numbers.length, 3);
       for (const k of ['side', 'top', 'low', 'door', 'nose', 'edge', 'seam', 'rail', 'seat', 'kept']) assert.match(c[k], /^#[0-9a-f]{6}$/, `${line} ${k}`);
       assert.ok(['mask', 'screen'].includes(c.front)); assert.ok(c.floor.tone); if (c.front === 'screen') assert.ok(c.mask && c.windscreen && c.lamps.length);
       if (c.stripe) for (const w of [c.window, c.pane]) assert.ok(c.stripe.y0 < c.stripe.y1 && (c.stripe.y1 <= w.y0 || c.stripe.y0 <= w.y0 && w.y1 <= c.stripe.y1), 'the stripe runs below the windows or around them');

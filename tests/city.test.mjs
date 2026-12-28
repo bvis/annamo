@@ -1,19 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { HOME, OWN, chosen, cities, fill, load, mentions, outDir, withoutNote } from '../tools/city.mjs';
+import { HOME, OWN, chosen, cities, fill, load, mentions, outDir, withoutNote, worldOf } from '../tools/city.mjs';
 import { guests } from '../tools/previews.mjs';
 import * as plain from '../src/landmarks/plainScenery.js';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
 const sources = readdirSync(new URL('src/', root), { recursive: true }).filter(f => f.endsWith('.js')).map(f => [f, read('src/' + f)]);
-/** All names the game asks a city for. */
+/** All names the game cannot do without. */
 const asked = part => new Set(sources.flatMap(([, s]) => [...s.matchAll(new RegExp(`import \\{([^}]*)\\} from '#city/${part}'`, 'g'))]).flatMap(m => m[1].split(',').map(n => n.trim().split(' as ')[0]).filter(Boolean)));
+/** Names of facts it looks up as FACTS.NAME: a city without one goes without what it is for. */
+const optional = new Set(sources.flatMap(([, s]) => [...s.matchAll(/\bFACTS\??\.([A-Z_]+)/g)].map(m => m[1])));
 const all = await Promise.all(cities().map(load));
 
 test('Every city knows all the game asks for', () => {
   const names = asked('facts'); assert.ok(names.size > 15);
   for (const c of all) for (const n of names) assert.ok(n in c.facts, `${c.id}/facts.js lacks ${n}`);
+});
+
+test('What a city lacks it leaves out: no null, no empty list, and no name the game does not know', () => {
+  const names = asked('facts'); assert.ok(optional.size > 10);
+  for (const n of optional) assert.ok(!names.has(n), `${n} is asked for as if every city had it, and as if some had not`);
+  for (const { id, facts } of all) {
+    const own = readdirSync(new URL(`cities/${id}/`, root), { recursive: true }).filter(f => f.endsWith('.js') && f !== 'facts.js').map(f => read(`cities/${id}/${f}`));
+    const known = [...sources.map(([, s]) => s), ...readdirSync(new URL('tools/', root)).filter(f => /\.(mjs|py)$/.test(f)).map(f => read('tools/' + f)), ...own];
+    for (const [name, value] of Object.entries(facts)) {
+      assert.ok(value !== null && value !== undefined && (typeof value !== 'object' || Object.keys(value).length), `${id}: ${name} is empty; leave it out`);
+      assert.ok(known.some(s => new RegExp(`\\b${name}\\b`).test(s)), `${id}: nobody reads ${name}`);
+    }
+  }
+});
+
+/** The ways to all functions within a value. */
+function functions(value, path, seen = new Set()) {
+  if (typeof value === 'function') return [path];
+  if (!value || typeof value !== 'object' || seen.has(value)) return []; seen.add(value);
+  const inside = value instanceof Map || value instanceof Set ? [...value] : value;
+  return Object.entries(inside).flatMap(([k, v]) => functions(v, `${path}.${k}`, seen));
+}
+test('The facts of a city are values, not functions', () => {
+  assert.deepEqual(functions({ a: [{ b: () => 1 }], c: new Map([['d', () => 2]]) }, 'x'), ['x.a.0.b', 'x.c.0.1']);
+  for (const { id, facts } of all) assert.deepEqual(functions({ ...facts }, id), []);
 });
 
 test('A city without drawings of its own can do without any', () => {
@@ -105,9 +132,17 @@ test('Every other city with a Worker is published by GitHub', () => {
   assert.deepEqual(listed, all.filter(c => c.id !== 'barcelona' && c.site.worker).map(c => c.id));
 });
 
+test('Every quarter of every city has houses to build', async () => {
+  const { mix } = await import('../src/buildings/quarters.js');
+  for (const { id, facts } of all) for (const [name] of JSON.parse(readFileSync(new URL('city.json', worldOf(id)))).hoods) assert.equal(mix(name, facts.QUARTERS).length, 3, `${id}: ${name}`);
+  const here = all.find(c => c.id === 'barcelona').facts.QUARTERS;
+  assert.deepEqual(mix('el Poblenou', here), ['mills', 'mixed', 'now']); assert.deepEqual(mix('Provençals del Poblenou', here), ['shed', 'now', 'now']); assert.deepEqual(mix('', here), ['low', 'mid', 'mid']);
+});
+
 test('Pictures a city shows instead of shared ones exist and stand on their own', async () => {
   const { ROOMS } = await import('../src/buildings/shopRooms.js'), parts = JSON.parse(read('src/buildings/parts.json'));
-  for (const { id, facts: { INSIDE, WINDOWS, DOORS, GLASS, FLAG, POLES } } of all) {
+  for (const { id, facts: { INSIDE = {}, GLASS, FLAG, POLES } } of all) {
+    const { WINDOWS = {}, DOORS = {} } = existsSync(new URL(`cities/${id}/windows.js`, root)) ? await import(`../cities/${id}/windows.js`) : {};
     for (const [from, to] of Object.entries(INSIDE)) { assert.ok(ROOMS[from] && to.length, id); for (const n of to) assert.ok(ROOMS[n] && !(n in INSIDE), `${id}: room ${n}`); }
     for (const [k, draw] of Object.entries(WINDOWS)) assert.ok('daowWgsDGARPU'.includes(k) && typeof draw === 'function', `${id}: ${k}`);
     for (const [k, draw] of Object.entries(DOORS)) assert.ok(/^doo/.test(k) && k in parts && typeof draw === 'function', `${id}: ${k}`);

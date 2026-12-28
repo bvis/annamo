@@ -1,8 +1,6 @@
-import {BUSES} from '#city/facts';
+import {isLong} from '../transit/operators.js';
 import { clamp, wrap } from '../shared/numbers.js';
-// Service snapshot provides the route but no vehicle assignment. Use long
-// buses on selected cross-city corridors as a visual approximation.
-export const isLongBus=r=>BUSES.long(r.op,r.number);
+export const isLongBus=r=>isLong(r.op,r.number);
 
 export const hinge=3.535;
 export const rearAxle=8.58-hinge;

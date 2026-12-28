@@ -14,7 +14,7 @@ import { reflects, through } from '../render/glass.js';
 import { interiorGLSL } from './interiors.js';
 import { SHROUD, shroud } from '../render/shroud.js';
 import { THREE, SPARE, hash, pick, box, ball, merge, tint, rod } from '../shared/util.js';
-import { FRONTS } from '#city/facts';
+import * as FACTS from '#city/facts';
 import { SPOTS, WALLS } from '#city/scenery';
 import { TILE } from '../shared/land.js';
 import { periodOf, styleOf } from './quarters.js';
@@ -164,7 +164,7 @@ function dresser(t) {
   const at = {}; for (const u of t.W.units) { const o = u.rings[0], a = at[u.b] ??= [0, 0, 0, 0, u.hood]; for (let i = 0; i < o.length; i += 2) { a[0] += o[i]; a[1] += o[i + 1]; a[2]++; } a[3] = Math.max(a[3], u.n); }
   const done = {}; return (b, n, pub, part) => done[part === undefined ? b : b + ':' + part] ??= (() => {
     const a = at[b], [was, known] = styleOf(b, a[0] / a[2] + t.ox, a[1] / a[2] + t.oz, a[3], a[4], t.places.year.get(b)), use = known ? undefined : part ?? t.places.kind.get(b), C = use >= 0 ? civic(use, hash(b, 51), hash(b, 52), t.places.year.get(b)) : null, s = C ? [C.look, C.bay, a[3], C.crown, 0, C.color] : was, [k, bay, , crown, trib, hex] = s, col = new THREE.Color(hex); if (!known) col.offsetHSL(0, 0, (hash(b, 7) - .5) * .06);
-    const kin = (FRONTS?.kin ?? { d: 'dDGDG', a: 'aAA', w: 'wRPR', W: 'WUU' })[k[0]] ?? k[0]; return { open: pick([...kin], hash(b, 31)), old: 'daoDGA'.includes(k[0]), stuff: Math.max(0, STUFF.indexOf(known ? k[1] : k[1].replace('Z', 'b'))), balc: pub && !known ? 'n' : k[2], bay, crown, trib, col, seed: b % 997, known, period: periodOf(t.places.year.get(b)) };
+    const kin = (FACTS.FRONTS?.kin ?? { d: 'dDGDG', a: 'aAA', w: 'wRPR', W: 'WUU' })[k[0]] ?? k[0]; return { open: pick([...kin], hash(b, 31)), old: 'daoDGA'.includes(k[0]), stuff: Math.max(0, STUFF.indexOf(known ? k[1] : k[1].replace('Z', 'b'))), balc: pub && !known ? 'n' : k[2], bay, crown, trib, col, seed: b % 997, known, period: periodOf(t.places.year.get(b)) };
   })();
 }
 /** Heights in these lists are counted from the floor of the house in hand. */

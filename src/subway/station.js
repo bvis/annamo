@@ -5,6 +5,7 @@ import { Kit } from './light.js';
 import { sheet } from './signs.js';
 import { doors } from './doors.js';
 import { STYLES } from './platforms.js';
+import { sideOf } from './net.js';
 import { surfaces } from './surfaces.js';
 import { drawDecks, drawThings } from './deck.js';
 import { arch, drawTracks } from './tracks.js';
@@ -30,7 +31,7 @@ export function build(p, lines) {
 /** What all parts of a station share while it is drawn. */
 function begin(p, lines) {
   const { spec, line, half, edge, wall, lamp } = p, V = spec.vault, style = STYLES[spec.style], tiles = spec.floor.tone ? spec.floor : null, high = 2.1; // tiles: a floor of raised ones
-  spec.at = p; spec.links = p.links; spec.exits = p.exits.map(k => ({ ...k, label: `${spec.halls?.[k.e] ?? spec.name} · ${k.kind === 'lift' ? METRO.words.lift : METRO.side(-k.d * p.uz, k.d * p.ux)}` }));
+  spec.at = p; spec.links = p.links; spec.exits = p.exits.map(k => ({ ...k, label: `${spec.halls?.[k.e] ?? spec.name} · ${k.kind === 'lift' ? METRO.words.lift : sideOf(-k.d * p.uz, k.d * p.ux)}` }));
   const S = sheet(line, spec, lines), M = surfaces(spec, { signs: S.map, high, style, raised: tiles, line }); if (V.pier) V.wall = wall;
   return { K: new Kit(), M, S, p, spec, V, W: wall - .15, style, tiles, high, group: new THREE.Group(), lid: spec.room.lid ?? '#d5d3cb', beam: spec.beam ?? '#6a5636', belts: [], // belts: the steps of the escalators
     rows: D.map(d => ({ along: 'x', a: -half, b: half, y: spec.tubes ?? 2.72, c: d * lamp, power: spec.power ?? 2.1, pit: edge })) };

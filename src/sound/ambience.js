@@ -1,4 +1,5 @@
-import { COAST, PARKS } from '#city/facts';
+import { PARKS } from '#city/facts';
+import * as FACTS from '#city/facts';
 
 import { clamp } from '../shared/numbers.js';
 
@@ -14,9 +15,10 @@ function pointSegDist(x, z, ax, az, bx, bz) {
 
 /** Proximity (0..1) to the city's beaches, port and sea. */
 export function seaProximity(x, z, range = 550) {
-  let best = 1e9, isSea = false;
-  for (let i = 1; i < COAST.length; i++) {
-    const [ax, az] = COAST[i - 1], [bx, bz] = COAST[i];
+  if (!FACTS.COAST) return 0;
+  const { line } = FACTS.COAST; let best = 1e9, isSea = false;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], [bx, bz] = line[i];
     const r = pointSegDist(x, z, ax, az, bx, bz);
     if (r.dist < best) { best = r.dist; isSea = r.seaward; }
   }

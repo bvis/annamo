@@ -5,14 +5,16 @@ import { clamp } from '../shared/numbers.js';
 import { inside } from '../shared/ring.js';
 import { wet, noiseGLSL } from '../sky/weather.js';
 import { SEA } from './beach.js';
-import { FALLS, SHORE, TAP, WATER } from '#city/facts';
+import { TAP } from '#city/facts';
+import * as FACTS from '#city/facts';
 /* The sea with its swell and the surf on the beaches, still water in ponds and pools, and all that jumps in the fountains.
    Waves are drawn on a fan of triangles that goes along with the eye; further out the sea is flat and only its light moves.
    Which pond is what, where jets stand and how far it is to the shore: tools/water.py. */
-let RECT = SHORE; // what shore.png covers: water.json says it, or else the city's facts
+const COAST = FACTS.COAST, FALLS = FACTS.FALLS, WATER = FACTS.WATER;
+let RECT = COAST?.shore ?? [0, 0, 1, 1]; // what shore.png covers: water.json says it, or else the city's facts
 const shoreVec = r => [r[0], r[1], 1 / (r[2] - r[0]), 1 / (r[3] - r[1])];
 export const U = {
-  uShore: { value: null }, uRip: { value: null }, uShoreR: { value: new THREE.Vector4(...shoreVec(SHORE)) },
+  uShore: { value: null }, uRip: { value: null }, uShoreR: { value: new THREE.Vector4(...shoreVec(RECT)) },
   uEye: { value: new THREE.Vector3() }, uTurn: { value: 0 }, uReach: { value: 260 }, uLamp: { value: 0 }, uTone: { value: new THREE.Color(1, 1, 1) }, uPx: { value: .001 },
 };
 let shore = null, basins = {};
@@ -36,7 +38,7 @@ const still = new THREE.DataTexture(new Uint8Array([254, 0, 255, 255]), 1, 1); s
 export async function loadWater() {
   U.uRip.value = ripples(); U.uShore.value = still;
   const list = fetch('./world/water.json').then(r => r.ok ? r.json() : {}).then(d => { basins = d; if (d.shore) U.uShoreR.value.set(...shoreVec(RECT = d.shore)); }).catch(() => {});
-  if (WATER) return list; // a river has neither beach nor surf, so nobody measured how far the shore is
+  if (!COAST) return list; // no beach and no surf, so nobody measured how far the shore is
   await list;
   const i = new Image(); i.src = './world/shore.png';
   try {

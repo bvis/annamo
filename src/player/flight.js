@@ -1,6 +1,6 @@
 import { Glide, downhill, slopeHeading, thermal } from './glide.js';
 import { within } from '../buildings/blocks.js';
-import { LAUNCHES } from '#city/facts';
+import * as FACTS from '#city/facts';
 import { H } from '../shared/land.js';
 import { SEA } from '../nature/beach.js';
 import { offshore } from '../nature/water.js';
@@ -12,7 +12,7 @@ const point = p => ({ x: p.x, z: p.z, yaw: p.yaw, gy: p.gy });
 const reset = { v: 0, vy: 0, pitch: 0, lean: 0, lat: 0, tilt: 0, h: 0, deck: false };
 
 export function makeFlight({ scene, tiles, blocks, solid, me, sound, weather, say, retry, onLand, seaDistance = offshore }) {
-  const sites = LAUNCHES.filter(s => tiles.open(s.x, s.z)).map(s => {
+  const sites = (FACTS.LAUNCHES ?? []).filter(s => tiles.open(s.x, s.z)).map(s => {
     let roof;
     if (s.roof) {
       const [x,z,rise,radius] = s.roof;

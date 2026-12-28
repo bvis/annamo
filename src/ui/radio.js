@@ -1,4 +1,4 @@
-import { RADIO as STATIONS } from '#city/facts';
+import * as FACTS from '#city/facts';
 
 import { clamp } from '../shared/numbers.js';
 
@@ -15,7 +15,7 @@ export const radioLevel = ({ volume, blurred = false }) => clamp(volume) * (blur
  * Live radio has no pause, so a hidden tab hangs up and calls again on return.
  * changed(state, station) follows every step: off, tuning, on or failed.
  */
-export function makeRadio({ stations = STATIONS, audio = () => new Audio(), loadHls = () => import('hls.js/light').then(m => m.default), changed = () => {}, patience = PATIENCE, station = stations[0]?.id, volume = .6 } = {}) {
+export function makeRadio({ stations = FACTS.RADIO ?? [], audio = () => new Audio(), loadHls = () => import('hls.js/light').then(m => m.default), changed = () => {}, patience = PATIENCE, station = stations[0]?.id, volume = .6 } = {}) {
   let el, hls, timer, call = 0, wanted = false, state = 'off', muted = false, hidden = false, blurred = false;
   let at = Math.max(0, stations.findIndex(s => s.id === station));
   const tell = s => { state = s; changed(s, stations[at]); };
