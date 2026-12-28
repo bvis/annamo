@@ -1,7 +1,7 @@
 import { daylight } from '../render/sun.js';
 import { THREE, clamp, IMG } from '../shared/util.js';
 import { Probe } from '../render/post.js';
-import { night } from '../buildings/city.js';
+import { night } from '../render/night.js';
 import { wet } from './weather.js';
 import { brine } from '../buildings/far.js';
 import { buildWaves, dressSea, lightWater, toneWater } from '../nature/water.js';

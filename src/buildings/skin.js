@@ -11,7 +11,7 @@ import { homeGLSL } from './homeRooms.js';
 import { interiorGLSL, paneMask } from './interiors.js';
 import { SHROUD, shroud } from '../render/shroud.js';
 import { THREE, PHONE, SPARE, clamp, hash } from '../shared/util.js';
-import { night } from './city.js';
+import { night } from '../render/night.js';
 import { listAt } from '../shared/lists.js';
 /* House fronts taken from street photographs (tools/skin/README.md). skins.json holds, tile by tile:
    [house, x0, z0, x1, z1, top, sheet, u0, v0, u1, v1, lowered]: a front from its left end to its right as seen from the street, in decimetres;
