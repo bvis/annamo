@@ -69,7 +69,7 @@ export class Field {
     const fine = r < 3, s = fine ? FINE : COARSE, W = fine ? this.w : this.W, D = fine ? this.d : this.D, h = fine ? this.h : this.g;
     for (let j = Math.max(0, Math.floor((z - r - this.z) / s)); j <= Math.min(D - 1, Math.floor((z + r - this.z) / s)); j++) for (let i = Math.max(0, Math.floor((x - r - this.x) / s)); i <= Math.min(W - 1, Math.floor((x + r - this.x) / s)); i++) {
       const hi = h[j * W + i]; if (hi < this.lo + 9) continue; const a = this.x + i * s, c = this.z + j * s, rings = [[a, c, a + s, c, a + s, c + s, a, c + s]], [roof, ...floors] = this.hollow?.(a + s / 2, c + s / 2) ?? [[this.lo]];
-      f({ rings, lo: roof[0], hi, open: false, field: fine ? this : null }); for (const [lo, hi] of floors) f({ rings, lo: Math.max(lo, this.lo), hi, open: false, field: null });
+      f({ rings, lo: roof[0], hi, open: false, field: fine ? this : null }); for (const [lo, hi] of floors) f({ rings, lo: Math.max(lo, this.lo), hi, open: false, field: null, floor: true });
     }
   }
 }

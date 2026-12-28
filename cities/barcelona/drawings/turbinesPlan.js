@@ -36,7 +36,7 @@ export function hallFloor(x, z, y = Infinity) {
 /** For Aranya: what is solid at a point of the hall, [from, to] over the sea, the roof first and then the floors; nothing where it is wall from top to bottom. */
 export function hollow(x, z) {
   const [u, v] = local(x, z), g = ground(), { low } = HALL;
-  if (Math.abs(u) < HALL.l - .6 && Math.abs(v) < HALL.w - .6) return [[g + HALL.top - 1.4, Infinity], ...(Math.abs(u - (WELL.u0 + WELL.u1) / 2) < 7.5 && Math.abs(v - WELL.v1) < 4 ? [] : floors(u, v).filter(h => h > low).map(h => [g + h - .8, g + h - .5]))];
+  if (Math.abs(u) < HALL.l - .6 && Math.abs(v) < HALL.w - .6) return [[g + HALL.top - 1.4, Infinity], ...(Math.abs(u - (WELL.u0 + WELL.u1) / 2) < 6.8 && Math.abs(v - WELL.v1) < 3.2 ? [] : floors(u, v).filter(h => h > low).map(h => [g + h - 1.1, g + h - .02]))];
   if (u < 0 && u > -HALL.l - .6 && v > DOOR[0] + .3 && v < DOOR[1] - .3) return [[g + 14.9, Infinity]];
   return v < 0 && v > -HALL.w - .6 && u > GATE.u0 + .3 && u < GATE.u1 - .3 ? [[g + GATE.top, Infinity]] : undefined;
 }
