@@ -1,7 +1,7 @@
 import { indexProp } from './propGeometry.js';
-import { cullInstances } from '../render/visibility.js';
+import { cullInstances } from './visibility.js';
 import * as THREE from 'three';
-import { later } from '../render/later.js';
+import { later } from './later.js';
 export {tint,shapeFrom,traced,box,rod,ball,merge} from './propGeometry.js';
 export { THREE };
 import { hash, pick } from './hash.js';

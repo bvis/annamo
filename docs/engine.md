@@ -38,7 +38,7 @@ On a gamepad, press **R3** for the lift and **A / Cross** to launch, then bank a
 
 The photograph and the paper map of the whole city come in pieces of at most 2048 pixels, which every phone can hold (`tools/pieces.py`); `city.json` says where each lies.
 
-The ride does not wait for every picture (`src/render/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
+The ride does not wait for every picture (`src/shared/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
 
 The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails; WebGPU also uses those. After a change to one of these pictures run `tools/ktx2.py`; a test fails until then.
 

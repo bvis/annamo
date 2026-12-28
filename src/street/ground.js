@@ -1,9 +1,9 @@
-import { streetEdges } from '../render/edges.js';
-import { lampField } from '../render/lamps.js';
+import { streetEdges } from './edges.js';
+import { lampField } from './lamps.js';
 import { laneWear } from './wear.js';
 import { drawShelter } from './roadFields.js';
 import { tileBotany } from '../nature/nature.js';
-import { masked } from '../shared/tileMask.js';
+import { masked } from '../render/tileMask.js';
 import { gutterIndex } from './gutters.js';
 import { THREE } from '../shared/util.js';
 import { soilAt, brine } from '../buildings/far.js';

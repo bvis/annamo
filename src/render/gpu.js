@@ -67,7 +67,7 @@ function materials(renderer){
     const m=standard(material);
     if(!m) return m;
     if(material.userData.uPaint && material.userData.uOn) paint(m,material);
-    if(material.sea) sea(m,material.sea.fan);
+    if(material.sea) sea(m,material.sea);
     if(material.walkRig) animate(m,material.walkRig);
     if(material.tramSection) tram(m,material.tramSection);
     if(material.creature) creature(m,material.creature,material.wag);

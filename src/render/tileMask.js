@@ -1,5 +1,5 @@
-import { THREE } from './util.js';
-import { brings, brought } from '../render/warm.js';
+import { THREE } from '../shared/util.js';
+import { brings, brought } from './warm.js';
 /* Pictures that lie over one whole tile, a byte a dot: where wheels run, what trees keep dry, how far lamps reach. */
 /** The picture as a texture. It goes when the tile goes, and with it the materials put into `made`. */
 export function tileMask(tile, data, size, made) {

@@ -5,7 +5,7 @@ import { inside as inRing } from '../shared/ring.js';
 import { CROWD } from './crowd.js';
 import { WAIT, poseRow, variants } from './poses.js';
 import { wind } from '../nature/nature.js';
-import { lampLevel } from '../render/lamps.js';
+import { lampLevel } from '../street/lamps.js';
 import { wet } from '../sky/weather.js';
 import { TILE } from '../shared/land.js';
 /* Dogs. Five builds from one plan; legs, neck and tail are moved by the graphics card. */

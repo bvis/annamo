@@ -5,7 +5,7 @@
    Each has its surfaces (`skins`), its board with the station's name (`names`) and the drawing; plan.js says what stands along the wall. */
 import { WORDS } from '#city/facts';
 import { THREE, late, hash } from '../shared/util.js';
-import { oneColor } from '../render/later.js';
+import { oneColor } from '../shared/later.js';
 import { bench, fire } from './fittings.js';
 import { pair } from './light.js';
 import { dice, picture, short, text } from './signs.js';

@@ -1,11 +1,8 @@
 import {vec2,vec3,uniform,texture,positionGeometry,positionWorld,smoothstep,mix,transformNormalToView} from 'three/tsl';
-import {U,SWELL} from '../nature/water.js';
-import {wet} from '../sky/weather.js';
-import {SEA} from '../nature/beach.js';
 
 // The wave fan is authored around (0,0). WebGL places it in onBeforeCompile,
 // which the native renderer never calls. Use the same snapped origin and yaw.
-export function sea(m,fan){
+export function sea(m,{fan,U,SWELL,SEA,wet}){
   const read=u=>uniform(u.value).onRenderUpdate(()=>u.value);
   const time=read(wet.uTime), gust=read(wet.uGust);
   const rect=read(U.uShoreR);

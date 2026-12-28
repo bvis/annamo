@@ -2,7 +2,7 @@ import {siteDetails,cloth} from './patina.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL} from './business.js';
 import {shopGLSL} from './shopRooms.js';
-import { hasHomes, showHomes, showRooms } from './displays.js';
+import { hasHomes, roomPhotos, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import {mountLanterns} from '../street/lampMount.js';
 import { openRoof } from './canopy.js';
@@ -41,7 +41,7 @@ class Shell {
 }
 function facadeMaterial() {
   const s = facadeSheets(), rect = `vec4(${s.rec[LAY.store].toArray().map(v => v.toFixed(4))})`, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.35 });
-  m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room)};
+  m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos};
   m.onBeforeCompile = q => {
     showRooms(q); showHomes(q);
     q.uniforms.uRoom = { value: new Float32Array(KINDS.map(k => k.room)) };

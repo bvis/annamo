@@ -150,7 +150,7 @@ If we stop, the few converted files go back to JavaScript by removing their type
 
 **For the tools.** Eleven scripts in `tools/` have paths into `src/` written out, such as `src/panes.json`, and four have paths to Barcelona's drawings: `glories.py`, `playgrounds.py`, `small_structures.py` and `twins.py`. **CI does not notice when these break**, so they have to be corrected and checked by hand. Comments and documents that name files need the same care.
 
-**For imports.** With the new folders, 14 of about 930 imports go the wrong way, such as `render/post.js` using `sky/weather.js`. They are few enough to clear up. Another 150 or so go from one feature to another, which is mostly natural in a game where cars mind people and trams. A check in CI starts by only reporting imports that go the wrong way, and blocks new ones once those 14 are gone.
+**For imports.** With the new folders, 14 of about 930 imports go the wrong way, such as `render/post.js` using `sky/weather.js`. They are few enough to clear up. Another 150 or so go from one feature to another, which is mostly natural in a game where cars mind people and trams. A check in CI started by only reporting imports that go the wrong way. Those 14 are gone now, and the tests fail on new ones.
 
 **For TypeScript.**
 
