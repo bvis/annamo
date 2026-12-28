@@ -1,12 +1,13 @@
 import { cullInstances } from '../render/visibility.js';
 import { hideMoving } from '../render/behind.js';
-import { TAXI, WORDS } from '#city/facts';
+import { TAXI } from '#city/facts';
 import {spinShader,rollingDepth,flexDepth} from './rolling.js';
 import { applyCabin } from '../transit/cabin.js';
 import { applySeats } from './carSeats.js';
 import { reflects } from '../render/glass.js';
 import { THREE, REACH, aside, canvas } from '../shared/util.js';
 import { flash } from './signals.js';
+import { badgeAtlas, badgeGLSL } from './busBadges.js';
 import { roundMirrors } from './fiatMirrors.js';
 import { TILE } from '../shared/land.js';
 import { bytes, fetchModel } from '../shared/packed.js';
@@ -59,36 +60,6 @@ vec4 grille(vec3 p){ // a honeycomb, dark behind
 `;
 const rgb = c => `vec3(${c.map(v => v.toFixed(4)).join()})`;
 /** `on` lights the lamps (x white, y red); `coat` is the varnish; a taxi has the city's colors on body, doors and boot, and maybe a shield on the front doors. */
-let operatorMark;
-function operatorAtlas(){
-  if(operatorMark) return operatorMark;
-  const c=canvas(512,384),ctx=c.getContext('2d');
-  ctx.save();
-  ctx.scale(2,1);
-  ctx.translate(0,8);
-  ctx.strokeStyle=ctx.fillStyle='white';
-  ctx.lineWidth=6;
-  ctx.beginPath();
-  ctx.ellipse(128,56,123,51,0,0,2*Math.PI);
-  ctx.stroke();
-  ctx.font='italic bold 75px sans-serif';
-  ctx.textAlign='center';
-  ctx.fillText(WORDS.buses,124,82,186);
-  ctx.restore();
-  // One row per operator, with transparent gutters for mip filtering.
-  ctx.fillStyle='white';
-  ctx.font='italic bold 86px sans-serif';
-  ctx.fillText('Aerobús',111,221,389);
-  const plane=new Path2D('M8 192 L42 186 L27 147 L40 147 L70 185 L94 185 Q113 192 94 199 L70 199 L40 237 L27 237 L42 198 Z');
-  ctx.fill(plane);
-  ctx.fillStyle='#19273b';
-  ctx.font='bold 102px sans-serif';
-  ctx.fillText('AMB',12,357,267);
-  ctx.font='bold 35px sans-serif';
-  ctx.fillText('Bus',300,317);
-  ctx.fillText('Metropolità',300,356,202);
-  return operatorMark=new THREE.CanvasTexture(c);
-}
 export function carPaint({ hi = true, color = '#fff', taxi = false, bus = false, rolling = false } = {}) {
   const U = { uOn: { value: new THREE.Vector2() }, uPaint: { value: new THREE.Color(color) }, uFlash: flash }, m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, metalness: 1, clearcoat: hi ? (bus ? 1 : .32) : 0, clearcoatRoughness: bus ? .05 : .25, side: THREE.DoubleSide }); m.userData = { uOn: U.uOn, uPaint: U.uPaint }; if (taxi) m.defines = { ...m.defines, TAXI: 1 }; if (rolling) m.defines = { ...m.defines, DRIVEN: 1 };
   m.busBody=!!bus;
@@ -109,25 +80,8 @@ vec4 optic=vec4(0.,0.,0.,1.); if(vM.w*255.>3.5){ optic=vM.w*255.>5.5 ? grille(vP
 #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vM.y,.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z; float glazed=step(abs(vM.y-10./255.),.003)*step(vM.x+vM.z+vM.w,.02);'+finish).replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); if(dot(normal,normalize(vViewPosition))<-.12) normal=-normal; vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'float lamp=floor(vM.w*255.+.5), lit=1.; if(lamp>3.5){ lamp-=3.; lit=optic.w; } if(lamp>.5&&lamp<1.5) totalEmissiveRadiance+=vec3(1.,.93,.8)*uOn.x*lit; else if(lamp>1.5&&lamp<2.5) totalEmissiveRadiance+=lit*vec3(1.,.02,.012)*(uOn.y*.8+mod(vSays,2.)*(1.7-uOn.y*.4)); if(lamp>.5&&lamp<2.5&&mod(vSays,8.)>1.5&&(mod(vSays,8.)>=6.||vP.x*(mod(vSays,8.)>3.5?1.:-1.)>.5)) totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(3.4,1.05,.04),uFlash);').replace('#include <lights_physical_fragment>', reflects('glazed')+'\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vM.x;\n#endif');
     if (!bus) applySeats(q, hi ? 45 : 24);
     if (bus) {
-      q.uniforms.uOperator={value:operatorAtlas()};
-      q.fragmentShader='uniform sampler2D uOperator;\n'+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        if(abs(vP.x)>1.15 && vM.x>.5 && vP.y<1.22){
-          bool airport=diffuseColor.b>diffuseColor.r;
-          bool metro=!airport && diffuseColor.g>.15;
-          float width=airport?1.50:metro?1.32:1.04;
-          vec2 badge=vec2(.5-sign(vP.x)*(vP.z+1.79)/width,(vP.y-.56)/.455);
-          if(airport){
-            float wave=.48+.08*sin(vP.z*1.35);
-            if(vP.y<wave) diffuseColor.rgb=mix(vec3(.008,.045,.18),vec3(.11,.76,.98),smoothstep(wave-.05,wave,vP.y));
-          }else if(metro && vP.y<.51){
-            diffuseColor.rgb=vP.y>.465?vec3(.92):vec3(.036,.054,.083);
-          }
-          if(all(lessThan(abs(badge-.5),vec2(.5)))){
-            badge.y=(badge.y+(airport?1.:metro?0.:2.))/3.;
-            vec4 mark=texture2D(uOperator,badge);
-            diffuseColor.rgb=mix(diffuseColor.rgb,mark.rgb,mark.a);
-          }
-        }`);
+      q.uniforms.uOperator={value:badgeAtlas()};
+      q.fragmentShader='uniform sampler2D uOperator;\n'+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>${badgeGLSL()}`);
       applyCabin(q);
     }
     if (rolling) spinShader(q,bus==='bendy');
