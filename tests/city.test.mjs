@@ -111,6 +111,10 @@ test('Only the note about the original game may name another city', () => {
   assert.equal(all.find(c => c.id === 'barcelona').site.original, '');
 });
 
+test('Every city has words of its own for the torn posters on its walls', () => {
+  for (const { id, facts } of all) { assert.equal(facts.WORDS.posters.length, 8, id); assert.equal(new Set(facts.WORDS.posters).size, 8, id); }
+});
+
 test('Every city letters all trades and places to eat', () => {
   const kinds = all.find(c => c.id === 'barcelona').facts.TRADES;
   for (const { id, facts } of all) {

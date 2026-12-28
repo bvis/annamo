@@ -14,6 +14,7 @@ export const WORDS = {
   stopCode: 'FERMATA', stopFoot: 'Roma', buses: 'ATAC', police: ['POLIZIA LOCALE', 'ROMA CAPITALE'], ambulance: ['AMBULANZA', 'ARES  118'],
   swinger: 'Ragno', tram: 'Tram',
   press: 'GIORNALI', flowers: 'FIORI',
+  posters: ['FESTA', 'CIRCO', 'AFFITTASI', 'SAGRA', 'QUARTIERE', 'CONCERTO', 'MERCATO', 'TEATRO'],
   short: [['Viale', 'V.le'], ['Piazzale', 'P.le'], ['Piazza', 'P.za'], ['Lungotevere', 'L.tevere'], ['Via', 'V.']],
 };
 const at = metres(frame);

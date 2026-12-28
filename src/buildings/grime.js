@@ -1,9 +1,9 @@
 import { canvas, hash } from '../shared/util.js';
 import { tex } from './textures.js';
-import { GRIT } from '#city/facts';
+import { GRIT, WORDS } from '#city/facts';
 /* Dirt, decay and rubbish. How worn a place is, from 0 to 1, comes from the city's
    GRIT: a level for everywhere and circles (x, z, radius, level) that differ. All
-   the tags, posters and packaging are drawn here. */
+   the tags, posters and packaging are drawn here; what the posters say is in its WORDS. */
 import { smoothstep as step } from '../shared/numbers.js';
 export function gritAt(x, z) {
   return GRIT.places.reduce((g, [X, Z, r, l]) => g + (l - g) * (1 - step(r * .7, r * 1.3, Math.hypot(x - X, z - Z))), GRIT.base);
@@ -41,7 +41,7 @@ export function wallSheet() {
     else { g.moveTo(60, -125); for (let n = 1; n < 6; n++) g.lineTo(60 + n * 16, -125 - (n % 2) * 16); }
     g.stroke(); g.restore();
   }
-  const words = ['FESTA', 'CIRC', 'ES LLOGA', 'BALL', 'VEÏNS', 'CONCERT', 'MERCAT', 'TEATRE'], papers = ['#d8d0b8', '#b9483a', '#d9d7d0', '#d6b23c', '#3f6d84'];
+  const words = WORDS.posters, papers = ['#d8d0b8', '#b9483a', '#d9d7d0', '#d6b23c', '#3f6d84'];
   for (let k = 0; k < 4; k++) for (let n = 0; n < 3; n++) {
     if (n === 2 && hash(k, 31) < .5) continue;
     const w = 66 + hash(k, n, 1) * 16, h = 110 + hash(k, n, 2) * 50, x = k * 256 + 8 + n * 82, y = 512 + 20 + hash(k, n, 3) * 60, paper = papers[Math.floor(hash(k, n, 4) * papers.length)];
