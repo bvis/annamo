@@ -23,29 +23,29 @@ export function spots(cells, ti, tj) {
   }
   return out;
 }
-/** A raster of 2 m over one tile. */
-function raster() {
-  const S = TILE / 2, m = new Uint8Array(S * S);
+/** A raster of 2 m over one tile, or of `d` metres. */
+export function raster(d = 2) {
+  const S = TILE / d, m = new Uint8Array(S * S);
   const set = (i, j) => { if (i >= 0 && j >= 0 && i < S && j < S) m[j * S + i] = 1; };
   return {
-    at: (x, z) => x >= 0 && z >= 0 && x < TILE && z < TILE && m[(z >> 1) * S + (x >> 1)] === 1,
+    at: (x, z) => x >= 0 && z >= 0 && x < TILE && z < TILE && m[Math.floor(z / d) * S + Math.floor(x / d)] === 1,
     /** All within r of the line from a to b. */
     line(ax, az, bx, bz, r) {
       const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
-      for (let j = Math.max(0, Math.floor((Math.min(az, bz) - r) / 2)); j <= Math.min(S - 1, Math.floor((Math.max(az, bz) + r) / 2)); j++)
-        for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - r) / 2)); i <= Math.min(S - 1, Math.floor((Math.max(ax, bx) + r) / 2)); i++) {
-          const x = i * 2 + 1 - ax, z = j * 2 + 1 - az, t = l ? Math.min(1, Math.max(0, (x * dx + z * dz) / l)) : 0;
+      for (let j = Math.max(0, Math.floor((Math.min(az, bz) - r) / d)); j <= Math.min(S - 1, Math.floor((Math.max(az, bz) + r) / d)); j++)
+        for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - r) / d)); i <= Math.min(S - 1, Math.floor((Math.max(ax, bx) + r) / d)); i++) {
+          const x = (i + .5) * d - ax, z = (j + .5) * d - az, t = l ? Math.min(1, Math.max(0, (x * dx + z * dz) / l)) : 0;
           if ((x - t * dx) ** 2 + (z - t * dz) ** 2 < r * r) set(i, j);
         }
     },
     /** A polygon of flat rings, its holes left out. */
     area(rings) {
       for (let j = 0; j < S; j++) {
-        const z = j * 2 + 1, xs = [];
+        const z = (j + .5) * d, xs = [];
         for (const r of rings) for (let k = 0, p = r.length - 2; k < r.length; p = k, k += 2)
           if ((r[k + 1] > z) !== (r[p + 1] > z)) xs.push(r[k] + (z - r[k + 1]) / (r[p + 1] - r[k + 1]) * (r[p] - r[k]));
         xs.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - 1) / 2)); i <= Math.min(S - 1, Math.floor((xs[k + 1] - 1) / 2)); i++) set(i, j);
+        for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil(xs[k] / d - .5)); i <= Math.min(S - 1, Math.floor(xs[k + 1] / d - .5)); i++) set(i, j);
       }
     }
   };

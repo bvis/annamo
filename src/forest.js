@@ -84,6 +84,11 @@ function stand(group, trees) {
   }
   return (x, z) => { for (const c of out) { const close = c.near.length > 0 && Math.hypot(Math.max(c.x - x, 0, x - c.x - w), Math.max(c.z - z, 0, z - c.z - w)) < kit.near; for (const m of c.near) m.visible = close; c.all.visible = !close; if (c.low) c.low.visible = close; } };
 }
+/** Which of a tile's ground is woodland or scrub, by a place from its corner. Nothing where the tile has none. */
+export function woodsOf(i, j) {
+  const c = data.tiles && cellsOf(i + '_' + j);
+  return c ? (x, z) => c[Math.min(N - 1, Math.max(0, z / CELL | 0)) * N + Math.min(N - 1, Math.max(0, x / CELL | 0))] > 0 : null;
+}
 /** The trees of a tile that is being built, after its ground and houses. */
 export function* growForest(t, hi, free = () => true) {
   if (!t.mask || !data.tiles) return;
@@ -93,9 +98,13 @@ export function* growForest(t, hi, free = () => true) {
   kit ??= wares(hi);
   const rule = ground(t.W, (x, z) => t.paved(x, z), free); yield;
   const trees = [];
+  t.scrub = [];
   for (const [x, z, kind, size, q, r] of (cells ? spots(cells, t.i, t.j) : [])) {
     if (!rule.tree(x, z)) continue;
-    const y = rule.beyond(x, z) ? H(x + t.ox, z + t.oz) - .3 : t.height(x, z); trees.push([x, y, z, kind, size, q, r]);
+    const out = rule.beyond(x, z), y = out ? H(x + t.ox, z + t.oz) - .3 : t.height(x, z);
+    // within the city the scrub gets leaves of its own (greenery.js); past it a lump will do
+    if (kind === 2 && !out) { t.scrub.push([x, z, size, q]); continue; }
+    trees.push([x, y, z, kind, size, q, r]);
     if (kind === 2) continue;
     const a = x + t.ox, b = z + t.oz; t.solid.push([a - .16, b - .16, a + .16, b + .16]); t.solid.push([a - .16, b + .16, a + .16, b - .16]);
     if (q < .25) t.limbs?.push([a, y + (kind ? 8 : 4.5) * size, b, 2]); // where a line holds
