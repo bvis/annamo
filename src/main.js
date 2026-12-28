@@ -60,6 +60,8 @@ import { makeActions } from './ui/actions.js';
 import { makePauseMenu } from './ui/pauseMenu.js';
 import { makePlayModes } from './ui/playModes.js';
 import { wireSettings } from './ui/settings.js';
+import { watchShaders } from './render/shaderTrouble.js';
+import { gpuReport } from './ui/gpuReport.js';
 import { makeViewSize } from './render/viewSize.js';
 import { makeWay } from './ui/way.js';
 import { makeTravelChoice } from './ui/travelChoice.js';
@@ -118,6 +120,10 @@ async function boot(saved = {}) {
   const { city, metro, rails, tours, busNames } = await loadCity();
   setUploader(renderer);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
+  if (!native) {
+    watchShaders(renderer, scene, hi ? 2 : 1);
+    if (Q.has('gpu')) gpuReport(renderer, __VERSION__);
+  }
   const world = { scene, renderer, solid, metro, camera: cam }, tiles = new Tiles(world, city.tiles, hi);
   const ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
   const me = startAt(saved.me, tiles);
