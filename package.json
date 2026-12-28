@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "check:start": "node tools/start_check.mjs",
+    "check:imports": "node tools/imports.mjs",
     "check:others": "node tools/previews.mjs --check",
     "check:speed": "node tools/speed_check.mjs"
   },
