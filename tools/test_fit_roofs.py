@@ -1,5 +1,6 @@
 """Synthetic scans exercising both the quality gates and the packed game format."""
 import unittest
+from unittest.mock import patch
 import numpy as np
 from fit_roofs import estimate, measure
 
@@ -41,6 +42,13 @@ class RoofTest(unittest.TestCase):
     def test_uncertain(self):
         z = np.random.default_rng(42).normal(0,1,len(self.x))
         self.assertIsNone(self.fit(z)[2])
+
+    def test_height_boundary(self):
+        u = [46,1,1,0,162,0,[[0,0,120,0,0,80,-120,0]],[]]
+        for z,expected in [(26.8,'flat'),(26.81,'height_mismatch')]:
+            q = np.column_stack((self.x,self.y,np.full_like(self.x,z)))
+            with patch('fit_roofs.samples',return_value=q):
+                self.assertEqual(measure(u,np.zeros(2),{},self.details)[0],expected)
 
     def test_missing_data(self):
         u = [46,1,1,0,250,0,[[0,0,120,0,0,80,-120,0]],[]]

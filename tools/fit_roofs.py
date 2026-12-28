@@ -196,8 +196,10 @@ def measure(unit,offset,grids,details,unclassified=()):
         return 'sparse',0,None,n
     centre = r.mean(axis=0)
     points[:,:2] = frame.loc(points[:,:2])-centre
-    height = np.median(points[:,2])-unit[4]*.1
-    if (fallback and height < 2.8) or abs(height-unit[0]*.1) > (3.5 if fallback else 6):
+    # Even-sized samples can have a median halfway between two centimetres.
+    # Compare in millimetres to include points exactly at either cutoff.
+    height_mm = round(np.median(points[:,2])*1000) - unit[4]*100
+    if (fallback and height_mm < 2800) or abs(height_mm-unit[0]*100) > (3500 if fallback else 6000):
         return 'height_mismatch',0,None,n
     try:
         kind,error,record = estimate(points,r-centre,poly.equals(poly.convex_hull),details)
