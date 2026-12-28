@@ -28,10 +28,10 @@ export class RidePanels {
   /** `text` says which vehicle can be boarded, if any. */
   board(text) { this.el.board.hidden = !text; if (text) this.el.boardText.textContent = text; }
   bar(text, canLeave) { this.el.barText.textContent = text; this.el.out.hidden = !canLeave; }
-  /** The stops ahead: [name, what to do]. */
+  /** The stops ahead: [name, seconds until there, what to do]. */
   stops(rows) {
     this.el.list.hidden = false;
-    this.el.listRows.replaceChildren(...rows.map(([name, press]) => button([name], press)));
+    this.el.listRows.replaceChildren(...rows.map(([name, seconds, press]) => button([name, part('small', minutes(seconds))], press)));
     if (!rows.length) this.el.listRows.textContent = 'This is the last stop';
   }
 }

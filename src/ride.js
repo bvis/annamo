@@ -3,7 +3,7 @@ import { drive } from './travel.js';
 import { CROWD, Walkers } from './crowd.js';
 import { SIT, WAIT, PHONE, variants } from './poses.js';
 import { advance } from './transitClock.js';
-import { SHAPES, doorAt, nearest, passengers, place, sidesOf, stopAhead, walkIn } from './rideLogic.js';
+import { PACE, SHAPES, doorAt, nearest, passengers, place, sidesOf, stopAhead, walkIn } from './rideLogic.js';
 import { RideNetwork } from './rideNetwork.js';
 import { RidePanels, colorOf } from './ridePanels.js';
 import { buildCabin } from './rideCabin.js';
@@ -65,7 +65,7 @@ class Ride {
   list(show = !this.listed) {
     const on = this.state; this.listed = show && !!on; if (!this.listed) { this.world.el.list.hidden = true; return; }
     const rows = [];
-    for (let k = this.upcoming() + (on.stopped ? 1 : 0); k <= on.c.terminal; k++) rows.push([this.nameOf(on, k), () => this.skipTo(k)]);
+    for (let k = this.upcoming() + (on.stopped ? 1 : 0); k <= on.c.terminal; k++) rows.push([this.nameOf(on, k), Math.max(0, on.run.dist[k] - on.c.s) / PACE, () => this.skipTo(k)]); // a ridden one does not wait for its timetable
     this.panels.stops(rows);
   }
   skipTo(k) {
