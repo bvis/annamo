@@ -21,11 +21,11 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 | `tools/` | Scripts that turn open data into a city, and checks |
 | `tests/` | Unit tests |
 
-The city is cut into 400 m tiles that are fetched and built round the player (`src/tiles.js`), with a plain skyline beyond them (`src/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
+The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
 
 ## The 1990s look
 
-The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/retro.js` and works for every city.
+The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/render/retro.js` and works for every city.
 
 ## Start a new city
 
@@ -43,8 +43,8 @@ The game in `src/` is shared. What makes it Barcelona is in `cities/barcelona/`,
 
 | File | Holds |
 | --- | --- |
-| `facts.js` | Names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, trains, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio, and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), windows and front doors drawn instead of the photographed ones (`WINDOWS`, `DOORS`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`); `null` where a city has none. No drawing |
-| `scenery.js` | Landmarks drawn by hand. Without any, one line is enough: `export * from '../../src/plainScenery.js';`. `PROPS` replaces single pieces of street furniture, such as the drinking fountain, street lamps, bus shelters or containers (`src/plainScenery.js` names them all), and `SWINGER` the body of whoever swings on lines (`WORDS.swinger` in `facts.js` is the name) |
+| `facts.js` | Names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, trains, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio, and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), windows and front doors drawn instead of the photographed ones (`WINDOWS`, `DOORS`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/buildings/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`); `null` where a city has none. No drawing |
+| `scenery.js` | Landmarks drawn by hand. Without any, one line is enough: `export * from '../../src/landmarks/plainScenery.js';`. `PROPS` replaces single pieces of street furniture, such as the drinking fountain, street lamps, bus shelters or containers (`src/landmarks/plainScenery.js` names them all), and `SWINGER` the body of whoever swings on lines (`WORDS.swinger` in `facts.js` is the name) |
 | `tex/` | Pictures that take the place of those with the same name in `src/tex/`, such as `shelterAds.webp`, the posters in bus shelters. Optional |
 | `site.js`, `credits.html` | The published page: address, name of its Worker (`worker`; without it the city cannot be published), domains of its own (`domains`), descriptions, visit counter, thanks for the data |
 | `frame.json` | The point all metres count from, and its UTM zone, for `tools/frame.py` |

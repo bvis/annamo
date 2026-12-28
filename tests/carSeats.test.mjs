@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as THREE from 'three';
-import {cabinOf,PLATES} from '../src/carSeats.js';
+import {cabinOf,PLATES} from '../src/traffic/carSeats.js';
 
 const bytes=(s,T)=>new T(Uint8Array.from(Buffer.from(s,'base64')).buffer);
 const near=name=>{

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { along, fence, unpack } from '../src/postPlaces.js';
-import { inside as inRing } from '../src/ring.js';
+import { along, fence, unpack } from '../src/shared/postPlaces.js';
+import { inside as inRing } from '../src/shared/ring.js';
 
 const dir = new URL('../public/world/', import.meta.url), tiles = readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).flatMap(f => Object.values(JSON.parse(readFileSync(new URL(f, dir)))));
 test('bollards and separators of the city lie inside their squares', () => {

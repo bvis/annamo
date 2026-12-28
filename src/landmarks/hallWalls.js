@@ -1,4 +1,4 @@
-import { insidePoints as inside } from '../ring.js';
+import { insidePoints as inside } from '../shared/ring.js';
 /* The walls of churches and markets. The map often gives them too few floors, so common.js raises some of their parts. The walls on the map
    end where a neighbour of the old height stood; here they are measured again against the new heights, so that nobody looks into a building. */
 export const holds = (u, x, z) => inside(u.ring, x, z) && !(u.holes ?? []).some(h => inside(h, x, z));

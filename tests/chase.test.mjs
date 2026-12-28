@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chase} from '../src/chase.js';
+import {chase} from '../src/people/chase.js';
 
 const walker=()=>({x:0,z:-5,tone:1,ph:0});
 const bike={x:0,z:0,h:0,yaw:0};
@@ -33,7 +33,7 @@ test('jumping avoids impact even on exact overlap',()=>{
 });
 
 import {readFileSync} from 'node:fs';
-import {reachTable} from '../src/reach.js';
+import {reachTable} from '../src/people/reach.js';
 test('every reaching pose preserves the shoulder pivot and arm length',()=>{
   const {people,frames,table}=JSON.parse(readFileSync('public/models/people.json'));
   const src=new Float32Array(Uint8Array.from(Buffer.from(table,'base64')).buffer);

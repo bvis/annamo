@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { land, H } from '../src/land.js';
-import { FALLS, FLIGHTS, FORUM, GUELL, PALACE, SQUARE, WALLS, frame, profile, slope, steps, taken } from '../src/landmarks/steps.js';
+import { land, H } from '../src/shared/land.js';
+import { FALLS, FLIGHTS, FORUM, GUELL, PALACE, SQUARE, WALLS, frame, profile, slope, steps, taken } from '../cities/barcelona/drawings/steps.js';
 
 land.load(JSON.parse(readFileSync(new URL('../public/world/heights.json', import.meta.url))));
 const tile = (i, j) => JSON.parse(readFileSync(new URL(`../public/world/${i >> 1}_${j >> 1}.json`, import.meta.url)))[`${i}_${j}`];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {fill,F,SIDE} from '../src/pavement.js';
+import {fill,F,SIDE} from '../src/street/pavement.js';
 
 const dir=new URL('../public/world/',import.meta.url);
 const abs=r=>{ const o=[]; let x=0,z=0; for(let i=0;i<r.length;i+=2){ x+=r[i]; z+=r[i+1]; o.push(x*.1,z*.1); } return o; };

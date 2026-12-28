@@ -2,9 +2,9 @@
    The yellow lines of the other operator and the blue airport buses have none. Another city has no tiers: all its stops, the busiest first. */
 import { readFileSync } from 'node:fs';
 import { clip } from '../src/subway/voice.js';
-import { Transit } from '../src/transit.js';
+import { Transit } from '../src/transit/transit.js';
 import { HOME, worldOf } from './city.mjs';
-import { namer, stopIndex, tidy } from '../src/rideLogic.js';
+import { namer, stopIndex, tidy } from '../src/transit/rideLogic.js';
 export function stopNames(tier = 1, city = HOME) {
   const read = f => JSON.parse(readFileSync(new URL(f, worldOf(city))));
   const tiles = new Set(read('city.json').tiles.map(t => t.join())), open = (x, z) => tiles.has(Math.floor(x / 400) + ',' + Math.floor(z / 400));

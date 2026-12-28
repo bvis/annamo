@@ -1,13 +1,13 @@
-import {cityHour} from '../business.js';
-import { shopGLSL } from '../shopRooms.js';
-import { showRooms, hasDisplays } from '../displays.js';
-import { near } from '../shroud.js';
+import {cityHour} from '../buildings/business.js';
+import { shopGLSL } from '../buildings/shopRooms.js';
+import { showRooms, hasDisplays } from '../buildings/displays.js';
+import { near } from '../render/shroud.js';
 import { POLES } from '#city/facts';
-import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../util.js';
-import { grain } from '../textures.js';
-import { night } from '../city.js';
-import {homeLightGLSL} from '../homeLight.js';
-import { reflects, through } from '../glass.js';
+import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
+import { grain } from '../buildings/textures.js';
+import { night } from '../buildings/city.js';
+import {homeLightGLSL} from '../buildings/homeLight.js';
+import { reflects, through } from '../render/glass.js';
 /* What the well-known buildings are drawn with. Walls are painted on sheets measured in metres, x to the right and y up from the
    pavement; towers, columns and roofs are solid. Panes are painted in GLASS, which the shader knows and makes reflect. */
 export const GLASS = '#22364d';

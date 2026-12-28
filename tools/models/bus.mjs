@@ -1,7 +1,7 @@
 /* The 12 m and the articulated 18 m city bus, sculpted here from common low-floor dimensions: node tools/models/bus.mjs
    (needs `meshoptimizer`). Writes public/models/cityBus.json and bendy.json in the same form as convert.mjs. Ahead is -z,
    the ground is y = 0, lengths are metres. The doors, windscreen, stripes, destination board and plates are fitted on top
-   by src/busKit.js, so the front, the back and the sides stay flat where those lie. */
+   by src/traffic/busKit.js, so the front, the back and the sides stay flat where those lie. */
 import * as T from 'three';
 import {write} from './shapes.mjs';
 import {meet, polygon, roundRect, sculpt} from './sculpt.mjs';
@@ -134,7 +134,7 @@ function build(lod) {
   return parts;
 }
 
-// The 18 m bus. src/busKit.js moves it 3 m back, so that the joint lies at z = 3.535.
+// The 18 m bus. src/traffic/busKit.js moves it 3 m back, so that the joint lies at z = 3.535.
 const half = 1.235, sides = [[[-5.55, 2.7], [4.36, 11.67]], [[-5.78, -5.66], [-4.25, -.42], [.85, 2.7], [4.36, 6.39], [7.65, 9.52], [10.78, 11.67]]];
 const sections = [
   {a: -5.92, b: 2.78, axles: [[-3.29, .46], [1.81, .47]], ahead: [.2, .34], behind: [.04, .1]},

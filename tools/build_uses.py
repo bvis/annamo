@@ -19,10 +19,10 @@ The first rule that applies decides; a house that none of them settles stays a b
  4  The map's type of the building covers most of it: office, hotel, industry, stores, public building, school, and so on, or homes.
  5  A school, health center, police station or public office is listed inside it.
  6  Only workplaces have certificates, three of them or half the floor space: offices from three floors up, else stores or industry.
-Row numbers are those of KINDS in src/places.js.
+Row numbers are those of KINDS in src/buildings/places.js.
 The year is the Catastro's, of the part with most floor space; else the median of the certificates, or start_date on the map.
 ages.json has a string for each tile, a character for each house in the order in which the tile's units first name them, and under "seen"
-one for the houses of facades.json: see yearOf in src/ages.js. Three years are one step, the first character is unknown.
+one for the houses of facades.json: see yearOf in src/buildings/ages.js. Three years are one step, the first character is unknown.
 """
 import collections,glob,json,re,sys
 from pathlib import Path

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Pace } from '../src/pace.js';
-import { floorScale, pictureSize } from '../src/detail.js';
-import { blocks, hidesItself, near, nearFirst } from '../src/shroud.js';
+import { Pace } from '../src/render/pace.js';
+import { floorScale, pictureSize } from '../src/shared/detail.js';
+import { blocks, hidesItself, near, nearFirst } from '../src/render/shroud.js';
 
 /** Rides for some seconds on a phone whose frame time follows from the scale. */
 const ride = (pace, seconds, time) => { let changes = 0; for (let t = 0; t < seconds;) { const dt = time(pace.scale); t += dt; if (pace.step(dt)) changes++; } return changes; };

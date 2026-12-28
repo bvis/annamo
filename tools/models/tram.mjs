@@ -1,7 +1,7 @@
 /* The downloaded tram becomes the light sections of Barcelona's: node tram.mjs scene.gltf OUTDIR
-   A Citadis 302 is a cab, a door section and a middle one, then the same two turned round, with bellows between them, which src/tram.js makes itself. What cannot be seen
+   A Citadis 302 is a cab, a door section and a middle one, then the same two turned round, with bellows between them, which src/transit/tram.js makes itself. What cannot be seen
    from outside goes, with Adelaide's badge and lettering. Every corner says what it is: 0 its own color, 1 glass, 2 paint, 3 lamp;
-   src/tram.js paints the livery, so its edges stay sharp however few triangles are left. Ahead is -z, the rails are y = 0, metres. */
+   src/transit/tram.js paints the livery, so its edges stay sharp however few triangles are left. Ahead is -z, the rails are y = 0, metres. */
 import { NodeIO } from '@gltf-transform/core'; import { MeshoptSimplifier as S } from 'meshoptimizer'; import fs from 'fs';
 const [, , file, out] = process.argv; await S.ready; S.useExperimentalFeatures = true;
 const doc = await new NodeIO().read(file), srgb = c => c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055;

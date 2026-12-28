@@ -132,7 +132,7 @@ for i in by: keep[i]=v[i]>np.percentile(v[T_.query_ball_point(xy[i],70)],70)-1.8
 xy,v=xy[keep],v[keep]; print('left out by the river',(~keep).sum())
 S_=16; x0,x1,z0,z1=X0//S_-15,X1//S_+15,Z0//S_-15,Z1//S_+15; X,Z=np.meshgrid(np.arange(x0,x1+1)*S_,np.arange(z0,z1+1)*S_); h=LinearNDInterpolator(xy,v)(X,Z); far=np.isnan(h); h[far]=v[cKDTree(xy).query(np.c_[X[far],Z[far]])[1]]   # outside the map, in the corners of its frame
 h=gaussian_filter(h,.6); np.savez_compressed(OUT+'/heights.npz',h=np.round(h,2),x0=x0,z0=z0); print('heights',len(v),h.shape,h.min(),h.max())
-# ---- the river lies on a ground of its own, below its walls (src/land.js, split)
+# ---- the river lies on a ground of its own, below its walls (src/shared/land.js, split)
 ring=[]; line=[]
 for p in zone:
     r=[(round(a,1),round(b,1)) for a,b in p.exterior.coords]; ring+=r+([zone[0].exterior.coords[0]] if p is not zone[0] else [])

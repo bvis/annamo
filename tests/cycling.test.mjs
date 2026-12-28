@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {pieces,spot,curve,onward,Cyclists} from '../src/cycling.js';
+import {pieces,spot,curve,onward,Cyclists} from '../src/traffic/cycling.js';
 
 const far={x:1e4,z:0,yaw:0,v:0,h:0};
 const random=(s=7)=>()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);

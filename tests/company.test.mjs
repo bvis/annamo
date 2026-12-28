@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3} from 'three';
-import {ASIDE,beside,company,fade,follow,opposite,pause,reason,round} from '../src/company.js';
-import {CHAT,PHONE,POSE_COUNT,SNAP,TALK,poseRow,shuffled,streetPoses,variants} from '../src/poses.js';
-import {slab} from '../src/phones.js';
+import {ASIDE,beside,company,fade,follow,opposite,pause,reason,round} from '../src/people/company.js';
+import {CHAT,PHONE,POSE_COUNT,SNAP,TALK,poseRow,shuffled,streetPoses,variants} from '../src/people/poses.js';
+import {slab} from '../src/people/phones.js';
 
 const chance=(seed=7)=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const dt=1/60, wide=()=>true;

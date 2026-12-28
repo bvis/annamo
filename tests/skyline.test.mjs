@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {GONE,gone,GLORIES,ARTS,MAPFRE,FISH,JORDI,VELA} from '../src/landmarks/skylinePlan.js';
-import {unseen} from '../src/landmarks/ridgePlan.js';
+import {GONE,gone,GLORIES,ARTS,MAPFRE,FISH,JORDI,VELA} from '../cities/barcelona/drawings/skylinePlan.js';
+import {unseen} from '../cities/barcelona/drawings/ridgePlan.js';
 
 // The skyline is drawn once for the whole city. The map's own blocks must give way to it, up close and from afar.
 const dir=new URL('../public/world/',import.meta.url), near=[], far=[];

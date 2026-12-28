@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planTiles} from '../src/stream.js';
+import {planTiles} from '../src/street/stream.js';
 
 function street(){
   const files=new Map(), requested=[];

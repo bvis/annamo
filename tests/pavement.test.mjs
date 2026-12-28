@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {land,Drape,TILE} from '../src/land.js';
-import {fill,preparePavement,SIDE,F} from '../src/pavement.js';
+import {land,Drape,TILE} from '../src/shared/land.js';
+import {fill,preparePavement,SIDE,F} from '../src/street/pavement.js';
 
 const load=name=>JSON.parse(readFileSync('public/world/'+name+'.json'));
 land.load(load('heights'));

@@ -1,6 +1,6 @@
 // Packs a model for the download, with Meshopt and deflate. The JSON files stay as they are in public/models and
 // cities/<name>/public/monuments; the build and the development server serve each as <name>.mesh instead (tools/city.mjs).
-// Nothing is rounded: src/packed.js gives back the same corners and triangles, only in another order.
+// Nothing is rounded: src/shared/packed.js gives back the same corners and triangles, only in another order.
 import {deflateRawSync} from 'node:zlib';
 import {MeshoptEncoder} from 'meshoptimizer';
 

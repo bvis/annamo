@@ -5,14 +5,14 @@ A street gets the vehicles a day that usually go in one direction on a road of i
            those in the outer part of Via Aurelia Antica lie off the map
   SAMPLED  thousands of cars with a satellite box in 2022 on one stretch of each road (Rapporto Annuale Mobilità 2023, p. 105, read off the bars). Where
            on the road is not said, so they only nudge its main stretches up or down
-public/world/traffic.json then holds, by street name, rows of [x, z, vehicles a day], as few as src/flow.js needs to find the right one for every
+public/world/traffic.json then holds, by street name, rows of [x, z, vehicles a day], as few as src/traffic/flow.js needs to find the right one for every
 stretch, and under * what a street without a row has, by its lanes."""
 import collections as C,glob,json,math,os,sys
 import numpy as np
 from shapely import STRtree
 from shapely.geometry import LineString
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','..','..','tools')); import frame as G
-WORLD=os.path.join(HERE,'..','public','world',''); T=G.TILE; REACH=1500   # as in src/flow.js
+WORLD=os.path.join(HERE,'..','public','world',''); T=G.TILE; REACH=1500   # as in src/traffic/flow.js
 LANE=dict(motorway=12000,trunk=12000,primary=11000,secondary=8000,tertiary=4000,unclassified=1500,residential=1000,living_street=300,pedestrian=200,service=300,unknown=600)
 REST=[1000,1800,2600]   # one, two, three or more lanes
 MAIN=('motorway','trunk','primary','secondary')

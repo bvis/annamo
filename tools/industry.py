@@ -1,4 +1,4 @@
-"""Where houses are factories and warehouses, for src/factories.js and src/far.js: from Overture's industrial land and buildings.
+"""Where houses are factories and warehouses, for src/buildings/factories.js and src/buildings/far.js: from Overture's industrial land and buildings.
 usage: python tools/industry.py overture_dir          writes public/world/industry.json
 overture_dir holds land_use.json and building.json of tools/fetch_overture.py. Run tools/port.py first: its tanks are read.
 

@@ -4,7 +4,7 @@
 import { THREE, Sheet, drum, box, cap, rod, tint } from '../../src/landmarks/kit.js';
 import { leaning } from './appia.js';
 import { BRONZE, LEAD, MARBLE, PALE, TILE, TRAVERTINE, all, clad, column, facing, figure, front, gable, once, place, plain, street, tower } from './centro.js';
-import { shapeFrom } from '../../src/propGeometry.js';
+import { shapeFrom } from '../../src/shared/propGeometry.js';
 import { closed, footings, modern, pierced, plainBrick, slab } from './east.js';
 
 // ---- rings: a stadium is a few of them, one above the other

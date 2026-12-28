@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { busGap, walkingPace } from '../src/spacing.js';
+import { busGap, walkingPace } from '../src/traffic/spacing.js';
 
 test('traffic yields to a bus ahead in the same lane only', () => {
   const car = {x:0,z:0,yaw:0};

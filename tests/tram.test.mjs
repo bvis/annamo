@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tramNetwork,pose } from '../src/tramNetwork.js';
+import { tramNetwork,pose } from '../src/transit/tramNetwork.js';
 const data=JSON.parse(readFileSync(new URL('../public/world/tram.json',import.meta.url)));
 const {stops,timetable}=tramNetwork(data);
 test('TRAM T1–T6 serve named stops on usable paths',()=>{
@@ -27,7 +27,7 @@ test('TRAM dispatch uses both networks and does not extrapolate during dwell',()
 
 const read=f=>JSON.parse(readFileSync(new URL('../public/'+f,import.meta.url)));
 test('platforms stand beside the rails, and no train runs through one',async()=>{
-  const M=await import('../src/stands.js'),{rise,TOP}=M;
+  const M=await import('../src/transit/stands.js'),{rise,TOP}=M;
   M.setStands(read('world/platforms.json')); const {stands}=M; assert.ok(stands.length>90,String(stands.length));
   let through=0,checked=0;
   for(const path of timetable.paths) for(let d=20;d<path.at(-1)[2]-20;d+=6) {
@@ -38,7 +38,7 @@ test('platforms stand beside the rails, and no train runs through one',async()=>
   for(const s of stands) for(const q of s.sheds) if(s.rows && q.l>9 && s.hi-s.lo>30) assert.ok(rise(q.x,q.z)>TOP*.8,s.name);
 });
 test('a canopy faces its track, close enough to board',async()=>{
-  const M=await import('../src/stands.js'); M.setStands(read('world/platforms.json')); const {stands}=M;
+  const M=await import('../src/transit/stands.js'); M.setStands(read('world/platforms.json')); const {stands}=M;
   const rails=timetable.paths.flatMap(p=>{ const o=[]; for(let d=0;d<p.at(-1)[2];d+=2) o.push(pose(p,d)); return o; });
   for(const s of stands) for(const q of s.sheds) {
     const front=rails.filter(([x,z])=>Math.hypot(x-q.x,z-q.z)<9.5 && (x-q.x)*Math.sin(q.yaw)+(z-q.z)*Math.cos(q.yaw)>1);
@@ -65,7 +65,7 @@ test('the tram has every section, light enough, lamps and glass included',()=>{
   assert.ok(near<24000 && far<7000,`${near} ${far}`);
 });
 test('standing people can tell the rails from the platform',async()=>{
-  const M=await import('../src/stands.js'); M.setRails(timetable.paths); M.setStands(read('world/platforms.json'));
+  const M=await import('../src/transit/stands.js'); M.setRails(timetable.paths); M.setStands(read('world/platforms.json'));
   for(const path of timetable.paths) for(let d=5;d<path.at(-1)[2]-5;d+=50) { const [x,z,yaw]=pose(path,d); assert.ok(M.onRails(x+Math.cos(yaw),z-Math.sin(yaw))); }
   const q=M.stands.flatMap(s=>s.sheds), on=q.filter(q=>M.onRails(q.x,q.z,1)); assert.ok(on.length<=1,JSON.stringify(on));
 });

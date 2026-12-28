@@ -169,7 +169,7 @@ def merge(base,new,out):
         open(q,'w').write(json.dumps(y,separators=(',',':'))+end)
     print('tiles added',n,'grown',m)
 def grid(world=WORLD):
-    """The height grid of the game, as src/land.js reads it."""
+    """The height grid of the game, as src/shared/land.js reads it."""
     L=json.load(open(world+'/heights.json')); nx,nz=L['nx'],L['nz']; D=np.array(L['d'][:nx*nz]).reshape(nz,nx)
     D[:,0]=np.cumsum(D[:,0]); return np.cumsum(D,1)/10,L['x0'],L['z0']
 def heights(mtm,relief,planned,out,base=WORLD):

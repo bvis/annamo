@@ -7,10 +7,10 @@ export const CITY = 'Barcelona', GAME = 'SimBarna';
 /** What the browser keeps for the player is filed under this. A change would lose everybody's settings and finds. */
 export const STORE = 'bcn.';
 
-/** The woods, made by tools/forest.py and planted by src/forest.js. A city without this file has none. */
+/** The woods, made by tools/forest.py and planted by src/nature/forest.js. A city without this file has none. */
 export const FOREST = './world/forest.json';
-/** The port's stacks, cranes, ships and tanks (tools/port.py), drawn by src/port.js, and the houses that are factories (tools/industry.py),
-    drawn by src/factories.js. A city without these files has neither. */
+/** The port's stacks, cranes, ships and tanks (tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/industry.py),
+    drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', INDUSTRY = './world/industry.json';
 /** Degrees north, for the sun and the moon. */
 export const LATITUDE = 41.4;
@@ -32,7 +32,7 @@ export const BENCH = { x: -205.1, z: -17.4, yaw: -.785, speed: 9, seconds: 60, s
 export const SAGRADA = [1122.23, -2395.75];
 /** Walkers go round this place and up and down the avenue before it. */
 export const PROMENADE = SAGRADA;
-/** Where the photographed shopfronts of src/parts.json count from. */
+/** Where the photographed shopfronts of src/buildings/parts.json count from. */
 export const SHOPFRONTS = SAGRADA;
 export const BELLS = [[-281, -196], SAGRADA];
 /** What stands tallest gets hit by lightning: the mast and the church on the ridge, the Sagrada Família, the tower at Glòries.
@@ -83,11 +83,11 @@ export const quarter = h =>
 /** The Cascada in the Ciutadella: a pool between two arms of steps that climb to the terrace round the arch. Heights over the ground. */
 export const FALLS = { x: 2136.5, z: -882, yaw: 0, terrace: 6.8, ring: [[2109.4, -872], [2109.6, -876], [2122.6, -889.6], [2150.4, -889.5], [2163.6, -876.5], [2163.6, -872], [2150, -872], [2142.9, -879.9], [2128.4, -879.9], [2122.3, -872]],
   pool: [[2103.4, -834], [2110, -828], [2123, -816.4], [2132, -813.7], [2142, -813.6], [2154, -818], [2161, -825.5], [2169.6, -834], [2169.6, -844], [2149.7, -844], [2149.7, -872], [2142.8, -879.7], [2128.5, -879.7], [2122.4, -871], [2122.4, -844.6], [2103.4, -844.6]] };
-/** Looks of houses beside those in src/quarters.js, for `quarter` to name, and how high a floor is. */
+/** Looks of houses beside those in src/buildings/quarters.js, for `quarter` to name, and how high a floor is. */
 export const LOOKS = {}, STOREY = 3.2;
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */
 export const VOICES = [['ca', 40], ['es', 16], ['en', 4]];
-/** What the pavements are laid with (src/textures.js), and the color of a river's water (src/water.js); none by the sea. */
+/** What the pavements are laid with (src/buildings/textures.js), and the color of a river's water (src/nature/water.js); none by the sea. */
 export const PAVING = 'flowers', WATER = null;
 /** The colors of the metro's lines. */
 export const LINES = {L1:'#cf1026',L2:'#93258d',L3:'#187c36',L4:'#e8ab00',L5:'#0268b2',
@@ -158,7 +158,7 @@ export const FINDS = [
   ['Plaça d’Espanya', 2.1489, 41.3751, 90], ['Magic Fountain', 2.1517, 41.3712, 80], ['Olympic Stadium', 2.1557, 41.3648, 170], ['Montjuïc Castle', 2.1661, 41.3634, 190], ['Palau Nacional', 2.1532, 41.3690, 90], ['Camp Nou', 2.1228, 41.3809, 200], ['Sants station', 2.1400, 41.3790, 110], ['Plaça de Francesc Macià', 2.1440, 41.3925, 70], ['Pedralbes Monastery', 2.1122, 41.3956, 110], ['Sarrià', 2.1213, 41.3990, 90],
   ['Bunkers del Carmel', 2.1617, 41.4192, 150], ['Diagonal Mar', 2.2170, 41.4090, 170], ['Fòrum', 2.2215, 41.4110, 190], ['Rambla del Poblenou', 2.2030, 41.4010, 70], ['Parc de la Pegaso', 2.1870, 41.4295, 130], ['Sant Andreu', 2.1897, 41.4354, 90], ['Plaça Virrei Amat', 2.1746, 41.4298, 70], ['Horta', 2.1604, 41.4300, 90],
 ];
-/** Signs over shops without a name of their own, in the order of KINDS in src/trades.js, and over places to eat: restaurant, bar, café, pizzeria. */
+/** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat: restaurant, bar, café, pizzeria. */
 export const TRADES = [
   'CAFÈ', 'FORN  DE  PA', 'LLIBRERIA', 'MODA', 'FRUITA  I  VERDURA', 'FARMÀCIA', '', 'CALÇATS', 'PERRUQUERIA',
   'SUPERMERCAT', '', 'IMMOBILIÀRIA', 'CENTRE  MÈDIC', '', '', 'BASAR', 'BUGADERIA', 'CARNISSERIA',
@@ -171,9 +171,9 @@ export const TAXI = { body: [.008, .008, .008], doors: [.87, .47, .004], shield:
 export const TAP = { reach: .26, high: .68, speed: .28, runs: false };
 /** Squares known for their pigeons: x, z, how many, how far they spread. */
 export const PIGEONS = [[763, -551, 130, 11], [1231, -207, 60, 7], [1206, 227, 50, 6], [1640, -1009, 45, 6]];
-/** Street names on the corners of houses (src/plaques.js), and a gun that marks noon: this city has neither. */
+/** Street names on the corners of houses (src/buildings/plaques.js), and a gun that marks noon: this city has neither. */
 export const PLAQUES = null, NOON = null;
-/** Number plates: `0` a figure, `A` one of the letters; on how many ends they are blue. And the windows of houses with an `o` in LOOKS or src/quarters.js. */
+/** Number plates: `0` a figure, `A` one of the letters; on how many ends they are blue. And the windows of houses with an `o` in LOOKS or src/buildings/quarters.js. */
 export const PLATE = { pattern: '0000 AAA', letters: 'BCDFGHJKLMNPRSTVWXYZ', bands: 1 };
 /** Doors of the courier mode, by their name in world/places.json, and what is sent from there. None by a highway: tools/courier.mjs checks, and has to run again after a change here. */
 export const COURIER = [
@@ -183,13 +183,13 @@ export const COURIER = [
   ['Casino l\'Aliança del Poblenou', 'a stack of vinyl'], ['Mercat de Sant Martí', 'a sack of coffee'], ['Sant Andreu Teatre', 'a pair of dancing shoes'], ['Cosmocaixa', 'a fossil'],
   ['Mercat de la Guineueta', 'a box of tangerines'],
 ];
-/** Pictures that another city shows instead: rooms behind shop windows (src/shopRooms.js) by the ones to choose from, street photographs (src/parts.json) by one. */
+/** Pictures that another city shows instead: rooms behind shop windows (src/buildings/shopRooms.js) by the ones to choose from, street photographs (src/buildings/parts.json) by one. */
 export const INSIDE = {};
-/** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/textures.js, a function of the drawing kit and which of three; doors by their names there, a function of the sheet. */
+/** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/buildings/textures.js, a function of the drawing kit and which of three; doors by their names there, a function of the sheet. */
 export const WINDOWS = {}, DOORS = {};
-/** How the fronts of older houses are put together where that is not as in src/fronts.js, which says what each name means. */
+/** How the fronts of older houses are put together where that is not as in src/buildings/fronts.js, which says what each name means. */
 export const FRONTS = null;
-/** Public buildings look as in src/places.js. */
+/** Public buildings look as in src/buildings/places.js. */
 export const CIVIC = null;
 /** The flag on some balconies: its stripes from top to bottom, or `upright` from the pole. */
 export const FLAG = { stripes: ['#f1bc32', '#b32321', '#f1bc32', '#b32321', '#f1bc32', '#b32321', '#f1bc32', '#b32321', '#f1bc32'] };
@@ -214,7 +214,7 @@ export const LAUNCHES = [
   { name: 'Montjuïc', x: 548, z: 2074, yaw: 1.95 }
 ];
 
-/* How worn each part of town is, for src/grime.js: a level for everywhere, and circles of x, z, radius and level.
+/* How worn each part of town is, for src/buildings/grime.js: a level for everywhere, and circles of x, z, radius and level.
    The Eixample first, so that the old quarters at its edges win. */
 export const GRIT = { base: .42, places: [
   [250, -1055, 1100, .2], // the Eixample, Passeig de Gracia in it

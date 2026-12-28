@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Drape, H, drops, land, lower } from '../src/land.js';
-import { EATS, FRONT, along, by, cleared, fronts, guards, plan, seafront, setSeafront, sofas, tubs } from '../src/landmarks/seafrontPlan.js';
-import { steps, taken } from '../src/landmarks/steps.js';
+import { Drape, H, drops, land, lower } from '../src/shared/land.js';
+import { EATS, FRONT, along, by, cleared, fronts, guards, plan, seafront, setSeafront, sofas, tubs } from '../cities/barcelona/drawings/seafrontPlan.js';
+import { steps, taken } from '../cities/barcelona/drawings/steps.js';
 
 const json = f => JSON.parse(readFileSync(new URL('../public/world/' + f, import.meta.url)));
 land.load(json('heights.json')); const flat = Float32Array.from(land.h), data = json('seafront.json'); land.split(data); setSeafront(data);

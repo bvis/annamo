@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { brings, brought, rehearse, texturesOf, unmade, warm, weight } from '../src/warm.js';
+import { brings, brought, rehearse, texturesOf, unmade, warm, weight } from '../src/render/warm.js';
 
 const texture = (n=600) => { const t=new THREE.DataTexture(new Uint8Array(n*n*4),n,n); return t; };
 function card() {

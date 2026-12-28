@@ -1,11 +1,11 @@
 import {readFileSync} from 'node:fs';
-import {pictureSchedule,ROOMS} from '../src/shopRooms.js';
+import {pictureSchedule,ROOMS} from '../src/buildings/shopRooms.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {schedule,openness,kioskOpen} from '../src/business.js';
-import {bays,kerbStop,filterLane,boarding,stopSignals} from '../src/kerb.js';
-import {LEFT,RIGHT,BRAKE} from '../src/signals.js';
-import {approach} from '../src/courtesy.js';
+import {schedule,openness,kioskOpen} from '../src/buildings/business.js';
+import {bays,kerbStop,filterLane,boarding,stopSignals} from '../src/street/kerb.js';
+import {LEFT,RIGHT,BRAKE} from '../src/traffic/signals.js';
+import {approach} from '../src/traffic/courtesy.js';
 
 test('business hours cover breakfast, closing, overnight service and real vacancies',()=>{
   const bar=schedule(0,1,18), bakery=schedule(1,4,18);

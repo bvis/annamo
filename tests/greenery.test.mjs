@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { soil, sow, patches, DECORATIVE } from '../src/greeneryRules.js';
+import { soil, sow, patches, DECORATIVE } from '../src/nature/greeneryRules.js';
 
 const square = (x, z, w) => [x, z, x + w, z, x + w, z + w, x, z + w];
 const W = {

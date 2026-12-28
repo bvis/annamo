@@ -3,7 +3,7 @@
    Colosseum's outline from OpenStreetMap; everything else is by eye. */
 import { THREE, Sheet, drum, cap, box, ball, rod, tint, flat } from '../../src/landmarks/kit.js';
 import { once } from '../../src/landmarks/once.js';
-import { H } from '../../src/land.js';
+import { H } from '../../src/shared/land.js';
 import { COLOSSEUM } from './facts.js';
 
 export { once };

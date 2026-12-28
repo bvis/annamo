@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-const {SWELL,fanGeometry,level,offshore,ripples,throwJet} = await import('../src/water.js');
+const {SWELL,fanGeometry,level,offshore,ripples,throwJet} = await import('../src/nature/water.js');
 
 const W=new URL('../public/world/',import.meta.url), tiles={};
 for(const f of readdirSync(W)) if(/^-?\d+_-?\d+\.json$/.test(f)) Object.assign(tiles,JSON.parse(readFileSync(new URL(f,W))));

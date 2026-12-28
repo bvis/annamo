@@ -1,4 +1,4 @@
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 import { pair } from './light.js';
 import { COLUMNS, HALL, LINK, UP, liftAt } from './plan.js';
 import { booth, column, drinks, faces, hung, machines, post, stand } from './fittings.js';

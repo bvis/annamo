@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {steer,cornering,room,FRONT,BASE} from '../src/busDrive.js';
-import {Transit,point} from '../src/transit.js';
-import {fill,F,SIDE} from '../src/pavement.js';
+import {steer,cornering,room,FRONT,BASE} from '../src/traffic/busDrive.js';
+import {Transit,point} from '../src/transit/transit.js';
+import {fill,F,SIDE} from '../src/street/pavement.js';
 
 const route=[[0,0,0],[80,0,80],[80,80,160]]; // east, then south: a right turn
 const none=()=>false;

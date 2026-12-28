@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { HIGH, WIDE, placeStops, sheet, waiting } from '../src/stopPlaces.js';
+import { HIGH, WIDE, placeStops, sheet, waiting } from '../src/transit/stopPlaces.js';
 
 const dir = new URL('../public/world/', import.meta.url), tiles = Object.assign({}, ...readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(f => JSON.parse(readFileSync(new URL(f, dir)))));
 const all = kind => Object.entries(tiles).flatMap(([k, t]) => { const [i, j] = k.split('_').map(Number); return (t.things?.[kind] ?? []).map(r => [r[0] / 10 + i * 400, r[1] / 10 + j * 400, ...r.slice(2)]); });

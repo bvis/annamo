@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import * as roma from '../cities/roma/facts.js';
 // The corners are worked out without any drawing, so what draws is left out here.
 registerHooks({ resolve: (s, c, next) => /\/(util|signs)\.js$/.test(s) && c.parentURL?.endsWith('plaques.js') ? { url: 'data:text/javascript,export const THREE={},canvas=0,hang=0,plates=0', shortCircuit: true } : next(s, c) });
-const { lines, placePlaques, streetOf } = await import('../src/plaques.js');
+const { lines, placePlaques, streetOf } = await import('../src/buildings/plaques.js');
 
 // A house of 20 by 12 metres. Fronts run from x, z along -dx, -dz and look along dz, -dx, as in raise().
 const front = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / len, dz = (z1 - z0) / len; return { x: x1, z: z1, dx, dz, nx: dz, nz: -dx, len, y: 4.6, top: 18, hood: 'Prati' }; };

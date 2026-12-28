@@ -4,8 +4,8 @@
    `tube`: a tunnel for each track, dark ribs behind it, colored panels over the platform.
    Each has its surfaces (`skins`), its board with the station's name (`names`) and the drawing; plan.js says what stands along the wall. */
 import { WORDS } from '#city/facts';
-import { THREE, late, hash } from '../util.js';
-import { oneColor } from '../later.js';
+import { THREE, late, hash } from '../shared/util.js';
+import { oneColor } from '../render/later.js';
 import { bench, fire } from './fittings.js';
 import { pair } from './light.js';
 import { dice, picture, short, text } from './signs.js';

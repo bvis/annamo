@@ -32,7 +32,7 @@ export const STATUES = [];
 const has = (h, ...l) => l.some(s => h.includes(s));
 /** What a quarter was mostly built as, by height: up to 3 floors, up to 8, above. */
 export const quarter = h => has(h, 'Prati', 'Esquilino', 'Testaccio', 'Castro Pretorio', 'Tiburtino', 'Ludovisi', 'Sallustiano') ? ['low', 'umbertino', 'umbertino'] : has(h, 'Della Vittoria', 'Flaminio', 'Pinciano', 'Salario', 'Nomentano', 'Tuscolano', 'Trieste') ? ['low', 'barocchetto', 'barocchetto'] : has(h, 'Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina') ? ['low', 'barocchetto', 'palazzina'] : has(h, 'Vaticano') ? ['papal', 'papal', 'papal'] : ['rione', 'rione', 'papal'];
-/* Plaster in the colors of Roman streets, travertine and brick. By eye, not from photographs: rows as in src/quarters.js. */
+/* Plaster in the colors of Roman streets, travertine and brick. By eye, not from photographs: rows as in src/buildings/quarters.js. */
 const OCHRE = ['#dcae74', '#d9a266', '#e4c08e', '#cf9660', '#e2b98a', '#d8a988', '#e8d0a4', '#c98a5e', '#dfc7a0', '#d49a7c'], CREAM = ['#e9dcc0', '#e0d0b0', '#dccbb0', '#e6d6b8', '#d6c6a8'], BRICK = ['#b4694c', '#a9604a', '#bb7857'], DUST = ['#c9986e', '#d3a378', '#b98463', '#d9b58c', '#c78f74', '#dcc6a0'];
 export const LOOKS = {
   umbertino: [[6, 'opn', 3.7, 'ffb', 0, OCHRE], [4, 'dpn', 3.6, 'ffb', 0, OCHRE], [3, 'osn', 3.8, 'bb', 0, CREAM], [3, 'opm', 3.7, 'fb', 0, CREAM], [2, 'dpm', 3.6, 'f', 0, OCHRE], [1, 'obn', 3.7, 'f', 0, BRICK]],
@@ -95,7 +95,7 @@ export const FINDS = [
   ['MAXXI', 12.4665, 41.9279, 60], ['Palazzetto dello Sport', 12.4707, 41.9292, 50], ['Stadio Flaminio', 12.4723, 41.9259, 60], ['Auditorium Parco della Musica', 12.475, 41.9291, 80], ['Sant’Andrea del Vignola', 12.4722, 41.9211, 40], ['Villa Glori', 12.4802, 41.9308, 120], ['Piazza Euclide', 12.4813, 41.9268, 50], ['Fontana dell’Acqua Acetosa', 12.4856, 41.9315, 50],
   ['Mosque of Rome', 12.4949, 41.9345, 90], ['Coppedè', 12.5022, 41.9187, 45], ['Piazza Ungheria', 12.4937, 41.9238, 55], ['Villa Ada', 12.5017, 41.9309, 220], ['Sant’Agnese fuori le Mura', 12.519, 41.9227, 50], ['Mausoleum of Santa Costanza', 12.5173, 41.9224, 40], ['African quarter', 12.5184, 41.9318, 80],
 ];
-/** Signs over shops without a name of their own, in the order of KINDS in src/trades.js, and over places to eat. */
+/** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat. */
 export const TRADES = [
   'CAFFÈ', 'FORNO', 'LIBRERIA', 'ABBIGLIAMENTO', 'FRUTTA  E  VERDURA', 'FARMACIA', '', 'CALZATURE', 'PARRUCCHIERE',
   'SUPERMERCATO', '', 'IMMOBILIARE', 'STUDIO  MEDICO', '', '', 'CASALINGHI', 'LAVANDERIA', 'MACELLERIA',
@@ -143,7 +143,7 @@ export const FRONTS = {
   floors: { o: 'osw', d: 'ssw', R: 'RPG', D: 'PPG' }, doors: { o: 'd', s: 'd', w: 'd', d: 'd', R: 'D', P: 'D', G: 'D', D: 'D' },
   balcony: .5, second: .3, courses: .85, quoins: .5, eaves: .8,
 };
-/** What public buildings look like here, over KINDS in src/places.js: plaster in ochre and brick red with stone frames, travertine for the state. By eye, not from photographs.
+/** What public buildings look like here, over KINDS in src/buildings/places.js: plaster in ochre and brick red with stone frames, travertine for the state. By eye, not from photographs.
     panels: colored boards at school doors; mark: colors of a sign that sticks out beside the door. */
 export const CIVIC = {
   school: { look: 'wpn', alt: 'spn', bay: 3.6, colors: ['#d9ae74', '#cf9468', '#e0c391', '#c99474', '#e3d0a8', '#c98a66'], panels: false },
@@ -168,5 +168,5 @@ export const GLASS = {
 
 export const LAUNCHES = [];
 
-/* How worn each part of town is, for src/grime.js. */
+/* How worn each part of town is, for src/buildings/grime.js. */
 export const GRIT = { base: .45, places: [] };

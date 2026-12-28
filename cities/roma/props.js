@@ -1,6 +1,6 @@
-/* Street furniture of Rome, by the names src/nature.js asks for. By eye, not measured. */
-import { THREE, box, merge, rod, tint } from '../../src/propGeometry.js';
-import { turned, visors } from '../../src/streetFurniture.js';
+/* Street furniture of Rome, by the names src/nature/nature.js asks for. By eye, not measured. */
+import { THREE, box, merge, rod, tint } from '../../src/shared/propGeometry.js';
+import { turned, visors } from '../../src/street/streetFurniture.js';
 
 /** The nasone: a cast-iron post with a cap, and a bent spout, the “nose”, that never stops running. Block its end and the water jumps from a hole on top. */
 function nasone() {
@@ -34,7 +34,7 @@ const lampGlow = () => rod([0, 7.2, 1.62], [0, 7.29, 1.62], .16, '#fff', .27, 12
 /** A plain block of travertine on two feet, as in squares and along the river. */
 const bench = () => merge([box(1.7, .13, .52, 0, .405, 0, STONE), box(1.62, .03, .46, 0, .325, 0, '#c4b99f'), ...pair(s => [box(.24, .32, .42, s * .55, .16, 0, '#cbc0a8')])]);
 
-/** A slim dark frame with a roof of glass. The poster and the panes stay where src/shelterAds.js and src/nature.js put them. */
+/** A slim dark frame with a roof of glass. The poster and the panes stay where src/street/shelterAds.js and src/nature/nature.js put them. */
 const shelter = () => merge([
   box(4.1, .05, .07, 0, 2.53, .72, IRON), box(4.1, .05, .07, 0, 2.53, -.75, IRON), ...[-2.02, -1, 0, 1, 2.02].map(x => box(.05, .045, 1.5, x, 2.53, 0, IRON)), box(4, .014, 1.42, 0, 2.565, 0, '#a9bcbd'),
   ...pair(s => [box(.08, 2.53, .08, s * 1.83, 1.265, .62, IRON), rod([s * 1.83, 2.2, .62], [s * 1.83, 2.5, -.3], .025, IRON), box(.05, 2.4, .05, s * .62, 1.3, .62, IRON), box(.06, .46, .3, s * .9, .23, .3, IRON)]),
@@ -63,7 +63,7 @@ const basket = () => merge([turned([[.17, 0], [.2, .03], [.2, .08], [.215, .12],
   ...Array.from({ length: 14 }, (_, i) => rod([0, .13, .219], [0, .73, .243], .013, '#2f3634', .013, 4).rotateY((i + .5) * Math.PI / 7)), box(.13, .16, .012, 0, .5, .25, '#b9b4a4'), box(.09, .025, .006, 0, .5, .258, '#4a5350'),
   ...pair(s => [rod([s * .22, .8, 0], [s * .22, 1, 0], .012, IRON)]), turned([[.27, .98], [.26, 1.02], [.12, 1.08], [0, 1.09]], IRON, 16)]);
 
-/** Bollards in the order of src/streetPosts.js: the dark iron post with a ball on top, plain steel that sinks into the ground, and the colonnotto, a stub of
+/** Bollards in the order of src/street/streetPosts.js: the dark iron post with a ball on top, plain steel that sinks into the ground, and the colonnotto, a stub of
     travertine worn round at the top. The ones mapped as rock are the granite ones round St Peter's Square. The other kinds are never asked for here. */
 const bollards = () => {
   const post = turned([[.075, -.1], [.075, .05], [.055, .09], [.045, .13], [.042, .74], [.058, .76], [.058, .79], [.032, .81], [.058, .85], [.062, .89], [.04, .935], [0, .95]], IRON, 12);
@@ -72,5 +72,5 @@ const bollards = () => {
   return [post, steel, post, post, stub('#a9a49c'), stub(STONE), post];
 };
 
-/** By the names that src/nature.js asks for. */
+/** By the names that src/nature/nature.js asks for. */
 export const PROPS = { bollards, fountain: nasone, lamp, lampFar, lampGlow, bench, shelter, signal, walk, men, bin, basket };

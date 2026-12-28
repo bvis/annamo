@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRadio, radioLevel } from '../src/radio.js';
+import { makeRadio, radioLevel } from '../src/ui/radio.js';
 import { STATIONS as HERE } from '../cities/barcelona/radio.js';
 import { STATIONS as ROMA } from '../cities/roma/radio.js';
 

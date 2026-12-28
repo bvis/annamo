@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { fence, unpack } from '../src/postPlaces.js';
-import { within as inside } from '../src/ring.js';
-import { SIZES, unpackPlay } from '../src/playPlaces.js';
+import { fence, unpack } from '../src/shared/postPlaces.js';
+import { within as inside } from '../src/shared/ring.js';
+import { SIZES, unpackPlay } from '../src/street/playPlaces.js';
 import { cities } from '../tools/city.mjs';
 
 /* What tools/street_posts.py, tools/playgrounds.py and tools/mapped_signs.py put into the squares of cities without inventories of their own. */

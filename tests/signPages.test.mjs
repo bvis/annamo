@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { planSignPages } from '../src/signPages.js';
-import { warm } from '../src/warm.js';
+import { planSignPages } from '../src/buildings/signPages.js';
+import { warm } from '../src/render/warm.js';
 
 const makeRows = n => Array.from({ length: n }, (_, i) => [
   (i * 37) % 390, 3.2, (i * 73) % 390, 0, 3.5, 'SHOP ' + i, i % 10, i

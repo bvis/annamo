@@ -17,7 +17,7 @@ T=400; SLACK=1.2   # metres a group may be off before it is moved
 L=json.loads(Path('public/world/heights.json').read_text()); nx,nz=L['nx'],L['nz']
 D=np.array(L['d'][:nx*nz]).reshape(nz,nx); first=np.cumsum(D[:,0]); D[:,0]=first; G=np.cumsum(D,1)/10
 def ground(x,z):
-    """As H() in src/land.js: a 16 m grid of flat triangles."""
+    """As H() in src/shared/land.js: a 16 m grid of flat triangles."""
     u=x/16-L['x0']; v=z/16-L['z0']; i=np.clip(u.astype(int),0,nx-2); j=np.clip(v.astype(int),0,nz-2); a=np.clip(u-i,0,1); b=np.clip(v-j,0,1); p,q,r,t=G[j,i],G[j,i+1],G[j+1,i],G[j+1,i+1]
     return np.where(a>=b,p+a*(q-p)+b*(t-q),p+b*(r-p)+a*(t-r))
 files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob('public/world/[-0-9]*_*.json'))}

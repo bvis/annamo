@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {NUMBERS,SLIM,BIG} from '../src/landmarks/punxesPlan.js';
+import {NUMBERS,SLIM,BIG} from '../cities/barcelona/drawings/punxesPlan.js';
 
 // The drawing of Casa de les Punxes stands on the city's own outline. A rebuilt map must not leave it behind.
 const tile=JSON.parse(fs.readFileSync(new URL('../public/world/0_-3.json',import.meta.url)))['0_-5'];

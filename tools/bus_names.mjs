@@ -2,8 +2,8 @@
    the crossing one. Usage: [CITY=name] node tools/bus_names.mjs osm_stops.json [--write], with the file of tools/osm_stops.py   writes public/world/bus_names.json as [x, z, name]; run again after buses.json or the streets change. */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { chosen, worldOf } from './city.mjs';
-import { Transit } from '../src/transit.js';
-import { stopIndex } from '../src/rideLogic.js';
+import { Transit } from '../src/transit/transit.js';
+import { stopIndex } from '../src/transit/rideLogic.js';
 const world = worldOf(chosen()), read = f => JSON.parse(readFileSync(new URL(f, world)));
 const posts = [], edges = [], CELL = 100, grid = new Map(), T = 400, tiles = new Set(read('city.json').tiles.map(t => t.join()));
 for (const file of readdirSync(world)) {

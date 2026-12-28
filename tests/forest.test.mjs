@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { land, Drape } from '../src/land.js';
-import { TILE, N, CELL, OPEN, WOOD, SCRUB, forestStrips, decode, spots, ground, farGround, FAR_SINK } from '../src/forestRules.js';
+import { land, Drape } from '../src/shared/land.js';
+import { TILE, N, CELL, OPEN, WOOD, SCRUB, forestStrips, decode, spots, ground, farGround, FAR_SINK } from '../src/nature/forestRules.js';
 
 const forest = JSON.parse(readFileSync(new URL('../public/world/forest.json', import.meta.url)));
 

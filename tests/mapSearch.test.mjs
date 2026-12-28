@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildPlaces, searchPlaces, nearestLabel, formatDistance, recordTrail, normalize } from '../src/mapSearch.js';
+import { buildPlaces, searchPlaces, nearestLabel, formatDistance, recordTrail, normalize } from '../src/ui/mapSearch.js';
 
 const city = JSON.parse(readFileSync(new URL('../public/world/city.json', import.meta.url)));
 const metro = JSON.parse(readFileSync(new URL('../public/world/metro.json', import.meta.url)));
@@ -57,7 +57,7 @@ test('Trail recording filters jitter, splits teleports and bounds length', () =>
 });
 
 test('Every public building is found by its own name, and by its kind in three languages', async () => {
-  const { setPlaces, listed } = await import('../src/places.js');
+  const { setPlaces, listed } = await import('../src/buildings/places.js');
   setPlaces(JSON.parse(readFileSync(new URL('../public/world/places.json', import.meta.url))));
   const all = [...listed()], full = buildPlaces({ ...city, metro, public: all });
   assert.ok(all.length > 1300);

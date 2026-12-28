@@ -8,17 +8,17 @@ with sync_playwright() as pw:
  page=b.new_page()
  page.goto(args.url.rstrip('/')+'/world/-1_-1.json')
  print(page.evaluate('''async ()=>{
- const {land}=await import('/src/land.js'), {preparePavement}=await import('/src/pavement.js');
+ const {land}=await import('/src/shared/land.js'), {preparePavement}=await import('/src/street/pavement.js');
  const load=async file=>(await fetch('/world/'+file+'.json')).json();
  land.load(await load('heights'));
  const raw=await load('-1_-1');
- const worker=new Worker('/src/pavement.worker.js',{type:'module'});
+ const worker=new Worker('/src/street/pavement.worker.js',{type:'module'});
  worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0}});
  const direct=[],submit=[],turnaround=[];
  for(let i=0;i<6;i++)for(const [id,t] of Object.entries(raw)){
    const [ox,oz]=id.split('_').map(k=>Number(k)*400);
    const msg={ox,oz,raised:t.raised,edges:t.edges??[],lamps:t.lamps??[],border:[],high:false};
-   const {drawTracks,drawLights}=await import('/src/roadFields.js');
+   const {drawTracks,drawLights}=await import('/src/street/roadFields.js');
    const canvas=size=>new OffscreenCanvas(size,size);
    const started=performance.now();
    const g=preparePavement(ox,oz,t.raised);

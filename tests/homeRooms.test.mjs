@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {FLATS,HOMES,OFFICES,ACROSS,DOWN,homeGLSL} from '../src/homeRooms.js';
+import {FLATS,HOMES,OFFICES,ACROSS,DOWN,homeGLSL} from '../src/buildings/homeRooms.js';
 
 const list=JSON.parse(readFileSync(new URL('../tools/home_rooms.json',import.meta.url)));
 /** Width and height of a WebP file, lossy or lossless. */

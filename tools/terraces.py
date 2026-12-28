@@ -37,7 +37,7 @@ def permits():
         if n: P[(float(r['LONGITUD']),float(r['LATITUD']))]+=n
     q=frame.many(np.array([p[0] for p in P]),np.array([p[1] for p in P])); return [(float(x),float(z),n) for (x,z),n in zip(q,P.values())]
 def rails():
-    js="import {readFileSync} from 'node:fs';import {tramNetwork} from './src/tramNetwork.js';const {timetable}=tramNetwork(JSON.parse(readFileSync('public/world/tram.json')));console.log(JSON.stringify(timetable.paths.map(p=>p.flatMap(q=>[q[0],q[1]]))))"
+    js="import {readFileSync} from 'node:fs';import {tramNetwork} from './src/transit/tramNetwork.js';const {timetable}=tramNetwork(JSON.parse(readFileSync('public/world/tram.json')));console.log(JSON.stringify(timetable.paths.map(p=>p.flatMap(q=>[q[0],q[1]]))))"
     return [np.array(p).reshape(-1,2) for p in json.loads(subprocess.check_output(['node','--input-type=module','-e',js],cwd=os.path.join(HERE,'..')))]
 METRO=json.load(open(WORLD+'metro.json')); PLATFORMS=json.load(open(WORLD+'platforms.json'))
 RAILS=rails(); SIZE=dict(bench=.9,rack=1.8,bus=2.6,flag=1.6,fount=.7,basket=.3,signal=.3,bins=.9)

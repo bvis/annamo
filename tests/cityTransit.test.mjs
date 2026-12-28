@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { cities, HOME, load, worldOf } from '../tools/city.mjs';
 import { clip, spoken, spokenStop, LEAD } from '../src/subway/voice.js';
-import { namer, stopIndex, tidy } from '../src/rideLogic.js';
+import { namer, stopIndex, tidy } from '../src/transit/rideLogic.js';
 import { stopNames } from '../tools/stop_names.mjs';
-import { Transit, point } from '../src/transit.js';
+import { Transit, point } from '../src/transit/transit.js';
 
 for (const id of cities()) {
   const { facts } = await load(id), read = f => JSON.parse(readFileSync(new URL(f, worldOf(id)))), tiles = new Set(read('city.json').tiles.map(t => t.join()));

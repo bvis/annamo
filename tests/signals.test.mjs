@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {side,signals,beat,flash,BRAKE,LEFT,RIGHT} from '../src/signals.js';
+import {side,signals,beat,flash,BRAKE,LEFT,RIGHT} from '../src/traffic/signals.js';
 
 test('Turn signals show the side a vehicle turns to',()=>{
   // North is -z. From north, east lies right and west lies left.

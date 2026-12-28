@@ -2,7 +2,7 @@
 
 skins.json lends 101 pictures to houses that nobody photographed. pack.py chose them by size; this step looks at the year in ages.json too.
 Which pictures are modern was judged by eye. A house from 1960 to 1981 with an old front, or one from before 1960 with a modern front, gets
-the best fitting picture of its time, none twice within 90 metres. If none fits, the photograph goes and src/quarters.js draws the house after its period."""
+the best fitting picture of its time, none twice within 90 metres. If none fits, the photograph goes and src/buildings/quarters.js draws the house after its period."""
 import collections,glob,json,math
 STEPS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
 NEW={1,2,3,13,14,18,36,41,51,56,69,77,80}; PLAIN={9,10,20,31,40,91,96,98,99}   # slabs and strips; plain windows, right from the forties on

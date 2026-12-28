@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {PARK,BEDS,FENCES} from '../src/landmarks/gloriesPlan.js';
+import {PARK,BEDS,FENCES} from '../cities/barcelona/drawings/gloriesPlan.js';
 
 // The Parc de les Glòries is paths and beds with one great lawn, not one lawn with paths missing.
 const read=n=>JSON.parse(fs.readFileSync(new URL(`../public/world/${n}.json`,import.meta.url)));
@@ -24,7 +24,7 @@ test('Each part of the park has the ground it has in the city',()=>{
 });
 
 test('The ground knows every kind the park asks for',()=>{
-  const src=fs.readFileSync(new URL('../src/ground.js',import.meta.url),'utf8');
+  const src=fs.readFileSync(new URL('../src/street/ground.js',import.meta.url),'utf8');
   for(const k of ['pavers','smooth','band','bed','earth','gravel','rubberred','rubbergreen']) {
     assert.ok(ground.some(g=>g[0]===k),`no ${k} in the tiles`);
     assert.match(src,new RegExp(`KIND = .*\\b${k}: '${k}'.*LIFT = .*\\b${k}: \\.`));

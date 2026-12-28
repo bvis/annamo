@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { clearance, pickDetail } from '../src/detail.js';
+import { clearance, pickDetail } from '../src/shared/detail.js';
 
 test('desktop defaults to full detail and respects explicit overrides', () => {
   assert.equal(pickDetail(null, null), 'high'); assert.equal(pickDetail(null, 'low'), 'low'); assert.equal(pickDetail(null, 'high'), 'high');
@@ -16,8 +16,8 @@ test('every page of the menu can be reached, and every setting has a name', () =
   const named = new Set(all(/<label for="(\w+)"/g)); for (const id of all(/<(?:select|input) id="(\w+)"/g)) assert.ok(named.has(id), id);
 });
 
-import {budget,pictureSize} from '../src/detail.js';
-import {MobileClock} from '../src/pace.js';
+import {budget,pictureSize} from '../src/shared/detail.js';
+import {MobileClock} from '../src/render/pace.js';
 
 test('phone defaults and explicit quality survive device and address changes',()=>{
   assert.equal(pickDetail(null,null,true),'mobile');

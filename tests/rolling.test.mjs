@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-import {advance,wheelGrade,rollingGeometry,radiusOf} from '../src/rolling.js';
+import {advance,wheelGrade,rollingGeometry,radiusOf} from '../src/traffic/rolling.js';
 
 test('rolling follows distance, wraps continuously and stops at rest',()=>{
   const a={v:3},b={v:3};
@@ -59,7 +59,7 @@ test('a steered front wheel turns about its own middle',()=>{
 });
 
 test('scooter tires stay round and in contact for a full turn at every detail level',async()=>{
-  const {scooterWheel,radius,frontZ,rearZ}=await import('../src/scooterWheel.js');
+  const {scooterWheel,radius,frontZ,rearZ}=await import('../src/player/scooterWheel.js');
   const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js');
   for(const level of [0,1,2]){
     const front=scooterWheel(level), rear=front.clone();
@@ -108,7 +108,7 @@ test('VRX uses separate tire radii, full wheels and a stationary frame',()=>{
 });
 
 test('the Fiat keeps its mirrors within its own width',async()=>{
-  const {MIRROR}=await import('../src/measures.js');
+  const {MIRROR}=await import('../src/shared/measures.js');
   assert.ok(MIRROR.at[0]+MIRROR.r<.75);
 });
 

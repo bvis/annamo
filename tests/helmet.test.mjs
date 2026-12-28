@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {edge,shell} from '../src/measures.js';
+import {edge,shell} from '../src/shared/measures.js';
 test('the helmet covers the skull and the ears, sits close and leaves the face free',()=>{
   const people=JSON.parse(readFileSync(new URL('../public/models/people.json',import.meta.url))).people,rider=people.at(-1),head=rider.joints[5];
   const raw=new Int16Array(Uint8Array.from(Buffer.from(rider.lods[0].p,'base64')).buffer); let top=0,n=0;

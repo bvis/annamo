@@ -10,9 +10,9 @@ with sync_playwright() as pw:
     page.route('**/studio.html', lambda r: r.fulfill(body='<body></body>', content_type='text/html'))
     page.goto(sys.argv[1] + '/studio.html')
     data = page.evaluate("""async()=>{
-      const {THREE:T}=await import('/src/util.js');
-      const {loadPeople,Walkers}=await import('/src/crowd.js');
-      const {TALK,CHAT,WAIT}=await import('/src/poses.js');
+      const {THREE:T}=await import('/src/shared/util.js');
+      const {loadPeople,Walkers}=await import('/src/people/crowd.js');
+      const {TALK,CHAT,WAIT}=await import('/src/people/poses.js');
       await loadPeople();
       const r=new T.WebGLRenderer({alpha:true,antialias:true}), s=new T.Scene();
       r.setSize(1024,1024);

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { land, H } from '../src/land.js';
-import { SEBASTIA, JAUME, MIRAMAR, JAUME_FOOT } from '../src/landmarks/skylinePlan.js';
-import { taken, WALLS } from '../src/landmarks/steps.js';
-import { cable, rope, trip, ROPES } from '../src/landmarks/cable.js';
+import { land, H } from '../src/shared/land.js';
+import { SEBASTIA, JAUME, MIRAMAR, JAUME_FOOT } from '../cities/barcelona/drawings/skylinePlan.js';
+import { taken, WALLS } from '../cities/barcelona/drawings/steps.js';
+import { cable, rope, trip, ROPES } from '../cities/barcelona/drawings/cable.js';
 
 land.load(JSON.parse(readFileSync(new URL('../public/world/heights.json', import.meta.url))));
 const tile = (i, j) => JSON.parse(readFileSync(new URL(`../public/world/${i >> 1}_${j >> 1}.json`, import.meta.url)))[`${i}_${j}`];
