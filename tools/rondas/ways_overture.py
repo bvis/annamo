@@ -33,7 +33,10 @@ def main(ov,reg,planned,base):
     PATH=('footway','cycleway','path','pedestrian'); rows=[(r,g) for r in load(ov+'/segment.json')['rows'] if r.get('subtype')=='road' or r.get('class')=='tram' for g in[G.geom(r)] if g.length>.5 and g.intersects(area)]
     slim=lambda r:r['subtype']=='rail' or r['class'] in PATH     # trams, walkers and bicycles: a deck without cars or paint
     long=lambda r,g:[(u,v) for u,v in RS.spans(r,'is_bridge') if (v-u)*g.length>25]; foot={k['connector_id'] for r,g in rows if slim(r) for u,v in long(r,g) for k in r.get('connectors') or [] if u-1e-6<=k['at']<=v+1e-6}
+    cars=[g.buffer(6.5,cap_style=2) for r,g in rows if not slim(r) and long(r,g)]; CT=shapely.STRtree(cars)
+    beside=lambda r,g:r['subtype']!='rail' and slim(r) and any(cars[i].intersection(g).length>.6*g.length for i in CT.query(g))   # the pavement of a bridge for cars is part of that bridge
     for r,g in rows:
+        if beside(r,g): continue
         big=r['class'] in('motorway','trunk'); car=big or r['class'] in('primary','secondary','tertiary','residential','unclassified','living_street'); up=[(u,v) for u,v in RS.spans(r,'is_bridge') if (v-u)*g.length>25 or big]; tu=RS.spans(r,'is_tunnel')
         thin=slim(r); near=[k['at'] for k in r.get('connectors') or [] if k['connector_id'] in foot]
         if not(car or up or thin and near): continue
@@ -45,14 +48,15 @@ def main(ov,reg,planned,base):
             mid=(a+b)/2; on=any(u<=mid<=v for u,v in up); under=any(u<=mid<=v for u,v in tu); q=[a*L,*[x for x in s if a*L+.05<x<b*L-.05],b*L]; P=[[round(float(np.interp(x,s,m[:,k])),2) for k in(0,1)] for x in q]
             if thin and not on and not any(a-1e-6<=v<=b+1e-6 for v in[*near,*[q for w in up for q in w]]): continue   # of paths only what leads onto a bridge
             t=dict(highway='residential' if thin else r['class']+('_link' if r.get('subclass')=='link' else ''),name=(r.get('names') or {}).get('primary') or '',oneway='yes' if RS.heading(r) else 'no',layer=str(next((v for v,u,w in lv if u<=mid<=w),1 if on else 0)))
-            if thin: t.update(quiet=True,oneway='yes',name='')
+            if thin: t.update(quiet=True,oneway='yes',name='',**({} if r['subtype']=='rail' else {'foot':True}))
             if on: t['bridge']='yes'
             if under: t['tunnel']='yes'
             n=lanes(shapely.LineString(P)) if car else None
             if n: t['lanes']=str(n)
             out.append(dict(id=len(out)+1,n=[name.get(round(x,1),f'{r["id"]}@{x:.1f}') for x in q],p=P,t=t,**({'over':True} if on and not big else {})))
             if (big or on) and not under:
-                l=shapely.LineString(P); w=2.6 if r['class'] in('motorway','trunk') else 1.6
+                l=shapely.LineString(P); w=2.6 if r['class'] in('motorway','trunk') else .9   # heights.py believes only what lies well inside the road, and a street is narrow there
+               
                 for d in np.arange(min(3,l.length/2),l.length,9):
                     p,z=l.interpolate(d),l.interpolate(min(l.length,d+1)); y=l.interpolate(max(0,d-1)); h=math.hypot(z.x-y.x,z.y-y.y) or 1; ask+=[(*G.utm(p.x-(z.y-y.y)/h*o,p.y+(z.x-y.x)/h*o),on) for o in(-w,w)]
     print(len(out),'pieces of road,',len(ask),'heights to ask for',flush=True)
@@ -63,8 +67,10 @@ def main(ov,reg,planned,base):
     deep=[shapely.LineString(w['p']).buffer(14) for w in out if w['t'].get('tunnel')]; DT=shapely.STRtree(deep)   # the ground over a tunnel says nothing of the road in it
     lev=[[x,y,str(v)] for x,y,v in load(reg+'/level.json') if not deep or not len(DT.query(shapely.Point(G.loc([x,y])[0]),predicate='within'))]
     TR=shapely.STRtree([l.buffer(13,cap_style=2) for l,*_ in ends]); held=0
+    decks=[shapely.LineString(w['p']).buffer(9) for w in out if w['t'].get('bridge')]; KT=shapely.STRtree(decks)
     for q in ask:
         a,b=have[key(q)]
+        if not q[2] and len(KT.query(shapely.Point(G.loc(q[:2])[0]),predicate='within')): continue   # under a bridge the survey guesses the ground from what lies beside it
         if len(TR.query(shapely.Point(G.loc(q[:2])[0]),predicate='within')): held+=1; continue
         if a is not None: lev.append([q[0],q[1],str(round(a+(b if q[2] and b and b<25 else 0),2))])   # on a bridge what stands above the bare ground is the bridge
     for l,h,_ in ends:   # where a finished road comes in, close enough together to outweigh the laser

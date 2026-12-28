@@ -95,7 +95,10 @@ print('ribbons',len(segs),'live',int(live.sum()),round(time.time()-t0,1))
 def gaps(sel,rad): 
     U=unary_union([Q[i].buffer(.01) for i in np.flatnonzero(sel)]); F=U.buffer(rad,quad_segs=3,join_style=2,mitre_limit=2).buffer(-rad-.02,quad_segs=3,join_style=2,mitre_limit=2).difference(U.buffer(.005)); return [p for p in polys(F) if p.area>.6]
 big=np.array([w['t']['highway'] in('trunk','motorway','trunk_link','motorway_link') for w in X])[SJ]
-gp=gaps(live&big&~brid[SJ],4)+gaps(live&big&(SR<-2.5)&fast[SJ],7.5)+gaps(live&~big&~brid[SJ],1.2)+gaps(live&brid[SJ],.7); print('gaps',len(gp),round(sum(p.area for p in gp)),round(time.time()-t0,1)); GT=STRtree(gp)
+gp=gaps(live&big&~brid[SJ],4)+gaps(live&big&(SR<-2.5)&fast[SJ],7.5)+gaps(live&~big&~brid[SJ],1.2)+gaps(live&brid[SJ],.7)
+AP=np.array([bool(w.get('apart')) for w in X]); qt=np.array([bool(w['t'].get('quiet') and not w.get('apart')) for w in X])[SJ]&live
+if qt.any(): one_=qt|live&~big&~AP[SJ]&shapely.dwithin(Q,unary_union(list(Q[qt])),5); gp=[p for p in gp if not one_[QT.query(p.buffer(.3),predicate='intersects')].any()]+gaps(live&brid[SJ]&~one_,.7)+gaps(one_,2.7)   # the parts of one bridge and what leads onto it: one deck from railing to railing
+print('gaps',len(gp),round(sum(p.area for p in gp)),round(time.time()-t0,1)); GT=STRtree(gp)
 # the bridges of ordinary streets over a cutting: from wall to wall, and joined where only a slit would be left between them
 low=np.flatnonzero(live&~tunnel[SJ]&((h[SA]-g[SA]+h[SB]-g[SB])/2<-2)); LQ=STRtree(Q[low]); OBp=[]; ids_={w['id'] for w in X}
 for o in d['OB']:
@@ -119,7 +122,9 @@ for i,p in enumerate(OBp):
 print('street bridges',len(OBp),'joints',len(add)); OBp+=add; OT=STRtree(OBp)
 class Cell:
     __slots__=('q','a','b','hw','j')
-    def __init__(s,q): s.q=q; s.a=PA[q]; s.b=PB[q]; s.hw=SH[q]; s.j=SJ[q]
+    def __init__(s,q):
+        q=np.asarray(q); k=np.hypot(*(PB[q]-PA[q]).T)>.05; q=q[k] if k.any() else q   # a piece without length seems to lie next to everything
+        s.q=q; s.a=PA[q]; s.b=PB[q]; s.hw=SH[q]; s.j=SJ[q]
     def __call__(s,P,ref,full=False):
         """height of the road at points P, from every road within reach on the level ref"""
         P=np.asarray(P,float).reshape(-1,2); m=np.abs(hm[s.q]-ref)<2.1
@@ -163,6 +168,7 @@ def work(ks):
             return i
         for i in range(len(L)):
             for k in range(i):
+                if AP[L[i][1]]!=AP[L[k][1]]: continue
                 if shapely.distance(L[i][2],L[k][2])>.3: continue
                 x=shapely.intersection(L[i][2],L[k][2]); c=x.representative_point() if x.area>.05 else shapely.shortest_line(L[i][2],L[k][2]).centroid; c=[[c.x,c.y]]
                 if abs(L[i][3](c,L[i][0])[0]-L[k][3](c,L[k][0])[0])<1: up[root(i)]=root(k)
@@ -179,8 +185,9 @@ def work(ks):
             r=float(np.mean(hm[q])); k=sorted((i for i,x in enumerate(refs) if abs(x-r)<2),key=lambda i:min((shapely.distance(a[2],f) for a in G[i]),default=9))
             if k: extra[k[0]].append((f,q))
             else: refs.append(r); G.append([]); extra.append([(f,q)])
-        cu_cut=1
+        cu_cut=1; every=near
         for c,r,ex in zip(G,refs,extra):
+            near=every[AP[SJ[every]]==(bool(c) and bool(AP[c[0][1]]))]; near=near if len(near) else every; E=Cell(near)   # a walkway with a height of its own and the cars beside it do not share theirs
             cov=[a[2] for a in c if tunnel[a[1]]]+[f for f,q in ex if tunnel[SJ[q]].mean()>.5]; opn=[a[2] for a in c if not tunnel[a[1]]]; med=[f for f,q in ex if tunnel[SJ[q]].mean()<=.5]
             if cu_cut is not None and len(G)>1:
                 me=[a[2] for a in c]; up_=[a[2] for x,rr in zip(G,refs) if x is not c and 0<rr-r<4 for a in x]

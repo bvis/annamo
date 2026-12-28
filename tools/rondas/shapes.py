@@ -42,6 +42,8 @@ def work2(rg):
     S0=np.array(S0); mid=(S0[:,1:3]+S0[:,3:5])/2+S0[:,5:7]*.12; W_=[]
     hit=collections.defaultdict(list)
     for a,b_ in TREE.query(shapely.points(mid),predicate='intersects').T: hit[a].append(b_)
+    for a,b_ in TREE.query(shapely.points(mid+S0[:,5:7]*.4),predicate='intersects').T:
+        if a not in hit and b_!=S0[a,0]: hit[a].append(b_)   # a slit that a foot would not fit in is no edge
     for k,s in enumerate(S0):
         skip=False
         i=int(s[0]); A,B_=s[1:3],s[3:5]; y=ev(i,[A,B_]); cov=parts[i][3]; br=parts[i][4]; o=hit.get(k,[]); same=None; low=None

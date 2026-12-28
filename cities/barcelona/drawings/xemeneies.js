@@ -1,5 +1,6 @@
-import { THREE, box, rod, tint, hash, drum, flat } from '../../../src/landmarks/kit.js';
-import { XEMENEIES } from './skylinePlan.js';
+import { Sheet, THREE, box, rod, tint, hash, drum, flat } from '../../../src/landmarks/kit.js';
+import { once, walls } from '../../../src/landmarks/shapes.js';
+import { TURBINES, XEMENEIES } from './skylinePlan.js';
 /* The three chimneys of Sant Adrià: on each an oval boiler house split by a passage that is open to the sea, and the shaft on top.
    Places and outlines from the Catastro, heights from the laser survey: 95 m to the roof, 176 the concrete, 200 the steel, all above the sea. The rest by eye. */
 const YAW = .75, A = 14.6, B = 19.7, GAP = 8.8, ROOF = 90, HIGH = 171, TOP = 195; // x runs along the turbine hall, z to the sea
@@ -29,3 +30,19 @@ export function chimney(w, n) {
   for (let i = 0; i < 24; i++) { const p = k => [A * .97 * Math.cos(k * Math.PI / 12), ROOF + 1, B * .97 * Math.sin(k * Math.PI / 12)]; P.push(rod(p(i), p(i + 1), .06, STEEL, .06, 4)); }
   w.put(F, P);
 }
+
+/** One bay of the turbine hall: stained concrete between piers, two bands of window behind grids, a boarded door. */
+const bay = once(() => {
+  const W = 15.5, s = new Sheet(W, 35.3, 34), g = s.g; s.r(0, 0, W, 35.3, '#b3a995');
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 12; j++) s.r(i * 3.1, j * 2.95, 3.06, 2.9, `rgba(${hash(i, j, 4) < .5 ? '70,58,46' : '235,225,205'},${.03 + .08 * hash(i, j, 7)})`);
+  for (const [y, h] of [[8.5, 8.2], [21.5, 7.4]]) {
+    s.r(1.7, y - .5, W - 3.4, h + 1, '#8f8573').r(2, y, W - 4, h, '#2b2c2b');
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) if (hash(i, j, y) < .4) s.r(2 + i * .958, y + j * h / 6, .9, h / 6 - .06, hash(i, j, 9) < .5 ? '#4d5a58' : '#6f7872');
+    for (let i = 0; i <= 12; i++) s.r(1.96 + i * .958, y, .09, h, '#a59b87'); for (let j = 0; j <= 6; j++) s.r(2, y + j * h / 6 - .04, W - 4, .09, '#a59b87');
+  }
+  s.r(5.4, 0, 4.7, 5.6, '#5d5148').r(5.7, 0, 4.1, 5.3, '#6e4a38'); for (let i = 1; i < 6; i++) s.r(5.7 + i * .68, 0, .06, 5.3, '#4a3227');
+  for (const [x, l] of [[2.6, 7], [6.9, 11], [11.8, 6], [13.6, 9]]) { const q = g.createLinearGradient(0, 35, 0, 35 - l); q.addColorStop(0, 'rgba(50,40,32,.4)'); q.addColorStop(1, 'rgba(50,40,32,0)'); s.r(x, 35 - l, 1.1, l, q); }
+  s.r(0, 0, 1, 35.3, '#a1978362').r(W - .06, 0, .06, 35.3, '#6b6153').r(0, 33.9, W, 1.4, '#9d937f').r(0, 33.8, W, .16, 'rgba(40,30,20,.5)').r(0, 18.6, W, 1, '#a89e8a').r(0, 18.45, W, .16, 'rgba(40,30,20,.45)');
+  return s;
+});
+export function turbines(w) { walls(w, TURBINES, bay(), 0, 35.3); w.cap(TURBINES, 34.6, '#8f8879'); w.block(TURBINES, -6, .02, '#8f8573'); }

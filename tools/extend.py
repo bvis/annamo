@@ -5,7 +5,8 @@ usage: python tools/extend.py plan division_area.json plan.json [I_J ...]
   they need. Squares named as I_J are planned too, so that they can be built again and compared with the ones in the game.
   It reads public/world as it is, so run it before anything new is written there.
 
-       python tools/extend.py heights mtm_dir relief.npz plan.json out.npz [base_dir]
+       python tools/extend.py heights mtm_dir relief.npz plan.json out.npz [base_dir [land.json]]
+       python tools/extend.py shore land.json      Overture's land: where it says land, nothing past the map lies under the sea
   a height grid for the whole city that keeps the game's own heights under everything already built, and turns over to fresh
   ones over BLEND metres, from SHELF metres beyond it.
 
@@ -172,11 +173,11 @@ def grid(world=WORLD):
     """The height grid of the game, as src/shared/land.js reads it."""
     L=json.load(open(world+'/heights.json')); nx,nz=L['nx'],L['nz']; D=np.array(L['d'][:nx*nz]).reshape(nz,nx)
     D[:,0]=np.cumsum(D[:,0]); return np.cumsum(D,1)/10,L['x0'],L['z0']
-def heights(mtm,relief,planned,out,base=WORLD):
+def heights(mtm,relief,planned,out,base=WORLD,*coast):
     p=json.load(open(planned))
     with tempfile.TemporaryDirectory() as tmp:
         json.dump(dict(p,tiles=p['all']),open(tmp+'/plan.json','w'))
-        subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'heights.py'),mtm,relief,tmp+'/plan.json',tmp+'/h.npz'],check=True)
+        subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'heights.py'),mtm,relief,tmp+'/plan.json',tmp+'/h.npz',*coast],check=True)
         z=np.load(tmp+'/h.npz'); h,x0,z0=z['h'].copy(),int(z['x0']),int(z['z0'])
     old,ox,oz=grid(base); ground,_=built(base); step=16
     X,Z=np.meshgrid((np.arange(old.shape[1])+ox)*step,(np.arange(old.shape[0])+oz)*step)
@@ -189,8 +190,18 @@ def heights(mtm,relief,planned,out,base=WORLD):
     if ways: w=np.maximum(w,np.clip(1-(shapely.distance(shapely.points(X.ravel(),Z.ravel()),unary_union(ways)).reshape(X.shape)-30)/60,0,1)*(old>SEA))
     part[:]=np.round(old*w+part*(1-w),2)
     np.savez_compressed(out,h=h,x0=x0,z0=z0); print('grid',h.shape,'kept',int((w==1).sum()),'blended',int(((w>0)&(w<1)).sum()))
+def shore(coast,base=WORLD):
+    """The far country in city.json lifted out of the water where Overture's land says it is land: by height alone the low coast was taken for sea."""
+    from scipy.ndimage import distance_transform_edt
+    c=json.load(open(base+'/city.json')); b=c['beyond']; n,m,s=b['n'],b['m'],b['s']; D=np.array(b['d'],float).reshape(m,n); D[:,0]=np.cumsum(D[:,0]); h=np.cumsum(D,1)
+    X,Z=np.meshgrid(b['x0']+np.arange(n)*s,b['z0']+np.arange(m)*s); dry=np.zeros(X.shape,bool)
+    for r in json.load(open(coast))['rows']:
+        if r.get('subtype')=='land' and r['geometry']['type']!='Point': dry|=shapely.contains_xy(G.geom(r).buffer(-30),X,Z)
+    least=np.clip(distance_transform_edt(dry)*s/50,1,5).round(); low=dry&(h<least); h[low]=least[low]; h=h.astype(int)
+    q=np.diff(h,axis=1,prepend=0); q[1:,0]=np.diff(h[:,0]); b['d']=q.ravel().tolist(); json.dump(c,open(base+'/city.json','w'),ensure_ascii=False,separators=(',',':')); print('far country lifted out of the sea',int(low.sum()),'of',low.size)
 if __name__=='__main__':
     if sys.argv[1]=='plan': plan(sys.argv[2],sys.argv[3],sys.argv[4:])
-    elif sys.argv[1]=='heights': heights(*sys.argv[2:7])
+    elif sys.argv[1]=='heights': heights(*sys.argv[2:8])
+    elif sys.argv[1]=='shore': shore(sys.argv[2])
     elif sys.argv[1]=='merge': merge(*sys.argv[2:5])
     else: sys.exit(__doc__)
