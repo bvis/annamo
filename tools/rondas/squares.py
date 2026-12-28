@@ -259,10 +259,18 @@ for k in sorted(set(R)|set(holes)):
                 if z is None: out.append(q)
                 else: lost[nm]+=1; out+= z if nm=='raised' else [[q[0],p] for p in z] if nm=='green' else [[p,q[1]] for p in z]
             if nm in t: t[nm]=out
+        # a crossing that loses a good part to the road goes whole, and so does a splinter of pavement left at its side
+        band=[(LineString(np.array(q[:4]).reshape(2,2)/10+o).buffer(q[4]/20+.3,cap_style=2),q) for q in t.get('zebra',[])]
+        gone=unary_union([b for b,_ in band if b.intersection(U).area>.25*b.area]); lost['zebra']+=len(band)
+        if 'zebra' in t: t['zebra']=[q for b,q in band if b.intersection(U).area<=.25*b.area]; lost['zebra']-=len(t['zebra'])
+        slim=lambda r:(g:=shapely.make_valid(Polygon(pts(r[0],o)))).area<3 and g.buffer(-.35).is_empty and g.distance(U)<6
+        if 'raised' in t: n=len(t['raised']); t['raised']=[r for r in t['raised'] if len(r[0])<6 or not slim(r)]; lost['splinters']+=n-len(t['raised'])
+    else: gone=Polygon()
     for nm in('marks','stop','bars','cycle'):
         out=[]; mp={}
         for n,q in enumerate(t.get(nm,[])):
             P=pts(q[1:] if nm=='marks' else q,o); l=LineString(P) if len(P)>1 else None
+            if nm=='bars' and l is not None and gone.contains(l.centroid): lost[nm]+=1; continue
             if l is None or not l.intersects(U): mp[n]=len(out); out.append(q); continue
             lost[nm]+=1; g_=l.difference(U)
             for z in ([g_] if g_.geom_type=='LineString' else list(getattr(g_,'geoms',[]))):

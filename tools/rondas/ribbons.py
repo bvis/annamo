@@ -86,6 +86,10 @@ SR=np.array([(rel[a]+rel[b])/2 for a,b in zip(SA,SB)]); hm=(h[SA]+h[SB])/2
 # a street leading down only leaves the ordinary ground where it is really lower
 live=~(lead[SJ]&(np.minimum(rel[SA],rel[SB])>-.02)&(np.maximum(rel[SA],rel[SB])<.02))
 live|=H(*((px[SA]+px[SB])/2).T)<1.5
+# beside the tram's own strip the lanes go on as one surface, also where a street joins them on the ground
+ql=np.array([bool(w['t'].get('quiet') and not w.get('apart')) for w in X])[SJ]&lead[SJ]&live; dr=px[SB]-px[SA]; dr=dr/(np.hypot(*dr.T)+1e-9)[:,None]
+if ql.any():
+    QL=np.flatnonzero(ql); c_=np.flatnonzero(~live&lead[SJ]); a_,b_=STRtree(Q[QL]).query(Q[c_],predicate='dwithin',distance=5); live[c_[a_[np.abs((dr[c_[a_]]*dr[QL[b_]]).sum(1))>.95]]]=True
 raisedlead=lead[SJ]&(np.maximum(rel[SA],rel[SB])>=.02)&~np.array([False]*len(SJ))
 near_over=set(); 
 for w in X:
@@ -198,6 +202,7 @@ def work(ks):
                 if up_ and me:
                     z=unary_union(up_); cov=[q.difference(z) for q in cov]; opn=[q.difference(z) for q in opn]; med=[q.difference(z) for q in med]
             cu=unary_union(cov) if cov else Polygon(); ou=unary_union(opn).difference(cu) if opn else Polygon(); mu=unary_union(med).difference(cu).difference(ou) if med else Polygon()
+            if qt[near].any() and not mu.is_empty: z=mu.buffer(2,join_style=2).buffer(-2,join_style=2).intersection(ou); mu=unary_union([mu,z]); ou=ou.difference(z)   # the strip beside the tram is not nibbled by its bends
             ctr=np.array([[u*C+C/2,v*C+C/2]]); y=E(ctr,r)[0]; lids=[]
             for k in OT.query(B,predicate='intersects'):
                 z=OBp[k].intersection(unary_union([ou,mu]))

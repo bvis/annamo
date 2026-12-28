@@ -76,6 +76,30 @@ for w in X:
     l,r=(.9,1.6) if fast else (.7,1.3) if link and n==1 else (.6,.8) if link else (.4,.4); 
     if not w['one']: l=r=.8
     w['sl'],w['sr']=l,r; w['hw']=n*lw/2+(l+r)/2
+if LASER:   # the map lets the street along a cutting overlap the roads down in it: it moves over until it lies beside the wall, or beside a slip road until the two come together
+    cuts=[w for w in X if w['k']=='way' and lay(w['t'])<0 and not under(w['t'])]; CT=STRtree([w['g'] for w in cuts]); by={}; ends=collections.defaultdict(set); [ends[n].add(w['id']) for w in X for n in w['n']]
+    for w in lead:
+        if lay(w['t'])<0 or w['t'].get('bridge') not in(None,'no') or not len(CT.query(w['g'].buffer(20),predicate='intersects')): continue
+        n_,p_=[w['n'][0]],[w['p'][0]]
+        for i,(a,b) in enumerate(zip(w['p'],w['p'][1:])):   # a corner every six metres
+            a,b=np.array(a,float),np.array(b,float); c=max(1,int(np.ceil(np.hypot(*(b-a))/6))); p_+=[(a+(b-a)*k/c).tolist() for k in range(1,c)]+[b.tolist()]; n_+=[('by',w['id'],i,k) for k in range(1,c)]+[w['n'][i+1]]
+        w['n'],w['p']=n_,p_; p=np.array(p_)
+        for i,n in enumerate(n_):
+            u=p[min(i+1,len(p)-1)]-p[max(i-1,0)]; u/=np.hypot(*u)+1e-9; z=p[i].copy(); away=None
+            for c in sorted(CT.query(Point(z).buffer(20),predicate='intersects'),key=lambda c:-cuts[c]['hw']):
+                c=cuts[c]; m=c['g'].project(Point(z)); L_=c['g'].length
+                k=min(L_-1,max(1,m)); e,f,o=(np.array(c['g'].interpolate(k+t).coords[0]) for t in(-1,1,0)); v=(f-e)/2; past=max(0,abs(float((z-o)@v))-1)   # it begins to move a little before the mouth
+                if past>16: continue
+                r=np.array([-v[1],v[0]]); d=float((z-o)@r); go=w['hw']+c['hw']+.3-abs(d); fade=min(1,(16-past)/8)
+                for q,far in((c['n'][0],m),(c['n'][-1],L_-m)):
+                    if q in(n_[0],n_[-1]): fade=min(fade,max(0,(far-25)/35))
+                if abs(u@v)<.95: continue
+                if away is None: away=r*np.sign(d)   # outside the widest of them, and so outside the others
+                go=max(0,go+abs(d)-d*np.sign(away@r)) if go>0 or d*np.sign(away@r)<0 else 0; z=z+away*go*fade
+            if np.hypot(*(z-p[i]))>np.hypot(*by.get(n,(0,0))): by[n]=z-p[i]
+    for w in X:
+        if by.keys()&set(w['n']): w['p']=[(np.array(q,float)+by.get(n,0)).tolist() for n,q in zip(w['n'],w['p'])]; w['g']=LineString(w['p'])
+    print('moved off a cutting',len(by),'corners, most',round(max((np.hypot(*v) for v in by.values()),default=0),1))
 print('ways',len(main),len(lead),round(sum(w['g'].length for w in main)),round(sum(w['g'].length for w in lead)),round(time.time()-t0,1))
 # spot heights
 P=[]
@@ -205,6 +229,8 @@ if LASER:   # a road does not hold on to the one that crosses over it
         g_=X[i if BR[i] else j]['g']; p=X[i]['g'].intersection(X[j]['g']).representative_point(); return min(p.distance(Point(g_.coords[k])) for k in(0,-1))<12
     far={(i,j) for i,j in {*zip(smp[qa[ok],0].tolist(),SG[qb[ok],0].tolist())} if not set(X[i]['n'])&set(X[j]['n']) and lay(X[i]['t'])!=lay(X[j]['t']) and X[i]['g'].crosses(X[j]['g']) and not foot_of(i,j)}
     ok&=np.array([(i,j) not in far for i,j in zip(smp[qa,0].tolist(),SG[qb,0].tolist())])
+    # nor does the street along the edge of a cutting go down with the road in it, though the map lets the two overlap
+    CUT=np.array([w['k']=='way' and lay(w['t'])<0 for w in X]); EDGE=np.array([w['k']=='lead' and lay(w['t'])>=0 and not BRI(w) for w in X]); ok&=~(EDGE[i_]&CUT[j_]|CUT[i_]&EDGE[j_])
 
 o=np.lexsort((dd,SG[qb,0],qa)); o=o[ok[o]]; key=qa[o]*10000+SG[qb[o],0]; _,f_=np.unique(key,return_index=True); o=o[f_]; PN,PA,PB,PTT=smp[qa[o],1],SG[qb[o],1],SG[qb[o],2],tc[o]; print('samples beside another road',len(PN))
 TW=np.where(LASER&(dd[o]<HW[smp[qa[o],0]]+HW[SG[qb[o],0]]-3),30.,4.)   # two that lie on top of one another are one

@@ -135,7 +135,7 @@ export const BUSES = {
 /** One place, two names. */
 export const HUBS = { 'Plaça Catalunya': 'Catalunya', 'Plaça Espanya': 'Espanya', Provença: 'Diagonal' };
 /** Stations whose name the voice in the train says otherwise than it is written: numbers and short forms in full. */
-export const SPOKEN = { 'Aeroport T1': 'Aeroport, terminal u', 'Aeroport T2': 'Aeroport, terminal dos', 'Alfons X': 'Alfons desè', 'Jaume I': 'Jaume primer', 'Pl. Molina': 'Plaça Molina', 'Av. Tibidabo': 'Avinguda Tibidabo', 'ZAL | Riu Vell': 'Zal, Riu Vell' };
+export const SPOKEN = { 'Aeroport T1': 'Aeroport, terminal u', 'Aeroport T2': 'Aeroport, terminal dos', 'Alfons X': 'Alfons desè', 'Jaume I': 'Jaume primer', 'Pl. Molina': 'Plaça Molina', 'Av. Tibidabo': 'Avinguda Tibidabo', 'ZAL | Riu Vell': 'Zal, Riu Vell', 'Estació St.Adrià': 'Estació Sant Adrià' };
 /** Short forms in the names of stops, and what the voice says for them. */
 export const SHORT = [['Av\\.?', 'Avinguda'], ['Pg\\.?', 'Passeig'], ['Pl\\.?', 'Plaça'], ['Ctra\\.', 'Carretera'], ['Rda\\.', 'Ronda'], ['Rbla\\.', 'Rambla'], ['Trav\\.', 'Travessera'], ['Sta\\.', 'Santa'], ['Sant\\.', 'Sant'], ['Gral\\.', 'General'], ['Dr\\.', 'Doctor'], ['Km\\.?', 'quilòmetre'], ['C\\/', 'Carrer '], [/Z\.(?=Univ)/, 'Zona ']];
 /** Metro stations read from photographs of the real ones. PHOTOS.md says which. What no photograph shows is marked as a guess. */

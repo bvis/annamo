@@ -7,12 +7,18 @@ const YAW = .75, A = 14.6, B = 19.7, GAP = 8.8, ROOF = 90, HIGH = 171, TOP = 195
 const CONCRETE = new THREE.Color('#c3b8a4'), DIRT = '#77675a', RUST = '#6e4236', DARK = '#2a2724', STEEL = '#a9adad';
 const grey = (i, j, k) => '#' + CONCRETE.clone().multiplyScalar(.9 + .14 * hash(i, j, k)).getHexString();
 export function chimney(w, n) {
-  const F = { x: XEMENEIES[n][0], z: XEMENEIES[n][1], yaw: YAW }, P = [], N = 18, H = 9, from = Math.asin(GAP / B), slab = (x, z0, z1, y0, y1, c) => P.push(box(x * 2, y1 - y0, z1 - z0, 0, (y0 + y1) / 2, (z0 + z1) / 2, c));
+  const F = { x: XEMENEIES[n][0], z: XEMENEIES[n][1], yaw: YAW }, P = [], N = 18, H = 15, from = Math.asin(GAP / B), slab = (x, z0, z1, y0, y1, c) => P.push(box(x * 2, y1 - y0, z1 - z0, 0, (y0 + y1) / 2, (z0 + z1) / 2, c));
   for (const s of [-1, 1]) {
     const ring = Array.from({ length: N + 1 }, (_, i) => { const t = from + (Math.PI - 2 * from) * i / N; return [A * Math.cos(t) * s, B * Math.sin(t) * s]; });
     for (let i = 0; i < N; i++) for (let j = 0; j < H; j++) {
       const [a, b] = [ring[i + 1], ring[i]], y = j ? ROOF * j / H : -6, Y = ROOF * (j + 1) / H, nx = (a[0] + b[0]) / A ** 2, nz = (a[1] + b[1]) / B ** 2, l = Math.hypot(nx, nz);
       P.push(flat([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], Y, b[1]], [a[0], Y, a[1]]], [nx / l, 0, nz / l], grey(i, j, n * 2 + (s > 0))));
+    }
+    // the joints of the shuttering, and rust that has run down from them, most on the side towards Badalona
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [ring[i + 1], ring[i]], nx = (a[0] + b[0]) / A ** 2, nz = (a[1] + b[1]) / B ** 2, l = Math.hypot(nx, nz), n_ = [nx / l, 0, nz / l], at = (p, y) => [p[0] + n_[0] * .05, y, p[1] + n_[2] * .05], mix = f => [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f];
+      for (let j = 1; j < H; j += 2) P.push(flat([at(a, ROOF * j / H - .12), at(b, ROOF * j / H - .12), at(b, ROOF * j / H + .12), at(a, ROOF * j / H + .12)], n_, '#9d917d'));
+      if (hash(i, s + 3, n * 7) < (s > 0 ? .6 : .25)) { const f = hash(i, n, 3) * .6, y = ROOF * (1 + 2 * Math.floor(1 + hash(i, n, 5) * 6)) / H, d = 6 + hash(i, n, 9) * 16, w = .1 + hash(i, n, 4) * .2, p = mix(f), q = mix(f + w); P.push(flat([at(mix(f + w * .6), y - d), at(mix(f + w * .4), y - d), at(p, y), at(q, y)], n_, '#a67f62')); }
     }
     P.push(flat(ring.map(([x, z]) => [x, ROOF, z]).reverse(), [0, 1, 0], '#b3a893'));
     const e = Math.abs(ring[0][0]); P.push(flat([[-e * s, -6, GAP * s], [e * s, -6, GAP * s], [e * s, ROOF, GAP * s], [-e * s, ROOF, GAP * s]].reverse(), [0, 0, -s], DIRT));
