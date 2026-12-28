@@ -176,6 +176,7 @@ async function boot(saved = {}) {
   await tiles.settle(me.x,me.z,radius,p=>progress(.44+p*.27));
   await step(.72,'Fitting windows and balconies');
   await skinSettle(me.x,me.z);
+  await step(.74,'Reticulating splines');
   me.y=me.gy=ground.height(me.x,me.z);
   const streets = streetFinder(tiles), allStreets = city.count, found = new Set(store.get('streets', [])), LAND = city.finds, seen = new Set(store.get('lands', []));
   let bench = null;
