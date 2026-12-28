@@ -2,6 +2,7 @@
    survey (public/world). Nothing here touches the page, so tests and the build can read it too. Metres count from Sepúlveda with
    Villarroel, x east, z south. Another city has a file like this one: see "More than one city" in the README.
    Only values stand here, no functions. What a city lacks it leaves out, and the game then does without: no `null`, no empty list. */
+export { default as ROOFS } from './roofs.json' with { type: 'json' };
 import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
 export { STATIONS as RADIO } from './radio.js';

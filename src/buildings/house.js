@@ -1,4 +1,4 @@
-import { hipRoof } from './hip.js';
+import { measuredRoof } from './roof.js';
 import { STOREY } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { WINDOWS } from '#city/scenery';
@@ -51,13 +51,22 @@ export function build(site, house) {
 // ---- the roof
 function roof(site, house) {
   const { u, b, n, ar, pub, h, rings, shell } = house, wide = pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
-  const hip = hipRoof(house);
-  if (hip) {
-    // The front already includes a band of plaster above the windows.
-    u.top = h + .9;
-    u.roofSteps = hip.steps;
-    house.alone = true;
-    for (const face of hip.faces) shell.poly([face.ring], u.top, 1 / 1.6, LAY.roof, WHITE, face);
+  if (u.roof && !house.booth && !house.mark) {
+    const { faces, steps, ends } = measuredRoof(rings, u.roof);
+    // Keep the existing wall and cornice heights. The survey supplies the rise above them.
+    const top = u.top = h + .9;
+    u.roofSteps = steps;
+    if (n <= 2 && !pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
+    const sheet = wide || u.roof[2] < 100;
+    for (const face of faces) shell.poly([face.ring], top, .625, sheet ? LAY.plain : LAY.roof,
+      sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE, face);
+    const color = site.look(b, n, pub, house.part).col;
+    for (const [[x,z],[X,Z],a,c] of ends) {
+      const len = Math.hypot(X-x,Z-z);
+      if (len < .001) continue;
+      shell.quad([X,top,Z], [x,top,z], [x,top+a,z], [X,top+c,Z], [(Z-z)/len,0,(x-X)/len],
+        0, 0, len/3, Math.max(a,c)/3, LAY.plain, 1, 0, color);
+    }
     return;
   }
   shell.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);

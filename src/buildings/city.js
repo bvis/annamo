@@ -1,3 +1,4 @@
+import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL} from './business.js';
@@ -226,7 +227,9 @@ function special({ t, own, pics, known, plants }, ui, u) {
 /** The houses of one tile. */
 export function* raise(t) {
   kit ??= stock(); const site = prepare(t); let busy = 0;
+  const roofs = FACTS.ROOFS?.[t.i + '_' + t.j];
   for (const [ui, u] of t.W.units.entries()) {
+    if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
     if (special(site, ui, u)) continue;
     const house = survey(site, ui, u); if (++busy % 40 === 0) yield;
     Up.by = u.base; build(site, house);
