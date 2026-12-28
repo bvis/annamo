@@ -36,6 +36,7 @@ export const small = (t, u) => marketCover(t, u) || streetPavilion(t, u);
 export const falls = cascade;
 /** Street furniture in shapes other than the shared ones. */
 export const PROPS = {};
+export { BUS_BADGES } from './drawings/busBadges.js';
 /** Windows and front doors are the photographed ones. */
 export const WINDOWS = {}, DOORS = {};
 /** Aranya as in src/player/swinger.js. */
