@@ -5,8 +5,6 @@ import {shopGLSL} from './shopRooms.js';
 import { hasHomes, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import {mountLanterns} from '../street/lampMount.js';
-import { marketCover } from './market.js';
-import { streetPavilion } from './pavilion.js';
 import { openRoof } from './canopy.js';
 import { hangSigns } from './shops.js';
 import { KINDS } from './trades.js';
@@ -15,7 +13,7 @@ import { interiorGLSL } from './interiors.js';
 import { SHROUD, shroud } from '../render/shroud.js';
 import { THREE, SPARE, hash, pick, box, ball, merge, tint, rod } from '../shared/util.js';
 import * as FACTS from '#city/facts';
-import { SPOTS, WALLS } from '#city/scenery';
+import { SPOTS, WALLS, small } from '#city/scenery';
 import { TILE } from '../shared/land.js';
 import { periodOf, styleOf } from './quarters.js';
 import { works as factoriesOf } from './factories.js';
@@ -201,7 +199,7 @@ function prepare(t) {
 }
 /** Houses that are not built like the others. */
 function special({ t, own, pics, known, plants }, ui, u) {
-  if (marketCover(t, u) || streetPavilion(t, u) || openRoof(t, u)) return u.open = true; // a roof on posts, see blocks.js
+  if (small(t, u) || openRoof(t, u)) return u.open = true; // a roof on posts, see blocks.js
   return known(u) || !own[u.b] && !pics.of?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
 }
 /** The houses of one tile. */

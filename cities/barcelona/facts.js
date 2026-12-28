@@ -5,6 +5,8 @@
 import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
 export { STATIONS as RADIO } from './radio.js';
+export { PHOTO_TOPS } from './photos.js';
+export { BRICK_MARKETS, CHURCHES } from './halls.js';
 
 export const CITY = 'Barcelona', GAME = 'SimBarna';
 /** What the browser keeps for the player is filed under this. A change would lose everybody's settings and finds. */
@@ -73,8 +75,9 @@ export const SIGHTS = [
   ['Santa Maria del Mar', ...at(2.1820, 41.3839), 32, 12], ['MACBA', ...at(2.1668, 41.3832), 36, 18], ['Casa Vicens', ...at(2.1507, 41.4035), 14, 8], ['Palau Nacional', ...at(2.1532, 41.3685), 85, 45],
   ['Magic Fountain', ...at(2.1517, 41.3712), 26, 10], ['Torre Glòries', ...at(2.1894, 41.4034), 24, 36], ['Camp Nou', ...at(2.1228, 41.3809), 125, 30], ['Las Arenas', ...at(2.1493, 41.3762), 58, 18], ['Hospital de Sant Pau', ...at(2.1744, 41.4116), 60, 40],
 ];
-/** Living statues of the lower Rambla, on a box, each in a pose of its own that never moves. x, z, the way they look, pose phase. Spots by eye. */
-export const STATUES = [[1257, 479], [1268, 498], [1279, 519], [1290, 541]];
+/** Living statues of the lower Rambla, on a box, each in a pose of its own that never moves: x, z, the way they look, the pose (`talk`, `umbrella` or `photo`) and the
+    moment of it at which they froze. Spots by eye. */
+export const STATUES = [[1257, 479, 2.7, 'talk', .17], [1268, 498, -.4, 'umbrella', .3], [1279, 519, 2.4, 'photo', .1], [1290, 541, -.6, 'talk', .31]];
 
 /** What a quarter was mostly built as, by height: up to 3 floors, up to 8, above. The first row with a word of the quarter's name counts, the last one for all the rest. */
 export const QUARTERS = [
@@ -89,9 +92,6 @@ export const QUARTERS = [
   [[''], ['low', 'mid', 'mid']],
 ];
 
-/** The Cascada in the Ciutadella: a pool between two arms of steps that climb to the terrace round the arch. Heights over the ground. */
-export const FALLS = { x: 2136.5, z: -882, yaw: 0, terrace: 6.8, ring: [[2109.4, -872], [2109.6, -876], [2122.6, -889.6], [2150.4, -889.5], [2163.6, -876.5], [2163.6, -872], [2150, -872], [2142.9, -879.9], [2128.4, -879.9], [2122.3, -872]],
-  pool: [[2103.4, -834], [2110, -828], [2123, -816.4], [2132, -813.7], [2142, -813.6], [2154, -818], [2161, -825.5], [2169.6, -834], [2169.6, -844], [2149.7, -844], [2149.7, -872], [2142.8, -879.7], [2128.5, -879.7], [2122.4, -871], [2122.4, -844.6], [2103.4, -844.6]] };
 /** How high a floor is. LOOKS would be looks of houses beside those in src/buildings/quarters.js, for QUARTERS to name. */
 export const STOREY = 3.2;
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */

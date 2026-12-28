@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { hash } from '../shared/hash.js';
-import { H, TILE } from '../shared/land.js';
 import { clamp } from '../shared/numbers.js';
 import { inside } from '../shared/ring.js';
 import { wet, noiseGLSL } from '../sky/weather.js';
@@ -10,7 +9,7 @@ import * as FACTS from '#city/facts';
 /* The sea with its swell and the surf on the beaches, still water in ponds and pools, and all that jumps in the fountains.
    Waves are drawn on a fan of triangles that goes along with the eye; further out the sea is flat and only its light moves.
    Which pond is what, where jets stand and how far it is to the shore: tools/water.py. */
-const COAST = FACTS.COAST, FALLS = FACTS.FALLS, WATER = FACTS.WATER;
+const COAST = FACTS.COAST, WATER = FACTS.WATER;
 let RECT = COAST?.shore ?? [0, 0, 1, 1]; // what shore.png covers: water.json says it, or else the city's facts
 const shoreVec = r => [r[0], r[1], 1 / (r[2] - r[0]), 1 / (r[3] - r[1])];
 export const U = {
@@ -215,21 +214,8 @@ export function throwJet(out, x, y, z, h, dx, dz, tone, thin, seed) {
 /** A thin stream that keeps together: from a spout, with this speed, for so many seconds. */
 function stream(out, x, y, z, v, T, n, size, tone, beat, seed) { for (let i = 0; i < n; i++) out.push([[x, y, z, i / n], [v[0] * (.98 + .04 * hash(seed, i)), v[1], v[2] * (.98 + .04 * hash(seed, i, 2)), T], [0, size, tone, beat]]); }
 const quad = [new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1)];
-/** Water falling over the rocks of the great cascade, and from the mouths of its griffins. */
-function cascade(rows, ox, oz, thin) {
-  const y = H(FALLS.x, FALLS.z), x = FALLS.x - ox, z = FALLS.z - oz, T = y + FALLS.terrace, foot = y + .22;
-  for (const [d, r, top] of [[1.4, 2.6, T - .4], [3.2, 3.6, T - 1.9], [5.2, 4.7, T - 3.6], [7.4, 6, T - 5.2]]) {
-    const low = Math.max(foot, top - 1.75); rows.push([[x, top + .06, z + d + 1.33, 0], [r * 1.45, low - top, 0, 1], [3, 1, 3, 0]]);
-    for (let i = 0; i < 7; i++) rows.push([[x + (i / 6 - .5) * r * 1.3, low + .12, z + d + 1.75, hash(i, d)], [0, 0, 0, 1], [2, .75, 3, i]]);
-  }
-  let s = 77; for (const k of [-1, 1]) for (const [a, d] of [[8.6, 12], [10.2, 22]]) {
-    stream(rows, x + k * a, y + 2.5, z + d + 1.4, [-k * 1.2, 1.5, 2.4], .85, 60 * thin, .03, 3, s, s++);
-    rows.push([[x + k * (a - 1), foot + .03, z + d + 3.4, .3], [0, 0, 0, 1], [2, .8, 3, 1]]);
-  }
-  for (let i = 0; i < 5; i++) throwJet(rows, x + (i - 2) * 6.5, foot, z + 47 - Math.abs(i - 2) * 2.5, 1.5, 0, 0, 0, thin, 90 + i);
-}
-/** Jets, bowls and the taps in the street of one tile. */
-export function* playFountains(t, taps = []) {
+/** Jets, bowls and the taps in the street of one tile, and what `falls` there: see src/landmarks/plainScenery.js. */
+export function* playFountains(t, taps = [], falls = () => {}) {
   const { ox, oz } = t, own = basinsAt(t.i, t.j), rows = [], thin = fine ? 1 : .5; let s = 1;
   const under = (x, z) => { for (const [p, y] of t.pans ?? []) if (inside(p[0], x, z)) return y; return null; };
   const bowls = (own.b ?? []).map(b => b.map(v => v / 10)), P = [], N = [], I = [], W = [], WI = [];
@@ -246,7 +232,7 @@ export function* playFountains(t, taps = []) {
   for (const [x, z, h, dx, dz, tone] of own.j ?? []) { const X = x / 10, Z = z / 10, y = under(X, Z); if (y === null) continue; throwJet(rows, X, y, Z, h / 10, dx / 10, dz / 10, tone, tone === 1 && h > 100 ? thin * 1.6 : thin, s++ + t.seed % 997); if (s % 40 === 0) yield; }
   // the taps in the street: a thin stream into the grating, all day or when someone presses the button
   for (const [x, z, a] of taps) { const c = -Math.sin(a), e = Math.cos(a); stream(rows, x + c * TAP.reach, t.height(x, z) + TAP.high, z + e * TAP.reach, [c * TAP.speed, 0, e * TAP.speed], .34, 14, .007, TAP.runs ? 0 : 2, hash(s, 3), s++); }
-  if (FALLS && Math.floor(FALLS.x / TILE) === t.i && Math.floor(FALLS.z / TILE) === t.j) cascade(rows, ox, oz, thin);
+  falls(t, { rows, thin, throwJet, stream });
   if (!rows.length) return; yield;
   // in no order, so that further off a part of them will do
   for (let i = rows.length - 1; i > 0; i--) { const j = Math.floor(hash(i, 11) * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }

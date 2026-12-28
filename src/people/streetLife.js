@@ -31,8 +31,8 @@ const idle=seed=>seed*7.3%1<.45 ? PHONE : WAIT;
 /** What somebody at a kiosk does: the seller mostly talks. */
 const atCounter=p=>p.role==='talks' || p.role==='seller' && p.seed<.6 ? TALK : WAIT;
 const AT_SIGHT={takes:SNAP,checks:PHONE,poses:TALK};
-/** The living statues: which way each looks, how it stands and at what moment of the pose it froze. */
-const STILL=[[2.7,TALK,.17],[-.4,WAIT_UMBRELLA,.3],[2.4,SNAP,.1],[-.6,TALK,.31]];
+/** How a living statue can stand. */
+const STILL={talk:TALK,umbrella:WAIT_UMBRELLA,photo:SNAP};
 const M=new THREE.Matrix4(), W=new THREE.Matrix4(), T=new THREE.Matrix4();
 
 class StreetLife {
@@ -251,9 +251,9 @@ class StreetLife {
   statues(){
     const {ground,plinths}=this, h=this.hour();
     if(h<10 || h>21.5) return;
-    STATUES.forEach(([x,z],i)=>{
+    STATUES.forEach(([x,z,yaw,still,moment],i)=>{
       if(this.away(x,z)>this.reach || !ground.raised(x,z)) return;
-      const y=ground.height(x,z), [yaw,pose,moment]=STILL[i];
+      const y=ground.height(x,z), pose=STILL[still];
       plinths.setMatrixAt(plinths.count++,W.makeTranslation(x,y,z));
       this.person(x,z,yaw,pose,(i*2+.5)/variants,moment,y+.465,0,{tone:2.5,extra:true}); // never moves: the phase stands still
       for(let k=0;k<3;k++){ // and a few who look on

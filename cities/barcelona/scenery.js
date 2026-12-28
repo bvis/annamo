@@ -10,6 +10,9 @@ import { talaia, avio, wheel, coaster } from './drawings/tibidabo.js';
 import { torreBaro } from './drawings/torrebaro.js';
 import { bare, RIDE_WALLS } from './drawings/ridgePlan.js';
 import * as flights from './drawings/steps.js';
+import { cascade } from './drawings/cascadaWater.js';
+import { marketCover } from './drawings/marketCover.js';
+import { streetPavilion } from './drawings/streetPavilion.js';
 import { SAGRADA } from './facts.js';
 
 export { LANDMARKS, SPARE } from './landmarks.js';
@@ -27,6 +30,10 @@ export const SPOTS = [
   { x: 565 + SAGRADA[0], z: 385 + SAGRADA[1], roof: h => h >= 27 ? 22 : Math.abs(h - 7.8) < .2 ? 17.6 : h, build: buildMonumental, mapped: true }, ...ICONS, talaia, avio, wheel, coaster, torreBaro,
 ];
 export const TEMPLE = { build: buildBasilica, at: SAGRADA };
+/** The canopies of Sant Antoni market, and the pavilion where Sepúlveda meets Comte d'Urgell. */
+export const small = (t, u) => marketCover(t, u) || streetPavilion(t, u);
+/** The water of the Cascada. */
+export const falls = cascade;
 /** Street furniture in shapes other than the shared ones. */
 export const PROPS = {};
 /** Windows and front doors are the photographed ones. */

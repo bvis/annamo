@@ -6,7 +6,7 @@ Versions and releases are automatic. Every push to `main` that passes the checks
 
 ## Cities
 
-The game in `src/` serves every city in `cities/`. Put names, places and words of a city into its folder, not into `src/`, and never let one city's page mention another's. See "More than one city" in the README. Drawings of a city's own places also belong to its folder.
+The game in `src/` serves every city in `cities/`. Put names, places and words of a city into its folder, not into `src/`, and never let one city's page mention another's. See "More than one city" in the README. Drawings of a city's own places also belong to its folder. They use the tools in `src/landmarks/` and `src/shared/`, and leave the page, keys, sounds and storage to the game; `tests/drawings.test.mjs` checks that.
 
 ## Folders
 
