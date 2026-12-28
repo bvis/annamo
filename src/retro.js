@@ -69,9 +69,10 @@ export function retroPicture(renderer, scene, cam) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), eye = new THREE.Camera();
   quad.frustumCulled = false;
   return {
-    warm() {
+    /** For the whole scene, or for one thing. */
+    warm(what = scene) {
       renderer.setRenderTarget(small);
-      try { return renderer.compileAsync(scene, cam); }
+      try { return renderer.compileAsync(what, cam, scene); }
       finally { renderer.setRenderTarget(null); }
     },
     cut() {},

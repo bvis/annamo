@@ -22,10 +22,11 @@ import { busGap, dodge, walkingPace } from './spacing.js';
 import { buses } from './buses.js';
 import { flow, busiest, draw, present } from './flow.js';
 import { contacts } from './contact.js';
+import { sharing } from './warm.js';
 import { THREE, hash, lerp, clamp, pick, box, rod, merge, tint } from './util.js';
 import { H, TILE } from './land.js';
 import { PROMENADE } from '#city/facts';
-import { GLASS, MODELS, Fleet, carPaint, dress, join } from './fleet.js';
+import { GLASS, MODELS, Fleet, carPaint, dress, join, oneOfEach } from './fleet.js';
 import { CROWD, Walkers, sitting } from './crowd.js';
 import { dusk, plates, seat } from './carSeats.js';
 import { farCar } from './farCar.js';
@@ -113,13 +114,12 @@ function variants(K,hi){
   return taxi;
 }
 
-const alike = g => { const o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); return o.setIndex(g.index); }; // shares every buffer
 const PAINT = ['#e9e9e6', '#e9e9e6', '#1b1c1f', '#8d9296', '#5b6066', '#27405e', '#7d1f22', '#c8c5ba', '#39443f', '#b7bcc0', '#884536', '#2f5965', '#ece7d9', '#213047', '#62755f', '#979594', '#481f32', '#b4925b'];
 /* our own shapes stand in far off, and where no good model was to be had: the delivery van */
 const plain = c => join([c.glass && dress(c.glass, { rough: GLASS }), c.paint && dress(c.paint, { paint: 1, rough: .3, metal: .1 }), dress(c.fix, { rough: .32 })].filter(Boolean));
 export function kinds(hi) {
   const mat = carPaint({ hi }), go = carPaint({ hi, rolling:true }), cab = carPaint({ hi, taxi: true }), K = {}, sign = dress(merge([box(.34, .12, .15, 0, MODELS.sedan.h - .015, .05, '#38d66b')]), { rough: .4 });
-  const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : alike(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
+  const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : sharing(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
   real('sedan',{hood:1.1,belt:.93,tail:.55});
   real('quatre',{hood:.7,tail:.45,belt:.89});
   real('alto', { hood: .7, tail: .1 }); real('fiat5', { hood: .6, tail: .15 }); real('deux', { hood: .9, tail: .3 }); real('q3', { belt: .95, tail: .2 }); real('tesla', { belt: 1, tail: .2 }); real('kombi', { hood: .3, belt: 1, tail: .05, van: 1 });
@@ -308,7 +308,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
         }
       }
       return best;
-    }, rail:[], cars:[...cars], transit, trams: updateTrams, phase, kinds: K, add, drop, streets: () => all, again() { transit.reset(); coaches = []; fresh = true; for (const c of cars) c.e = null; }, update(dt, me, cam) {
+    }, rail:[], cars:[...cars], transit, trams: updateTrams, phase, kinds: K, cast: () => oneOfEach(K), add, drop, streets: () => all, again() { transit.reset(); coaches = []; fresh = true; for (const c of cars) c.e = null; }, update(dt, me, cam) {
       const player=travel[me.travel]??travel.scooter; T += dt; this.clock=T; beat(T); const t = T % 34; phase[0] = t < 14 ? 2 : t < 16 ? 1 : 0; phase[1] = t >= 17 && t < 31 ? 2 : t >= 31 && t < 33 ? 1 : 0;
       if(this.quiet){
         // Retain the kerbside fleet, tram tracks, stops and the rider shadow.
@@ -573,7 +573,7 @@ export function buildPeople(scene, ground, tiles, hi) {
     movers.length = n; return movers;
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(); const tilt = new THREE.Matrix4(); let first = true, turn = 0, mixed = false, tracks = laid;
-  return { P, pack, birds, clearExtras(){ extras(null,null,null,true); }, T:0, zombies:false, impact(){}, again() { first = true; P.length = 0; pack.reset(); birds.reset(); }, update(dt, me, cam) { if (first) { if (!tiles.blocks(me.x, me.z).length) return; for (let i = 0; i < N; i++) { const lead = P[i - 1]?.mate === true ? P[i - 1] : null, dog = !lead && hash(i, 17) < DOGS ? pack.lead(i) : null, two = !lead && !dog && i < N - 1 && hash(i, 23) < PAIRS / (1 - DOGS), w = dog ? ownerBody(hash(i, 11)) % adults : lead ? companion(hash(i, 11)) : two ? hash(i, 11) * BODIES | 0 : hash(i, 11) * adults | 0, q = { dog, w, tone: .82 + hash(i, 12) * .3, yaw: null, ph: Math.random(), h: .95 + hash(i, 6) * .1, x: 0, z: 0, side: 0 }; if (lead) { q.lead = lead; lead.mate = q; q.x = null; q.r = null; if (q.w === lead.w) q.w = (q.w + 1) % BODIES; } else { if (two) q.mate = true; place(q, me); } P.push(q); } first = false; mixed = false; }
+  return { P, pack, birds, cast: () => [crowd.one()], clearExtras(){ extras(null,null,null,true); }, T:0, zombies:false, impact(){}, again() { first = true; P.length = 0; pack.reset(); birds.reset(); }, update(dt, me, cam) { if (first) { if (!tiles.blocks(me.x, me.z).length) return; for (let i = 0; i < N; i++) { const lead = P[i - 1]?.mate === true ? P[i - 1] : null, dog = !lead && hash(i, 17) < DOGS ? pack.lead(i) : null, two = !lead && !dog && i < N - 1 && hash(i, 23) < PAIRS / (1 - DOGS), w = dog ? ownerBody(hash(i, 11)) % adults : lead ? companion(hash(i, 11)) : two ? hash(i, 11) * BODIES | 0 : hash(i, 11) * adults | 0, q = { dog, w, tone: .82 + hash(i, 12) * .3, yaw: null, ph: Math.random(), h: .95 + hash(i, 6) * .1, x: 0, z: 0, side: 0 }; if (lead) { q.lead = lead; lead.mate = q; q.x = null; q.r = null; if (q.w === lead.w) q.w = (q.w + 1) % BODIES; } else { if (two) q.mate = true; place(q, me); } P.push(q); } first = false; mixed = false; }
     // no two of the same face side by side
     const twin = q => P.some(o => o !== q && o.r && o.w === q.w && Math.abs(o.x - q.x) + Math.abs(o.z - q.z) < 16); if (!mixed && P[0].x) { mixed = true; for (const q of P) for (let k = 0; k < 6 && q.r && twin(q); k++) q.w = recast(q); }
     for (let k = 0; k < 3; k++) { turn = (turn + 1) % N; const q = P[turn]; if (q.lead) { if (q.x !== null && Math.hypot(q.x - me.x, q.z - me.z) > 45 && twin(q)) q.w = recast(q); continue; } if (!q.r || Math.hypot(q.x - me.x, q.z - me.z) > 215) { place(q, me, true); q.yaw = null; q.stop = null; q.vx = q.vz = 0; q.old = null; if (q.mate) { q.mate.x = null; q.mate.r = null; q.mate.jump = null; } } else if (Math.hypot(q.x - me.x, q.z - me.z) > 45 && twin(q)) q.w = recast(q); }
