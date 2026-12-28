@@ -9,11 +9,9 @@ import {cityHour,moment,inhabited} from './buildings/business.js';
 import {loadSignFonts} from './buildings/signStyle.js';
 import {bringDisplays} from './buildings/city.js';
 import { begin, ride as calm, settled } from './shared/later.js';
-import {hinge} from './traffic/articulation.js';
-import {travel,switchTravel,limitSpeed,drive,driveScooter,integrateMove,resolveWalls,resolveWallImpact,resolveCarBump} from './player/travel.js';
-import {strideAt} from './player/gait.js';
+import {travel,switchTravel} from './player/travel.js';
 import {makeAranya} from './player/aranya.js';
-import {playerModels,driverEye} from './player/player.js';
+import {playerModels} from './player/player.js';
 import {wheelGrade} from './traffic/rolling.js';
 import {Guide,heading} from './player/tours.js';
 import {Autopilot} from './player/autopilot.js';
@@ -22,10 +20,9 @@ import { soak } from './street/ground.js';
 import { Weather, KINDS, makeRain, wet } from './sky/weather.js';
 import { makeStorm, aim as aimBolt } from './sky/storm.js';
 import { lampLevel } from './street/lamps.js';
-import { arrival } from './player/arrival.js';
-import { THREE, clamp, lerp, loadImages, NIMG, PHONE, REACH, SMALL } from './shared/util.js';
+import { THREE, clamp, loadImages, NIMG, PHONE, REACH, SMALL } from './shared/util.js';
 import { listed, nearby } from './buildings/places.js';
-import { PEAKS, START, WORDS } from '#city/facts';
+import { START, WORDS } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { TEMPLE, moving } from '#city/scenery';
 import { H, TILE } from './shared/land.js';
@@ -39,7 +36,7 @@ import { buildTraffic } from './traffic/life.js';
 import { buildPeople } from './people/walkers.js';
 import { loadModels } from './traffic/fleet.js';
 import { loadPeople } from './people/crowd.js';
-import { makeRider, R as WHEEL } from './player/scooter.js';
+import { makeRider } from './player/scooter.js';
 import { buildSky } from './sky/sky.js';
 import { makePost } from './render/post.js';
 import { rehearse } from './render/warm.js';
@@ -66,6 +63,8 @@ import { makeNoonGun } from './sound/noonGun.js';
 import { makeDayClock } from './ui/dayClock.js';
 import { makeDelivery } from './ui/delivery.js';
 import { wirePictureSettings } from './ui/pictureSettings.js';
+import { makeCamera } from './player/camera.js';
+import { makeRiding } from './player/riding.js';
 import { wireModes } from './ui/modes.js';
 import { makeSubway } from './subway/index.js';
 import { makeRide } from './transit/ride.js';
@@ -177,7 +176,6 @@ async function boot(saved = {}) {
   me.y=me.gy=ground.height(me.x,me.z);
   const streets = streetFinder(tiles), allStreets = city.count, found = new Set(store.get('streets', [])), LAND = city.finds, seen = new Set(store.get('lands', []));
   let bench = null;
-  let trick = { k: '', t: 0 }, honk = 0;
   // Where the ride stands. The parts of the game share this.
   const trip = {
     mode: 'cover', // cover, fly, ride, menu, map, or wait while the city around is changed
@@ -209,7 +207,7 @@ async function boot(saved = {}) {
   city.public = [...listed()];
   const jump = async (s, exact) => { // `exact`: just there, with this heading, even where no cars drive
     if (flight.elevated || flight.start) flight.clear();
-    if (ride_.aboard) ride_.leave(1, true); ride_.hide(); if (below.on) surface(); big.close(); trip.mode = 'wait'; if (!exact?.quiet) say(s[2] ? s[2].replace(/^\d+\s*-?\s*/, '') : 'Bike station', 'On our way there'); Object.assign(me, { v: 0, h: 0, vy: 0, pitch: 0, slip: 0, spin: 0 }); await tiles.settle(s[0], s[1], hi ? 300 : 180); await skinSettle(s[0], s[1], 4000); ride(s[0], s[1], s[2]); if (exact) { Object.assign(me, { x: s[0], z: s[1], yaw: exact.yaw ?? me.yaw, gy: undefined }); trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: undefined }; } traffic.again(); people.again(); me.y = me.gy = tiles.height(me.x, me.z, me.gy); place(trip.view, eye, aim); lamp=-1; post?.cut(); trip.mode = 'ride'; };
+    if (ride_.aboard) ride_.leave(1, true); ride_.hide(); if (below.on) surface(); big.close(); trip.mode = 'wait'; if (!exact?.quiet) say(s[2] ? s[2].replace(/^\d+\s*-?\s*/, '') : 'Bike station', 'On our way there'); Object.assign(me, { v: 0, h: 0, vy: 0, pitch: 0, slip: 0, spin: 0 }); await tiles.settle(s[0], s[1], hi ? 300 : 180); await skinSettle(s[0], s[1], 4000); ride(s[0], s[1], s[2]); if (exact) { Object.assign(me, { x: s[0], z: s[1], yaw: exact.yaw ?? me.yaw, gy: undefined }); trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: undefined }; } traffic.again(); people.again(); me.y = me.gy = tiles.height(me.x, me.z, me.gy); camera.snap(); lamp=-1; post?.cut(); trip.mode = 'ride'; };
   const big = bigMap(city, jump, { seen, trail, tours, guide, job: () => courier?.on ? { goal: courier.goal, leg: courier.leg, carrying: courier.carrying, parcel: courier.job.parcel } : null,
     slopeAt: flight.slopeAt,
     async onLaunch(site) {
@@ -235,7 +233,7 @@ async function boot(saved = {}) {
     Object.assign(me, nearestRoad(traffic.streets(), x, z, name, (x, z) => tiles.tile(x, z)) ?? { x, z, gy: undefined });
     trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy };
   }
-  const award = (t, s) => { if (t) say(t, s); }, act = {
+  const act = {
     hop() {
       if (me.travel === 'glider') {
         if (trip.mode === 'ride') { flight.launch(); if (flight.running) ride_.hide(); }
@@ -295,16 +293,16 @@ async function boot(saved = {}) {
     if (me.flight || flight.running) { selector.value = me.travel; say('Land or return to launch first'); return; }
     if(courier && !courier.may(id)){ selector.value=me.travel; say('You have a parcel',id==='aranya' ? `${WORDS.swinger} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`); return; }
     chooseTravel(id);
-    trick={k:'',t:0};
+    riding.forgetTrick();
     look.x=look.y=0;
-    place(trip.view,eye,aim);
+    camera.snap();
     post?.cut();
     if (id === 'glider') flightHint();
     else say(travel[id].label);
     if(id==='aranya') setTimeout(hint,1500);
   }
   selector.onchange=()=>{changeTravel(selector.value);selector.blur();};
-  const controls = makeControls({ $, view, trip, me, act, aranya, busy: () => !!bench, changeTravel }), { key, touch, look } = controls;
+  const controls = makeControls({ $, view, trip, me, act, aranya, busy: () => !!bench, changeTravel }), { key, look } = controls;
   document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { act[b.dataset.do](); if (!pad.on) b.blur(); }));
   // Buses and trams: wait at a stop, step in, ride and step out.
   const ride_ = makeRide({ scene, traffic, tiles, me, hi, say, sound, metro, names: busNames,
@@ -337,7 +335,7 @@ async function boot(saved = {}) {
   stairs.addEventListener('click', () => { act.stairs(); stairs.blur(); });
   function resetCamera() {
     look.x = look.y = pad.look.x = pad.look.y = 0;
-    place(trip.view, eye, aim);
+    camera.snap();
     post?.cut();
     ui = 0;
   }
@@ -481,118 +479,18 @@ async function boot(saved = {}) {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
-  function physics(dt) {
-    const p = pad.ride, { go, brake, turn, boost: st } = steer(), skid = p.skid || key.KeyC, wh = p.wheel || key.KeyX, air = me.h > .01, up = ground.raised(me.x, me.z), v = Math.abs(me.v);
-    const id = me.travel, profile = travel[id];
-    if (flight.elevated) {
-      const pitch = touch.on ? -touch.y : p.y + brake - go;
-      flight.step(dt, { go, brake, turn, boost: st, pitch: clamp(pitch, -1, 1) }, opt.hour);
-      return;
-    }
-    if (id === 'aranya') {
-      trip.shake = Math.max(trip.shake, aranya.step(me, dt, { turn, go: touch.on && touch.y > -.3 ? 1 : go, brake, pace: touch.on ? clamp((touch.y - .12) / .6) : p.go ? p.go * (p.stand ? 1 : .6) : st ? 1 : 0, hold: !!(key.Space || p.hop), haul: !!st }));
-      if (me.h < .05 && !solid.out({ x: me.x, z: me.z }, .5, me.gy)) trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy };
-      sound.motor(aranya.swing.speed, 0, 0, false, id); return;
-    }
-    if (pilot.on && !air) {
-      physics.grab = Math.abs(turn) > .4 || brake > .4 ? (physics.grab ?? 0) + dt : 0;
-      if (physics.grab > .12) { pilot.off(me); showPilot(); say('Autopilot off', 'The wheel is yours'); }
-    }
-    if (pilot.on) {
-      if (!air) pilot.step(me, dt, { ...profile, fast: st || p.go > .5 || key.KeyW || key.ArrowUp, cars: traffic.cars.filter(c => c.x < 1e5).map(c => [c, traffic.kinds[c.m]]).concat(traffic.trams.bodies.map(c => [c, { w: c.w, l: 2 * c.half }])) });
-      if (!pilot.on) { showPilot(); }
-    } else if (id !== 'scooter') {
-      me.braking = brake > .1;
-      if (!air) drive(me, dt, go, brake, turn, st, { skid, wet: weather.ground, up });
-    } else {
-      driveScooter(me, dt, { go, brake, turn, boost: st, skid, wheel: wh, hands: !!(p.hands || key.KeyZ) }, { air, up, wet: weather.ground });
-    }
-    const nm = Math.abs(me.pitch) > .32 ? (me.pitch > 0 ? 'Wheelie' : 'Stoppie') : me.hands ? 'No hands' : air ? 'Air' : v > 3 && Math.abs(me.slip) > (id === 'car' ? .22 : .3) ? (id === 'car' ? 'Drift' : 'Skid') : ''; if (nm !== trick.k) { if (trick.t > .7 && trick.k) { const sp = Math.round(Math.abs(me.spin) / Math.PI) * 180; award(trick.k === 'Air' && sp ? sp + '° spin' : trick.k, `${trick.t.toFixed(1)} s`); } trick = { k: nm, t: 0 }; } trick.t += dt;
-    const ox = me.x, oz = me.z, a = me.yaw;
-    integrateMove(me, dt);
-    const hit = pilot.ghost ? null : resolveWalls(me, solid);
-    if (hit) {
-      const imp = resolveWallImpact(me, hit, dt);
-      if (imp > 3) { sound.thud(clamp(imp / 8, .35, 1)); trip.shake = Math.max(trip.shake, clamp(imp / 28, .12, .3)); pad.rumble(imp / 14, 150); }
-    }
-    for (const c of traffic.cars) if (c.honk && trip.time - honk > .7) { honk = trip.time; sound.horn(c, me, c.honk); c.honk = ''; }
-    if (!pilot.ghost) for (const vehicle of traffic.cars.concat(traffic.trams.bodies)) for(let c=vehicle;c;c=c.trailer) {
-      const shift=c.trailer?(6-hinge)/2:0;
-      const rx = me.x - c.x, rz = me.z - c.z; if (Math.abs(rx) + Math.abs(rz) > 14 || Math.abs((c.y ?? vehicle.y ?? me.y) - me.y) > 2.5) continue;
-      const k = traffic.kinds[c.m] ?? c, s = Math.sin(c.yaw), q = Math.cos(c.yaw), X = rx * q - rz * s, Z = rx * s + rz * q + shift, extent = id === 'car' ? 1.02 : 0,
-        hw = k.w / 2 + profile.width / 2 + extent * Math.abs(Math.sin(c.yaw + a)),
-        hl = (c.half ?? k.l / 2) - shift + profile.width / 2 + extent * Math.abs(Math.cos(c.yaw + a));
-      if (Math.abs(X) < hw && Math.abs(Z) < hl && me.h < 1.2) {
-        const px = hw - Math.abs(X), pz = hl - Math.abs(Z); let lx = 0, lz = 0;
-        if (px < pz) lx = Math.sign(X || 1) * px; else lz = Math.sign(Z || 1) * pz;
-        const wx = lx * q + lz * s, wz = -lx * s + lz * q, wl = Math.hypot(wx, wz) || 1;
-        me.x += wx; me.z += wz;
-        const imp = resolveCarBump(me, wx / wl, wz / wl);
-        if (imp > 2.2) { sound.thud(clamp(imp / 8, .4, 1)); trip.shake = Math.max(trip.shake, clamp(imp / 26, .14, .32)); pad.rumble(imp / 14, 150); }
-      }
-    }
-    const t = tiles.tile(me.x, me.z); if (!t) { me.x = ox; me.z = oz; me.v *= .5; me.lat = 0; if (!tiles.open(ox + Math.sin(a) * 12, oz - Math.cos(a) * 12) && trip.time - (physics.e ?? -9) > 4) { physics.e = trip.time; say('The edge of the city', WORDS.edge); } }
-    const gy = ground.height(me.x, me.z, me.gy); if (air || me.vy) { me.vy -= 9.8 * dt; me.h += me.vy * dt - (gy - (me.gy ?? gy)); if (me.h <= 0) { if (me.vy < -2) { sound.thud(.8); trip.shake = Math.min(.2, -me.vy * .03); pad.rumble(-me.vy / 16, 95); } me.h = 0; me.vy = 0; } } { const s = Math.sin(me.yaw) * .65, c = Math.cos(me.yaw) * .65, g = Math.atan2(ground.height(me.x + s, me.z - c, gy) - ground.height(me.x - s, me.z + c, gy), 1.3); me.tilt = lerp(me.tilt ?? 0, air ? 0 : g, 1 - Math.exp(-dt * 10)); if (!air && id !== 'foot' && id !== 'glider') me.v -= Math.sin(clamp(g, -.25, .25)) * (go ? 1.6 : 4.2) * dt * (Math.abs(me.v) > .3 || Math.abs(g) > .06 && !brake && v > .05 ? 1 : 0); } me.gy = gy; me.deck = Math.abs(gy - H(me.x, me.z)) > 1.2; me.y = gy + Math.max(0, me.h); const d = Math.hypot(me.x - ox, me.z - oz) * Math.sign(me.v); me.v = limitSpeed(id, me.v);
-    me.roll += id === 'scooter' ? d / WHEEL : d;
-    if (id === 'foot' || id === 'glider') me.stride += d / strideAt(v);
-    me.pedaling = id === 'bike' && (pilot.on ? !me.braking : go > 0 && !brake) && me.v > 0;
-    if (me.pedaling) me.stride += d / 5.5;
-    me.foot = v < .35; if (!hit && v > 2 && Math.abs(me.pitch) < .1 && !up) trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy: me.gy }; sound.motor(Math.abs(me.v), go, brake, me.stand || (id === 'car' && st), id === 'glider' ? 'foot' : id, Math.abs(me.slip ?? 0));
-  }
-  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), over = { a: new THREE.Vector3(), b: new THREE.Vector3() };
-  function place(m, e, l) {
-    if (me.travel === 'aranya' && trip.mode !== 'cover' && trip.mode !== 'fly') return aranya.place(m, me, cameraLook, e, l, key.KeyQ);
-    if (me.travel === 'glider' && flight.elevated) {
-      const yaw = me.yaw + cameraLook.x + (key.KeyQ ? Math.PI : 0);
-      const s = Math.sin(yaw), c = Math.cos(yaw);
-      if (m === 0) {
-        const pitch = (me.flight?.angle ?? 0) - cameraLook.y;
-        e.set(me.x, me.y + 1.25, me.z);
-        l.set(me.x + s, e.y + Math.tan(clamp(pitch, -1.35, 1.35)), me.z - c);
-      } else {
-        const d = m === 1 ? 12 : 24;
-        const height = (m === 1 ? 4.7 : 16) + d * cameraLook.y;
-        e.set(me.x - s*d, me.y + height, me.z + c*d);
-        e.y = Math.max(e.y, H(e.x,e.z) + 2);
-        l.set(me.x + s*5, me.y + 1 + me.vy * .35, me.z - c*5);
-      }
-      return;
-    }
-    const chaseDrift = m === 1 && me.v > 2 ? (me.slip ?? 0) * (me.travel === 'car' ? .55 : .35) : 0;
-    const yaw = me.yaw + chaseDrift + (key.KeyQ ? Math.PI : 0) + cameraLook.x, s = Math.sin(yaw), c = Math.cos(yaw), fs = Math.sin(me.yaw), fc = Math.cos(me.yaw);
-    if (m === 0 && me.travel !== 'scooter') {
-      const foot = me.travel === 'foot' || me.travel === 'glider', bike = me.travel === 'bike', car = me.travel === 'car';
-      const offset = foot ? 0 : -.28;
-      const bob = foot ? Math.sin(me.stride * 4 * Math.PI) * Math.min(.038, Math.abs(me.v) * .012) : 0;
-      e.set(me.x + fs * offset, me.y + (foot ? 1.64 : 1.57) + bob, me.z - fc * offset);
-      if (car) driverEye(me, e);
-      const slope = (car ? me.carGrade?.pitch : null) ?? me.tilt ?? 0;
-      const pitch = (bike ? -.27 : -.12) + slope * .8 + (car ? (me.dive ?? 0) * .6 : 0) - cameraLook.y;
-      l.set(e.x + s * Math.cos(pitch) * 5, e.y + Math.sin(pitch) * 5, e.z - c * Math.cos(pitch) * 5);
-    }
-    else if (m === 0) { const bob = (.0015 * Math.sin(me.roll * .57) + .0007 * Math.sin(me.roll * 1.7)) * Math.min(1, Math.abs(me.v) / 6); e.set(me.x + fs * -.405, me.y + 1.425 + bob + Math.max(0, me.pitch) * .25, me.z - fc * -.405); const p = -.213 + (me.pitch || (me.dive ?? 0)) * .55 + (me.tilt ?? 0) * .8 - cameraLook.y; l.set(e.x + s * Math.cos(p) * 5, e.y + Math.sin(p) * 5, e.z - c * Math.cos(p) * 5); }
-    else { const spd = Math.abs(me.v), car = me.travel === 'car', d = m === 1 ? (car ? 5.3 + Math.min(1.3, spd * .04) : 4.2 + Math.min(.6, spd * .025)) : 13, h = (m === 1 ? (car ? 2.3 : 2.05) : 10) + cameraLook.y * d * .7; let ex = me.x - s * d, ez = me.z + c * d; const t = Math.max(.12, solid.ray(me.x, me.z, ex, ez, me.gy) - .06); ex = lerp(me.x, ex, t); ez = lerp(me.z, ez, t); const roof = ground.under(me.x, me.z, me.y) || ground.under(ex, ez, me.y); e.set(ex, Math.max(me.y + Math.min(roof ? 2.6 : 99, lerp(1.7, Math.max(.4, h), t)), ground.height(ex, ez, me.y) + .5), ez); l.set(me.x + s * 2.8, me.y + (car ? 1.25 : 1.35), me.z - c * 2.8); }
-  }
-  // Where the opening flight goes: past every roof between here and the rider, and round the landmarks that are not houses.
-  function chart() {
-    const back = Math.min(170, over.a.distanceTo(A) * .3), knee = [me.x - Math.sin(me.yaw) * back, me.z + Math.cos(me.yaw) * back], line = [];
-    for (let i = 0; i <= 40; i++) { const k = i / 40; line.push([(1 - k) ** 2 * over.a.x + 2 * k * (1 - k) * knee[0] + k * k * A.x, (1 - k) ** 2 * over.a.z + 2 * k * (1 - k) * knee[1] + k * k * A.z]); }
-    const round = (x, z, r, h) => ({ y: H(x, z) + h, ring: Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * .628), z + r * Math.sin(i * .628)]) });
-    over.to = A.clone();
-    over.path = arrival(over.a.toArray(), A.toArray(), me.yaw, [...far.roofs(line, 20), ...PEAKS.map(p => round(...p))], H);
-  }
-  let ry = 0; function camera(dt) {
-    if (trip.mode === 'cover') { const a = 2.45 + trip.time * .02; eye.set(me.x + Math.sin(a) * 650, H(me.x, me.z) + 300, me.z - Math.cos(a) * 650); aim.set(me.x, H(me.x, me.z) + 45, me.z); cam.fov = 46; cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(aim); }
-    else if (trip.mode === 'fly') { trip.fly += dt / 7; const t = clamp(trip.fly), k = t * t * t * (t * (t * 6 - 15) + 10); place(trip.view, A, B); if (!over.path) chart(); eye.fromArray(over.path(k)).addScaledVector(eye.clone().subVectors(A, over.to), k); aim.lerpVectors(over.b, B, clamp(k * 1.25 - .25)); cam.fov = lerp(46, trip.view ? 60 : 66, k); cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(aim); if (trip.fly >= 1) { trip.mode = 'ride'; document.body.classList.add('riding'); hint(); } }
-    else { place(trip.view, A, B); if (trip.view === 0) { eye.copy(A); aim.copy(B); } else { if (me.travel === 'aranya') { const [x, y, z] = aranya.swing.v; for (const q of [eye, aim]) { q.x += x * dt; q.y += y * dt; q.z += z * dt; } } const k = 1 - Math.exp(-dt * (me.travel === 'car' ? 8.5 : me.travel === 'aranya' ? 5 : 7)); eye.lerp(A, k); aim.lerp(B, 1 - Math.exp(-dt * 12)); } if (trip.shake > 0) { trip.shake = Math.max(0, trip.shake - dt); eye.y += Math.sin(trip.time * 70) * trip.shake * .06; } cam.fov = lerp(cam.fov, (trip.view ? 58 : 66) + Math.min(11, Math.abs(me.v) * .33), 1 - Math.exp(-dt * 3)); cam.position.copy(eye); ry = lerp(ry, trip.view === 0 ? me.lean * (me.travel === 'car' ? .45 : .31) : 0, 1 - Math.exp(-dt * 8)); cam.up.set(0, 1, 0); cam.lookAt(aim); cam.rotateZ(-ry); if (pilot.view) { const w = 1 - Math.exp(-dt * 1.6), a = Math.atan2(pilot.view.x - me.x, me.z - pilot.view.z) - me.yaw; look.x = lerp(look.x, clamp(Math.atan2(Math.sin(a), Math.cos(a)), -2.2, 2.2), w); look.y = lerp(look.y, trip.view === 2 ? 0 : -.2, w); } else controls.ahead(dt, me.v > 1); }
-    cam.near = trip.mode === 'cover' || (trip.mode === 'fly' && trip.fly < .7) ? 3 : .2; cam.updateProjectionMatrix(); }
+  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, pilot, showPilot, traffic, tiles, solid, ground, weather, sound, say, hour: () => opt.hour });
+  const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, flight, pilot, solid, ground, far, controls, arrived() {
+    document.body.classList.add('riding');
+    hint();
+  } });
   const HINT = PHONE ? ['Hold and slide a thumb to ride and steer', 'Flick up with a second thumb to hop', 'Tap the little map to open the big one'] : ['W for the throttle, A and D to steer, S to brake', 'Shift for full power, Space to hop', 'X for a wheelie, C to skid, B for the horn', 'V changes the view, M opens the map']; const LINES = PHONE ? ['Hold a thumb to walk, slide it up to run', 'Walls work the same: just keep going up', 'Hold Swing with the other thumb, let go to fly', 'Zip pulls you up to a roof', 'Push gives you a shove in mid-air'] : ['W to walk, Shift to run, up walls too', 'Walk over a roof edge to climb down', 'Hold Space to swing, let go to fly', 'Keep holding and the next line comes by itself', 'E pulls you to a roof, Shift hauls the line in', 'F pushes you on in mid-air'];
   function hint() { if (me.travel === 'glider') return flightHint(); if (pad.on) {
     say(me.travel === 'aranya' ? 'Hold ' + pad.buttonName('hop') + ' to swing' : 'RT / R2 to move · Left stick to steer',
       pad.buttonName('map') + ' opens the map · ' + pad.buttonName('menu') + ' pauses');
     return;
   } const list = me.travel === 'aranya' ? LINES : HINT; list.forEach((h, i) => setTimeout(() => trip.mode === 'ride' && !trip.bare && !pad.on && me.travel !== 'glider' && !me.roof && (me.travel === 'aranya') === (list === LINES) && say(h), 700 + i * 4200)); }
-  $('#go').addEventListener('click', () => { sound.start(); document.body.classList.add('gone'); view.focus({ preventScroll: true }); eye.copy(cam.position); over.path = null; over.a.copy(cam.position); over.b.set(me.x, H(me.x, me.z) + 45, me.z); if (bench) { trip.view = 0; trip.mode = 'ride'; document.body.classList.add('riding'); return; } trip.mode = 'fly'; trip.fly = Q.has('nofly') ? 1 : matchMedia('(prefers-reduced-motion: reduce)').matches ? .97 : 0; });
+  $('#go').addEventListener('click', () => { sound.start(); document.body.classList.add('gone'); view.focus({ preventScroll: true }); camera.leaveCover(); if (bench) { trip.view = 0; trip.mode = 'ride'; document.body.classList.add('riding'); return; } trip.mode = 'fly'; trip.fly = Q.has('nofly') ? 1 : matchMedia('(prefers-reduced-motion: reduce)').matches ? .97 : 0; });
   const { heard, listen } = makeHearing(me, tiles, people);
   const mc = $('#mini'), sp = $('#speed'), here = $('#here'), spot = $('#spot'); let ui = 0, last = performance.now(), cull = 9;
   sky.probe.hide = on => { player.hide(on); if (on) drops.mesh.visible = false; else drops.mesh.visible = weather.rain > .02; };
@@ -600,7 +498,7 @@ async function boot(saved = {}) {
   let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
   function picture(dt) {
     above += ((flight.elevated ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
-    cam.getWorldDirection(A); const l = Math.hypot(A.x, A.z) || 1, low = cam.position.y - me.y < 25; sky.follow(me, cam.position, low ? [A.x / l, A.z / l] : [0, 0], above, Math.min(me.x - city.rect[0], me.z - city.rect[1], city.rect[2] - me.x, city.rect[3] - me.z)); sky.waves.step(cam, sceneHeight); if (!native) renderer.shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
+    cam.getWorldDirection(ahead); const l = Math.hypot(ahead.x, ahead.z) || 1, low = cam.position.y - me.y < 25; sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, Math.min(me.x - city.rect[0], me.z - city.rect[1], city.rect[2] - me.x, city.rect[3] - me.z)); sky.waves.step(cam, sceneHeight); if (!native) renderer.shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
     if(native){
       // WebGPU schedules shadows per light. Only the main view refreshes them.
       const shadow=sky.sun.shadow;
@@ -637,7 +535,7 @@ async function boot(saved = {}) {
     // While the clouds draw in, the light follows a little each frame. The street's own reflections catch up through the probe.
     if (live || trip.mode === 'menu') { if (weather.step(dt)) { shine(); sky.probe.seen = null; } soak(weather.ground); storm.step(weather.bolt, cam, sceneHeight); sound.rain(live ? weather.rain * (1 + .6 * weather.storm) * (1 - .85 * shelter) : 0, weather.ground, trip.mode === 'ride' ? Math.abs(me.v) : 0, weather.gust); const th = weather.consumeThunder(); if (th && live) sound.thunder(th); }
     const watch = trip.mode === 'ride' ? bench?.watch : null; watch?.begin(bench.second); watch?.at('logic');
-    if (live) { trip.time += dt; moment.value = wind.value = trip.time; inhabited.value = traffic.quiet ? 0 : 1; moving(trip.time); sky.U.t.value = trip.time; if (trip.mode === 'ride') { const n = Math.ceil(dt / (Math.abs(me.v) > 13 ? .01 : .017)); if (bench) bench.place(me, tiles); else if (!ride_.aboard) for (let i = 0; i < n && trip.mode === 'ride'; i++) physics(dt / n); courier?.tick(dt); } if (!watch?.still) { traffic.update(dt, me, cam); if (trip.mode === 'ride' && !bench && !flight.elevated) ride_.step(dt, steer(), trip.view !== 0); people.update(dt, me, cam); } tiles.signals(traffic.phase); }
+    if (live) { trip.time += dt; moment.value = wind.value = trip.time; inhabited.value = traffic.quiet ? 0 : 1; moving(trip.time); sky.U.t.value = trip.time; if (trip.mode === 'ride') { const n = Math.ceil(dt / (Math.abs(me.v) > 13 ? .01 : .017)); if (bench) bench.place(me, tiles); else if (!ride_.aboard) for (let i = 0; i < n && trip.mode === 'ride'; i++) riding.step(dt / n); courier?.tick(dt); } if (!watch?.still) { traffic.update(dt, me, cam); if (trip.mode === 'ride' && !bench && !flight.elevated) ride_.step(dt, steer(), trip.view !== 0); people.update(dt, me, cam); } tiles.signals(traffic.phase); }
     else if (ride_.aboard && (trip.mode === 'menu' || trip.mode === 'map')) advance(-Math.min(1, (now - (tick.was ?? now)) / 1000)); // a paused ride waits
     tick.was = now;
     watch?.at('streets');
@@ -647,7 +545,7 @@ async function boot(saved = {}) {
     me.carGrade = me.travel === 'car' && !ride_.aboard && me.h < .02
       ? wheelGrade((x, z) => ground.height(x, z, me.gy), me.x, me.z, -me.yaw, 'fiat5', traffic.kinds.fiat5.w)
       : null;
-    rider.brake(trip.mode === 'ride' && (me.braking || Math.abs(me.v) < .2)); player.loaded = !!courier?.carrying; player.update(me, dt, ride_.aboard || trip.view === 0 && trip.mode !== 'cover' && !(trip.mode === 'fly' && (!over.path || eye.distanceTo(over.to) > 1.7))); if (!(trip.mode === 'ride' && ride_.eye(cam, trip.view, cameraLook))) camera(dt); else controls.ahead(dt, Math.abs(ride_.state.you.v) > .3); drops.dry = ride_.aboard ? trip.view === 0 : trip.view === 0 && me.travel === 'car' && trip.mode !== 'cover' && trip.mode !== 'fly'; { const p = cam.position; shelter += ((trip.mode === 'ride' && ground.under(p.x, p.z, me.gy ?? me.y) ? 1 : 0) - shelter) * (1 - Math.exp(-dt * 6)); } drops.roofs = ride_.roofs(); drops.step(dt, weather.rain * (1 - shelter), trip.mode === 'ride' ? me : { yaw: 0, v: 0 }, cam, sky.U.haze.value, dark, sceneHeight); const f = me;
+    rider.brake(trip.mode === 'ride' && (me.braking || Math.abs(me.v) < .2)); player.loaded = !!courier?.carrying; player.update(me, dt, ride_.aboard || trip.view === 0 && trip.mode !== 'cover' && !camera.outside); if (!(trip.mode === 'ride' && ride_.eye(cam, trip.view, cameraLook))) camera.step(dt); else controls.ahead(dt, Math.abs(ride_.state.you.v) > .3); drops.dry = ride_.aboard ? trip.view === 0 : trip.view === 0 && me.travel === 'car' && trip.mode !== 'cover' && trip.mode !== 'fly'; { const p = cam.position; shelter += ((trip.mode === 'ride' && ground.under(p.x, p.z, me.gy ?? me.y) ? 1 : 0) - shelter) * (1 - Math.exp(-dt * 6)); } drops.roofs = ride_.roofs(); drops.step(dt, weather.rain * (1 - shelter), trip.mode === 'ride' ? me : { yaw: 0, v: 0 }, cam, sky.U.haze.value, dark, sceneHeight); const f = me;
     if (++cull > 8) { cull = 0; listen(); for (const c of world.cyclists?.list ?? []) if (c.ring) { c.ring = false; if (trip.mode === 'ride') sound.ring(c, me); } const x = cam.position.y > 90 ? f.x : cam.position.x, z = cam.position.y > 90 ? f.z : cam.position.z; tiles.update(x, z); skinStep(x, z); port.step(x, z); }
     if (people.birds.rose) { if (live) sound.flutter(people.birds.rose, me); people.birds.rose = null; }
     sound.street(trip.mode === 'ride' || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies);
@@ -664,7 +562,7 @@ async function boot(saved = {}) {
   cam.layers.enable(SMALL);
   // Put the camera at the actual cover position before capturing the
   // environment. The first frame can then reuse it without a second bake.
-  camera(0);
+  camera.step(0);
   sky.follow(me,cam.position);
   sky.U.lod.value=4;
   sky.U.disc.value=0;
@@ -692,7 +590,7 @@ async function boot(saved = {}) {
   const clear=()=>{ release(); $('#atlas')?.remove(); };
   if(weather.calm) clear();
   else setTimeout(clear,950);
-  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture, sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour: dayClock.set, frame, traffic, people, set mode(m) { trip.mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return trip.mode; }, set cam3(v) { trip.view = v; eye.set(0, 0, 0); }, snapCam() { place(trip.view, eye, aim); cam.fov = trip.view ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
+  if (BENCH) { $('#cover h1').textContent = 'Speed test'; $('#where').textContent = `One minute ${ROUTE.speed ? 'along ' + ROUTE.street + ' on a fixed route' : 'at the starting point'}. Keep this page in view and leave the controls alone.`; $('#go').textContent = 'Start the test'; } $('#go').disabled = false; window.__game = { behind, settled, fit: () => { resizePending = true; }, get restart() { return flight.elevated ? flight.exit : me; }, onboard: ride_, aranya, below, ascend, descend, weather, me, post, picture, sky, sound, tiles, far, forest, port, city, solid, H, ride, guide, pilot, radio, big, choose, get courier() { return courier; }, parcelAt, cam, scene, renderer, act, key, setHour: dayClock.set, frame, traffic, people, set mode(m) { trip.mode = m; if (m === 'ride') document.body.classList.add('gone', 'riding'); }, get mode() { return trip.mode; }, set cam3(v) { trip.view = v; camera.eye.set(0, 0, 0); }, snapCam() { camera.snap(); cam.fov = trip.view ? 60 : 66; } }; if (!Q.has('still')) requestAnimationFrame(frame);
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
   if (BENCH) bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
