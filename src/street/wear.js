@@ -1,7 +1,7 @@
 import { drawTracks } from './roadFields.js';
 import { canvas } from '../shared/util.js';
 import { TILE } from '../shared/land.js';
-import { masked } from '../shared/tileMask.js';
+import { masked } from '../render/tileMask.js';
 
 // Rasterize the same signed lane offsets used by traffic. One byte per texel
 // shared by asphalt and paint, with a soft shoulder either side of each tire.

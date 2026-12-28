@@ -1,13 +1,9 @@
 import {attribute,vec2,vec3,uniform,uniformArray,positionWorld,cameraPosition,normalWorld,texture,mix,smoothstep,step,uv,materialColor,hash,diffuseColor,positionGeometry} from 'three/tsl';
-import {showRooms,showHomes,hasHomes} from '../buildings/displays.js';
-import {ACROSS,DOWN,HOMES} from '../buildings/homeRooms.js';
 
-function rooms(m,night,cell,id,shop,kind,pane){
-  if(!hasHomes()) return;
-  const shader={uniforms:{}};
-  showRooms(shader);
-  showHomes(shader);
-  const U=shader.uniforms;
+function rooms(m,roomPhotos,night,cell,id,shop,kind,pane){
+  const found=roomPhotos();
+  if(!found) return;
+  const {U,ACROSS,DOWN,HOMES}=found;
   const ray=positionWorld.sub(cameraPosition), n=normalWorld;
   const slope=vec2(ray.x.mul(n.z).sub(ray.z.mul(n.x)),ray.y).div(ray.dot(n).negate().max(.5)).clamp(-1,1);
   // March from the glass towards each photograph using its own depth sheet.
@@ -30,7 +26,7 @@ function rooms(m,night,cell,id,shop,kind,pane){
   const light=mix(mix(vec3(.48),vec3(.19),shop),mix(vec3(.026,.036,.057),vec3(1.3,1,.75),power),night);
   m.emissiveNode=mix(flat,store,shop).mul(light).mul(pane);
 }
-export function facades(m,{s,layout,night,kinds}){
+export function facades(m,{s,layout,night,kinds,roomPhotos}){
   const f=attribute('fuv','vec2'), l=attribute('fl','vec4');
   const id=hash(l.z.add(f.x.floor().mul(157)).add(f.y.floor().mul(97)).abs().toUint());
   const shop=step(layout.store-.5,l.x).mul(step(layout.plain-.5,l.x).oneMinus());
@@ -40,16 +36,16 @@ export function facades(m,{s,layout,night,kinds}){
   m.colorNode=albedo.rgb;
   m.roughnessNode=surface.b.max(.085);
   const kind=uniformArray(kinds,'float').element(l.x.sub(layout.store).clamp(0,kinds.length-1).toInt());
-  rooms(m,uniform(night.value).onRenderUpdate(()=>night.value),f.fract(),id,shop,kind,pane);
+  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),f.fract(),id,shop,kind,pane);
 }
 
-export function photos(m,{mask,night}){
+export function photos(m,{mask,night,roomPhotos}){
   const pane=texture(mask,uv()), image=materialColor.rgb;
   const bright=image.dot(vec3(.3,.59,.11));
   const confidence=step(.25,pane.a).mul(smoothstep(.13,.34,bright).oneMinus());
   m.colorNode=image.div(bright.mul(.6).add(1));
   m.roughnessNode=mix(.88,.08,confidence);
-  rooms(m,uniform(night.value).onRenderUpdate(()=>night.value),pane.rg,pane.b.min(.999),step(.8,pane.a),pane.b.mul(47).floor(),confidence);
+  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),pane.rg,pane.b.min(.999),step(.8,pane.a),pane.b.mul(47).floor(),confidence);
 }
 
 // The business schedule is packed into a signed integer on each fascia.

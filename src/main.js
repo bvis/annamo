@@ -4,11 +4,11 @@ import { activateControl, focusControl, gamepadControls, gamepadSettings, mapKey
 import {graphicsURL,guardDevice,guardFrame} from './render/graphics.js';
 import {aerial} from './buildings/aerial.js';
 import {behind} from './render/behind.js';
-import {spill} from './render/spill.js';
+import {spill} from './street/spill.js';
 import {cityHour,moment,inhabited} from './buildings/business.js';
 import {loadSignFonts} from './buildings/signStyle.js';
 import {bringDisplays} from './buildings/city.js';
-import { begin, ride as calm, settled } from './render/later.js';
+import { begin, ride as calm, settled } from './shared/later.js';
 import {hinge} from './traffic/articulation.js';
 import { setStands } from './transit/stands.js';
 import {travel,switchTravel,limitSpeed,drive,driveScooter,integrateMove,resolveWalls,resolveWallImpact,resolveCarBump} from './player/travel.js';
@@ -22,7 +22,7 @@ import {makeFeedback,spotLink} from './ui/feedback.js';
 import { soak } from './street/ground.js';
 import { Weather, KINDS, makeRain, wet } from './sky/weather.js';
 import { makeStorm, aim as aimBolt } from './sky/storm.js';
-import { lampLevel, setBorders } from './render/lamps.js';
+import { lampLevel, setBorders } from './street/lamps.js';
 import { setTrades } from './buildings/shops.js';
 import { arrival } from './player/arrival.js';
 import { THREE, clamp, lerp, loadImages, NIMG, PHONE, REACH, SMALL } from './shared/util.js';
@@ -143,7 +143,7 @@ async function boot(saved = {}) {
     world.tramStops=stops;
     for(const {x,z,lines,name} of stops) if(tiles.open(x,z))
       city.metro.push([x,z,name,[...lines].sort(),'tram']);
-  }), people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe), post = native ? renderer.finish(renderer,scene,cam,hi) : RETRO ? retroPicture(renderer, scene, cam) : makePost(renderer, scene, cam, hi, sky), sound = makeSound(); sound.mute(opt.mute);
+  }), people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe), post = native ? renderer.finish(renderer,scene,cam,hi) : RETRO ? retroPicture(renderer, scene, cam) : makePost(renderer, scene, cam, hi, sky, wet), sound = makeSound(); sound.mute(opt.mute);
   let aranya;
   const selector=$('#travel');
   function chooseTravel(id){

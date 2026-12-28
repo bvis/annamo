@@ -2,18 +2,17 @@
    (docs/adr/0001-folders-and-typescript.md): each may use what is to its right, never what is to its left.
    The features are all the folders except render and shared, and may use one another.
 
-     npm run check:imports                      lists them
-     npm run check:imports -- --base=<folder>   also says which ones another copy of the repository does not have
+     npm run check:imports
 
-   It only reports: whatever it finds, it ends well. */
-import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
+   lists them, and fails if there are any. So does tests/imports.test.mjs. */
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const LAYERS = ['shared', 'render', 'a feature', 'main.js'];
+const LAYERS = ['shared', 'render'];
 /** How far left a file of src/ is, from its path there. */
 export function layer(file) {
-  if (!file.includes('/')) return 3;
+  if (!file.includes('/')) return 3; // main.js
   const known = LAYERS.indexOf(file.split('/')[0]);
   return known < 0 ? 2 : known;
 }
@@ -40,21 +39,10 @@ export function read(root) {
     .map(f => [f, readFileSync(join(src, f), 'utf8')]));
 }
 
-/** The report in Markdown, and the wrong imports that `before` does not have. */
-export function report(all, before) {
-  const name = e => `${e.from} ${e.to}`, wrong = wrongWay(all), known = before && new Set(wrongWay(before).map(name));
-  const fresh = known ? wrong.filter(e => !known.has(name(e))) : [];
-  const count = `${wrong.length} of ${all.length} imports in \`src/\` go the wrong way${known ? `, ${fresh.length} of them new` : ''}.`;
-  const rows = wrong.map(e => `| \`${e.from}:${e.line}\` | \`${e.to}\` |${known ? ` ${fresh.includes(e) ? 'new' : ''} |` : ''}`);
-  const head = known ? ['| File | Uses | |', '| --- | --- | --- |'] : ['| File | Uses |', '| --- | --- |'];
-  return { fresh, text: ['## Imports', '', count, ...(wrong.length ? ['', ...head, ...rows] : [])].join('\n') };
-}
+export const describe = wrong => wrong.map(({ from, to, line }) => `src/${from}:${line} uses ${to}`);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const base = process.argv.find(a => a.startsWith('--base='))?.slice(7);
-  const { fresh, text } = report(edges(read(fileURLToPath(new URL('..', import.meta.url)))), base && edges(read(base)));
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
-  if (process.env.GITHUB_ACTIONS) for (const e of fresh)
-    console.log(`::warning file=src/${e.from},line=${e.line}::${LAYERS[layer(e.from)]} should not use ${e.to}. This does not hold anything up.`);
+  const all = edges(read(fileURLToPath(new URL('..', import.meta.url)))), wrong = describe(wrongWay(all));
+  console.log([...wrong, `${wrong.length} of ${all.length} imports in src/ go the wrong way.`].join('\n'));
+  if (wrong.length) process.exitCode = 1;
 }

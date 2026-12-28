@@ -1,6 +1,6 @@
 /* What the ground is made of: asphalt, pavement, stone, sand, grass and paint, each drawn once and shared by all tiles. */
 import { THREE, hash, late, IMG, canvas } from '../shared/util.js';
-import { oneColor } from '../render/later.js';
+import { oneColor } from '../shared/later.js';
 import { tex, panot, photo, relief, reliefOf, grain } from '../buildings/textures.js';
 import { wet, noiseGLSL, wetGLSL, mirrorGLSL } from '../sky/weather.js';
 import { tracksGLSL } from './wear.js';
