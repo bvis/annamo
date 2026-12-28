@@ -169,9 +169,3 @@ export class Tiles {
   signals(p) { for (const t of this.at.values()) if (t.ready) t.signals(p); }
   blocks(x, z) { const k = this.world.changed + ':' + Math.round(x / 60) + ',' + Math.round(z / 60); if (k !== this.bk) { this.bk = k; this.bl = this.ready.flatMap(t => t.W.blocks).filter(b => Math.hypot(b[0] - x, b[1] - z) < 330); } return this.bl; }
 }
-/** Walls and the like that stop the wheel, each belonging to the tile that brought it. */
-export class Solid {
-  m = new Map(); by = new Map();
-  push(s, tag = 0) { const [a, b, c, d] = s, n = 8; s.tag = tag; const K = this.by.get(tag) ?? this.by.set(tag, new Set()).get(tag); for (let i = Math.floor(Math.min(a, c) / n); i <= Math.floor(Math.max(a, c) / n); i++) for (let j = Math.floor(Math.min(b, d) / n); j <= Math.floor(Math.max(b, d) / n); j++) { const k = i * 4096 + j; (this.m.get(k) ?? this.m.set(k, []).get(k)).push(s); K.add(k); } }
-  drop(tag) { for (const k of this.by.get(tag) ?? []) { const l = this.m.get(k).filter(s => s.tag !== tag); l.length ? this.m.set(k, l) : this.m.delete(k); } this.by.delete(tag); }
-}
