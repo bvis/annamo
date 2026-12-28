@@ -1,0 +1,34 @@
+import { MOBILE, floorScale, pictureSize } from '../shared/detail.js';
+import { RETRO, blockSize } from './retro.js';
+
+/** The size of the picture: that of the window, times what the device can draw. `dots()` is a fixed number of dots, for the speed test. */
+export function makeViewSize({ renderer, view, cam, post, pace, opt, dots }) {
+  let pending = false, height = 1;
+  function fit() {
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+    pace.min = MOBILE ? .5 : floorScale(devicePixelRatio);
+    const { ratio, scale } = pictureSize(w, h, devicePixelRatio, opt.adapt ? pace.scale : 1, MOBILE, dots());
+    const output = RETRO ? 1 / blockSize(w, h) : post?.resize ? ratio : ratio * scale;
+    if (renderer.getPixelRatio() !== output) renderer.setPixelRatio(output);
+    if (view.width !== Math.floor(w * output) || view.height !== Math.floor(h * output)) renderer.setSize(w, h, false);
+    height = Math.max(1, Math.floor(h * (RETRO ? output : ratio * scale)));
+    post?.resize?.(scale);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  }
+  const later = () => { pending = true; };
+  addEventListener('resize', later);
+  fit();
+  return {
+    /** How many dots high the city is drawn. */
+    get height() { return height; },
+    /** Asks for a new size with the next picture. */
+    later,
+    /** Right before a picture: resizing clears what was drawn. */
+    settle() {
+      if (!pending) return;
+      fit();
+      pending = false;
+    }
+  };
+}
