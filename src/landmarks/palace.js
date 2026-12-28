@@ -1,10 +1,10 @@
 import { Sheet, GLASS, THREE, box, ball, rod, tint, drum, cap, spire, flat } from './kit.js';
 import { H } from '../land.js';
 import { FLIGHTS, PALACE, frame, profile } from './steps.js';
+import { once } from './once.js';
 /* The Palau Nacional of 1929, home of the MNAC. Plan from the city's map, in metres from under the great dome: `a` to the right as one
    faces the front, `d` towards Plaça d'Espanya. Heights and dress by eye. */
 const S = '#cfbd98', T = '#dccdaa', R = '#b9a582', LEAD = '#8b8779', TILE = '#a8785c', DARK = '#3b3630', BAY = 7.2;
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 /** One bay of the long walls: rough stone below, a tall window under a pediment, a relief, and the great cornice. */
 const bay = once(() => {
   const s = new Sheet(BAY, 19, 60); s.tall = true; s.stone(S, 1.2, .5, 'rgba(80,60,30,.22)', 0, 0, BAY, 19, .06).stone('#c0ad87', 1.5, .74, 'rgba(60,42,20,.5)', 0, 0, BAY, 5.2, .1);

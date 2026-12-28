@@ -1,5 +1,5 @@
 import { WORDS } from '#city/facts';
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+import { clamp } from './numbers.js';
 
 // Speeds are metres per second.
 export const travel = {
@@ -30,6 +30,22 @@ export function carGearRpm(speed) {
   const hi = GEARS[gear];
   const rpm = clamp((v - lo) / Math.max(1, hi - lo), 0, 1);
   return { gear, rpm };
+}
+
+/** Brakes down to a stop, stands for `hold` seconds, and only then rolls backwards, at `most` m/s. Below `slow` it counts as standing. */
+function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
+  if (me.v > slow) {
+    if (brake) me.v = Math.max(0, me.v - force * brake * dt);
+    me.hold = hold;
+  } else if (!brake) {
+    if (me.v === 0) me.hold = 0;
+  } else if (me.v >= -.05 && me.hold > 0) {
+    me.v = 0;
+    me.hold = Math.max(0, me.hold - dt);
+  } else {
+    me.hold = 0;
+    me.v = Math.max(-most, me.v - back * brake * dt);
+  }
 }
 
 /**
@@ -76,21 +92,8 @@ export function drive(me, dt, go, brake, turn, boost, opts = {}) {
   const gripEnv = 1 - .24 * wet;
   me.lat ??= 0; me.yawRate ??= 0; me.hold ??= 0; me.dive ??= 0;
 
-  if (brake) {
-    if (me.v > .08) {
-      const decel = (13.5 * gripEnv) * brake;
-      me.v = Math.max(0, me.v - decel * dt);
-      me.hold = .24;
-    } else if (me.v >= -.05 && me.hold > 0) {
-      me.v = 0;
-      me.hold = Math.max(0, me.hold - dt);
-    } else {
-      me.hold = 0;
-      me.v = Math.max(-4, me.v - brake * 3.6 * dt);
-    }
-  } else {
-    if (me.v > .08) me.hold = .24;
-    else if (me.v === 0) me.hold = 0;
+  brakeOrHold(me, dt, brake, { slow: .08, force: 13.5 * gripEnv, hold: .24, back: 3.6, most: 4 });
+  if (!brake) {
     if (go && me.v < cap) {
       // If reversing and pressing throttle, brake smoothly back to forward first.
       if (me.v < 0) me.v = Math.min(0, me.v + 12 * go * dt);
@@ -179,21 +182,7 @@ export function driveScooter(me, dt, input, env = {}) {
       if (me.v < 0) me.v = Math.min(0, me.v + 9 * go * dt);
       else me.v = Math.min(max, me.v + (me.stand ? 7.2 : 3.6) * go * (1 - me.v / top) ** .6 * dt * 1.2);
     }
-    if (brake) {
-      if (me.v > .12) {
-        me.v = Math.max(0, me.v - (8.4 * gripEnv) * brake * dt);
-        me.hold = .22;
-      } else if (me.v >= -.05 && me.hold > 0) {
-        me.v = 0;
-        me.hold = Math.max(0, me.hold - dt);
-      } else {
-        me.hold = 0;
-        me.v = Math.max(-1.4, me.v - 1.8 * brake * dt);
-      }
-    } else {
-      if (me.v > .12) me.hold = .22;
-      else if (me.v === 0) me.hold = 0;
-    }
+    brakeOrHold(me, dt, brake, { slow: .12, force: 8.4 * gripEnv, hold: .22, back: 1.8, most: 1.4 });
     if (skid && v > .1) me.v -= Math.sign(me.v) * Math.min(v, (3.4 * gripEnv) * dt);
     if (!go && !brake && me.v > .3) me.v -= Math.min(me.v, 1.05 * dt); // regenerative engine braking
     me.v -= me.v * (.028 + v * .0035 + (up ? .025 : 0)) * dt * (go ? .5 : 1);
@@ -268,6 +257,19 @@ export function resolveWalls(me, solid) {
   return hit;
 }
 
+/** The speed over the ground, split at something hit: `into` it (below zero) and `past` it. */
+function split(me, nx, nz) {
+  const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw), lat = me.lat ?? 0;
+  const vx = fx * me.v - fz * lat, vz = fz * me.v + fx * lat;
+  return { fx, fz, vx, vz, into: vx * nx + vz * nz, past: vz * nx - vx * nz };
+}
+/** The other way round: `keep` of the speed past it, and `off` it at so many m/s, become speed ahead and sideways slip. */
+function join(me, { fx, fz, past }, nx, nz, keep, off) {
+  const vx = -nz * past * keep + nx * off, vz = nx * past * keep + nz * off;
+  me.v = vx * fx + vz * fz;
+  me.lat = (vz * fx - vx * fz) * .5;
+}
+
 /**
  * Resolves velocity after a wall pushout `hit = [nx, nz]`:
  * glancing scrapes slide smoothly along the wall with light friction instead of dead-stopping,
@@ -275,23 +277,15 @@ export function resolveWalls(me, solid) {
  */
 export function resolveWallImpact(me, hit, dt) {
   const [nx, nz] = hit;
-  const a = me.yaw, fx = Math.sin(a), fz = -Math.cos(a), rx = Math.cos(a), rz = Math.sin(a);
-  const lat = me.lat ?? 0;
-  const vx = fx * me.v + rx * lat, vz = fz * me.v + rz * lat;
-  const vn = vx * nx + vz * nz;
-  if (vn >= 0) return 0;
+  const was = split(me, nx, nz), { fx, fz } = was;
+  if (was.into >= 0) return 0;
 
-  const impact = -vn;
-  const tx = -nz, tz = nx;
-  const vt = vx * tx + vz * tz;
-  const speed = Math.hypot(vx, vz) || 1;
+  const impact = -was.into;
+  const speed = Math.hypot(was.vx, was.vz) || 1;
   const ratio = impact / speed; // 0 = parallel scrape, 1 = head-on crash
   const scrub = Math.max(.25, 1 - ratio * .65);
   const bounce = impact > 3 ? .08 * impact : 0;
-  const nvx = tx * vt * scrub + nx * bounce;
-  const nvz = tz * vt * scrub + nz * bounce;
-  me.v = nvx * fx + nvz * fz;
-  me.lat = (nvx * rx + nvz * rz) * .5;
+  join(me, was, nx, nz, scrub, bounce);
 
   // Gently align heading along the wall on a shallow scrape so vehicles never glue to corners.
   if (ratio > .12 && ratio < .82 && Math.abs(me.v) > .5) {
@@ -303,16 +297,8 @@ export function resolveWallImpact(me, hit, dt) {
 
 /** Resolves velocity after pushing out of a traffic vehicle along unit normal `(nx, nz)`. */
 export function resolveCarBump(me, nx, nz) {
-  const a = me.yaw, fx = Math.sin(a), fz = -Math.cos(a), rx = Math.cos(a), rz = Math.sin(a);
-  const lat = me.lat ?? 0;
-  const vx = fx * me.v + rx * lat, vz = fz * me.v + rz * lat;
-  const vn = vx * nx + vz * nz;
-  if (vn >= 0) return 0;
-  const impact = -vn;
-  const tx = -nz, tz = nx, vt = vx * tx + vz * tz;
-  const nvx = tx * vt * .72 + nx * Math.min(1.6, impact * .22);
-  const nvz = tz * vt * .72 + nz * Math.min(1.6, impact * .22);
-  me.v = nvx * fx + nvz * fz;
-  me.lat = (nvx * rx + nvz * rz) * .5;
+  const was = split(me, nx, nz), impact = -was.into;
+  if (impact <= 0) return 0;
+  join(me, was, nx, nz, .72, Math.min(1.6, impact * .22));
   return impact;
 }

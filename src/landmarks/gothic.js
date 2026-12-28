@@ -1,6 +1,6 @@
 import { Sheet, GLASS, front, drum, cap, spire, square, pinnacle, box, ball, rod, tint, THREE, flat } from './kit.js';
 import { portal, surround } from './shapes.js';
-const once = f => { let v; return () => v ??= f(); };
+import { lazy as once } from './once.js';
 /* The Cathedral and Santa Maria del Mar. The map has them a few metres high; the heights here are the real ones, rounded. */
 const C = '#cdbb98', L = '#e2d3b2', D = '#9b8866';
 const nave = once(() => { const s = new Sheet(8, 18, 60); s.stone(C, 1, .45).r(0, 0, 1.3, 18, L).r(1.3, 0, .25, 18, 'rgba(30,20,8,.35)').win(3.5, 6.5, 2.4, 8, { top: 'ogive', edge: L, rim: .4, cols: 2, rows: 7, bar: '#b9a681' }); return s.band(4.4, .25, L).band(16.6, .5, L, .6).stains(30, .1); });

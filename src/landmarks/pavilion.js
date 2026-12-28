@@ -1,7 +1,7 @@
 import { Sheet, GLASS, front, box, rod } from './kit.js';
+import { once } from './once.js';
 /* The German pavilion of 1929, as rebuilt: a thin white roof on eight steel columns, walls of polished stone that slide past
    each other, and glass between them. The map draws two closed boxes. */
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const marble = (base, dark, pale, W) => once(() => { const s = new Sheet(W, 3.1, 90), g = s.g; s.r(0, 0, W, 3.1, base); for (let i = 0; i < W * 16; i++) { const x = (i * 7.31 % 1 + i * .618 % 1) * W / 2, y = i * .377 % 3.1; g.globalAlpha = .2 + i % 5 * .06; s.line([[x, y], [x + .3, y + .18], [x + .5, y + .5], [x + .9, y + .58]], .015 + i % 4 * .012, i % 3 ? dark : pale); } g.globalAlpha = 1; for (let x = 0; x < W; x += 2.2) s.r(x, 0, .015, 3.1, 'rgba(0,0,0,.4)'); return s.r(0, 1.55, W, .015, 'rgba(0,0,0,.4)'); });
 const green = marble('#3f6650', '#22402f', '#8fb09a', 8.8), onyx = marble('#b5753a', '#7a4420', '#e6bd84', 5.9), travertine = marble('#d3c3a2', '#b7a27c', '#eadfc6', 11);
 const glass = once(() => { const s = new Sheet(3, 3.1, 70); s.r(0, 0, 3, 3.1, GLASS); for (const x of [0, 1.5]) s.r(x, 0, .05, 3.1, '#c9ced0'); return s.r(0, 0, 3, .06, '#c9ced0').r(0, 3.04, 3, .06, '#c9ced0'); });

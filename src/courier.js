@@ -1,6 +1,6 @@
 /* The courier mode: a parcel from one door to another, by street, against the clock. No page and no drawing in here.
    Doors and routes are made by tools/courier.mjs from COURIER in the city's facts.js. */
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+import { clamp } from './numbers.js';
 /** Metres along a line of points. */
 export const span = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /** Highways, their tunnels and ramps: no parcel comes from there, goes there or passes there. In the squares those roads have

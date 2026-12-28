@@ -1,7 +1,7 @@
 import { THREE, hash, pick } from './util.js';
-import { loft, blob, body, paintBy } from './creature.js';
+import { loft, blob, body, herd, paintBy } from './creature.js';
 import { Walked, Loose } from './leash.js';
-import { inRing } from './postPlaces.js';
+import { inside as inRing } from './ring.js';
 import { CROWD } from './crowd.js';
 import { WAIT, poseRow, variants } from './poses.js';
 import { wind } from './nature.js';
@@ -69,7 +69,7 @@ export function dogs(scene, tiles, ground, hi) {
   const cap = hi ? 110 : 54, reach = hi ? 78 : 48, group = new THREE.Group(); scene.add(group);
   const mat = paintBy(rig, { roughness: .88 }), dark = paintBy(rig, null, true); for (const m of [mat, dark]) { const f = m.onBeforeCompile; m.onBeforeCompile = q => { f(q); q.uniforms.uWag = wind; }; }
   mat.creature='dog'; mat.wag=wind;
-  const kinds = BREEDS.map(b => { const g = build(b), o = new THREE.InstancedMesh(g, mat, cap); g.setAttribute('iD', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage)); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); o.customDepthMaterial = dark; o.castShadow = hi; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.visible = false; group.add(o); return o; });
+  const kinds = BREEDS.map(b => { const g = build(b), o = herd(g, mat, cap); o.customDepthMaterial = dark; o.castShadow = hi; group.add(o); return o; });
   const lead = new THREE.CylinderGeometry(.0065, .0065, 1, 4, 8, true).translate(0, .5, 0); lead.deleteAttribute('uv'); lead.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lead.attributes.position.count * 3).fill(1), 3));
   for (const [k, n] of [['iA', 3], ['iB', 3], ['iS', 1]]) lead.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n).setUsage(THREE.DynamicDrawUsage));
   const cords = new THREE.InstancedMesh(lead, paintBy(cord, { roughness: .7 }), cap); cords.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); cords.frustumCulled = false; cords.count = 0; cords.visible = false; group.add(cords); { const I = new THREE.Matrix4(); for (let i = 0; i < cap; i++) cords.setMatrixAt(i, I); }

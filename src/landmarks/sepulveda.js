@@ -1,5 +1,6 @@
 import { THREE, Sheet, GLASS, front, box, flat, rod, tint, hash } from './kit.js';
 import { SPARE } from '../util.js';
+import { once } from './once.js';
 /* Carrer de Sepúlveda between Villarroel and Urgell, both sides, after street photographs of April 2026 (Mapillary, CC BY-SA 4.0) that were
    straightened onto the walls and measured. The map takes a floor for 3.2 m; the photographs show less, so each house gets its true height.
    Along the block `s` runs from Villarroel to Urgell and `w` across it from the axis of the street; odd numbers are at w = -10. */
@@ -39,7 +40,6 @@ const pane = (s, x, y, w, h, c = '#e9e7e0', n = 2, blind = 0, tone = '#d9d5ca') 
 const louvre = (s, x, y, w, h, c = '#a89d88') => roller(s, x, y, w, h, c, .075).r(x, y, .06, h, 'rgba(255,255,255,.25)').r(x + w - .05, y, .05, h, 'rgba(0,0,0,.3)');
 const graffiti = (s, x, y, w, h, colors, k = 1) => { const g = s.g; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.lineCap = 'round'; for (let i = 0; i < colors.length; i++) { g.strokeStyle = colors[i]; g.lineWidth = h * (.05 + hash(i, k) * .08); g.beginPath(); let a = x + w * hash(i, k, 1), b = y + h * hash(i, k, 2); g.moveTo(a, b); for (let j = 0; j < 5; j++) g.quadraticCurveTo(x + w * hash(i, k, j + 3), y + h * hash(i, k, j + 9), x + w * hash(i, k, j + 15), y + h * hash(i, k, j + 21)); g.stroke(); } g.restore(); return s; };
 const tallSheet = (W, pitch, rows) => { const s = new Sheet(W, pitch * rows, PPM); s.tall = true; s.rows = rows; return s; };
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const yard = once(() => { const s = tallSheet(6.4, 2.9, 2); s.r(0, 0, 6.4, 5.8, '#cbbfa8').stains(10, .06); for (const j of [0, 1]) { const y = j * 2.9; s.r(0, y, 6.4, .1, 'rgba(60,50,40,.25)'); pane(s, .6, y + .9, 1.3, 1.35, '#dedbd2', 2, j ? .7 : 0); pane(s, 3, y + .25, 2.6, 2.1, '#d2cfc6', 3, j ? 0 : .9); } return s; });
 const blind = once(() => { const s = tallSheet(8, 4, 2); return speckle(s.r(0, 0, 8, 8, '#bfb19a'), 500, .07).stains(14, .07); });
 /** Backs, sides and roofs of a house whose front the map takes to be `was` high and which is `H` high. What the map puts higher than `main` stands on the roof. Its street walls are left to the caller. */

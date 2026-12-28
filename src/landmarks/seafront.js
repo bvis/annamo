@@ -1,12 +1,13 @@
 import { THREE, Sheet, GLASS, Work, flat, box, rod, ball, tint, hash } from './kit.js';
-import { canvas } from '../util.js';
+import { canvas, shapeFrom } from '../util.js';
 import { night } from '../city.js';
 import { H } from '../land.js';
 import { plan, by, along, guards, EATS, FRONT, fronts, sofas, tubs } from './seafrontPlan.js';
+import { once } from './once.js';
 /* The waterfront of the Barceloneta: the wall between the two promenades with its railing, the stairs and ramps, the footbridge at the
    Espigó del Gas, the restaurants with their terraces, the platforms with showers on the sand, the shade sails on Plaça del Mar
    and L'Estel Ferit by Rebecca Horn. Places from OpenStreetMap (seafrontPlan.js); shapes after photographs, sizes mostly estimates. */
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; }, P = q => [q.x, q.z];
+const P = q => [q.x, q.z];
 const STEEL = '#b9b5a8', STONE = '#a9a69c', PALE = '#c3c0b6', WOOD = '#a5835c';
 const wall = once(() => { const s = new Sheet(6, 4, 100), g = s.g; s.r(0, 0, 6, 4, '#a39c8d'); for (let i = 0; i < 10; i++) { s.r(i * .6, 0, .6, 4, `rgba(${hash(i, 3) < .5 ? '40,34,26' : '230,224,208'},${.02 + hash(i, 4) * .045})`).r(i * .6, 0, .018, 4, 'rgba(35,30,24,.55)'); } s.r(0, 0, .03, 4, 'rgba(25,22,18,.6)').stains(20, .1); g.fillStyle = 'rgba(214,196,158,.28)'; g.fillRect(0, 0, 6, .35); return s; });
 /** The front of a restaurant: a glazed double door in the middle, a folding window here and there, and wall between them. `open` lists the bays with
@@ -109,14 +110,14 @@ function sails(w, group, solid) {
   const M = 8; for (let i = 0; i + 1 < N; i++) for (let j = 0; j + 1 < N; j++) { if (hash(i, j, 77) < .08) continue; tone.set(['#e9c48c', '#f1ede2', '#2f5d92'][(i + j * 2) % 3]); const Y = [tall(i, j), tall(i + 1, j), tall(i, j + 1), tall(i + 1, j + 1)];
     const pt = (a, b) => { const pull = .13 * STEP, e = Math.sin(a * Math.PI), f = Math.sin(b * Math.PI), u = i + .015 + .97 * a + (pull / STEP) * f * (1 - 2 * a) , v = j + .015 + .97 * b + (pull / STEP) * e * (1 - 2 * b), q = at(u, v); return [q[0], base + Y[0] * (1 - a) * (1 - b) + Y[1] * a * (1 - b) + Y[2] * (1 - a) * b + Y[3] * a * b, q[1]]; };
     for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) { const q = [pt(a / M, b / M), pt((a + 1) / M, b / M), pt((a + 1) / M, (b + 1) / M), pt(a / M, (b + 1) / M)]; for (const k of [0, 2, 1, 0, 3, 2]) { p.push(...q[k]); C.push(tone.r, tone.g, tone.b); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); cloth ??= new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85, emissive: '#fff', emissiveIntensity: 0 });
+  const g = shapeFrom(p, { colors: C }); cloth ??= new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85, emissive: '#fff', emissiveIntensity: 0 });
   // the sun shines through the cloth: from below it is nearly as bright as from above
   if (!cloth.userData.on) { cloth.userData.on = true; cloth.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif(!gl_FrontFacing) reflectedLight.indirectDiffuse*=2.1;'); }; }
   const o = new THREE.Mesh(g, cloth); o.castShadow = true; o.receiveShadow = true; o.userData.landmark = o.userData.keep = true; group.add(o);
   // white petals round every pole
   if (!petals) { const k = 512, d = canvas(k), e = d.getContext('2d'); e.strokeStyle = '#e9e7df'; e.lineWidth = 17; for (let i = 0; i < 4; i++) { e.save(); e.translate(k / 2, k / 2); e.rotate(i * Math.PI / 2 + Math.PI / 4); e.beginPath(); e.moveTo(0, 0); e.quadraticCurveTo(k * .16, -k * .3, 0, -k * .66); e.quadraticCurveTo(-k * .16, -k * .3, 0, 0); e.stroke(); e.restore(); } const t = new THREE.CanvasTexture(d); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; petals = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); }
   const Q = [], U = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { const f = (u, v) => { const [x, z] = at(i - .5 + u / 4, j - .5 + v / 4); return [x, H(x, z) + .165, z]; }; for (const [u, v] of [[a, b], [a + 1, b + 1], [a + 1, b], [a, b], [a, b + 1], [a + 1, b + 1]]) { Q.push(...f(u, v)); U.push(u / 4, 1 - v / 4); } }
-  const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); h.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); h.computeVertexNormals(); const m = new THREE.Mesh(h, petals); m.receiveShadow = true; m.userData.landmark = m.userData.keep = true; group.add(m);
+  const h = shapeFrom(Q, { uv: U }); const m = new THREE.Mesh(h, petals); m.receiveShadow = true; m.userData.landmark = m.userData.keep = true; group.add(m);
 }
 /** Is there anything of the waterfront on this tile? */
 export const seaside = (x, z, size) => !!plan.box && x < Math.max(plan.box[1], SAILS[0] + 20) && x + size > SAILS[0] - 20 && z < SAILS[1] + 20 && z + size > plan.box[2];

@@ -1,7 +1,7 @@
 // How a driver treats the player: brakes for them, leaves room, goes round,
 // and says so with the horn. Works in the driver's frame: `ahead` is metres in
 // front of the middle of the car, `side` metres to its right.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+import { clamp } from './numbers.js';
 
 const LOOK=2.2;     // seconds a driver thinks ahead
 export const SHY=.45;      // room every lane has beside a car

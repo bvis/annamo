@@ -15,14 +15,14 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "check:start": "node tools/start_check.mjs",
-    "check:others": "node tools/previews.mjs --check"
+    "check:others": "node tools/previews.mjs --check",
+    "check:speed": "node tools/speed_check.mjs"
   },
   "dependencies": {
-    "earcut": "^3.2.5",
     "hls.js": "^1.7.5",
     "meshoptimizer": "^1.3.0",
     "three": "^0.186.0",
-    "vite": "^8.4.5"
+    "vite": "^8.4.6"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^158.0.1",

@@ -1,8 +1,8 @@
 import {lane} from './streets.js';
+import { clamp, wrap } from './numbers.js';
 /* Cyclists ride on from one marked lane to the next. Each lane is held twice, once per direction, in world metres.
    Between two lanes they follow a curve; where nothing goes on, they turn round. */
 const SIDE=.46, REACH=48;
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
 export function pieces(lines,ox,oz,stops=[]) {
   const out=[];
@@ -159,7 +159,7 @@ export class Cyclists {
       const [x,z,dx,dz]=c.way ? bent(c.way,c.s) : spot(c.p,c.s);
       c.dx=dx; c.dz=dz;
       c.x=x-dz*c.off; c.z=z+dx*c.off;
-      const yaw=Math.atan2(-dx,-dz), turn=Math.atan2(Math.sin(yaw-c.yaw),Math.cos(yaw-c.yaw));
+      const yaw=Math.atan2(-dx,-dz), turn=wrap(yaw-c.yaw);
       c.yaw+=turn*Math.min(1,dt*7);
       c.lean=(c.lean??0)+(clamp(turn*c.v*.35,-.3,.3)-(c.lean??0))*Math.min(1,dt*5);
       c.still=c.v<.3;

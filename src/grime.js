@@ -4,7 +4,7 @@ import { GRIT } from '#city/facts';
 /* Dirt, decay and rubbish. How worn a place is, from 0 to 1, comes from the city's
    GRIT: a level for everywhere and circles (x, z, radius, level) that differ. All
    the tags, posters and packaging are drawn here. */
-const step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+import { smoothstep as step } from './numbers.js';
 export function gritAt(x, z) {
   return GRIT.places.reduce((g, [X, Z, r, l]) => g + (l - g) * (1 - step(r * .7, r * 1.3, Math.hypot(x - X, z - Z))), GRIT.base);
 }

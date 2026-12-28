@@ -1,7 +1,7 @@
 import {kioskOpen,openness} from './business.js';
 import { stands, onRails } from './stands.js';
 import {wet} from './weather.js';
-import {TILE} from './land.js';
+import {reaches} from './land.js';
 import {THREE,hash,box,rod,merge} from './util.js';
 import {SIT,CYCLE,WAIT,TALK,PHONE,SNAP,CHAT,UMBRELLA,WAIT_UMBRELLA,variants} from './poses.js';
 import {fade} from './company.js';
@@ -120,9 +120,8 @@ export function streetLife(scene,ground,tiles,hi){
     }
     const rain=wet.uRain.value;
     for(const t of tiles.at.values()){
-      if(!t.ready) continue;
+      if(!t.ready || !reaches(t,me,reach)) continue;
       const {ox,oz}=t;
-      if(Math.abs(ox+TILE/2-me.x)>TILE/2+reach || Math.abs(oz+TILE/2-me.z)>TILE/2+reach) continue;
       for(const p of t.crossings){
         if(Math.hypot(ox+p.x-me.x,oz+p.z-me.z)>reach+20) continue;
         const seed=hash(t.seed,p.x), w=cross(p,time,dt,riders,ox,oz,cars), still=w.v<.15;
@@ -148,9 +147,8 @@ export function streetLife(scene,ground,tiles,hi){
       }
     }
     for(const t of tiles.at.values()){
-      if(!t.ready) continue;
+      if(!t.ready || !reaches(t,me,reach)) continue;
       const {ox,oz}=t;
-      if(Math.abs(ox+TILE/2-me.x)>TILE/2+reach || Math.abs(oz+TILE/2-me.z)>TILE/2+reach) continue;
       const hour=tiles.world.hour??17;
       for(const p of t.panes){
         if(p.door==null || Math.abs(p.x-me.x)+Math.abs(p.z-me.z)>48 || openness(p.code,hour)<.95) continue;

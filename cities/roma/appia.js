@@ -2,8 +2,9 @@
    the Appia. Where things stand and how high the houses are comes from the regional map and OpenStreetMap; ruins, fronts and all their
    detail are by eye. */
 import { THREE, Sheet, drum, box, cap, rod, tint } from '../../src/landmarks/kit.js';
-import { BRONZE, GRANITE, MARBLE, PALE, TILE, TRAVERTINE, church, clad, column, facing, figure, gable, once, place, street, tower } from './centro.js';
-import { V2, closed, footings, modern, pierced, plainBrick, ruined, slab, worn } from './east.js';
+import { BRONZE, GRANITE, MARBLE, PALE, TILE, TRAVERTINE, all, clad, column, facing, figure, front, gable, once, place, plain, street, tower } from './centro.js';
+import { V2, closed, footings, modern, pierced, plainBrick, ruined, slab } from './east.js';
+import { trait } from '../../src/hash.js';
 
 const IRON = '#5d5a58', RUST = '#7a5a4a', TUFF = '#a89072';
 const circle = (x, z, r, n = 16) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * Math.PI * 2), z + r * Math.sin(i / n * Math.PI * 2)]);
@@ -67,9 +68,9 @@ const CASTLE = [[[4540, 6272, 4500, 6300, 4514, 6316], 9], [[4520, 6323, 4538, 6
 // ---- the Circus of Maxentius, 500 m long: two towers by the starting gates, low walls, and the arch at the far end
 const CIRCUS = facing(4697, 5965, -.036, .9994), BEND = 205, HALF = 40, TRACK = [[-250, -HALF], [BEND, -HALF], ...Array.from({ length: 9 }, (_, i) => { const a = (i + 1) / 10 * Math.PI - Math.PI / 2; return [BEND + HALF * Math.cos(a), HALF * Math.sin(a)]; }), [BEND, HALF], [-250, HALF]];
 const WALLED = [...CASTLE.map(([l, h]) => [l, h]), ...TRACK.slice(1).map((p, i) => [[...place(CIRCUS, TRACK[i]), ...place(CIRCUS, p)], 4.4]).filter((_, i) => i !== 5), [[...place(CIRCUS, [-110, -4]), ...place(CIRCUS, [150, 1])], 1.3]];
-const STUBS = WALLED.flatMap(([l, h], k) => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(L / 9)); for (let j = 0; j < n; j++) if (h < 2 || h > 5 || worn(j, k + 7) > .16) { const q = t => [a + (c - a) * t, b + (d - b) * t], [p, r] = [q(j / n), q((j + 1) / n)]; o.push({ p, r, h: h * (1 - .45 * worn(j, k)), h1: h * (1 - .45 * worn(j + 1, k)), d: h < 2 ? 3 : .9 }); } } return o; });
+const STUBS = WALLED.flatMap(([l, h], k) => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(L / 9)); for (let j = 0; j < n; j++) if (h < 2 || h > 5 || trait(j, k + 7) > .16) { const q = t => [a + (c - a) * t, b + (d - b) * t], [p, r] = [q(j / n), q((j + 1) / n)]; o.push({ p, r, h: h * (1 - .45 * trait(j, k)), h1: h * (1 - .45 * trait(j + 1, k)), d: h < 2 ? 3 : .9 }); } } return o; });
 function stubs(w, l) {
-  for (const { p, r, h, h1, d } of l) { const L = Math.hypot(r[0] - p[0], r[1] - p[1]), F = facing((p[0] + r[0]) / 2, (p[1] + r[1]) / 2, (r[1] - p[1]) / L, -(r[0] - p[0]) / L), y = Math.min(street(...p), street(...r)); const near = place(F, [-L / 2, 0]), left = Math.hypot(near[0] - p[0], near[1] - p[1]) < .1 ? [h, h1] : [h1, h]; w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], [L / 2, left[1]], [L * .15, (h + h1) * .5 - .4 * worn(L, 3)], [-L / 2, left[0]]], [], d * 2, -d, h > 5 ? '#a8957a' : '#a97a5e')], y); }
+  for (const { p, r, h, h1, d } of l) { const L = Math.hypot(r[0] - p[0], r[1] - p[1]), F = facing((p[0] + r[0]) / 2, (p[1] + r[1]) / 2, (r[1] - p[1]) / L, -(r[0] - p[0]) / L), y = Math.min(street(...p), street(...r)); const near = place(F, [-L / 2, 0]), left = Math.hypot(near[0] - p[0], near[1] - p[1]) < .1 ? [h, h1] : [h1, h]; w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], [L / 2, left[1]], [L * .15, (h + h1) * .5 - .4 * trait(L, 3)], [-L / 2, left[0]]], [], d * 2, -d, h > 5 ? '#a8957a' : '#a97a5e')], y); }
 }
 const TOWERS = [[4440, 5997]], ARCO = [4947, 5974.4];
 function circus(w) { for (const [x, z] of TOWERS) { const y = street(x, z) - 1; w.block(circle(x, z, 5, 12), y, y + 14, '#8f7a58', ruined()); } const F = facing(...ARCO, .9994, .036); w.put(F, [pierced([[-7, -1], [7, -1], [7, 6], [4, 8.6], [-3, 9.4], [-7, 7]], [[0, 2.4, 6.4]], 4, -2, '#a97a5e')], street(...ARCO)); }
@@ -93,7 +94,6 @@ const cage = ([x, z, r]) => closed(circle(x, z, r, r < 20 ? 10 : 16)), box4 = (F
 export const BARRIERS = [...HOLDERS.flatMap(cage), ...box4(facing(...METELLA, -.77, -.64), -15, -15, 15, 15), ...TOWERS.flatMap(p => closed(circle(...p, 5, 8))), ...footings(facing(...ARCO, .9994, .036), 14, [[0, 2.4]], 2), ...STUBS.filter(s => s.h > 1.4).map(s => [...s.p, ...s.r]),
   ...[-33.6, 33.6].map(u => [...place(PAOLO, [u, 0]), ...place(PAOLO, [u, 70])]), ...box4(facing(...place(PAOLO, [0, 35]), -.978, -.208), -1.7, -1.7, 1.7, 1.7), ...[-4.8, 4.8].map(v => [...place(INDUSTRIA, [-61.5, v]), ...place(INDUSTRIA, [61.5, v])])];
 
-const plain = (b, color) => [b, church(b, { plain: true, color })], front = (b, look, wide, color) => [b, church(b, { look, wide, color })], all = (l, v) => l.map(b => [b, v]);
 export const APPIA = Object.fromEntries([
   [5866981, paolo], [4199935, bells], [34411, sebastiano], [1420457, clad(plainBrick, TILE)], [8613308, urbano], [5711995, stump], [3841756, regilla], [6976533, stump], [8403354, stump], [8836647, stump], [4198698, stump], [1497696, stump], [907617, stump], [5863634, keep], [6987168, keep], [6991389, clad(concrete, '#b3b0a6')], [7988284, clad(porch, '#cfc7b6')],
   ...all([4268121, 539044, 281522, 5960489], clad(works, '#b9ab8e')), [7703975, tower],

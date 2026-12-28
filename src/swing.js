@@ -1,4 +1,5 @@
 import { within, wallNear } from './blocks.js';
+import { clamp, wrap } from './numbers.js';
 /* Aranya: swinging through the city on lines. No drawing here, so it can be tested by itself.
    The body is a weight of its own under true gravity. A line is a rope that cannot stretch: it only ever pulls, along itself, and
    a pull square to the way one moves costs nothing, so a swing keeps its energy and gives it all back on letting go. Speed comes from
@@ -8,7 +9,6 @@ export const GRAVITY = 9.81;
 const STEP = 1 / 240, MIDDLE = 1.1, TALL = 1.7, WIDE = .34, LEDGE = .45;
 const AIR = .0032;            // drag per metre: a free fall ends at some 55 m/s
 const REACH = 58, CLEAR = 1.6, SHORTEST = 5, BRANCH = 26;
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The top of what stands at this point and is no higher than `y`; ground if nothing does. */
 function floorAt(world, x, z, y) {

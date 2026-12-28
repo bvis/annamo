@@ -1,10 +1,10 @@
 import { Sheet, THREE, box, ball, rod, tint, drum, cap, hash } from './kit.js';
 import { FALLS, FLIGHTS, frame, slope } from './steps.js';
 import { H } from '../land.js';
+import { once } from './once.js';
 /* The great cascade in the Ciutadella: a triumphal arch with the golden chariot of Aurora, water falling over its rocks into a pool (src/water.js moves it), and
    two arms of steps that climb to the terrace. Plan from the city's map and aerial photograph, the rest by eye. */
 const STONE = '#cdbd9c', PALE = '#dfd2b6', ROCK = '#83775f', GOLD = '#d9a83a';
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const ashlar = once(() => { const s = new Sheet(6, 6.8, 60); s.tall = true; s.stone(STONE, 1.1, .56, 'rgba(70,55,35,.4)', 0, 0, 6, 6.8, .1); s.fill(1.5, .4, 3, 4.9, 'round', PALE).fill(1.85, .4, 2.3, 4.5, 'round', '#5d523f'); for (let i = 0; i < 50; i++) { s.g.globalAlpha = .5; s.disc(1.95 + hash(i, 1) * 2.1, .5 + hash(i, 2) * 2 * hash(i, 5), .12 + hash(i, 3) * .2, hash(i, 4) < .5 ? '#55703a' : ROCK); } s.g.globalAlpha = 1; return s.band(6.1, .35, PALE, .4); });
 const rail = once(() => { const s = new Sheet(3, 1, 60); s.r(0, 0, 3, 1, '#8b7d62').r(0, 0, 3, .16, PALE).r(0, .82, 3, .18, PALE).r(0, 0, .35, 1, PALE); for (let i = 0; i < 6; i++) s.r(.6 + i * .42, .1, .13, .75, PALE).disc(.665 + i * .42, .36, .12, PALE); return s; });
 const balustrade = (w, a, b, y) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 3)), F = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }; w.put(F, [box(L + .3, .16, .5, 0, y + 1.02, 0, PALE), box(L, .95, .2, 0, y + .5, 0, '#8b7d62')]); for (const k of [0, Math.PI]) w.hang({ ...F, yaw: F.yaw + k }, rail(), -L / 2, L / 2, y, y + .95, .12, [0, 0, n, 1]); };

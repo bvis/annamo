@@ -1,4 +1,5 @@
 import {CLOCK} from '#city/facts';
+import {rail} from './subway/lines.js';
 
 const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:CLOCK.timeZone,
   year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -15,16 +16,6 @@ export function dayKind(ms) {
   return weekday===6 ? 2 : 1;
 }
 
-function path(delta) {
-  let x=0,z=0,d=0;
-  const points=[];
-  for(let i=0;i<delta.length;i+=2) {
-    x+=delta[i]/10; z+=delta[i+1]/10;
-    if(i) d+=Math.hypot(delta[i],delta[i+1])/10;
-    points.push([x,z,d]);
-  }
-  return points;
-}
 export function point(points,d) {
   let a=0,b=points.length-1;
   while(b-a>1) {
@@ -41,7 +32,7 @@ export function point(points,d) {
 export class Transit {
   constructor(data) {
     this.data=data;
-    this.paths=data.paths.map(path);
+    this.paths=data.paths.map(rail);
     // Trips are sorted by departure. A refresh needs only those that overlap now.
     this.duration=data.times.reduce((m,t)=>Math.max(m,t.at(-1)),0);
     this.runs=[];

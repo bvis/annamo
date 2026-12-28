@@ -1,4 +1,5 @@
 import {THREE} from './util.js';
+import { wrap } from './numbers.js';
 import {CROWD} from './crowd.js';
 import {Gait,leaning} from './gait.js';
 import {Umbrellas,grip} from './umbrella.js';
@@ -27,7 +28,7 @@ export class WalkingPlayer {
     const {last,gait}=this;
     if(dt>0) {
       // Measured on the ground: whoever pushes against a wall does not walk.
-      const covered=Math.hypot(me.x-last.x,me.z-last.z)/dt, turned=Math.atan2(Math.sin(me.yaw-last.yaw),Math.cos(me.yaw-last.yaw));
+      const covered=Math.hypot(me.x-last.x,me.z-last.z)/dt, turned=wrap(me.yaw-last.yaw);
       const speed=Math.min(covered,Math.abs(me.v)), rain=wet.uRain.value>.46 && !(me.travel==='glider' && (me.roof || me.runUp));
       gait.step(dt,{v:speed*Math.sign(me.v),rate:turned/dt,air:me.h>.03 && !me.roof,umbrella:rain && speed<2.6});
       last.x=me.x; last.z=me.z; last.yaw=me.yaw;
