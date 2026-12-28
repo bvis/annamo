@@ -27,7 +27,8 @@ import { setTrades } from './buildings/shops.js';
 import { arrival } from './player/arrival.js';
 import { THREE, clamp, lerp, loadImages, NIMG, PHONE, REACH, SMALL } from './shared/util.js';
 import { setPlaces, setUses, listed, nearby } from './buildings/places.js';
-import { BELLS, COURIER, NOON, PEAKS, START, STORE, WORDS } from '#city/facts';
+import { BELLS, PEAKS, START, STORE, WORDS } from '#city/facts';
+import * as FACTS from '#city/facts';
 import { TEMPLE, moving, setSeafront } from '#city/scenery';
 import { land, H, TILE } from './shared/land.js';
 import { Tiles, Solid } from './street/tiles.js';
@@ -66,6 +67,7 @@ import { makeRide } from './transit/ride.js';
 import { advance } from './transit/transitClock.js';
 import { seaProximity, parkProximity } from './sound/ambience.js';
 let tours = [], front = null;
+const COURIER = FACTS.COURIER, NOON = FACTS.NOON;
 const BENCH = new URLSearchParams(location.search).has('bench'); if (BENCH) steady();
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const bar=$('#bar i');
@@ -496,7 +498,7 @@ async function boot(saved = {}) {
   let fired = -1e9;
   function noon(was, h) {
     if (!NOON || was >= 12 || h < 12 || h > 13 || performance.now() - fired < 8000) return;
-    fired = performance.now(); const far = Math.hypot(me.x - NOON.x, me.z - NOON.z);
+    fired = performance.now(); const far = Math.hypot(me.x - NOON.at[0], me.z - NOON.at[1]);
     setTimeout(() => sound.gun(clamp(1.1 - far / 5000)), far / 343 * 1000); say(NOON.says); // sound takes its time
   }
   clock.addEventListener('input', () => { const was = opt.hour; chooseHour(+clock.value); noon(was, opt.hour); });

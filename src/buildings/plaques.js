@@ -1,8 +1,9 @@
-import { PLAQUES } from '#city/facts';
+import * as FACTS from '#city/facts';
 import { THREE, canvas } from '../shared/util.js';
 import { hang, plates } from '../street/signs.js';
 /* Stone plates with the street's name on the corners of houses, for a city that has them: PLAQUES in its facts.js. */
 export const SIZE = [.98, .56];
+const PLAQUES = FACTS.PLAQUES;
 const W = 196, H = 112, IN = .62; // dots, and how far from the corner the middle of a plate is
 /** The street a front looks at, from a point on it: the nearest one that runs along it. `names` as in a tile: [name, lines]. */
 export function streetOf(names, x, z, { dx, dz, nx, nz }, reach = 24) {
@@ -30,6 +31,8 @@ export function placePlaques(fronts, names, hoods) {
   }
   return out;
 }
+/** A name as it is cut into the stone: in capitals, with a number at the end as `numerals` has it. */
+export const written = (name, numerals = {}) => name.replace(/ (\p{L}+)$/u, (all, n) => numerals[n] ? ' ' + numerals[n] : all).toUpperCase();
 /** A name in two or three lines of about one length. */
 export function lines(name) {
   const w = name.split(' ').filter(Boolean), n = name.length > 24 ? 3 : name.length > 9 ? 2 : 1; if (w.length <= n) return w;
@@ -38,7 +41,7 @@ export function lines(name) {
 function paint(g, x, y, { name, hood }) {
   g.save(); g.translate(x, y); g.fillStyle = '#e9e5da'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(120,110,95,.22)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, H * .7); g.bezierCurveTo(W * .3, H * .5, W * .5, H * .9, W, H * .3); g.stroke(); // a vein in the marble
   g.strokeStyle = '#a39c8d'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3); g.fillStyle = '#26231f'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const l = lines(PLAQUES.write(name)), px = Math.min(27, 74 / l.length); g.font = `700 ${px}px "Times New Roman", "Liberation Serif", Georgia, serif`; l.forEach((s, i) => g.fillText(s, W / 2, 50 + (i - (l.length - 1) / 2) * px * 1.06, W - 18));
+  const l = lines(written(name, PLAQUES.numerals)), px = Math.min(27, 74 / l.length); g.font = `700 ${px}px "Times New Roman", "Liberation Serif", Georgia, serif`; l.forEach((s, i) => g.fillText(s, W / 2, 50 + (i - (l.length - 1) / 2) * px * 1.06, W - 18));
   g.textAlign = 'right'; g.font = '700 13px "Times New Roman", "Liberation Serif", Georgia, serif'; g.fillText(hood, W - 9, H - 12); g.restore();
 }
 export function* hangPlaques(t) {

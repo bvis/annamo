@@ -1,7 +1,8 @@
-import { BUSES, TRAM } from '#city/facts';
+import { TRAM } from '#city/facts';
+import { busMark } from './operators.js';
 import { transitNow } from './transitClock.js';
 /* The panels of a ride: what comes at a stop, the bar with the next stop, and the list of stops ahead. */
-export const colorOf = (net, op) => net === 'tram' ? TRAM.mark : BUSES.mark(op);
+export const colorOf = (net, op) => net === 'tram' ? TRAM.mark : busMark(op);
 const minutes = s => s < 45 ? 'now' : Math.round(s / 60) + ' min';
 const part = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
 /** A row to press. */

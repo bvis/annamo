@@ -29,6 +29,8 @@ export const SPOTS = [
 export const TEMPLE = { build: buildBasilica, at: SAGRADA };
 /** Street furniture in shapes other than the shared ones. */
 export const PROPS = {};
+/** Windows and front doors are the photographed ones. */
+export const WINDOWS = {}, DOORS = {};
 /** Aranya as in src/player/swinger.js. */
 export const SWINGER = null;
 /** Street furniture of single tiles. `stand` gives a group in the city's own metres. */

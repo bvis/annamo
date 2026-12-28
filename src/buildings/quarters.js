@@ -1,5 +1,6 @@
 import { hash, pick } from '../shared/hash.js';
-import { quarter as mix, LOOKS } from '#city/facts';
+import { QUARTERS } from '#city/facts';
+import * as FACTS from '#city/facts';
 /* How a house looks: read from its photograph where there is one (tools/facades.md); beside photographed houses, after one of them of about
    its height and age; elsewhere after the period it was built in, its quarter and its size. Codes as in tools/facades.md. */
 let SEEN = {}, near = new Map(), all = [], built = new Map(), coats = new Map();
@@ -25,7 +26,7 @@ const LOOK = {
   now: [[4, 'gtn', 3.4, 'f', 0, COOL], [3, 'Wtr', 3.6, 'f', 0, COOL], [3, 'WpS', 3.7, 'f', 0, CONC], [2, 'wtn', 3.3, 'f', 0, CONC], [2, 'Wpr', 3.6, 'f', 0, PALE], [1, 'WbS', 3.7, 'f', 0, CLAY]], // glass and panels
   shed: [[3, 'wpn', 4.6, 'f', 0, PALE], [2, 'wbn', 4.4, 'f', 0, CLAY], [1, 'wtn', 4.8, 'f', 0, CONC]],
 };
-Object.assign(LOOK, LOOKS); // a city's own
+Object.assign(LOOK, FACTS.LOOKS); // a city's own
 /* By period: from which year, then as above. The weights follow the photographed houses, whose years are known: tall windows with
    iron balconies on 7 in 10 until the war, on 1 in 5 of the newer ones too, because the year is that of the last great reform. */
 const PERIODS = [
@@ -51,6 +52,8 @@ function ofPeriod(year, k, n, m, b) {
   if (n <= 3) return p === 3 ? LOOK.low : SMALL;
   return p === 4 && m[1] === 'up' ? LOOK.up.filter(q => q[1][2] !== 'i') : PERIODS[p][2];
 }
+/** What a quarter was mostly built as, by its name: QUARTERS in the city's facts.js. */
+export const mix = (hood, quarters = QUARTERS) => quarters.find(([names]) => names.some(n => hood.includes(n)))[1];
 /** [style, known]: style is openings-stuff-balconies, bay, floors, crown, glazed bay, colour */
 export function styleOf(b, x, z, n, hood, year = 0) {
   if (SEEN[b]) return [SEEN[b], true];

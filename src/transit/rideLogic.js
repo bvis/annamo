@@ -1,5 +1,5 @@
 /* Riding buses and trams: where one can stand in them, how a tram with a rider drives, and which stop is where. No drawing here. */
-import { BUSES } from '#city/facts';
+import { boardable } from './operators.js';
 import { boarding } from '../street/kerb.js';
 import { point } from './transit.js';
 
@@ -77,8 +77,6 @@ export function walkIn(shape, a, u, da, du, sides) {
   return { a: na, u: nu, out: 0 };
 }
 
-/** Not every operator's vehicles can be boarded: some leave the city (BUSES in the city's facts). */
-export const { boardable } = BUSES;
 const CELL = 40, key = (x, z) => Math.round(x / CELL) + ',' + Math.round(z / CELL);
 /** Every place in the city where vehicles of a timetable halt, with the [pattern, stop] pairs that halt there. */
 export function stopIndex(transit, names, open = () => true) {

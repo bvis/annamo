@@ -15,5 +15,5 @@ const C = {
   front: 'screen', mask: { y0: .34, y1: 3.1, line: '#a3222b' }, windscreen: [.86, 2.2], lamps: [[.72, .56, .07], [1.06, .56, .06]], arms: true, number: .1, numbers: ['MC 01', 'MC 02', 'MC 06'], pole: 'fork',
   seat: '#8a8c8f', kept: '#8a8c8f', room: '#f3dfb8', ceiling: '#77787a', floor: { tone: '#d8b98c', across: '#a9724f', dark: '#9a704a30', light: '#ecd2a840' },
 };
-/** The coat of a line's trains. */
-export const trains = line => line === 'A' ? A : line === 'C' ? C : B;
+/** The coats of the trains by line. */
+export const TRAINS = { A, B, B1: B, C };

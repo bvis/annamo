@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { KINDS } from '../src/buildings/places.js';
 import { POST, KINDS as SHOPS } from '../src/buildings/trades.js';
 import { CIVIC, TRADES } from '../cities/roma/facts.js';
-import { CIVIC as FIRST } from '../cities/barcelona/facts.js';
+import * as first from '../cities/barcelona/facts.js';
 
 const read = n => JSON.parse(readFileSync(new URL('../cities/roma/public/world/' + n + '.json', import.meta.url)));
 const places = read('places'), id = k => KINDS[k].id;
@@ -25,7 +25,7 @@ test('the second city has its post offices, police, theatres, museums, markets a
 });
 
 test('a city says how its public buildings look by the names of the kinds', () => {
-  assert.equal(FIRST, null); assert.equal(TRADES.length, SHOPS.length);
+  assert.ok(!('CIVIC' in first)); assert.equal(TRADES.length, SHOPS.length);
   const ids = new Set(KINDS.map(k => k.id));
   for (const [k, { look, alt, colors }] of Object.entries(CIVIC)) { assert.ok(ids.has(k), k); for (const c of [look, alt]) assert.match(c, /^[daowWgs][pbst][n]$/); for (const c of colors) assert.match(c, /^#[0-9a-f]{6}$/); }
 });

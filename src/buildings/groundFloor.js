@@ -1,4 +1,5 @@
-import { SHOPFRONTS, STOREY } from '#city/facts';
+import { STOREY } from '#city/facts';
+import * as FACTS from '#city/facts';
 import { schedule } from './business.js';
 import { hasDisplays } from './displays.js';
 import { storeys, bayOf } from './footing.js';
@@ -16,6 +17,7 @@ import { WHITE } from './wall.js';
 const AWNINGS = ['#89483e', '#365448', '#b29968', '#3d5061', '#d3c7b1', '#673c3e'];
 /** Shopfronts known from photographs of the street, by where they are. */
 const REAL = {};
+const SHOPFRONTS = FACTS.SHOPFRONTS;
 if (SHOPFRONTS) for (const [n, p] of Object.entries(PARTS)) if (GROUND.includes(n)) { const x = p.x + SHOPFRONTS[0], z = p.z + SHOPFRONTS[1]; (REAL[Math.round(x / 30) + ',' + Math.round(z / 30)] ??= []).push([GROUND.indexOf(n), x, z]); }
 const realAt = (x, z) => { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) o.push(...REAL[Math.round(x / 30) + i + ',' + (Math.round(z / 30) + j)] ?? []); return o.filter(p => Math.hypot(p[1] - x, p[2] - z) < 4); };
 /** Draws it, and says how high the floors above begin and how many there are. `photo` shows the foot of the wall. */

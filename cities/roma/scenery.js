@@ -15,6 +15,7 @@ import { insidePoints as inRing } from '../../src/shared/ring.js';
 export * from '../../src/landmarks/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
+export { DOORS, WINDOWS } from './windows.js';
 export { steps, taken } from './monuments.js';
 
 const TRAVERTINE = '#d8ccb2', PALE = '#e4dac4', BRONZE = '#4f5a4c';

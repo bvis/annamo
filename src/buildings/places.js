@@ -1,5 +1,5 @@
 import {agesAt} from './ages.js';
-import {CIVIC} from '#city/facts';
+import * as FACTS from '#city/facts';
 // What a public building is, and how it shows. Row numbers are written into world/places.json by tools/build_places.py.
 // look: openings, material and balconies as in tools/facades.md; bay; crown; colors.
 export const KINDS=[
@@ -24,7 +24,7 @@ export const KINDS=[
   {id:'stores',look:'gtn',alt:'Wtn',bay:3.8,crown:'f',colors:['#d9d6cf','#b8bcbd','#c9bba3']},
   // A post office with a house to itself. It has a name; the others are shops, see POST in trades.js.
   {id:'post',look:'dsn',alt:'wpn',bay:3.4,crown:'b',colors:['#d9c49c','#cdb78f','#e0d2b2'],flags:3},
-].map(k=>({...k,...CIVIC?.[k.id]}));
+].map(k=>({...k,...FACTS.CIVIC?.[k.id]}));
 export const SCHOOL=0,HOSPITAL=1,CLINIC=2,MARKET=3,CHURCH=5,THEATRE=7,POLICE=9,FIRE=10;
 export const INDUSTRY=16, STORES=17;
 /** Built before `until`, a house of that kind looked otherwise. */

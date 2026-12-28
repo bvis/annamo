@@ -1,5 +1,5 @@
 import { hash, pick } from '../shared/hash.js';
-import { FRONTS } from '#city/facts';
+import * as FACTS from '#city/facts';
 /* How the front of a house is composed: which bays share a balcony, where the glazed bays rise, what frames the windows.
    Real fronts are not one window repeated. They are symmetrical and follow the custom of their time:
    - Until the war: the long balcony is on the main floor, or joins the middle windows; balconies get shallower towards the top;
@@ -20,7 +20,7 @@ export const CANVAS = ['#667158', '#b39f74', '#8c8d84', '#a07a5a'];
 /** look: {open, balc, trib, old, stuff, known}; period as in quarters.js, -1 if unknown.
     rects: [first bay, past the last, first floor, past the last, opening]; balconies: a list a floor of [first bay, past the last, kind, share of the depth];
     glazed: the bays with a glazed column; heads: a floor's openings have a moulding above; the rest is on or off. */
-export function compose(b, look, bays, floors, period = -1, rules = FRONTS) {
+export function compose(b, look, bays, floors, period = -1, rules = FACTS.FRONTS) {
   const { open, balc, trib, old, known } = look, r = k => hash(b, 60 + k), all = [[0, bays, 0, floors, open]];
   const o = { rects: all, balconies: [], glazed: [], heads: Array(floors).fill(false), courses: false, quoins: false, slabs: false, piers: [], canvas: null };
   const middle = (bays - 1) / 2 | 0, tall = trib > 1 ? Math.min(trib, floors) : Math.max(1, floors - 1);

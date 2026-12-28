@@ -11,7 +11,8 @@ import {grip} from './umbrella.js';
 import {CROWD} from './crowd.js';
 import {guests,serve,waiters} from './terraceLife.js';
 import {customers} from '../street/kioskPlaces.js';
-import {SIGHTS,STATUES} from '#city/facts';
+import {SIGHTS} from '#city/facts';
+import * as FACTS from '#city/facts';
 import {seen,shot,visitors} from './sights.js';
 import {benchSitters,plazaPairs} from '../street/plaza.js';
 import {bikeMat,ridingBike} from '../traffic/bike.js';
@@ -24,7 +25,7 @@ const tray=()=>merge([rod([0,.03,0],[0,.045,0],.19,'#b9bdbd',.2,14),
   ...[[-.07,.05,'#e9dfc9'],[.08,.06,'#d9a441'],[.02,-.09,'#7a2f22']].map(([x,z,c])=>rod([x,.045,z],[x,.15,z],.03,c,.034,7))]);
 const plinth=()=>merge([box(.72,.42,.72,0,.21,0,'#8f7a4b'),box(.8,.05,.8,0,.44,0,'#b89a58')]);
 
-const GONE=1e9;
+const GONE=1e9, STATUES=FACTS.STATUES ?? [];
 /** Who waits for a bus or a tram may well be reading. */
 const idle=seed=>seed*7.3%1<.45 ? PHONE : WAIT;
 /** What somebody at a kiosk does: the seller mostly talks. */

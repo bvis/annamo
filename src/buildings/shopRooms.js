@@ -1,10 +1,10 @@
 import {schedule} from './business.js';
 import {hash} from '../shared/hash.js';
-import {INSIDE} from '#city/facts';
+import * as FACTS from '#city/facts';
 // Trade selection uses the original 32 rooms, including the lettering
 // choices in signStyle.js. Pick an alternate only after choosing the trade. Census category 0 includes all dining.
 const byTrade={2:10,3:12,4:8,5:16,7:13,8:14,9:11,10:17,11:18,12:19,14:20,15:21,16:22,17:23,18:9,19:24,20:25,22:15,23:7,24:27};
-export const displayRoom=(type,name,seed)=>{ const room=roomOf(type,name,seed), own=INSIDE[room]; return own ? own[seed%own.length] : room; };
+export const displayRoom=(type,name,seed)=>{ const room=roomOf(type,name,seed), own=FACTS.INSIDE?.[room]; return own ? own[seed%own.length] : room; };
 function roomOf(type,name,seed){
   const n=(name||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   if(type===26) return [17,19,23][seed%3]; // to let: a bare modern shop

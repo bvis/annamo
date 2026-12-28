@@ -1,4 +1,4 @@
-import {BUSES} from '#city/facts';
+import {busColor} from './operators.js';
 import {boarding} from '../street/kerb.js';
 import { transitNow } from './transitClock.js';
 import {isLongBus, followHitch} from '../traffic/articulation.js';
@@ -110,7 +110,7 @@ export function buses(scene) {
           const flex=isLongBus(r);
           const {board,rear}=routeBoards(r.number,flex,plates.get(r.number));
           scene.add(board);
-          c={board,rearSign:rear,m:flex?'bendy':'bus',k:'bus',c:new THREE.Color(BUSES.color(r.op,r.number)).toArray(),s:r.s,number:r.number};
+          c={board,rearSign:rear,m:flex?'bendy':'bus',k:'bus',c:new THREE.Color(busColor(r.op,r.number)).toArray(),s:r.s,number:r.number};
           // A slight, stable paint variation also seeds cabin occupancy.
           let tint=0;
           for(const ch of String(r.id)) tint=(31*tint+ch.charCodeAt(0))%997;

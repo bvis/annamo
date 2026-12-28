@@ -94,6 +94,9 @@ async function packModels(out) {
 
 const TYPES={'.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.mp3':'audio/mpeg','.woff2':'font/woff2','.md':'text/markdown','.txt':'text/plain'};
 
+/** The game asks for facts that not every city has (FACTS.NAME in src/). That such a name is missing is no news. */
+const quiet=(level,log,tell)=>{ if(!(log.code==='IMPORT_IS_UNDEFINED' && /cities\/\w+\/facts\.js/.test(log.message))) tell(level,log); };
+
 /** The settings of the build for a city. */
 export async function forCity(id) {
   const city=await load(id), dir=join(CITIES,id), mine=join(dir,'public'), home=id===HOME;
@@ -130,6 +133,6 @@ export async function forCity(id) {
   return {
     plugins:[plugin],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/tex':join(dir,'tex')}},
-    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home}
+    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
   };
 }
