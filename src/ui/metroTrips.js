@@ -1,0 +1,95 @@
+import { WORDS } from '#city/facts';
+
+/** The stairs to the metro, and the time spent down there. The picture goes dark for a moment, and the city stays as it was
+    until one comes up again. */
+export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel, journeys }, game) {
+  const stairs = $('#stairs'), here = $('#here');
+  let door = null;
+
+  const arrive = name => { here.textContent = trip.street = name; };
+  const lookAhead = () => { game.look.x = game.look.y = 0; };
+  /** The entrance in front of the rider, or null. */
+  function look(entrance) {
+    if (entrance === door) return;
+    door = entrance;
+    stairs.hidden = !door;
+    if (door) stairs.querySelector('b').textContent = door.name;
+  }
+
+  async function descend() {
+    if (!door || trip.mode !== 'ride' || below.on || game.bench) return;
+    const entrance = door;
+    trip.mode = 'wait';
+    stairs.hidden = true;
+    way.stopPilot();
+    if (me.travel !== 'foot') travel.choose('foot');
+    await journeys.shade(true);
+    Object.assign(me, { x: entrance.front[0], z: entrance.front[1], yaw: entrance.look, gy: undefined, v: 0, h: 0, vy: 0 });
+    trip.safe = { x: me.x, z: me.z, yaw: me.yaw };
+    lookAhead();
+    below.enter(entrance);
+    door = null;
+    document.body.classList.add('below');
+    const { spec, line } = below.station;
+    arrive(spec.name);
+    sound.below(true);
+    trip.mode = 'ride';
+    say(spec.name, line.line + ` · ${WORDS.towards} ` + line.ways.map(w => w.stops.at(-1)[0].split(' | ')[0]).join(' / '));
+    await journeys.shade(false);
+  }
+  /** Leaves the metro behind, wherever one goes from here. */
+  function surface() {
+    below.leave();
+    document.body.classList.remove('below');
+    trip.street = '';
+    sound.below(false);
+    cam.near = .2;
+  }
+  async function ascend(exit) {
+    trip.mode = 'wait';
+    const { spec } = below.station, name = spec.halls?.[exit.e] ?? spec.name;
+    await journeys.shade(true);
+    surface();
+    lookAhead();
+    await journeys.jump([...exit.front, ''], { yaw: exit.look, quiet: true });
+    say(name, 'Back on the street');
+    await journeys.shade(false);
+  }
+  /** Along a passage to another line. */
+  async function change(link) {
+    trip.mode = 'wait';
+    await journeys.shade(true);
+    below.change(link);
+    arrive(link.name);
+    trip.mode = 'ride';
+    say(link.name, 'Now at ' + link.line.line);
+    await journeys.shade(false);
+  }
+
+  /** A moment down there: walk, and hear what the station says. Returns whether one left the platform. */
+  function step(dt, asked, hour) {
+    const { hud, controls } = game;
+    trip.time += dt;
+    game.courier?.tick(dt);
+    const exit = below.step(dt, asked, hour);
+    if (exit) {
+      if (exit.front) ascend(exit);
+      else change(exit);
+      return true;
+    }
+    const { news } = below; // told once
+    hud.station(news);
+    if (news?.place) { // the map above, and a quicker way up
+      const { x, z } = below.above();
+      tiles.settle(x, z, 190);
+    }
+    controls.ahead(dt, Math.abs(below.you.v) > .3);
+    hud.below(dt);
+    return false;
+  }
+  stairs.addEventListener('click', () => {
+    game.act.stairs();
+    stairs.blur();
+  });
+  return { look, descend, ascend, surface, step, hide() { stairs.hidden = true; door = null; } };
+}
