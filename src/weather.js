@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const hash1 = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+import { clamp } from './numbers.js';
+import { noise } from './hash.js';
+const hash1 = n => noise(n, 1);
 /* Rain. One switch moves two slow values: how hard it rains and how wet the ground is. Streets take a while to dry.
    With both at zero every shader skips its wet part, so a dry ride costs what it did before. */
 export const wet = { uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uGust: { value: 0 }, uFlash: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: new THREE.Vector3(0, 1, 0) } };

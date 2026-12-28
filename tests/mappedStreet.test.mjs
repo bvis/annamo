@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { fence, inRing, unpack } from '../src/postPlaces.js';
+import { fence, unpack } from '../src/postPlaces.js';
+import { within as inside } from '../src/ring.js';
 import { SIZES, unpackPlay } from '../src/playPlaces.js';
 import { cities } from '../tools/city.mjs';
 
 /* What tools/street_posts.py, tools/playgrounds.py and tools/mapped_signs.py put into the squares of cities without inventories of their own. */
 const root = new URL('../', import.meta.url), json = p => JSON.parse(readFileSync(new URL(p, root)));
 const names = json('tools/signs/faces.json').map(f => f[0]), abs = r => { let x = 0, z = 0; return r.map((v, i) => i % 2 ? (z += v) / 10 : (x += v) / 10); };
-const inside = (rings, x, z) => rings.reduce((c, r) => inRing(r, x, z) ? !c : c, false);
 /** How far a point is from a line of points [x, z, ...]. */
 const off = (l, x, z) => { let d = Infinity; for (let i = 0; i + 3 < l.length; i += 2) { const u = l[i + 2] - l[i], w = l[i + 3] - l[i + 1], k = Math.max(0, Math.min(1, ((x - l[i]) * u + (z - l[i + 1]) * w) / (u * u + w * w || 1))); d = Math.min(d, Math.hypot(l[i] + u * k - x, l[i + 1] + w * k - z)); } return d; };
 

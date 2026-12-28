@@ -1,4 +1,5 @@
 import {openness,cityHour,kioskOpen} from './business.js';
+import { turnTo as turn } from './numbers.js';
 /* What walkers do besides walking: go in twos, look into a shop window, stop to talk or to read their phone.
    Nothing in here draws, so the tests can run it: see buildPeople() in life.js.
    A walker q has a place (x, z), a direction (yaw), a speed over the ground (vx, vz) and a point of its stride (ph). */
@@ -6,7 +7,6 @@ export const ASIDE = .64;      // from one friend to the other, walking
 const FACING = .98;            // and when they stop to talk
 const HANG = 1.05;             // how far one walks behind the other where the pavement is narrow
 const LOST = 6;                // farther apart than this, a friend is put back in place
-const turn = (from, to, most) => { const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + Math.max(-most, Math.min(most, d)); };
 export const facing = (x, z) => Math.atan2(-x, -z);
 
 /** One step towards a place that itself moves with (ux, uz). Turns the body the way it goes, or to `yaw` once it is there. Returns whether it stands. */

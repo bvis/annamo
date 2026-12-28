@@ -5,6 +5,8 @@ import { inside } from './ring.js';
    Along the sea the ground lies on two levels (tools/seafront.py): below the wall counts a grid of its own, `under`. The squares the wall
    runs through are cut along it, and each piece belongs to one side. */
 export const G = 16, TILE = 400;
+/** Whether anything of tile t lies within `reach` of a place, measured along the axes. */
+export const reaches = (t, { x, z }, reach) => Math.abs(t.ox + TILE / 2 - x) <= TILE / 2 + reach && Math.abs(t.oz + TILE / 2 - z) <= TILE / 2 + reach;
 export const land = { h: null, nx: 0, nz: 0, x0: 0, z0: 0, load(d) { this.nx = d.nx; this.nz = d.nz; this.x0 = d.x0; this.z0 = d.z0; this.dry = d.dry ?? []; const h = this.h = new Float32Array(d.nx * d.nz); let i = 0; for (let j = 0; j < d.nz; j++) { let v = j ? Math.round(h[(j - 1) * d.nx] * 10) : 0; for (let k = 0; k < d.nx; k++) { v += d.d[i]; h[i++] = v / 10; } } },
   /** The two grounds along the sea: `line` is the wall, `ring` holds what lies below it, `up` and `low` the heights that differ. */
   split({ line, ring, up, low }) {

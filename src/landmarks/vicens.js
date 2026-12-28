@@ -1,9 +1,9 @@
 import { Sheet, GLASS, box, ball, rod, drum, cap, spire, hash } from './kit.js';
 import { frame } from './steps.js';
+import { once } from './once.js';
 /* Casa Vicens, Gaudí's first house: rough ochre stone crossed by bands of marigold tiles, and above it brick stripes set with
    green and white squares, out to little turrets on the corners. Outline from the city's map, the rest by eye. */
 const OCHRE = '#b7966a', BRICK = '#96634a', GREEN = '#2f6b52', CREAM = '#ece6d2', LEAF = '#26463a', HOME = { x: -861.6, z: -2386, yaw: .527 };
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const checks = (s, x, y, w, h, t = .15) => { for (let j = 0; j * t < h - .01; j++) for (let i = 0; i * t < w - .01; i++) s.r(x + i * t, y + j * t, Math.min(t, w - i * t), Math.min(t, h - j * t), (i + j) % 2 ? GREEN : CREAM); return s; };
 const marigolds = (s, y, h = .3) => { for (let i = 0; i * h < s.W; i++) { const x = i * h; if (i % 2) checks(s, x, y, h, h, h / 2); else { s.r(x, y, h, h, CREAM).disc(x + h / 2, y + h / 2, h * .36, '#e2a92c').disc(x + h / 2, y + h / 2, h * .14, '#b8622a'); } } return s; };
 /** One side of the house, W metres long: `door` cuts a tall opening in it. */

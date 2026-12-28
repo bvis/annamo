@@ -2,10 +2,10 @@ import {followHitch} from './articulation.js';
 import { point } from './transit.js';
 import { busLane } from './busLane.js';
 import { heed } from './courtesy.js';
+import { clamp } from './numbers.js';
 /* How a twelve metre bus goes round a corner. The front axle keeps to the route, the rear one is drawn along behind it and never
    slides sideways, so the tail cuts in. Before a tight corner the driver takes the front wide, and slows down. */
 export const FRONT = 3.45, BASE = 7.1; // front axle ahead of the middle, wheelbase
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const heading = (points, s, r = 5) => { const [x, z] = point(points, s - r), [a, b] = point(points, s + r), l = Math.hypot(a - x, b - z) || 1; return [(a - x) / l, (b - z) / l]; };
 /** The angle from one heading to another, positive to the right. */
 const swerve = ([a, b], [c, d]) => Math.atan2(a * d - b * c, a * c + b * d);

@@ -2,8 +2,9 @@
    Lateran, Santa Croce, San Lorenzo outside the walls, the University. Where things stand and how high the houses are comes from the
    regional map and OpenStreetMap; ruins, fronts and all their detail are by eye. */
 import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
-import { BRONZE, GRANITE, LEAD, MARBLE, PALE, PINK, TILE, TRAVERTINE, church, clad, column, facing, figure, fountain, gable, obelisk, once, place, street, tower, triumph } from './centro.js';
+import { BRONZE, GRANITE, LEAD, MARBLE, PALE, PINK, TILE, TRAVERTINE, all, church, clad, column, facing, figure, fountain, front, gable, obelisk, once, place, plain, street, tower, triumph } from './centro.js';
 import RIVER from './river.json';
+import { trait } from '../../src/hash.js';
 
 const BRICK = '#a87458';
 export const V2 = l => l.map(p => new THREE.Vector2(...p));
@@ -46,9 +47,8 @@ const ARCHED = [
   [[3411.1, 1410.2, 3433.9, 1385.7], 11, 5.6], [[3582.5, 1134.4, 3598.5, 1132.2], 9, 6], [[3607, 1131, 3671, 1205.6], 9, 6],                       // Aqua Julia, Aqua Felice
 ];
 const SPANS = ARCHED.flatMap(([l, h, step]) => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(L / step)); o.push({ F: facing((a + c) / 2, (b + d) / 2, (d - b) / L, -(c - a) / L), L, h, n, arches: Array.from({ length: n }, (_, k) => [(k + .5 - n / 2) * L / n, L / n * .31, h * .72]) }); } return o; });
-export const worn = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 function aqueduct(w, l) {
-  for (const { F, L, h, n, arches } of l) { const y = Math.min(...[-.5, 0, .5].map(t => street(...place(F, [t * L, 0])))), top = Array.from({ length: n * 2 + 1 }, (_, i) => [L / 2 - i * L / n / 2, h - 2.2 * worn(i, L) ** 3]); w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], ...top], arches, 2.4, -1.2, '#b08163'), box(L, .35, 2.9, 0, h * .5, 0, '#a37256')], y); }
+  for (const { F, L, h, n, arches } of l) { const y = Math.min(...[-.5, 0, .5].map(t => street(...place(F, [t * L, 0])))), top = Array.from({ length: n * 2 + 1 }, (_, i) => [L / 2 - i * L / n / 2, h - 2.2 * trait(i, L) ** 3]); w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], ...top], arches, 2.4, -1.2, '#b08163'), box(L, .35, 2.9, 0, h * .5, 0, '#a37256')], y); }
 }
 
 // ---- Porta Maggiore: two aqueducts crossed two roads here, and the arches became a gate
@@ -110,7 +110,7 @@ const CROCE = facing(4110.6, 2227, -.914, -.406), croce = { build(w, units) {
 export const ruined = once(() => { const s = new Sheet(12, 12, 40); s.stone(BRICK, .5, .16, 'rgba(70,35,20,.22)', 0, 0, 12, 12, .2); for (const [x, y, a, b] of [[1, 2, 3, 1.4], [7, 6.4, 3.4, 1.2], [4, 9.6, 2.6, 1]]) s.r(x, y, a, b, 'rgba(206,180,142,.35)'); s.tall = true; return s.stains(40, .16); });
 /** The hall of ten sides on Via Giolitti that is wrongly called the temple of Minerva Medica. Its dome fell in 1828. */
 const medica = { open: true, build(w, units) {
-  const [x, z] = [3809, 1607], R = 13.4; for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * Math.PI * 2, F = facing(x + R * Math.cos(a), z + R * Math.sin(a), Math.cos(a), Math.sin(a)), L = 2 * R * Math.tan(Math.PI / 10) + 1.2, h = 17 + 3 * worn(i, 3), low = i % 5 ? [[0, 2.7, 7.4]] : [[0, 3, 8.6]]; w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], [L / 2, h], [L * .1, h - 1.6 * worn(i, 5)], [-L / 2, h]], [...low, [0, 2.3, 15.4, 10.2]], 2.4, -2.4, '#b17d60')]); if (i % 5) w.put(F, [tint(new THREE.CylinderGeometry(3.9, 3.9, 8.4, 9, 1, false, -Math.PI / 2, Math.PI).translate(0, 4.2, -.2), '#a5735a')]); if (i > 4 && i < 9) w.put(F, [tint(new THREE.CylinderGeometry(9.2, 13, 5, 3, 1, true, -Math.PI / 10, Math.PI / 5).translate(0, h + 1.4, -R), '#a5735a')]); }
+  const [x, z] = [3809, 1607], R = 13.4; for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * Math.PI * 2, F = facing(x + R * Math.cos(a), z + R * Math.sin(a), Math.cos(a), Math.sin(a)), L = 2 * R * Math.tan(Math.PI / 10) + 1.2, h = 17 + 3 * trait(i, 3), low = i % 5 ? [[0, 2.7, 7.4]] : [[0, 3, 8.6]]; w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], [L / 2, h], [L * .1, h - 1.6 * trait(i, 5)], [-L / 2, h]], [...low, [0, 2.3, 15.4, 10.2]], 2.4, -2.4, '#b17d60')]); if (i % 5) w.put(F, [tint(new THREE.CylinderGeometry(3.9, 3.9, 8.4, 9, 1, false, -Math.PI / 2, Math.PI).translate(0, 4.2, -.2), '#a5735a')]); if (i > 4 && i < 9) w.put(F, [tint(new THREE.CylinderGeometry(9.2, 13, 5, 3, 1, true, -Math.PI / 10, Math.PI / 5).translate(0, h + 1.4, -R), '#a5735a')]); }
 } };
 const TROPHIES = [[3138.8, 1445.5], [3122.9, 1446.3], [3121.5, 1461.7], [3117.2, 1470.6], [3139.9, 1479.4], [3141.5, 1476.8], [3137.7, 1473.3], [3136.6, 1467.3]];
 function trophies(w) { const y = street(3130, 1461) - 1; w.block(TROPHIES, y, y + 9, '#8f7a58', ruined()); const F = facing(3131, 1450, -.05, -1); w.put(F, [pierced([[-7.6, 8], [7.6, 8], [7.6, 15.4], [5, 17], [1, 15.8], [-3, 17.6], [-7.6, 14]], [[-3.9, 2, 14, 9.6], [3.9, 2, 14, 9.6]], 7, -9, '#a87458')], y); }
@@ -136,7 +136,6 @@ export const closed = l => l.map((p, i) => [...p, ...l[(i + 1) % l.length]]);
 const ring = ([x, z, r]) => closed(Array.from({ length: 8 }, (_, i) => [x + r * Math.cos(i * Math.PI / 4), z + r * Math.sin(i * Math.PI / 4)]));
 export const BARRIERS = [...SPANS.flatMap(({ F, L, arches }) => footings(F, L, arches, 1.2)), ...footings(MAGGIORE, 32, BIG, 3.1), ...footings(GIOVANNI, 67.6, LANES, 1.5), ...closed(BAKER), ...closed(TROPHIES), ...closed([[-8, 0], [8, 0], [8, -5], [-8, -5]].map(p => place(LEO, p))), ...POOLS.flatMap(ring)];
 
-const plain = (b, color) => [b, church(b, { plain: true, color })], front = (b, look, wide, color) => [b, church(b, { look, wide, color })], all = (l, v) => l.map(b => [b, v]);
 export const EAST = Object.fromEntries([
   [6570198, hall], [6321569, clad(offices, '#c9c4b8')], ...all([5104340, 6885175, 8839079, 6874804, 4453542, 2389294], clad(wing, '#b9b2a4')), [7746640, clad(glazed, '#c9c4b8')], ...all([5572039, 7847518], clad(glazed, '#c9c4b8')), [1534628, cistern],
   [4088688, giovanniInLaterano], [7053215, baptistery], [7304691, clad(stairs, TILE)], [5944515, lorenzo], [3834723, tower], [897825, croce], [7776382, tower], plain(8634857, 1), [195672, medica], [201434, rectorate], [280264, pia], [515887, clad(ruined, '#8f7a58')],

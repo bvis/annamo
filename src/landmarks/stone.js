@@ -1,7 +1,7 @@
 import { Sheet, GLASS, front, drum, cap, spire, square, pinnacle, flags, box, ball, rod, tint, THREE, flat } from './kit.js';
 import { columns } from './shapes.js';
+import { lazy as once } from './once.js';
 /* The University, the Faculty of Medicine with the Clínic behind it, Sant Pau, and the station: drawn after street photographs. */
-const once = f => { let v; return () => v ??= f(); };
 const SAND = '#cda878', PALE = '#e3cda4', SHADE = '#a98458';
 
 const uni = once(() => { const s = new Sheet(9.4, 20.6, 80); s.stone(SAND, 1.05, .46);

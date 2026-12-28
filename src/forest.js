@@ -3,6 +3,7 @@ import { MOBILE } from './detail.js';
 import { H, Drape } from './land.js';
 import { grassMaterial } from './ground.js';
 import { photo } from './textures.js';
+import { trait as roll } from './hash.js';
 import { TILE, CELL, N, decode, spots, ground, forestStrips, farGround } from './forestRules.js';
 import * as FACTS from '#city/facts';
 /* The woods. public/world/forest.json (tools/forest.py) says which 8 m cells carry trees. Round the rider every tree stands, as cards of
@@ -25,7 +26,6 @@ function wares(hi) {
   // the crown seen close by: small cards of leaves all through it, lit as one round mass from either side
   const cards = (wide, high, count, size) => {
     const P = [], Nn = [], U = [], Cc = [], I = [], at = new THREE.Vector3(), turn = new THREE.Euler(), q = new THREE.Quaternion(), v = new THREE.Vector3();
-    const roll = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
     for (let k = 0; k < count; k++) {
       const y = 1 - 2 * (k + .5) / count, r = Math.sqrt(1 - y * y), a = k * 2.39996, R = .45 + .45 * roll(k, 1), s = size * (.8 + .4 * roll(k, 5)) / 2;
       at.set(Math.cos(a) * r * wide * R, y * high * R, Math.sin(a) * r * wide * R); q.setFromEuler(turn.set((roll(k, 2) - .5) * 1.8, roll(k, 3) * 6.3, (roll(k, 4) - .5) * 1.8));

@@ -1,4 +1,12 @@
 import { TILE } from './land.js';
+import { noise as h3 } from './hash.js';
+
+/** How much of each dot is painted, one byte a dot. */
+function coverage(ctx, size) {
+  const pixels = ctx.getImageData(0, 0, size, size).data, data = new Uint8Array(size * size);
+  for (let i = 0; i < data.length; i++) data[i] = pixels[4 * i + 3];
+  return data;
+}
 
 // Rasterize the same signed offsets used by traffic on either canvas type.
 export function drawTracks(canvas,size,edges) {
@@ -30,10 +38,7 @@ export function drawTracks(canvas,size,edges) {
     ctx.lineWidth = width;
     ctx.stroke(tracks);
   }
-  const pixels = ctx.getImageData(0, 0, size, size).data;
-  const data = new Uint8Array(size * size);
-  for (let i = 0; i < data.length; i++) data[i] = pixels[4 * i + 3];
-  return data;
+  return coverage(ctx, size);
 }
 
 export function drawLights(canvas,lamps) {
@@ -56,10 +61,7 @@ export function drawLights(canvas,lamps) {
       beam(x-s,z-c,6,.37);
     }
   }
-  const pixels=ctx.getImageData(0,0,size,size).data;
-  const data=new Uint8Array(size*size);
-  for(let i=0;i<data.length;i++) data[i]=pixels[i*4+3];
-  return data;
+  return coverage(ctx, size);
 }
 
 const CANOPY_WIDTH = {
@@ -67,10 +69,6 @@ const CANOPY_WIDTH = {
   o: .56, q: .91, c: .44, l: .97, e: .67, a: .82, w: .76, d: 1.18, n: 1.1,
 };
 const CANOPY_FALLBACK = ['p', 'a', 'd', 'n'];
-const h3 = (a, b, c) => {
-  const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
-  return s - Math.floor(s);
-};
 
 /**
  * Rasterize rain sheltering from tree canopies and bus shelter roofs into a

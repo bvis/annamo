@@ -1,6 +1,6 @@
 import { COAST, PARKS } from '#city/facts';
 
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+import { clamp } from './numbers.js';
 
 function pointSegDist(x, z, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;

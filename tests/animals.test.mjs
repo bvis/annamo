@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Flock, roosts, strolls } from '../src/flocks.js';
 import { Walked, Loose, LEASH } from '../src/leash.js';
-import { inRing } from '../src/postPlaces.js';
+import { inside as inRing } from '../src/ring.js';
 import { loft } from '../src/creature.js';
 
 const chance = (seed = 7) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);

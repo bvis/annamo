@@ -1,4 +1,5 @@
 import { H } from '../land.js';
+import { insidePoints as within } from '../ring.js';
 /* Montjuïc Castle as a place to walk in: outline from OpenStreetMap contributors (ODbL), no graphics here. Heights are metres above the sea. */
 export const OUTLINE = [[412.5, 2019.2], [408.9, 2027.4], [283.7, 2068.9], [285.2, 2070.2], [319.1, 2100.4], [337.9, 2093.7], [364.8, 2141.3], [351.4, 2153.3], [356.2, 2175.2], [360.4, 2199.8], [487.5, 2110.2], [497.3, 2119.5], [554.9, 2097.1], [521.8, 2065.3], [505.2, 2071.8], [488.9, 2044], [468.8, 2009.3], [483.7, 1998.2], [472.5, 1955.4], [397.2, 1998.2], [394.6, 2000.4], [396, 2003.7], [412.2, 2002.3], [413.5, 2011.1]];
 /** The square fort in the middle, its courtyard, and the way in: 5 m wide, through the side that looks at the outer gate. */
@@ -13,7 +14,6 @@ export const CUT = (() => { const e = PASS.w / 2, a = at(PASS, -e, 0), b = at(PA
 export const gate = (() => { const { a, b, w } = GATE, l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = w / l / 2; return [mid(a, b, .5 - k), mid(a, b, .5 + k)]; })();
 /** How high the ramparts stand. The work in the south-west is lower. */
 export const crest = (x, z) => x < 372 && z > 2137 ? 182 : 185.4;
-const within = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 /** The ground within the walls was levelled: it climbs from the gate to the square fort. */
 export const deck = (x, z) => { const d = Math.hypot(x - 351.3, z - 2117.5), g = H(x, z); return Math.max(g, Math.min(DECK, crest(x, z) - 1.4, Math.max(H(351.3, 2117.5), 180) + d * .14)); };
 export const fort = (x, z) => x > 283 && x < 555 && z > 1955 && z < 2200 && within(OUTLINE, x, z) ? deck(x, z) : -Infinity;

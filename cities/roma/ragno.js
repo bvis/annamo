@@ -2,11 +2,11 @@
    good appetite. One of the people in the street, in the man's own knitwear dyed red; hair, moustache and collar are added to him. Metres in
    the pose he was modelled in: feet at 0, face towards -z. By eye. */
 import * as THREE from 'three';
+import { smoothstep as smooth } from '../../src/numbers.js';
 
 export const BODY = 'Male_Adult_02';
 const SPINE = 3, NECK = 4, HEAD = 5, HANDS = [9, 17], WRIST = [.5876, 1.0456, -.0809], FOREARM = new THREE.Vector3(.1715, -.1843, -.1001).normalize();
 const RED = [1.08, .02, .022], BLACK = [.035, .04, .05], CLOTH = [.3, .33, .32], HAIR = [.092, .044, .021], WHISKERS = [.018, .011, .008];
-const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The belly: how far a point of the trunk moves out, by its height and by how much it faces forwards. */
 function stout(x, y, z) {

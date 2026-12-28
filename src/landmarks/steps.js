@@ -4,6 +4,7 @@ import { H } from '../land.js';
 import { JAUME_FOOT } from './skylinePlan.js';
 import { STORE_WALLS } from './cortePlan.js';
 import { seafront, cleared } from './seafrontPlan.js';
+import { insidePoints as within } from '../ring.js';
 /* Great flights of steps outdoors: a strip on the hillside that whoever walks there climbs. No graphics here. A flight runs from its
    head at (x, z) in the direction `yaw` (forward = sin, cos), `w` metres wide and `l` long, and never dips below the ground. */
 const D = .5;
@@ -27,7 +28,6 @@ export const SQUARE = [[-672.9, -3531.7], [-677, -3541], [-682, -3553], [-693, -
 const RISE = 27; // metres from the hall down to the gate, with two landings on the way
 const fall = t => { let s = 0; for (const [a, b] of [[0, .27], [.36, .63], [.72, 1]]) s += Math.max(0, Math.min(t, b) - a); return s / .82; };
 FLIGHTS.push(...[-1, 1].map(s => ({ ...frame(GUELL, s * 5.2, 2.5), w: 4.6, l: RISE, y: Array.from({ length: RISE / D + 1 }, (_, i) => GUELL.floor - (GUELL.floor - GUELL.foot) * fall(i * D / RISE)) })));
-const within = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 FLIGHTS.push(...[2115.7, 2156.8].map(x => ({ x, z: -872, yaw: 0, w: 9, l: 20, fall: FALLS.terrace })));
 /** The Fòrum building floats: only its glass cores touch the square. [x, z, width, depth], turned by 45°. */
 export const FORUM = { ring: [[4919, -3256.6], [5040.5, -3128.5], [5091, -3310.6]], low: 17, high: 29, cores: [[4972, -3243, 22, 14], [5038, -3180, 16, 18], [5052, -3272, 24, 14], [5010, -3225, 16, 16]] };

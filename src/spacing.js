@@ -1,3 +1,4 @@
+import { wrap } from './numbers.js';
 // Cars use road coordinates, scheduled buses use world coordinates. Project
 // the bus footprint into the driver's frame, allowing for slightly curved roads.
 export function busGap(car, bus, length, width) {
@@ -68,7 +69,7 @@ export function dodge(q, me, dt, ground, walls, stride = 1.15) {
   // to actual displacement. Looking at the rider throughout caused skating.
   const returning = t > .68 && (jump.dx || jump.dz);
   const target = returning ? Math.atan2(jump.dx,jump.dz) : Math.atan2(q.x-me.x,q.z-me.z);
-  const delta = Math.atan2(Math.sin(target-q.yaw),Math.cos(target-q.yaw));
+  const delta = wrap(target-q.yaw);
   q.yaw += Math.max(-dt*8, Math.min(dt*8,delta));
   if(back) q.ph = (q.ph + ((jump.lastReach ?? 1)-reach)*Math.hypot(jump.dx,jump.dz)/stride) % 1;
   jump.lastReach = reach;

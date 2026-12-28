@@ -1,5 +1,6 @@
 import { PIGEONS } from '#city/facts';
 import { hash } from './hash.js';
+import { turnTo as turn, wrap } from './numbers.js';
 import { openGround } from './plaza.js';
 /* Where pigeons gather and what they do. Nothing in here draws: see pigeons.js. */
 const FREE = 13;
@@ -34,7 +35,7 @@ export function strolls(tile, most = 8) {
   }
   return out;
 }
-const TAU = Math.PI * 2, turn = (from, to, most) => { const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + Math.max(-most, Math.min(most, d)); };
+const TAU = Math.PI * 2;
 /** A flock on the ground or in the air. `at` is in the city's metres; `floor(x, z)` gives the height, `free(x, z)` whether a bird may walk there. */
 export class Flock {
   constructor(at, floor, free = () => true, rnd = Math.random) {
@@ -96,7 +97,7 @@ export class Flock {
     const v = Math.min(most, d * 1.7) / d, k = 1 - Math.exp(-dt * (b.since < .7 ? 1.4 : 3.2)); b.vx += (dx * v - b.vx) * k; b.vy += (Math.min(4, dy * v) - b.vy) * k; b.vz += (dz * v - b.vz) * k;
     b.x += b.vx * dt; b.y = Math.max(this.floor(b.x, b.z) + .02, b.y + b.vy * dt); b.z += b.vz * dt;
     const was = b.yaw; if (Math.hypot(b.vx, b.vz) > .3) b.yaw = turn(b.yaw, Math.atan2(-b.vx, -b.vz), dt * 7);
-    const rate = dt > 0 ? Math.atan2(Math.sin(b.yaw - was), Math.cos(b.yaw - was)) / dt : 0; b.bank += (Math.max(-.8, Math.min(.8, rate * .35)) - b.bank) * Math.min(1, dt * 5);
+    const rate = dt > 0 ? wrap(b.yaw - was) / dt : 0; b.bank += (Math.max(-.8, Math.min(.8, rate * .35)) - b.bank) * Math.min(1, dt * 5);
     // hard strokes on the way up and to brake, now and then a glide in between
     const glide = b.since > 1.5 && !b.land && Math.sin(this.T * 1.3 + b.tone * 20) > .55; b.flap += ((glide ? .12 : 1) - b.flap) * Math.min(1, dt * 7); b.beat = (b.beat + dt * (b.since < 1 ? 9 : 6.5)) % 1;
   }

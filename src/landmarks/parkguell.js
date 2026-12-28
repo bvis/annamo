@@ -1,9 +1,9 @@
 import { Sheet, GLASS, THREE, box, ball, rod, tint, hash, drum, flat } from './kit.js';
 import { H } from '../land.js';
 import { FLIGHTS, GUELL, SQUARE, frame } from './steps.js';
+import { once } from './once.js';
 /* The way into Park Güell: two gatehouses with roofs like icing, the double stairs with the salamander, the hall of columns, and on
    its roof the square with the long bench. Places from the city's map and aerial photograph, the rest by eye. */
-const once = f => { let v; return () => { v ??= f(); v.keep = true; return v; }; };
 const RUBBLE = '#9c8a6b', WHITE = '#efeadc', SAND = '#d8c39a';
 const TILES = ['#2f6f9f', '#e3b63a', '#3f8f6a', '#c9553a', '#f1ecdf', '#7fb3c8', '#efe6cf', '#8a5a9a', '#f4f0e6'];
 const stones = (s, x0, y0, w, h, c = RUBBLE) => { s.r(x0, y0, w, h, '#6f5638'); const col = new THREE.Color(), hsl = {}; new THREE.Color(c).getHSL(hsl); for (let y = y0, j = 0; y < y0 + h; y += .26, j++) for (let x = x0 - hash(j, 3) * .5, i = 0; x < x0 + w; i++) { const l = .22 + hash(i, j, 4) * .42, a = Math.max(x0, x); s.r(a, y + .02, Math.min(x0 + w, x + l - .03) - a, .23, '#' + col.setHSL(hsl.h + (hash(i, j) - .5) * .02, hsl.s * .9, hsl.l * (.82 + hash(j, i) * .36)).getHexString()); x += l; } return s; };

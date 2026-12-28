@@ -1,14 +1,7 @@
 import parts from './terrace.json';
-import {THREE,tint,merge,rod,ball,box} from './util.js';
+import {THREE,tint,traced,merge,rod,ball,box} from './util.js';
 
-function part(name,color){
-  const [mm,indices]=parts[name];
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(mm.map(v=>v*.001),3));
-  g.setIndex(indices);
-  g.computeVertexNormals();
-  return tint(g,color);
-}
+const part=(name,color)=>traced(parts[name],color);
 
 // Match the existing chair centres used by streetLife and the parasol height.
 export function terrace(frame='#54645a',top='#b89467'){

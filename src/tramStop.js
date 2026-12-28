@@ -1,5 +1,5 @@
 import { WORDS } from '#city/facts';
-import { THREE, box, canvas, merge, rod, tint } from './util.js';
+import { THREE, box, canvas, merge, rod, shapeFrom, tint } from './util.js';
 import { H } from './land.js';
 import { night } from './city.js';
 import { TOP, ramp, spot } from './stands.js';
@@ -49,11 +49,10 @@ function platform(s) {
   const T = (r, d) => turn > 0 ? r[2] - d : r[1] + d, B = r => turn > 0 ? r[1] : r[2], up = turn > 0;
   band(r => [at(r[0], B(r), 1), at(r[0], T(r, .82), 1)], top, !up); band(r => [at(r[0], T(r, .82), 1), at(r[0], T(r, .42), 1)], strip, !up); band(r => [at(r[0], T(r, .42), 1), at(r[0], T(r, 0), 1)], edge, !up);
   band(r => [at(r[0], T(r, 0), 1), at(r[0], T(r, 0), 0)], edge, !up); band(r => [at(r[0], B(r), 0), at(r[0], B(r), 1)], side, !up);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
-  const rail = [], long = s.hi - s.lo; if (long > 38 && s.rows[s.rows.length >> 1][2] - s.rows[s.rows.length >> 1][1] < 3.4) {
+    const rail = [], long = s.hi - s.lo; if (long > 38 && s.rows[s.rows.length >> 1][2] - s.rows[s.rows.length >> 1][1] < 3.4) {
     const covered = (x, z) => s.sheds.some(q => Math.abs((x - q.x) * Math.cos(q.yaw) - (z - q.z) * Math.sin(q.yaw)) < q.l / 2 - .7); let last = null;
     for (const r of s.rows) { const v = at(r[0], B(r) + turn * .12, 1), open = !covered(v[0] + s.x, v[2] + s.z); if (open) { const b = v.slice(), t = [v[0], v[1] + 1.02, v[2]]; rail.push(rod(b, t, .03, steel, .024, 6)); if (last) rail.push(rod(last, t, .042, '#8b9191', .042, 8), rod([last[0], last[1] - .5, last[2]], [t[0], t[1] - .5, t[2]], .016, steel, .016, 5)); last = t; } else last = null; }
-  } return { floor: g, rail: rail.length ? merge(rail) : null };
+  } return { floor: shapeFrom(p, { colors: c, index: ix }), rail: rail.length ? merge(rail) : null };
 }
 /** One stop as a group in the city, and the walls that go with it. */
 export function buildStand(s, ground) {

@@ -1,6 +1,6 @@
 import { TRAM } from '#city/facts';
 import { applyCabin } from './cabin.js';
-import { THREE, box, canvas, merge, tint } from './util.js';
+import { THREE, box, canvas, merge, shapeFrom, tint } from './util.js';
 import { tramNetwork, pose } from './tramNetwork.js';
 import { stands, setRails } from './stands.js';
 import { buildStand } from './tramStop.js';
@@ -78,7 +78,7 @@ function bellows() {
   const p=[],c=[],ix=[],N=round.length,rings=13;
   for(let k=0;k<rings;k++) { const s=k%2?1:.955; for(const [x,y] of round) { p.push(x*s,(y-1.6)*s+1.6,k/(rings-1)-.5); const v=k%2?.36:.09; c.push(v,v,v*1.02); } }
   for(let k=0;k+1<rings;k++) for(let i=0;i<N;i++) { const a=k*N+i,b=k*N+(i+1)%N; ix.push(a,b,a+N,b,b+N,a+N); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  return shapeFrom(p,{colors:c,index:ix});
 }
 /** The lit line number and destination over the windshield. */
 function sign(number,to) {

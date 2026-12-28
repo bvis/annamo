@@ -1,4 +1,4 @@
-import { THREE, merge, rod, box, ball, tint } from './util.js';
+import { THREE, merge, rod, box, ball, shapeFrom, tint } from './util.js';
 import { along, fence, unpack } from './postPlaces.js';
 import { PROPS } from '#city/scenery';
 import { scuff } from './grime.js';
@@ -26,7 +26,7 @@ function hump(w, h, l, stripes, blunt = 2) {
     for (let j = 0; j <= R; j++) { const a = j / R * Math.PI; p.push(Math.cos(a) * w / 2 * k, Math.sin(a) ** .7 * h * k, t * l / 2); c.push(col.r, col.g, col.b); }
   }
   for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + R + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+  return shapeFrom(p, { colors: c, index });
 }
 /** In the order of SEPARATOR in tools/street_posts.py. The first follows the maker's sheet: 82 by 21 by 13 cm. */
 export const separators = () => [

@@ -1,13 +1,9 @@
+import { within as withinRings } from './ring.js';
 /* The houses as solid blocks, for whoever leaves the street: walls to stick to and roofs to stand on. A block is an outline
    with holes, from `lo` up to `hi`. `open` blocks are canopies: only their roof counts. */
 const CELL = 16;
 /** Is the point inside the outline and in none of the holes? */
-export function within(b, x, z) {
-  let c = false;
-  for (const r of b.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
-    if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c;
-  return c;
-}
+export const within = (b, x, z) => withinRings(b.rings, x, z);
 /** The nearest point on the walls: [x, z, distance]. */
 export function wallNear(b, x, z) {
   let best = Infinity, X = 0, Z = 0;

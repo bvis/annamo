@@ -1,18 +1,5 @@
-const hash = (a, b = 0, c = 0) => {
-  const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
-  return s - Math.floor(s);
-};
-
-function pointInPoly(x, z, rings) {
-  let inside = false;
-  for (const r of rings) {
-    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-      const xi = r[i], zi = r[i + 1], xj = r[j], zj = r[j + 1];
-      if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
-    }
-  }
-  return inside;
-}
+import { noise as hash } from './hash.js';
+import { within } from './ring.js';
 
 /**
  * Deterministic seated people on a single tile bench `[x, z, a, side]`.
@@ -66,7 +53,7 @@ export function openGround(tile) {
   const inBuilding = (x, z) => {
     for (const u of near.get(patch(x, z)) ?? []) {
       if (x < u.minX || x > u.maxX || z < u.minZ || z > u.maxZ) continue;
-      if (pointInPoly(x, z, u.rings)) return true;
+      if (within(u.rings, x, z)) return true;
     }
     return false;
   };
