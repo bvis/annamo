@@ -1,9 +1,9 @@
 import {beamGLSL,poolGLSL,spillUniforms} from './spill.js';
-import { drawLights } from '../street/roadFields.js';
+import { drawLights } from './roadFields.js';
 import { canvas } from '../shared/util.js';
 import { TILE } from '../shared/land.js';
-import { brings, brought } from './warm.js';
-import { tileMask } from '../shared/tileMask.js';
+import { brings, brought } from '../render/warm.js';
+import { tileMask } from '../render/tileMask.js';
 import { wet } from '../sky/weather.js';
 
 // One stationary irradiance map shared by the road, paint, pavement and façades.

@@ -36,7 +36,7 @@ let opener = null;
 /** Puts the packed picture into `t`. False if that cannot be done here. */
 async function unpack(t, url) {
   try {
-    const p = await (await (opener ??= import('../shared/ktx2.js'))).blocks(url.replace(/\.webp$/, '.ktx2'), packs);
+    const p = await (await (opener ??= import('./ktx2.js'))).blocks(url.replace(/\.webp$/, '.ktx2'), packs);
     if (riding) await frame();
     t.dispose();
     Object.assign(t, { image: p.image, mipmaps: p.mipmaps, format: p.format, type: p.type, isCompressedTexture: p.isCompressedTexture === true, generateMipmaps: false, flipY: false, needsUpdate: true });

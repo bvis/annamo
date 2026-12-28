@@ -1,5 +1,5 @@
 import { THREE, REACH, canvas, merge, tint, box, rod, hash, clamp, ball } from '../shared/util.js';
-import { later, oneColor } from '../render/later.js';
+import { later, oneColor } from '../shared/later.js';
 import { H, TILE, land } from '../shared/land.js';
 import { blocks } from '../render/shroud.js';
 import { hideStill } from '../render/behind.js';
