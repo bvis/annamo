@@ -255,7 +255,7 @@ class StreetLife {
       if(this.away(x,z)>this.reach || !ground.raised(x,z)) return;
       const y=ground.height(x,z), pose=STILL[still];
       plinths.setMatrixAt(plinths.count++,W.makeTranslation(x,y,z));
-      this.person(x,z,yaw,pose,(i*2+.5)/variants,moment,y+.465,0,{tone:2.5,extra:true}); // never moves: the phase stands still
+      this.person(x,z,yaw,pose,((i*2+Math.floor(i*2/variants))%variants+.5)/variants,moment,y+.465,0,{tone:2.5,extra:true}); // never moves: the phase stands still
       for(let k=0;k<3;k++){ // and a few who look on
         const a=yaw+(k-1)*.62+.1*i, X=x-2.9*Math.sin(a), Z=z-2.9*Math.cos(a), seed=hash(i,k,5);
         if(ground.raised(X,Z)) this.person(X,Z,a+Math.PI,k===i%3?SNAP:k===1?TALK:WAIT,seed,this.time*.13+seed);
