@@ -1,28 +1,27 @@
 import { METRO } from '#city/facts';
-import { motorClips } from './motorClips.js';
+import { motorClips, nearest } from './motorClips.js';
 import { clamp } from '../shared/util.js';
 import { masterGain } from './ambience.js';
 import { streetClips } from './streetClips.js';
 import { announcer, LEAD } from '../subway/voice.js';
-import { Synth, rnd } from './synth.js';
+import { Samples, rnd } from './samples.js';
 import { snowSteps } from './snowSteps.js';
-import { OwnMotor, Traffic } from './soundEngines.js';
 import * as calls from './soundCalls.js';
-/* Everything one hears. synth.js makes the notes, soundCalls.js what sounds once, soundEngines.js what drives. */
+/* Everything one hears. All of it is recorded: samples.js plays it, soundCalls.js what sounds once, motorClips.js what drives. */
 
-/** Beds of noise that run all the time: pitch, sharpness, kind, and whether it belongs to the street or to the rider. */
+/** Loops that run all the time: the recording, how loud it is, and whether it belongs to the street or to the rider. */
 const BEDS = {
-  falling: [4300, .3, 'bandpass', 'out'], patter: [620, .7, 'bandpass', 'out'], spray: [2300, .5, 'bandpass', 'out'],
-  wind: [420, .5, 'bandpass', 'out'], tyre: [900, .8, 'bandpass', 'out'], scrub: [1450, 2.2, 'bandpass', 'out'],
-  city: [170, .4, 'lowpass', 'street'], murmur: [520, 1.1, 'bandpass', 'street'], leaves: [3200, .6, 'bandpass', 'street'], leafRain: [2300, .45, 'bandpass', 'street'],
-  surf: [220, .55, 'lowpass', 'street'], wash: [1150, .7, 'bandpass', 'street'], crickets: [4550, 9, 'bandpass', 'street']
+  falling: ['rain', 2, 'out'], patter: ['patter', 2.6, 'out'], spray: ['spray', 2, 'out'],
+  wind: ['wind', 3, 'out'], tyre: ['roll', 2.2, 'out'], scrub: ['scrub', 1.3, 'out'],
+  city: ['city', 3, 'street'], murmur: ['murmur', 2.3, 'street'], leaves: ['leaves', 1.7, 'street'], leafRain: ['leafrain', 2.1, 'street'],
+  surf: ['sea', 3.5, 'street'], crickets: ['crickets', 1, 'street']
 };
 /** Travel without a motor, and without wheels. */
 const SILENT = new Set(['foot', 'bike', 'aranya', 'lizard', 'drone']), AFOOT = new Set(['foot', 'aranya', 'lizard', 'drone']);
 
 /** How loud everything is: muted, in the background, or in front. A hidden page stops the sound altogether. */
 class Master {
-  on = true; blurred = false; timer = null; synth = null;
+  on = true; blurred = false; timer = null; samples = null;
   constructor() {
     const page = typeof document !== 'undefined' ? document : null, isHidden = () => !!page?.hidden; this.hidden = isHidden();
     page?.addEventListener('visibilitychange', () => this.set({ hidden: isHidden() }, true));
@@ -34,8 +33,8 @@ class Master {
   get silent() { return !this.on || this.hidden; }
   set(what, fast) { Object.assign(this, what); this.apply(fast); }
   apply(fast = false) {
-    if (!this.synth) return;
-    const { c, out } = this.synth, t = c.currentTime; clearTimeout(this.timer);
+    if (!this.samples) return;
+    const { c, out } = this.samples, t = c.currentTime; clearTimeout(this.timer);
     if (this.hidden) {
       out.gain.setTargetAtTime(0, t, .035);
       this.timer = setTimeout(() => { if (this.hidden && c.state === 'running') c.suspend().catch(() => {}); }, 150);
@@ -49,77 +48,77 @@ class Master {
 /** The steady noises round the rider. */
 class Surroundings {
   shower = 0; gusts = 0; timers = {};
-  constructor(s) { this.s = s; for (const [k, [f, q, type, to]] of Object.entries(BEDS)) this[k] = s.bed(f, q, type, s[to]); }
+  constructor(s) { this.s = s; for (const [k, [name, loud, to]] of Object.entries(BEDS)) this[k] = s.loop(name + '-loop', s[to], loud); }
   /** Rain on the street and the helmet, and water thrown up by the tyres. */
   rain(k, wet, v, gust) {
-    const t = this.s.now; this.shower = k; this.gusts = gust;
-    this.falling.g.setTargetAtTime(k * (.13 + gust * .04), t, .4);
-    this.patter.g.setTargetAtTime(k * (.05 + .02 * Math.sin(t * 1.7) * Math.sin(t * .9)), t, .2);
-    this.spray.g.setTargetAtTime(wet * clamp(v / 13) * .16, t, .12);
+    this.shower = k; this.gusts = gust;
+    this.falling.set(k * (.13 + gust * .04), .4);
+    this.patter.set(k * .05, .2);
+    this.spray.set(wet * clamp(v / 13) * .16, .12);
   }
   /** Air past the ears, and tyres that roll or slide. */
-  ride(t, v, mode, slip) {
+  ride(v, mode, slip) {
     const car = mode === 'car';
-    this.wind.g.setTargetAtTime(clamp(v / 24) ** 2 * .5, t, .15);
-    this.tyre.g.setTargetAtTime(AFOOT.has(mode) ? 0 : clamp(v / 14) * (car ? .11 : .09), t, .1);
+    this.wind.set(clamp(v / 24) ** 2 * .5, .15);
+    this.tyre.set(AFOOT.has(mode) ? 0 : clamp(v / 14) * (car ? .11 : .09), .1);
+    this.tyre.rate(.8 + clamp(v / 30) * .5);
     const slide = !SILENT.has(mode) && v > 2.5 ? clamp((slip - .1) * 2.4) * clamp(v / 8) : 0;
-    this.scrub.g.setTargetAtTime(slide * (car ? .085 : .055) * (1 - this.shower * .35), t, .06);
-    this.scrub.f.setTargetAtTime(1250 + slide * 550 - this.shower * 350, t, .08);
+    this.scrub.set(slide * (car ? .085 : .055) * (1 - this.shower * .35), .06);
+    this.scrub.rate(.85 + slide * .25 - this.shower * .15, .08);
   }
   /** The city's hum and the talk at café tables. */
-  town(t, hour, tables, quiet) {
+  town(hour, tables, quiet) {
     const busy = .35 + .65 * clamp((hour - 6) / 2) * clamp((25 - hour) / 3);
-    this.city.g.setTargetAtTime((quiet ? .035 : .16) * busy, t, .5);
-    this.murmur.g.setTargetAtTime(tables * .16 * (1 - this.shower * .8) * busy * (.7 + .3 * Math.sin(t * 5.1) * Math.sin(t * 3.3)), t, .08);
-    this.murmur.f.setTargetAtTime(520 + 130 * Math.sin(t * 2.7) * Math.sin(t * 4.3), t, .06);
+    this.city.set((quiet ? .035 : .16) * busy, .5);
+    this.murmur.set(tables * .12 * (1 - this.shower * .8) * busy, .3);
   }
   /** Leaves, the sea and crickets. */
-  nature(t, trees, sea, park, night) {
+  nature(trees, sea, park, night) {
     const { shower, gusts } = this;
-    this.leaves.g.setTargetAtTime(trees * (.018 + .012 * Math.sin(t * .6) + gusts * .032), t, .35);
-    this.leafRain.g.setTargetAtTime(trees * shower * (.075 + .035 * gusts), t, .3);
-    this.leafRain.f.setTargetAtTime(2100 + gusts * 650, t, .25);
-    const wave = .5 + .5 * Math.sin(t * .72 + .65 * Math.sin(t * .29)), rough = 1 + shower * .35 + gusts * .35;
-    this.surf.g.setTargetAtTime(sea * (.055 + .065 * wave) * rough, t, .35);
-    this.surf.f.setTargetAtTime(160 + wave * 340 + gusts * 90, t, .3);
-    this.wash.g.setTargetAtTime(sea * Math.pow(wave, 2.2) * .042 * rough, t, .25);
-    this.crickets.g.setTargetAtTime(park * night * (1 - shower * .85) * (.006 + .003 * Math.sin(t * 7.5)), t, .4);
+    this.leaves.set(trees * (.018 + gusts * .032), .35);
+    this.leafRain.set(trees * shower * (.075 + .035 * gusts), .3);
+    this.surf.set(sea * .1 * (1 + shower * .35 + gusts * .35), .35);
+    this.crickets.set(park * night * (1 - shower * .85) * .03, .4);
   }
   /** Calls f every a to b seconds, the first time sooner. */
   every(k, a, b, t, f) { this.timers[k] ??= t + rnd(a * .3, b); if (t > this.timers[k]) { this.timers[k] = t + rnd(a, b); f(); } }
   /** What is heard once in a while. */
   sometimes(t, at, me, day, quiet) {
-    const { s, shower } = this, night = 1 - day, park = at.park ?? 0;
-    if (park > .15 && night > .25 && shower < .35) this.every('cricket', .9, 2.5, t, () => calls.cricket(s, park * night));
+    const { s, shower } = this;
     if (at.tables > .1 && shower < .5) this.every('clink', 1, 5, t, () => calls.clink(s));
     if (!quiet) this.every('siren', 90, 240, t, () => calls.siren(s));
     if (day > .1) this.every('bells', 100, 220, t, () => calls.churchBells(s, at.bells(me)));
   }
 }
 
-/** The hall below ground: air from the tunnels and a hum of lamps, and what a train adds to them. */
+/** The hall below ground: the air and echo of a station, and what a train adds to them. */
 class Hall {
-  next = 0;
-  constructor(s) { this.s = s; this.air = s.bed(170, .5, 'bandpass', s.out); this.lamps = s.bed(1250, .35, 'bandpass', s.out); }
-  set(air, lamps, k) { const t = this.s.now; this.air.g.setTargetAtTime(air, t, k); this.lamps.g.setTargetAtTime(lamps, t, k); }
-  /** A train in the station, and the beeps before its doors close. */
+  next = 0; braking = false;
+  constructor(s) { this.s = s; this.air = s.loop('hall-loop', s.out, 2.9); this.wheels = s.loop('motor-rail', s.out); }
+  set(air, k) { this.air.set(air, k); }
+  /** A train in the station, the squeal as it brakes and the beeps before its doors close. */
   train({ roll, brake, warn }) {
-    this.set(.16 + .9 * roll, .012 + .09 * roll + .05 * brake, .15);
-    const t = this.s.now; if (warn && t > this.next) { this.next = t + .42; this.s.toot(1180, .16, .03, this.s.out); }
+    this.set(.16 + .3 * roll, .15);
+    this.wheels.set(.8 * roll, .15); this.wheels.rate(.7 + .5 * roll, .15);
+    if (brake > .3 && !this.braking) this.s.shot('fx-brake', { v: .25 });
+    this.braking = brake > .3;
+    const t = this.s.now; if (warn && t > this.next) { this.next = t + .42; this.s.shot('beep', { v: .1, rate: 1.87, length: .16 }); }
   }
 }
 
 export function makeSound() {
   const master = new Master();
-  let s = null, around, own, traffic, motors, clips, hall, voice, stops, crunch, heard = 0, wings = 0;
-  /** A sound that needs nothing but the synth, once there is one. */
+  let s = null, around, motors, clips, hall, voice, stops, crunch, heard = 0, wings = 0;
+  /** A sound that needs nothing but its recording, once sound has started. */
   const play = f => (...a) => { if (s) f(s, ...a); };
   function begin() {
     try {
-      const synth = new Synth(new AudioContext(), master.level, () => master.silent);
-      clips = streetClips(synth.c, synth.street); motors = motorClips(synth.c, synth.street);
-      around = new Surroundings(synth); crunch = snowSteps(synth.c, synth.out); traffic = new Traffic(synth); own = new OwnMotor(synth);
-      master.synth = s = synth;
+      const samples = new Samples(new AudioContext(), master.level, () => master.silent);
+      clips = streetClips(samples.c, samples.street); motors = motorClips(samples.c, samples.street);
+      around = new Surroundings(samples); crunch = snowSteps(samples.c, samples.out);
+      // What sounds at a touch is fetched ahead.
+      for (const name of ['horn', 'fx-bell', 'thud', 'click', 'beep', 'web', 'wings']) samples.load(name);
+      master.samples = s = samples;
     } catch { /* a browser without sound */ }
   }
   /** Names a stop, or only fetches its recording. */
@@ -130,7 +129,7 @@ export function makeSound() {
     thunder: play(calls.thunder), gun: play(calls.gun), bell: play(calls.bell), thud: play(calls.thud), honk: play(calls.honk), stomp: play(calls.stomp), roar: play(calls.roar), click: play(calls.click),
     line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), vanHorn: play(calls.vanHorn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },
-    below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, on ? .012 : 0, .5); },
+    below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, .5); if (!on) hall.wheels.set(0); },
     metro(noise) { hall?.train(noise); },
     /** The voice in the train: names the next stop, or only fetches its recording. */
     announce(name, now = true) { if (s && METRO.voice) speak(voice ??= announcer(s.c, s.out), name, now); },
@@ -143,13 +142,8 @@ export function makeSound() {
     footfall(loud) { if (!master.silent) crunch?.step(loud); },
     wheelsInSnow(loud, speed) { crunch?.roll(loud, speed); },
     rain(k, wet, v, gust = 0) { around?.rain(k, wet, v, gust); },
-    /** The hub motor (or 5-speed car engine) plus tyre scrub during drifts and skids. */
-    motor(v, go, brake, boost, mode = 'scooter', slip = 0) {
-      if (!s) return;
-      const t = s.now, car = mode === 'car', w = car ? .42 + clamp(v / 4) * .58 : clamp(v / 1.5);
-      const load = go ? .58 + (boost ? .42 : 0) : v > .5 ? .24 + brake * .18 : car ? .2 : 0;
-      around.ride(t, v, mode, slip); own.set(t, v, SILENT.has(mode) ? 0 : w * load, car);
-    },
+    /** Wind and tyres of the rider's own ride; its engine is mixed with the others, in street(). */
+    motor(v, go, brake, boost, mode = 'scooter', slip = 0) { around?.ride(v, mode, slip); },
     /** The street round the rider. at: {trees, tables, sea, park, bells} within earshot, 0..1 */
     street(live, me, cars, hour, at, rail = [], quiet = false, people = [], zombies = false) {
       if (!s) return;
@@ -158,10 +152,10 @@ export function makeSound() {
       if (t - heard < .05) return;
       heard = t;
       const audible = !master.silent && !master.blurred, day = clamp((hour - 6) / 1.5) * clamp((21.5 - hour) / 1.5);
-      around.town(t, hour, at.tables, quiet); around.nature(t, at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
-      const near = quiet || zombies ? [] : Traffic.near(cars.concat(rail), me);
-      motors(me, near, audible); clips(audible, me, people, at, hour, zombies, near);
-      traffic.update(t, near, me, audible); around.sometimes(t, at, me, day, quiet);
+      around.town(hour, at.tables, quiet); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
+      const near = quiet || zombies ? [] : nearest(cars.concat(rail), me);
+      motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }); clips(audible, me, people, at, hour, zombies, near);
+      around.sometimes(t, at, me, day, quiet);
     }
   };
 }

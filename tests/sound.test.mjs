@@ -1,17 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Synth, bearing } from '../src/sound/synth.js';
-import { Traffic } from '../src/sound/soundEngines.js';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { Samples, bearing, file } from '../src/sound/samples.js';
+import { motorClips, nearest } from '../src/sound/motorClips.js';
 import { bell, horn, thunder } from '../src/sound/soundCalls.js';
 
-// Just enough of a sound card: it counts what is made of each kind.
+// Just enough of a sound card: it keeps every player of a recording.
 function card() {
-  const made = {}, param = () => new Proxy({ value: 0 }, { get: (o, k) => k in o ? o[k] : () => {} });
-  const node = kind => { made[kind] = (made[kind] ?? 0) + 1; const o = { connect: to => to, start() {}, stop() {} }; for (const p of ['gain', 'frequency', 'Q', 'pan']) o[p] = param(); return o; };
-  const c = { currentTime: 0, sampleRate: 100, destination: {}, createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }) };
-  for (const k of ['Gain', 'Oscillator', 'BiquadFilter', 'BufferSource', 'StereoPanner', 'DynamicsCompressor']) c['create' + k] = () => node(k);
-  return { c, made };
+  const played = [], param = () => new Proxy({ value: 0 }, { get: (o, k) => k in o ? o[k] : () => {} });
+  const node = () => { const o = { connect: to => to, start() {}, stop() { o.stopped = true; } }; for (const p of ['gain', 'frequency', 'pan', 'playbackRate']) o[p] = param(); return o; };
+  const c = { currentTime: 0, destination: {}, decodeAudioData: () => Promise.resolve({ duration: 2, getChannelData: () => [.1] }) };
+  for (const k of ['Gain', 'StereoPanner', 'DynamicsCompressor']) c['create' + k] = node;
+  c.createBufferSource = () => { const s = node(); played.push(s); return s; };
+  return { c, played };
 }
+const fetched = t => { const urls = []; t.mock.method(globalThis, 'fetch', async url => { urls.push(url); return { ok: true, arrayBuffer() {} }; }); return urls; };
+const settle = () => new Promise(resolve => setImmediate(resolve));
 
 test('Something to the right of the rider is heard on the right, whichever way the rider looks', () => {
   assert.ok(bearing({ x: 5, z: 0 }, { x: 0, z: 0, yaw: 0 }).side > .99);
@@ -19,21 +23,47 @@ test('Something to the right of the rider is heard on the right, whichever way t
   assert.equal(bearing({ x: 3, z: 4 }, { x: 0, z: 0, yaw: 0 }).d, 5);
 });
 
-test('No new note begins while it is silent', () => {
-  const { c, made } = card(); let silent = true; const s = new Synth(c, 1, () => silent), before = { ...made };
-  bell(s); thunder(s, 2); assert.deepEqual(made, before);
-  silent = false; bell(s); assert.equal(made.Oscillator, 3);
+test('No new sound begins while it is silent', async t => {
+  fetched(t);
+  const { c, played } = card(); let silent = true; const s = new Samples(c, 1, () => silent);
+  bell(s); thunder(s, 2); await settle(); assert.equal(played.length, 0);
+  silent = false; bell(s); await settle(); assert.equal(played.length, 1);
+});
+
+test('A loop is fetched only when it is first to be heard', async t => {
+  const urls = fetched(t), { c, played } = card(), s = new Samples(c, 1, () => false), rain = s.loop('rain-loop', s.out);
+  rain.set(0); await settle(); assert.deepEqual(urls, []);
+  rain.set(.2); rain.set(.2); await settle(); assert.deepEqual(urls, ['./sfx/rain-loop.mp3']); assert.equal(played.length, 1);
 });
 
 test('A car keeps its own horn', () => {
-  const s = new Synth(card().c, 1, () => false), me = { x: 0, z: 0, yaw: 0 }, car = { x: 9, z: 0, k: 'car' };
-  horn(s, car, me); const { voice } = car; assert.ok(voice >= 390 && voice <= 470); horn(s, car, me, 'angry'); assert.equal(car.voice, voice);
+  const s = new Samples(card().c, 1, () => true), loud = { ...s, silent: () => false, from: () => ({ d: 9 }), shot() {} };
+  const me = { x: 0, z: 0, yaw: 0 }, car = { x: 9, z: 0, k: 'car' };
+  horn(loud, car, me); const { voice } = car; assert.ok(voice >= .9 && voice <= 1.12); horn(loud, car, me, 'angry'); assert.equal(car.voice, voice);
 });
 
-test('The six nearest engines are heard, and a voice is free again when its car has gone', () => {
-  const { c } = card(), traffic = new Traffic(new Synth(c, 1, () => false)), me = { x: 0, z: 0, yaw: 0, v: 0 };
-  const cars = Array.from({ length: 9 }, (_, i) => ({ x: 70 - i * 5, z: 0, yaw: 0, v: 5, k: i ? 'car' : 'tram' })), near = Traffic.near([...cars, { x: 80, z: 0 }], me);
-  assert.deepEqual(near.map(o => o.x), [30, 35, 40, 45, 50, 55]);
-  traffic.update(0, near, me, true); assert.deepEqual(traffic.voices.map(v => v.car), near);
-  traffic.update(1, near.slice(1), me, true); assert.equal(traffic.voices.filter(v => !v.car).length, 1);
+test('The six nearest engines are heard, and one stops when its car has gone', async t => {
+  fetched(t);
+  const { c, played } = card(), tick = motorClips(c, {}), me = { x: 0, z: 0, yaw: 0, v: 0 };
+  const cars = Array.from({ length: 9 }, (_, i) => ({ x: 40 - i * 4, z: 0, yaw: 0, v: 5, k: 'car' })), near = nearest([...cars, { x: 80, z: 0 }], me);
+  assert.deepEqual(near.map(o => o.x), [8, 12, 16, 20, 24, 28]);
+  tick(me, near, true); await settle(); tick(me, near, true); assert.equal(played.length, 6);
+  tick(me, near.slice(1), true); assert.equal(played.filter(p => p.stopped).length, 1);
+});
+
+test('An ambulance on call has its siren on top of its engine', async t => {
+  const urls = fetched(t), { c, played } = card(), tick = motorClips(c, {}), me = { x: 0, z: 0, yaw: 0, v: 0 };
+  const near = [{ x: 9, z: 0, yaw: 0, v: 8, k: 'car', responding: true }];
+  tick(me, near, true); await settle(); tick(me, near, true);
+  assert.equal(played.length, 2); assert.ok(urls.includes('./sfx/ambulance.mp3'));
+});
+
+test('Every recording the code asks for is there and has its source written down', () => {
+  const sources = readFileSync('docs/sounds.md', 'utf8'), shipped = readdirSync('public/sfx');
+  for (const name of shipped) assert.ok(sources.includes('`' + name + '`'), name + ' has no source in docs/sounds.md');
+  for (const source of ['sound.js', 'soundCalls.js', 'motorClips.js']) {
+    const code = readFileSync('src/sound/' + source, 'utf8');
+    for (const [, name] of code.matchAll(/(?:shot|load)\('([\w-]+)'/g)) assert.ok(existsSync('public/' + file(name).slice(2)), name);
+  }
+  for (const loop of [...readFileSync('src/sound/sound.js', 'utf8').matchAll(/\['(\w+)', [\d.]+, '(?:out|street)'\]/g)]) assert.ok(shipped.includes(loop[1] + '-loop.mp3'), loop[1]);
 });

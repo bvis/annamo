@@ -1,6 +1,6 @@
-# Street sounds and engines
+# Sounds
 
-The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp3`) are cut from recordings on [Freesound](https://freesound.org/) whose authors released them under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each was trimmed, mixed to mono and leveled; the engine loops were also crossfaded end to start. `fx-swift` is a chimney swift, not the common swift of Barcelona.
+Nothing you hear is synthesized in code. The voices are generated speech (see [ASSETS.md](../ASSETS.md)); everything else is a recording. The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp3`) are cut from recordings on [Freesound](https://freesound.org/) whose authors released them under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each was trimmed, mixed to mono and leveled; the engine loops were also crossfaded end to start. `fx-swift` is a chimney swift, not the common swift of Barcelona.
 
 | File | Recording | Author | License |
 | --- | --- | --- | --- |
@@ -44,3 +44,39 @@ The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp
 | `motor-moto.mp3` | [Motorbike Idle Rumble](https://freesound.org/people/Joao_Janz/sounds/478470/) | Joao_Janz | CC0 |
 | `motor-pedal.mp3` | [Bicycle Spokes And Chain](https://freesound.org/people/IENBA/sounds/751077/) | IENBA | CC0 |
 | `motor-rail.mp3` | [03_ride.wav](https://freesound.org/people/15GPanskaMatejcovaRebeka/sounds/461303/) | 15GPanskaMatejcovaRebeka | CC0 |
+
+## Loops and single sounds (`public/sfx/`)
+
+Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and leveled; the `-loop` files were crossfaded end to start. `spray-loop` and `scrub-loop` also had their swells evened out. The game fetches a loop only when it is first to be heard.
+
+| File | Recording | Author | License |
+| --- | --- | --- | --- |
+| `rain-loop.mp3` | [Rain on street 1](https://freesound.org/people/Biavone/sounds/470486/) | Biavone | CC0 |
+| `patter-loop.mp3` | [Rain Underneath Umbrella](https://freesound.org/people/TariqMK/sounds/497151/) | TariqMK | CC0 |
+| `spray-loop.mp3` | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) | Breviceps | CC0 |
+| `wind-loop.mp3` | [Ambiance_Wind_Strong_Warehouse_Loop.wav](https://freesound.org/people/Nox_Sound/sounds/591664/) | Nox_Sound | CC0 |
+| `roll-loop.mp3` | [Interior Car Drive Night Shelby Rd East Nashville - 2015 Mazda Cx-5 T5](https://freesound.org/people/tickle_feet_frida/sounds/847763/) | tickle_feet_frida | CC0 |
+| `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
+| `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
+| `murmur-loop.mp3` | [Medium Crowd Walla](https://freesound.org/people/IENBA/sounds/867051/) | IENBA | CC0 |
+| `leaves-loop.mp3` | the same recording as `fx-leaves` | Valerie-Vivegnis | CC0 |
+| `leafrain-loop.mp3` | [Tropical Rain - light in a forest with drop hitting the leaves](https://freesound.org/people/nyoz/sounds/615747/) | nyoz | CC0 |
+| `sea-loop.mp3` | [Ambiance_Ocean_Ribeira_Grande_Loop_Stereo_02](https://freesound.org/people/Nox_Sound/sounds/829629/) | Nox_Sound | CC0 |
+| `crickets-loop.mp3` | [Lone cricket with other background crickets](https://freesound.org/people/ellie.vanderlip/sounds/704380/) | ellie.vanderlip | CC0 |
+| `hall-loop.mp3` | [room tone large underground metro station heavy ventilation and distant echo voices](https://freesound.org/people/kyles/sounds/450924/) | kyles | CC0 |
+| `thunder.mp3` | [thunder.rumble.ogg](https://freesound.org/people/xUMR/sounds/486557/) | xUMR | CC0 |
+| `thunder-close.mp3` | [Thunderclap](https://freesound.org/people/Fission9/sounds/534023/) | Fission9 | CC0 |
+| `cannon.mp3` | [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) | qubodup | CC0 |
+| `clink.mp3` | [GLASS CLINK.wav](https://freesound.org/people/trexlasso/sounds/629997/) | trexlasso | CC0 |
+| `siren-far.mp3` | [Siren Milan.wav](https://freesound.org/people/achats57/sounds/348350/) | achats57 | CC0 |
+| `ambulance.mp3` | [Ambulance Sirene Italy Rome](https://freesound.org/people/Lommacat/sounds/724015/) | Lommacat | CC0 |
+| `church-bells.mp3` | [bells_SMP_distant.flac](https://freesound.org/people/RCA/sounds/14464/) | RCA | CC0 |
+| `thud.mp3` | [Light Body thud (on clothing)](https://freesound.org/people/JonasTisell/sounds/496187/) | JonasTisell | CC0 |
+| `stomp.mp3` | [Giant step](https://freesound.org/people/DasWaff/sounds/721601/) | DasWaff | CC0 |
+| `roar.mp3` | [Creature Roar](https://freesound.org/people/Jofae/sounds/354182/) | Jofae | CC0 |
+| `horn.mp3` | [Car Horn](https://freesound.org/people/danlucaz/sounds/517673/) | danlucaz | CC0 |
+| `wings.mp3` | [Beating wings of a pigeon](https://freesound.org/people/gerardcatala/sounds/153277/) | gerardcatala | CC0 |
+| `click.mp3` | [Soft UI Button Click](https://freesound.org/people/Jummit/sounds/528561/) | Jummit | CC0 |
+| `beep.mp3` | [Medium Electronic Beep](https://freesound.org/people/wubitog/sounds/188383/) | wubitog | CC0 |
+| `web.mp3` | [Foley_Whoosh_Rope_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/473583/) | Nox_Sound | CC0 |
+| `air-brake.mp3` | [air brake sound effect](https://freesound.org/people/okpato123/sounds/801435/) | okpato123 | CC0 |
