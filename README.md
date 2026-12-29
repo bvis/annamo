@@ -64,9 +64,9 @@ Cloudflare builds Barcelona from this repository. The other cities with a Worker
 
 ### Crash reports
 
-A city with `reports: '/report'` in its `site.js` says when the game breaks; Rome does. The game (`src/shared/crash.js`) sends errors nobody caught, a lost picture, a shader the graphics card refused, and, on the next visit, a ride that ended without the page being closed, which on a phone mostly means it ran out of memory (now and then it is a false alarm). Chrome and Edge also report a dead tab by themselves. A few lines on the Worker (`worker/report.js`) write each as an error, and Cloudflare's [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/) groups them: in the dashboard, under the Worker's **Issues**. There it can be told to send new ones to a chat or a webhook. A report holds the version, the browser, the picture quality and the place to the nearest 100 m, and no name. The code in a stack is the built one: to read it, check out the commit named in the version and build it with `npx vite build --sourcemap`.
+A city with `reports: '/report'` in its `site.js` says when the game breaks; Barcelona and Rome do. The game (`src/shared/crash.js`) sends errors nobody caught, a lost picture, a shader the graphics card refused, and, on the next visit, a ride that ended without the page being closed, which on a phone mostly means it ran out of memory (now and then it is a false alarm). Chrome and Edge also report a dead tab by themselves. A few lines on the Worker (`worker/report.js`) write each as an error, and Cloudflare's [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/) groups them: in the dashboard, under the Worker's **Issues**. There it can be told to send new ones to a chat or a webhook. A report holds the version, the browser, the picture quality and the place to the nearest 100 m, and no name. The code in a stack is the built one: to read it, check out the commit named in the version and build it with `npx vite build --sourcemap`.
 
-Such a city is not published from a folder: `npx cf deploy` builds the page and the Worker's code together, with [Cloudflare's Vite plugin](https://www.npmjs.com/package/@cloudflare/vite-plugin), as `cities.yml` does.
+Such a city is not published from a folder: `npx cf deploy` builds the page and the Worker's code together, with [Cloudflare's Vite plugin](https://www.npmjs.com/package/@cloudflare/vite-plugin), as `cities.yml` does. Cloudflare's own build of Barcelona gets there through `tools/deploy.mjs`.
 
 A city without a Worker is seen only in Barcelona's previews: when Cloudflare builds a branch other than `main`, `tools/previews.mjs` puts it in a folder of the same preview, `<preview>/<city>/`. Nothing links to it, and it never goes along with `main`. If it fails to build, the log says so and Barcelona's preview stays. Run `npm run check:others` locally to build and start the other cities in a browser.
 
@@ -121,15 +121,17 @@ Tram lines are kept whole. Of each bus trip only the stretch over the map is kep
 
 ### Publishing
 
-Cloudflare publishes the game with [`cf`](https://developers.cloudflare.com/cf/): once this repository is connected to a Worker named `bike-through-barcelona`, every push to `main` publishes `dist/`, and other branches get a preview. The Worker's settings are in `cloudflare.config.ts`, the commands in the Cloudflare dashboard, under the Worker's **Settings > Build**:
+Cloudflare publishes the game with [`cf`](https://developers.cloudflare.com/cf/): once this repository is connected to a Worker named `bike-through-barcelona`, every push to `main` publishes the game, and other branches get a preview. The Worker's settings are in `cloudflare.config.ts`, the commands in the Cloudflare dashboard, under the Worker's **Settings > Build**:
 
 | Setting | Command |
 | --- | --- |
 | Build command | `npm run build` |
-| Deploy command | `npx cf deploy ./dist` |
-| Preview command | `npx cf previews deploy ./dist` |
+| Deploy command | `if [ -f tools/deploy.mjs ]; then node tools/deploy.mjs; else npx cf deploy ./dist; fi` |
+| Preview command | `if [ -f tools/deploy.mjs ]; then node tools/deploy.mjs previews; else npx cf previews deploy ./dist; fi` |
 
-`wrangler.jsonc` stays only for the former commands, `npx wrangler deploy` and `npx wrangler preview`. Once the dashboard has the new ones and every open branch has `cloudflare.config.ts`, delete it. `npx cf deploy ./dist --dry-run` tries a deployment without an account.
+`tools/deploy.mjs` hands `cf` the built folder, or for a city with crash reports lets it build the page and the Worker's code itself. The `else` is for branches from before it; once none are left, the commands can be just `node tools/deploy.mjs` and `node tools/deploy.mjs previews`. `node tools/deploy.mjs --dry-run` tries a deployment without an account.
+
+`wrangler.jsonc` stays only for the former commands, `npx wrangler deploy` and `npx wrangler preview`. Once every open branch has `cloudflare.config.ts`, delete it.
 
 ## Versions
 

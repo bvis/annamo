@@ -138,6 +138,10 @@ export async function forCity(id) {
       // Chrome and Edge report a tab that died by themselves, to the address named here.
       if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);
       await keepApart(id,out);
+      // Built by `cf`, the page is not in dist/, where the previews of cities without a Worker were put (tools/previews.mjs).
+      if(home && out!==join(ROOT,outDir(id))) for(const g of await (await import('./previews.mjs')).guests()) {
+        if(existsSync(join(ROOT,outDir(id),g))) cpSync(join(ROOT,outDir(id),g),join(out,g),{recursive:true});
+      }
     }
   };
   return {
