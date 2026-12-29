@@ -8,8 +8,9 @@ export function pickRetro(asked, stored) { return asked === null ? stored === tr
 const kept = () => { try { return JSON.parse(localStorage.getItem(STORE + 'retro')); } catch { return null; } };
 export const RETRO = pickRetro(new URLSearchParams(globalThis.location?.search).get('retro'), kept());
 
-/** Only the dither is coarse: how many dots of the screen one of its cells takes, so that it can be seen on any screen. */
-export const grainSize = ratio => Math.max(2, Math.round(1.5 * ratio));
+/* The picture is drawn some 360 dots high (on an upright phone, wide) and each dot is shown as a square of the screen's
+   own, nothing smoothed: edges climb in stairs, as they did then, but in finer ones. */
+export const blockSize = shortSide => Math.max(2, Math.round(shortSide / 360));
 
 /** Before any shader is compiled: light each triangle by its own face, never smoothly across its corners. */
 export function facets() {
@@ -54,14 +55,14 @@ export function nearest(colors, n = 32) {
   return data;
 }
 
-/* The scene, then every dot of it in one of the 256 colors, dithered in coarse cells. */
+/* The scene, then every dot of it in one of the 256 colors, dithered dot by dot. */
 export function retroPicture(renderer, scene, cam) {
   const whole = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapNearestFilter, magFilter: THREE.NearestFilter });
   const size = new THREE.Vector2(), N = 32;
   const table = new THREE.DataTexture(nearest(palette(), N), N * N, N);
   table.needsUpdate = true;
   const material = new THREE.ShaderMaterial({
-    uniforms: { image: { value: whole.texture }, table: { value: table }, cell: { value: 2 }, night: { value: 0 } },
+    uniforms: { image: { value: whole.texture }, table: { value: table }, night: { value: 0 } },
     depthTest: false, depthWrite: false,
     // The eye gets used to the light, as in the other look: the middle and the street count most. Three corners ask, not every dot.
     vertexShader: `uniform sampler2D image; uniform float night; varying float gain;
@@ -69,7 +70,7 @@ export function retroPicture(renderer, scene, cam) {
           s+=log2(clamp(dot(textureLod(image,q,6.).rgb,vec3(.2126,.7152,.0722)),.002,4.))*k; w+=k; }
         gain=clamp((.28-night*night*.195)/exp2(s/w), .7, 2.6+(1.-night)*night*4.)*.8;
         gl_Position=vec4(position.xy,0.,1.); }`,
-    fragmentShader: `uniform sampler2D image, table; uniform float cell; varying float gain;
+    fragmentShader: `uniform sampler2D image, table; varying float gain;
       float bayer(vec2 p){ vec2 a=mod(floor(p),4.), l=mod(a,2.), h=floor(a*.5);
         return (4.*(2.*l.x+3.*l.y-4.*l.x*l.y)+(2.*h.x+3.*h.y-4.*h.x*h.y))/16.-.47; }
       void main(){
@@ -78,7 +79,7 @@ export function retroPicture(renderer, scene, cam) {
         #include <colorspace_fragment>
         vec3 c=gl_FragColor.rgb, dim=1.-c; c+=.8*c*dim*dim*dim;
         float l=dot(c,vec3(.299,.587,.114));
-        c=clamp(mix(vec3(l),c,1.2)+bayer(gl_FragCoord.xy/cell)*.09,0.,1.);
+        c=clamp(mix(vec3(l),c,1.2)+bayer(gl_FragCoord.xy)*.09,0.,1.);
         vec3 i=floor(c*31.+.5);
         gl_FragColor=vec4(texelFetch(table,ivec2(i.b*32.+i.r,i.g),0).rgb,1.);
       }`
@@ -95,7 +96,6 @@ export function retroPicture(renderer, scene, cam) {
     resize() {
       renderer.getDrawingBufferSize(size);
       whole.setSize(size.x, size.y);
-      material.uniforms.cell.value = grainSize(renderer.getPixelRatio());
     },
     draw(me, dt, night) {
       coarsen(scene);

@@ -76,7 +76,7 @@ function stick(g) {
 /** How many triangles a thing of `n` is cut down to. */
 export const budgetOf = n => Math.round(Math.min(600, Math.max(48, n * .12)));
 
-function cut(g) {
+export function cut(g) {
   const p = g.attributes.position, count = g.index?.count ?? p.count;
   if (count / 3 <= 64) return g;
   const at = new Float32Array(p.count * 3);
@@ -107,6 +107,7 @@ const SHAPES = { crown: [blobs, '#5c7f2c'], palm: [fronds, '#6b8a2e'], stem: [st
 function simplify(o) {
   const g = o.geometry, m = o.material, kind = m.userData?.retro;
   if (kind === 'none') { o.layers.disableAll(); return; }
+  if (kind === 'whole') return; // made plain to begin with, as the vehicles are
   if (SHAPES[kind]) {
     const [shape, color] = SHAPES[kind];
     o.geometry = once(g, () => shape(g));

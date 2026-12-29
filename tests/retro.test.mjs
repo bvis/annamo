@@ -16,11 +16,13 @@ test('the address decides the look before the kept choice does',()=>{
   assert.equal(pick('0',true),false);
 });
 
-test('the dither is coarse enough to be seen on any screen',()=>{
-  const size=pure('grainSize');
-  assert.equal(size(1),2);
-  assert.equal(size(1.5),2);
-  assert.equal(size(2),3);
+test('every dot is a square of the screen, big enough to show the stairs',()=>{
+  const block=pure('blockSize');
+  assert.equal(block(720),2);
+  assert.equal(block(1080),3);
+  assert.equal(block(1170),3);
+  assert.equal(block(1800),5);
+  assert.equal(block(360),2);
 });
 
 test('there are 256 colors, and every color of the scene is given the nearest',()=>{
