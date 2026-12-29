@@ -42,6 +42,8 @@ export { BUS_BADGES } from './drawings/busBadges.js';
 export const WINDOWS = {}, DOORS = {};
 /** Aranya as in src/player/swinger.js. */
 export const SWINGER = null;
+/** The Llangardaixot wears broken tiles, after the lizard on the steps of Park Güell. */
+export const LIZARD = { back: '#ffffff', belly: '#f1e6c8', crest: '#e2852b', eye: '#f2c230', tiles: ['#1c7fae', '#2ba39c', '#2ba39c', '#3f9a55', '#1f5f9a', '#e58d2c', '#f0c743', '#f1ead6'], grout: '#d9d2c0', cells: 26, rough: .32 };
 /** Street furniture of single tiles. `stand` gives a group in the city's own metres. */
 export function* street(t, stand) {
   if (t.i !== -1 || t.j !== 0) return;

@@ -35,5 +35,8 @@ export const BUS_BADGES = {};
 export const WINDOWS = {}, DOORS = {};
 /** Who swings on lines, if not Aranya: `body`, a name in models/people.json, `geometry(person)` and `material(map)`. */
 export const SWINGER = null;
+/** The coat of the giant lizard: `back`, `belly`, `crest` and `eye` are colors. Its scales can have dark `spots`; `tiles` makes them
+    broken tiles in these colors, set in `grout`. `cells` is how many go into 4 metres and `rough` how dull it is. */
+export const LIZARD = { back: '#414745', belly: '#77786e', crest: '#918d7f', eye: '#eda21e', spots: '#555a55' };
 /** Street furniture of single tiles. */
 export function* street() {}

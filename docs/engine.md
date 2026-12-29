@@ -4,7 +4,7 @@ What every city built on Annamo does, and how to check it. Places and names in t
 
 ## Controls
 
-Choose **Travel by** in the pause menu or press **1** for the default scooter, **2** to walk, **3** for a bicycle, **4** for a compact Fiat 500, **5** for Aranya, who swings through the streets on lines, or **6** for a hang glider. Switching stops you in place. Hold Shift while moving forward to run, sprint on the bicycle or boost the scooter. On touchscreens, slide up instead. The Fiat reaches 120 km/h. Hold S to brake and then reverse. Press V to change cameras.
+Choose **Travel by** in the pause menu or press **1** for the default scooter, **2** to walk, **3** for a bicycle, **4** for a compact Fiat 500, **5** for Aranya, who swings through the streets on lines, **6** for a hang glider, or **7** for the giant lizard. Switching stops you in place. Hold Shift while moving forward to run, sprint on the bicycle or boost the scooter. On touchscreens, slide up instead. The Fiat reaches 120 km/h. Hold S to brake and then reverse. Press V to change cameras.
 
 A standard-mapped gamepad can start the game and control the ride, pause menu, and map. Press **A / Cross** to start. Use the **left stick** to steer, **RT / R2** to accelerate, **LT / L2** to brake, and **Menu / Options** to pause. In menus, use the **D-pad** or **right stick** to move focus, **A / Cross** to select, and **B / Circle** to go back. Left and right change a focused slider or list. Open **Gamepad** in the pause menu for all bindings, remapping, stick settings, and vibration.
 
@@ -18,13 +18,19 @@ The red line on the map is the path you have ridden; **Clear my path** wipes it,
 
 Each city has its own guided tours. Open the map (**M**, or tap the little one), start at the first stop or join at the nearest one, and choose **Autopilot** in the tour's panel or press **P** to have it drive itself. The search finds streets, stations and public buildings, also by kind.
 
-For a direct start, append `?travel=foot`, `?travel=bike`, `?travel=car`, `?travel=aranya` or `?travel=scooter` to the game URL.
+For a direct start, append `?travel=foot`, `?travel=bike`, `?travel=car`, `?travel=aranya`, `?travel=lizard` or `?travel=scooter` to the game URL.
 
 ### Aranya
 
 Aranya (Catalan for spider) is the game's own character, in a suit of broken tiles. Hold **Space** to swing and let go to fly; hold on and the next line comes by itself. Lines hold to houses, trees and lampposts. **F** pushes you on in mid-air when there is nothing to hold, **E** pulls you up to a roof, and **Shift** hauls the line in. On foot, **W** walks and **Shift** runs, on walls too: slowly one crawls, fast one runs upright. Walking off the edge of a roof climbs down the other side; running off it jumps. On touchscreens, one thumb runs and steers and the other holds the **Swing** button or taps **Push** or **Zip**.
 
 `src/player/swing.js` holds the physics, without any drawing: true gravity, air drag and ropes that only pull. `src/buildings/blocks.js` turns the houses into solid blocks to hold on to, climb and stand on, with roofs, parapets, balconies and landmarks taken from what is drawn. `src/player/swinger.js` draws the body and the lines, and `src/player/aranya.js` ties them to the game.
+
+### The giant lizard
+
+A peaceful giant, about fourteen metres tall, upright and heavy with jagged plates down its back, that shows the streets from the height of a fifth floor. Each city names it (`WORDS.lizard`) and gives it a coat (`LIZARD` in `scenery.js`): Barcelona's Llangardaixot wears broken tiles. **W** walks, **Shift** runs and **B** roars, and its plates light up; on touchscreens a tap with a second thumb roars. It breaks nothing: it steps over cars and people, houses, buses and trams stop it, and it ducks in tunnels and under bridges. People stop to film it. It does not fit through the doors of buses, trams and the metro, and it carries no parcels.
+
+`src/player/lizardWalk.js` says where feet and tail go, without any drawing, `src/player/lizardBody.js` draws the body, and `src/player/lizard.js` ties them to the game. What it steps over is marked `low` where walls are made (`src/street/walls.js`).
 
 ### Hang gliding
 

@@ -20,6 +20,8 @@ import { nearestAlong, pieces } from '../../src/shared/line.js';
 export * from '../../src/landmarks/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
+/** The Lucertolone is charcoal with a shade of the ruin lizard's green, rough as old basalt, with plates the color of old travertine. */
+export const LIZARD = { back: '#3d4a3c', belly: '#77776a', crest: '#8e8979', eye: '#f0951c', spots: '#555a55', cells: 56, rough: .85 };
 export { DOORS, WINDOWS } from './windows.js';
 export { steps, taken } from './monuments.js';
 export { falls } from './water.js';

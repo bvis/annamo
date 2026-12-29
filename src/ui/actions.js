@@ -1,4 +1,4 @@
-import { WORDS } from '#city/facts';
+import { ordinary, travel } from '../player/travel.js';
 import { heading, offRoute } from '../player/tours.js';
 import { KINDS } from '../sky/weather.js';
 import { VIEWS } from './pauseMenu.js';
@@ -7,7 +7,7 @@ const ABOVE = ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'b
 const FORECAST = { clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in' };
 
 /** What the keys, the buttons and the gamepad can do, by name. `game` holds the parts that are made later. */
-export function makeActions({ me, trip, store, flight, aranya, way, pilot, journeys, lift, weather, sound, say }, game) {
+export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game) {
   const riding = () => trip.mode === 'ride', swings = () => me.travel === 'aranya';
 
   function hop() {
@@ -19,6 +19,7 @@ export function makeActions({ me, trip, store, flight, aranya, way, pilot, journ
       return;
     }
     if (me.roof || !riding()) return;
+    if (me.travel === 'lizard') return lizard.roar(); // too heavy to hop
     if (onboard.aboard) {
       onboard.sit();
       return;
@@ -58,7 +59,7 @@ export function makeActions({ me, trip, store, flight, aranya, way, pilot, journ
   /** Why the autopilot cannot drive now, or null. */
   function noPilot() {
     if (flight.elevated || me.travel === 'glider') return ['Choose street transport for autopilot'];
-    if (swings()) return ['Autopilot', WORDS.swinger + ' finds the way alone. Choose another way to travel'];
+    if (!ordinary(me.travel)) return ['Autopilot', travel[me.travel].label + ' finds the way alone. Choose another way to travel'];
     return way.guide.on ? null : ['Autopilot', 'Pick a tour on the map first'];
   }
   async function autopilot() {
@@ -92,6 +93,7 @@ export function makeActions({ me, trip, store, flight, aranya, way, pilot, journ
     push() { if (swings() && riding()) aranya.pushNow(); },
     bell() {
       if (swings()) act.push();
+      else if (me.travel === 'lizard') lizard.roar();
       else if (me.travel === 'car') sound.honk();
       else sound.bell();
     },

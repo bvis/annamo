@@ -1,11 +1,12 @@
 import { clock, euros, fee, limit } from '../player/courier.js';
+import { ordinary } from '../player/travel.js';
 import { formatDistance } from './mapSearch.js';
 /* The page "Modes" of the menu: one of them at a time, and the courier's jobs below. `courier()` is null until its plan has come. */
 export function wireModes({ $, courier, by, here, choose, take, drop }) {
   const inputs = [...document.querySelectorAll('#modes input')], board = $('#jobs'), list = $('#jobList'), head = $('#jobHead'), sum = $('#jobSum'), more = $('#jobMore'), quit = $('#jobQuit');
   const el = (tag, text, box) => { const e = document.createElement(tag); e.textContent = text; box?.append(e); return e; };
   for (const i of inputs) i.addEventListener('change', () => { if (i.checked) choose(i.value); });
-  const ride = () => by() === 'aranya' || by() === 'glider' ? 'bike' : by();
+  const ride = () => ordinary(by()) ? by() : 'bike';
   function draw(mode) {
     for (const i of inputs) i.checked = i.value === mode;
     board.hidden = mode !== 'courier'; if (board.hidden) return;

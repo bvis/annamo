@@ -1,4 +1,5 @@
 import { heading } from '../player/tours.js';
+import { ordinary } from '../player/travel.js';
 import { skinSettle } from '../buildings/skin.js';
 import { nearestRoad } from '../traffic/nearestRoad.js';
 
@@ -109,7 +110,7 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     }
     await jump([stop.x, stop.z, stop.name], { yaw: heading(guide.tour.legs[at]) });
     if (auto) {
-      if (me.travel === 'aranya' || me.travel === 'glider') travel.choose('scooter');
+      if (!ordinary(me.travel)) travel.choose('scooter');
       pilot.start(null, me);
     }
     way.showPilot();

@@ -90,7 +90,7 @@ function roadworks(w, { X, Z, y0, wide, seed }) {
   const { site: { t, ox, oz, things }, nx, nz, dx, dz } = w;
   if (wide <= 3.5 || w.hi <= 7 || seed % 33 !== 0 || t.street(X + nx * 1.1, Z + nz * 1.1) <= H(X + ox + nx * 1.1, Z + oz + nz * 1.1) + .04) return;
   things.works.push([X, y0, Z, w.yaw, 1]);
-  t.solid.push([X + ox + nx * 1.04 - dx * 1.45, Z + oz + nz * 1.04 - dz * 1.45, X + ox + nx * 1.04 + dx * 1.45, Z + oz + nz * 1.04 + dz * 1.45]);
+  t.solid.push(Object.assign([X + ox + nx * 1.04 - dx * 1.45, Z + oz + nz * 1.04 - dz * 1.45, X + ox + nx * 1.04 + dx * 1.45, Z + oz + nz * 1.04 + dz * 1.45], { low: true }));
 }
 /** A shop with its window, blind, sign and awning. */
 function shop(w, u) {
