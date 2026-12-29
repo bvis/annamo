@@ -5,9 +5,9 @@ export default {
   /** The Cloudflare account it is in: publishing to any other fails. */
   account: '3e956f73c2ce2c6bad7638a31ab76d99',
   domains: ['simroma.com', 'www.simroma.com'],
-  description: 'Explore the center of Roma, from St Peter’s to the Colosseum, San Giovanni, the Garbatella, the Appia and Monte Mario, on foot, by bike, scooter or car. A prototype made from open data.',
+  description: 'Explore the center of Roma, from St Peter’s to the Colosseum, San Giovanni, the Garbatella, the Appia, Monte Mario and Pigneto, on foot, by bike, scooter or car. A prototype made from open data.',
   headline: 'SimRoma: ride through Rome in your browser',
-  summary: 'A 3D prototype of the center of Roma, from St Peter’s to the Colosseum, San Giovanni, the Garbatella, the Appia and Monte Mario, made from open data, on foot, by bike, scooter or car.',
+  summary: 'A 3D prototype of the center of Roma, from St Peter’s to the Colosseum, San Giovanni, the Garbatella, the Appia, Monte Mario and Pigneto, made from open data, on foot, by bike, scooter or car.',
   picture: 'The bridge with its statues and Castel Sant’Angelo from the seat of a scooter, as seen in the game',
   mapCredit: '© Regione Lazio, OpenStreetMap contributors, Overture Maps Foundation',
   dialogue: 'Italian',

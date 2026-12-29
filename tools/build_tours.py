@@ -25,12 +25,19 @@ TOURS=[
  ('seafront','Seafront to the Fòrum','Along the water and back through Poblenou’s towers',[
   ('Estació de França',2008,-273,'The grand station of 1929'),('Barceloneta beach',2635,338,'Sand since the Olympics, sea since forever'),('Port Olímpic',3135,-551,'Two towers and a copper fish'),
   ('Rambla del Poblenou',3510,-2107,'The quarter’s own Rambla'),('Diagonal Mar',4679,-2996,'Where the Diagonal meets the sea'),('Fòrum',4950,-3290,'A blue triangle and a giant solar panel')]),
+
+ ('collserola','Collserola Ridge','Woods, a reservoir and the summit of the hills behind the city',[
+  ('Vil·la Joana',-5101,-4192,'The poet Verdaguer spent his last days in this farmhouse'),('Pantà de Vallvidrera',-5293,-3609,'A small reservoir hidden among the pines'),('Vallvidrera',-4610,-3573,'A hill village where the funicular arrives'),
+  ('Torre de Collserola',-3898,-3916,'Built for the 1992 Games'),('Tibidabo',-3516,-4447,'A church and a funfair on the highest hill'),('Observatori Fabra',-3074,-4042,'Watching the sky since 1904')]),
+ ('noubarris','Horta and Nou Barris','A maze, big parks and the castle that watches the north of the city',[
+  ('Laberint d’Horta',-1270,-6465,'A garden maze from the 1790s'),('Parc Central de Nou Barris',564,-6141,'The big green heart of the district'),('Can Dragó',1830,-6030,'A sports park where the railway yards were'),
+  ('Parc de la Trinitat',2850,-7459,'A park inside a highway junction'),('Casa de l’Aigua',2361,-8054,'The old waterworks of the Montcada main'),('Castell de Torre Baró',1280,-7703,'A castle that was never finished')]),
 ]
 def off(s,p,q):
     l=math.dist(p,q)**2 or 1; t=max(0,min(1,((s[0]-p[0])*(q[0]-p[0])+(s[1]-p[1])*(q[1]-p[1]))/l)); return math.dist(s,(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t))
 SIDE=dict(primary=2.2,secondary=2.2,tertiary=2,residential=1.1,unclassified=1.1)   # keep right where traffic comes the other way
 COST=dict(primary=1,primary_link=1,secondary=1,secondary_link=1,tertiary=1,tertiary_link=1,residential=1,unclassified=1,living_street=1.1,pedestrian=1.25,service=2.5)   # no expressways, steps or footpaths
-SHUT=[(1530,-353),(1546,-347),(1562,-407),(1808,-224),(1829,-162),(1802,-211),(1819,-200)]   # passages under arches, which are walls in the game
+SHUT=[(1530,-353),(1546,-347),(1562,-407),(1808,-224),(1829,-162),(1802,-211),(1819,-200),(-3490,-4375)]   # passages under arches, which are walls in the game
 out=collections.defaultdict(list); lines=[]; ways=[]; use=collections.Counter()
 class Read(osmium.SimpleHandler):
     def way(s,w):
@@ -38,7 +45,7 @@ class Read(osmium.SimpleHandler):
         if k not in COST or t.get('tunnel')=='yes' or t.get('area')=='yes' or t.get('access') in('no','private') or t.get('service') in('parking_aisle','driveway'): return
         try: P=[(n.ref,n.lon,n.lat) for n in w.nodes]
         except osmium.InvalidLocationError: return
-        if not(2.08<P[0][1]<2.24 and 41.33<P[0][2]<41.47): return
+        if not(2.04<P[0][1]<2.24 and 41.31<P[0][2]<41.475): return
         one=t.get('oneway'); one=-1 if one=='-1' else 1 if one=='yes' or t.get('junction')=='roundabout' else 0
         if one<0: P=P[::-1]
         ways.append(([p[0] for p in P],[p[1:] for p in P],abs(one),COST[k],t.get('name') or k,0 if one else SIDE.get(k.split('_link')[0],0))); use.update(p[0] for p in P); use.update((P[0][0],P[-1][0]))

@@ -32,6 +32,8 @@ import { justicePalace } from './drawings/justice.js';
 import { corteIngles, corteCanopy } from './drawings/corte.js';
 import { STORE, PROW, CANOPY } from './drawings/cortePlan.js';
 import { GONE, gone } from './drawings/skylinePlan.js';
+import { turbineHall } from './drawings/xemeneies.js';
+import { parish, firstTownHall, townHall } from './drawings/santadria.js';
 import { rocks } from './drawings/seafront.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
@@ -42,7 +44,7 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
   ...Object.fromEntries(REEFS.map(b => [b, { takes: u => u.h < 5, build: rocks }])),
-  ...Object.fromEntries(GONE.map(g => [g[4], { takes: u => gone(u.x, u.z, u.h), build() {} }])), 3252461: { build: miesPavilion }, // the first stand in skyline.js
+  ...Object.fromEntries(GONE.map(g => [g[4], { takes: u => gone(u.x, u.z, u.h), build() {}, open: [7105820, 7182473, 2294729].includes(g[4]) }])), 5583304: { takes: u => gone(u.x, u.z, u.h), build: turbineHall, open: true }, 5583850: { takes: u => gone(u.x, u.z, u.h), build() {}, open: true }, 3252461: { build: miesPavilion }, // the first stand in skyline.js
   1137995: { takes: near(235, -525, 88), build: university }, 539049: { takes: () => true, build: clinic }, 6972466: [{ takes: u => u.z > -3500 && Math.abs(u.x - 1120) < 85, build: santpau }, { takes: u => u.z < -3592 && u.h > 4 && u.area > 60, build: hospital }], 3634070: { build: diputacio }, 8338919: { takes: u => u.x < 2240, build: franca },
   5069834: { build: cathedral }, 5289418: { build: santamaria }, 5669028: { build: casaBatllo }, 3532154: { build: casaAmatller }, 3073984: { build: laPedrera },
   [STORE]: { build: corteIngles }, [PROW]: { with: STORE }, [CANOPY]: { build: corteCanopy, open: true },
@@ -56,6 +58,7 @@ export const LANDMARKS = {
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },
   7898246: { build: cityHall }, 6824102: { build: generalitat }, 4580161: { build: bishopsBridge, open: true }, 7560200: { build: royalPalace }, 4428565: { build: agatha }, 1206458: { build: lieutenantPalace },
   3638361: { takes: near(2242.8, 986.6, 15), build: seaFoot }, 4676363: { build: santPau }, 1927463: { build: pedralbes },
+  1265691: { build: parish }, 8383675: { build: firstTownHall }, 3747540: { build: townHall }, // Sant Adrià de Besòs
   738295: { build: campNou }, 47446: { build: vallHebron }, 6912504: { build: tradeCenter }, 2775392: { takes: near(1717, 1186, 100), build: tradeCenter }, 4546443: { takes: near(1717, 1186, 150), build: tradeCenter }, 171030: { takes: near(1717, 1186, 150), build: tradeCenter }, 2976430: { takes: near(1717, 1186, 105), build: tradeCenter }, 3372536: { build: mareNostrum }, 5856093: { build: diagonalOne }, 6023933: [{ takes: u => near(4899, -3350, 26)(u) && !(u.area < 80 && u.h > 50), build: princess }, { build: antares }],
   2473818: { build() {}, open: true }, // canopy, rings and huts of the park at Glòries: gloriesPark.js
   8970384: { build: parlament }, 2165056: { build: auditori }, 20000247: { build() {} }, 20000248: { build() {} }, 20000249: { build() {} }, 20000250: { build() {} }, 2234470: [{ takes: SIDE, build: overhang, open: true }, { build: sants }], 20000182: { build: deck, open: true }, 406465: { build: porch, open: true }, 5295891: { build: nationalTheatre }, 6447641: { build: encants }, 2662504: { build: justicePalace },

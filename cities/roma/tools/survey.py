@@ -7,7 +7,7 @@ from shapely.ops import unary_union,substring
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','tools'))
 import frame as G
 D,OV,REL,OUT=sys.argv[1:5]; os.makedirs(OUT,exist_ok=True)
-T=G.TILE; PARTS=[(-10,-10,12,-2),(-3,-2,12,10),(-2,10,8,16),(8,10,14,18),(14,14,18,22)]   # in tiles, from and to: the north from Monte Mario to Villa Ada, the old city with its surroundings, Ostiense, the Appia, Via Appia Pignatelli to its end
+T=G.TILE; PARTS=[(-10,-10,12,-2),(-3,-2,12,10),(-2,10,8,16),(8,10,14,18),(14,14,18,22),(12,-2,18,10),(14,10,18,14),(18,4,22,10),(18,2,20,4)]   # in tiles, from and to: the north from Monte Mario to Villa Ada, the old city with its surroundings, Ostiense, the Appia, Via Appia Pignatelli to its end, the east from Tiburtina to the Tuscolano, Centocelle
 TILES=[(i,j) for a,b,c,d in PARTS for i in range(a,c) for j in range(b,d)]; land=unary_union([box(*(v*T for v in p)) for p in PARTS]); X0,Z0,X1,Z1=map(int,land.bounds); wide=land.buffer(420,join_style=2)
 c=np.array([G.utm(x,z) for x in(X0-450,X1+450) for z in(Z0-450,Z1+450)]); BB=(*c.min(0),*c.max(0))
 def layer(n):
@@ -19,6 +19,9 @@ vl,pl=VF['LIVELLO'].astype(str),PF['LIVELLO'].astype(str); river=unary_union([sh
 # the bridges are the map's level 1 where it crosses the river
 bv=[i for i in range(len(V)) if vl[i]=='1' and (V[i].intersection(over).area>60 or V[i].intersection(river).area>120)]; bp=[i for i in range(len(P)) if pl[i]=='1' and P[i].intersection(over).area>30]
 bridge=unary_union([V[i].buffer(.05) for i in bv]+[P[i].buffer(.05) for i in bp]).buffer(1.2).buffer(-1.2)
+# east of the old city streets also cross railways: a level bridge with no street below it is roadway like any other, and the ground rises to it. The rest are viaducts, see decks.py
+streets0=shapely.STRtree([shapely.make_valid(V[i]) for i in range(len(V)) if vl[i]=='0']); flat_=lambda i:np.ptp(shapely.get_coordinates(VR[i],include_z=True)[:,2])<=3 and sum(streets0.geometries[k].intersection(shapely.make_valid(V[i])).area for k in streets0.query(V[i],predicate='intersects'))<.1*V[i].area
+rv=[i for i in range(len(V)) if vl[i]=='1' and i not in bv and V[i].representative_point().x>4800 and V[i].intersects(land) and flat_(i)]; print('bridges over railways',len(rv))
 # ---- between the walls: what lies by the river and lower than the streets
 LOW=lambda g:13.2 if g.centroid.y<4300 else 10.6   # further down there are no walls, and the streets by the river lie lower
 near=river.buffer(75)
@@ -32,14 +35,14 @@ print('river zones',[round(p.area) for p in zone],'bridges',len(polys(bridge)),[
 # ---- roadway and what is none though the map says so: parks, squares, the castle's moat
 S=[(r,G.geom(r)) for r in rows('segment') if r.get('subtype')=='road']; car=[g for r,g in S if r.get('class') in('primary','secondary','tertiary','residential','unclassified','trunk','motorway','living_street','service') and not any('is_tunnel' in (f.get('values') or []) for f in r.get('road_flags') or [])]
 CT=shapely.STRtree(car); calm=unary_union([G.geom(r).buffer(0) for r in rows('land_use') if r.get('class') in('pedestrian','plaza','park','garden','dog_park') and 'Polygon' in r['geometry']['type']])
-street=unary_union([V[i] for i in range(len(V)) if vl[i]=='0']+[V[i] for i in bv])
+street=unary_union([V[i] for i in range(len(V)) if vl[i]=='0']+[V[i] for i in bv+rv])
 quiet=[]
 for p in polys(calm.intersection(wide)):   # a square that cars cross keeps their way
     c=[car[i] for i in CT.query(p,predicate='intersects')]; q=p.difference(unary_union([l.buffer(4.2,cap_style=2) for l in c])) if c else p; quiet+=[x for x in polys(q.buffer(-2).buffer(2)) if x.area>120]
 quiet=unary_union(quiet) if quiet else Polygon()
 B=unary_union([shapely.make_valid(u) for u in U]); ROAD=street.difference(quiet).difference(B).difference(ZU); ROAD=ROAD.buffer(-.3,join_style=2).buffer(.3,join_style=2)
 pieces=[]
-for g in [V[i] for i in range(len(V)) if vl[i]=='0']+[V[i] for i in bv]: pieces+=[p for p in polys(shapely.make_valid(g).intersection(ROAD)) if p.area>1 and p.intersects(wide)]
+for g in [V[i] for i in range(len(V)) if vl[i]=='0']+[V[i] for i in bv+rv]: pieces+=[p for p in polys(shapely.make_valid(g).intersection(ROAD)) if p.area>1 and p.intersects(wide)]
 # ---- trees: the map's, and those people have added since
 at=[tuple(p) for p in shapely.get_coordinates(TR)]; tt=shapely.STRtree(shapely.points(at)); PALM=('Phoenix','Washingtonia','Trachycarpus','Chamaerops'); PINE=('Pinus','Cupressus','Cedrus'); kinds=[]; more=0
 for r in rows('land'):
@@ -110,7 +113,7 @@ for r,g in S:   # where people cross: OpenStreetMap draws each crossing as a lin
 pickle.dump(dict(houses=houses,plot=[p for p in plots if p.intersects(wide)],green=green,road=pieces,river=ZU,tree=at,kinds=kinds,lamp=pt('street_lamp'),bench=pt('bench'),signal=pt('traffic_signals'),walk=walk),open(OUT+'/survey.pkl','wb'))
 print('volumes',len(mass),'buildings',len(E),'houses',len(houses),'roadway',len(pieces),round(ROAD.intersection(land).area),'trees',len(at),'of them from OpenStreetMap',more,'crossings',len(walk),'lamps',len(pt('street_lamp')),'benches',len(pt('bench')),'signals',len(pt('traffic_signals')))
 # ---- the plan
-HOODS=('Prati','Borgo','Della Vittoria','Campo Marzio','Ponte','Flaminio','Trionfale','Aurelio','Civitas Vaticana - Città del Vaticano','Trastevere','Regola','Parione','Colonna','Trevi','Pigna',"Sant'Eustachio","Sant'Angelo",'Campitelli','Ripa','Monti','Esquilino','Celio','Ludovisi','Sallustiano','Castro Pretorio','Pinciano','Salario','San Saba','Gianicolense','Testaccio','Ostiense','Portuense','Ardeatino','Appio-Latino','Appio-Pignatelli','Appio Claudio','Torricola','Tuscolano','Prenestino-Labicano','Tiburtino','Nomentano','Parioli','Tor di Quinto','Primavalle','Trieste','Val Melaina','Monte Sacro')
+HOODS=('Prati','Borgo','Della Vittoria','Campo Marzio','Ponte','Flaminio','Trionfale','Aurelio','Civitas Vaticana - Città del Vaticano','Trastevere','Regola','Parione','Colonna','Trevi','Pigna',"Sant'Eustachio","Sant'Angelo",'Campitelli','Ripa','Monti','Esquilino','Celio','Ludovisi','Sallustiano','Castro Pretorio','Pinciano','Salario','San Saba','Gianicolense','Testaccio','Ostiense','Portuense','Ardeatino','Appio-Latino','Appio-Pignatelli','Appio Claudio','Torricola','Tuscolano','Prenestino-Labicano','Tiburtino','Nomentano','Parioli','Tor di Quinto','Primavalle','Trieste','Val Melaina','Monte Sacro','Pietralata','Collatino','Prenestino-Centocelle','Don Bosco','Alessandrino')
 hoods=[[name(r),r['subtype'],[[round(v,1) for v in p] for p in max(polys(G.geom(r)),key=lambda q:q.area).simplify(3).exterior.coords]] for r in rows('division_area') if name(r) in HOODS and 'olygon' in r['geometry']['type']]
 for h in hoods:
     if h[0].startswith('Civitas'): h[0],h[1]='Città del Vaticano','neighborhood'
@@ -121,7 +124,7 @@ from scipy.interpolate import LinearNDInterpolator
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter
 pts=[]
-for A,ok in((VR,vl=='0'),(PR,pl=='0'),(GRR,None),(QR,(QF['LIVELLO'].astype(str)=='0')),([VR[i] for i in bv],None),([PR[i] for i in bp],None)):
+for A,ok in((VR,vl=='0'),(PR,pl=='0'),(GRR,None),(QR,(QF['LIVELLO'].astype(str)=='0')),([VR[i] for i in bv+rv],None),([PR[i] for i in bp],None)):
     k=shapely.get_coordinates([g for n,g in enumerate(A) if ok is None or ok[n]],include_z=True); pts.append(np.c_[G.loc(k[:,:2]),k[:,2]])
 k=np.concatenate(pts); k=k[~shapely.contains_xy(ZU,k[:,0],k[:,1])&shapely.contains_xy(wide,k[:,0],k[:,1])]; k=k[np.unique(np.round(k[:,:2]),axis=0,return_index=True)[1]]; xy,v=k[:,:2],k[:,2]
 for _ in range(2):

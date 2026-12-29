@@ -1,7 +1,8 @@
 import {hash} from '../shared/hash.js';
 const MIX = {
   taxi:[['taxi',1]],
-  hatch:[['alto',.29],['quatre',.04],['estate',.22],['coupe',.15],['fiat5',.22],['deux',.08]],
+  // Mostly the everyday shapes; the old timers are a treat.
+  hatch:[['coupe',.05],['city',.2],['saloon',.18],['wagon',.14],['estate',.14],['mpv',.1],['alto',.09],['fiat5',.07],['deux',.02],['quatre',.01]],
   // Defender, Jimny and the Defender with a roof rack, whatever their slots are called
   offroad:[['q3',.48],['tesla',.34],['touring',.18]],
   van:[['van',.18],['highVan',.12],['shuttle',.1],['chiller',.08],['kombi',.18],['service',.23],['camper',.11]],

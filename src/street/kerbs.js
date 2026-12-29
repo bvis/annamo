@@ -1,8 +1,9 @@
+import { inBed } from '../shared/river.js';
 import { THREE, lerp } from '../shared/util.js';
-import { grounds, spread } from './groundMaterials.js';
+import { grassMaterial, grounds, spread } from './groundMaterials.js';
 import { SEA } from '../nature/beach.js';
 import { H, TILE, drops } from '../shared/land.js';
-import { area } from '../shared/ring.js';
+import { area, within } from '../shared/ring.js';
 /* Kerbs of granite round the pavements, and the quay where the land ends. */
 const FACES = [0, 1, 2, 0, 2, 3];
 /** A stretch along the edge of the square, where the outline is only cut off. */
@@ -65,13 +66,37 @@ export function layKerbs(t, edges, gutters) {
   });
   rim.finish(grounds().kerb);
 }
+/** Where grass comes down to the water there is a bank in place of a wall: from the edge out to under the water, with its corners closed. */
+function bank(t) {
+  const { ox, oz, W } = t, P = [], N = [], I = [], done = new Set(), lawns = W.green.filter(([c]) => c !== 'beach' && c !== 'pitch').map(([, p]) => p);
+  if (lawns.length) for (const rings of W.floor) for (const r of rings) {
+    const n = r.length / 2, way = (r === rings[0] ? 1 : -1) * Math.sign(area(r)), at = i => [r[(i + n) % n * 2], r[(i + n) % n * 2 + 1]];
+    const out = i => { const [a, b] = [at(i), at(i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l < .05 || cutOff(a[0], b[0]) || cutOff(a[1], b[1]) ? null : [(b[1] - a[1]) / l * way, -(b[0] - a[0]) / l * way]; };
+    const corner = (p, q) => { if (!p || !q) return p ?? q; const d = Math.max(.35, 1 + p[0] * q[0] + p[1] * q[1]); return [(p[0] + q[0]) / d, (p[1] + q[1]) / d]; }; // as far out as both sides reach
+    for (let i = 0; i < n; i++) {
+      const o = out(i); if (!o) continue;
+      const a = at(i), b = at(i + 1), mx = (a[0] + b[0]) / 2 - o[0] * 1.2, mz = (a[1] + b[1]) / 2 - o[1] * 1.2;
+      if (inBed(mx + ox, mz + oz) || H(mx + ox, mz + oz) > 6 || !lawns.some(p => within(p, mx, mz)) || W.floor.some(p => within(p, mx + o[0] * 5, mz + o[1] * 5))) continue; // not up on a hill, nor where a slit is cut for a road
+      done.add(a.join() + ',' + b.join());
+      const m = corner(out(i - 1), o), k = corner(o, out(i + 1)), T = drops(...a, ...b, ox, oz), K = P.length / 3;
+      for (const u of T) {
+        const x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), h = H(x + ox, z + oz) + .1, w = Math.max(1, (h + 1) * 1.6), ux = lerp(m[0], k[0], u), uz = lerp(m[1], k[1], u), s = .53;
+        P.push(x - ux * .3, h, z - uz * .3, x + ux * w, h - w / 1.6, z + uz * w); for (let q = 0; q < 2; q++) N.push(o[0] * s, .85, o[1] * s);
+      }
+      for (let q = 0; q + 1 < T.length; q++) { const e = K + q * 2; I.push(...(way > 0 ? [e, e + 2, e + 1, e + 1, e + 2, e + 3] : [e, e + 1, e + 2, e + 1, e + 3, e + 2])); }
+    }
+  }
+  if (I.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); spread(t, g, grassMaterial()); }
+  return done;
+}
 /** Where the land ends. Where it ends in a beach of height `beach`, sand under water, no quay shows. */
 export function layQuays(t, beach) {
   const { ox, oz, W } = t, rim = new Rim(t, { from: null, to: .5, wide: .45, out: 0 });
-  const sunk = W.green.some(([c]) => c === 'beach') ? (a, b) => Math.max(a, b) + beach < SEA : null;
+  const sunk = W.green.some(([c]) => c === 'beach') ? (a, b) => Math.max(a, b) + beach < SEA : null, soft = bank(t);
   sides(W.floor, (x0, z0, x1, z1, X, Z, l) => {
+    if (inBed((x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz)) return; // a river between walls is open to whoever wades in
     t.solid.push([x0 + ox, z0 + oz, x1 + ox, z1 + oz]);
-    follow(rim, x0, z0, x1, z1, X, Z, l, drops(x0, z0, x1, z1, ox, oz), sunk);
+    if (!soft.has([x0, z0, x1, z1].join())) follow(rim, x0, z0, x1, z1, X, Z, l, drops(x0, z0, x1, z1, ox, oz), sunk);
   });
   rim.finish(grounds().wall);
 }

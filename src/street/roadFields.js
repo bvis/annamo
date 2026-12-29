@@ -66,7 +66,8 @@ export function drawLights(canvas,lamps) {
 
 const CANOPY_WIDTH = {
   p: 1.14, h: .94, k: 1.3, s: 1.02, t: 1.26, m: .87, b: .71, j: 1.03, r: .68,
-  o: .56, q: .91, c: .44, l: .97, e: .67, a: .82, w: .76, d: 1.18, n: 1.1,
+  o: .56, q: .91, c: .44, l: .97, e: .67, a: .82, w: .76, d: 1.18, n: 1.6,
+  v: 1.2, z: .9, y: .3, x: .7, i: .78, g: .98, f: 1.22,
 };
 const CANOPY_FALLBACK = ['p', 'a', 'd', 'n'];
 

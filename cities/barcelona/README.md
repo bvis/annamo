@@ -6,7 +6,7 @@ SimBarna is the Barcelona game of [Annamo](../../README.md), which builds browse
 
 A browser game: ride an electric scooter through Barcelona, everything between the Ronda de Dalt and the Ronda Litoral and down to the beaches, made from open data. It starts in the middle of Plaça de Catalunya; the city map (M) takes you anywhere else.
 
-Open the map (**M**, or tap the little one) for five guided tours, among them a Modernisme loop and a climb up Montjuïc. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
+Open the map (**M**, or tap the little one) for seven guided tours, among them a Modernisme loop, a climb up Montjuïc and a ridge ride over Collserola. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
 
 ## Data and how to rebuild it
 
@@ -34,7 +34,7 @@ Rebuild the city (Python with pyarrow, requests, shapely, scipy, opencv):
     python tools/build_trades.py                 # refresh the 2024 street-level census
     python tools/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
     python tools/restand.py                      # each separate building on its own ground
-    python tools/build_places.py $R/places.json  # schools, hospitals, markets, churches: names and kinds, from an Overpass export
+    python tools/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
     python tools/build_uses.py $R/Barcelona.osm.pbf $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
     python tools/small_structures.py $R/bcn/building.json --write && python tools/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/build_tours.py $R/Barcelona.osm.pbf   # guided tours along the streets
@@ -73,6 +73,8 @@ The tools write into the finished squares, so one change can undo another's work
 | anything that changes `units`, or `restand.py` | `twins.py` |
 | ponds, lawns, beaches or heights | `water.py` with `--write` |
 | `heights.json` or the pavements by the sea | `seafront.py` with `--write` |
+| `heights.json` by the Besòs, or `6_-6.json` | `river.py` with `--write` |
+| anything that adds or removes trees | `build_botany.py WORK`, or those trees lose their species |
 | `carriageways.py` | `signs.py`, then `sign_sheet.mjs` (the order of the faces must match) |
 | `clear_lanes.py` | `bus_stops.py`, then `node tools/snap_stops.mjs --write` |
 | `build_far.py` | carry the Rondas' `dry` rings in `heights.json` over, or run `rondas/build.sh` again |
@@ -80,6 +82,10 @@ The tools write into the finished squares, so one change can undo another's work
 On a conflict in `public/world`, take the other side's files and run the tools for your own change again.
 
 The map grew from the Rondas to the city line without a rebuild: `tools/extend.py` plans the new ground, fits the heights and merges fresh squares into the old ones (see the note at its top). After a merge run `clear_lanes.py --write`, `twins.py` and `build_lamps.py`.
+
+Beyond the city line there is no municipal map to build from. `tools/town.sh` adds a town from data that covers all of Spain or Catalonia, and Sant Adrià de Besòs is the first. Streets, bridges, parks, trees and lamps come from Overture Maps. Outlines, floors, years and uses of the houses come from the Catastro. The coast and the names of the shops come from Overture Maps too. How high houses, ground and bridges stand comes from the laser survey of the ICGC. `tools/registry_survey.py` puts all that into the form of the municipal survey, and the usual tools take it from there. `tools/enlarge.py keep` puts back whatever they touched outside the plan. Kerbs are drawn from the class and lanes of a street and not measured; no bar or shop there has a name, and stops without a recording stay silent.
+
+The Besòs has a bed of its own, as the waterfront of the Barceloneta has (`river.json`, by `tools/river.py`). Its walls, the meadows between them and the level of the water are read off the ICGC's LiDAR in a section every 12 m, from the Pont del Molinet to the sea. The ramps down and the ways through the park follow OpenStreetMap contributors (ODbL). Nobody surveyed what lies under water: that the river is about a metre deep, over sand and pebbles, is a guess, and so is the sand with its seagrass off the beaches. The reeds, the railings and the width of the ramps are estimates. The footbridge at Passeig d'Antonio Machado is still being built; here it is already open, and its look is made up.
 
 `tools/rondas/build.sh` starts from the squares as they were at commit 078446f, which only the history of the original repository holds. In a repository with a fresh history, put those squares into its `before` folder by hand.
 
@@ -93,7 +99,7 @@ To correct balconies that are wrong, look with `tools/skin/balconies.py --look D
 
 ## Sources and what is estimated
 
-The grass blades (`src/nature/blades.js`), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
+The grass blades (`src/nature/blades.js`, on all green ground), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
 
 The outlines of the beaches come from [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, ODbL). Their slope into the water is an estimate. `src/nature/beach.js` draws the sand, its wet edge and the waves that run up it.
 
@@ -153,6 +159,8 @@ Parked cars stand in the bays of [Open Data BCN](https://opendata-ajuntament.bar
 
 The Rondas, their ramps and the road tunnels follow OpenStreetMap contributors (ODbL) for course, lanes, exits and signs, and the spot heights of the Mapa Topogràfic Municipal (CC BY 4.0). Their look was checked against Mapillary photographs (CC BY-SA 4.0). Tunnel depths between measured points are an estimate.
 
+Sant Adrià de Besòs, with la Mina and la Catalana, stands on [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, ODbL), on the INSPIRE buildings of the [Dirección General del Catastro](https://www.catastro.hacienda.gob.es/webinspire/index.html) and on the LiDAR heights of the [Institut Cartogràfic i Geològic de Catalunya](https://www.icgc.cat) (CC BY 4.0), all read in December 2026. A house without a measured height gets one from its number of floors. The three chimneys of the power station (`drawings/xemeneies.js`) have their places and heights from the same sources; their look is drawn by eye. The parish church, the first town hall and the one of today (`drawings/santadria.js`) stand on the outlines of the Catastro and were drawn after public photographs, most of them on Wikimedia Commons and in the heritage inventory of the Diputació de Barcelona; `tools/old_town.py` says which trees on their squares are jacarandas and plums. The shops' names are Overture Maps places (CDLA-Permissive-2.0 and other open licenses). `tools/extend.py shore` lifts the low coast past the city out of the sea, which by height alone was taken for water.
+
 Building looks were read from street photographs by Mapillary contributors (CC BY-SA 4.0); see `tools/facades.md`. Carrer de Sepúlveda between Villarroel and Urgell was measured on photographs of April 2026 and drawn house by house; `tools/sepulveda_street.py` sets its lanes, trees and furniture after a rebuild of the city data. Pieces of some photographs are used in `src/tex/parts.webp` (CC BY-SA 4.0): sources and authors in `PHOTOS.md`. 182 house fronts near the Sagrada Família and 138 in Sant Antoni are merged street photographs, and 57 more in Sant Antoni are at street level only (`public/world/skin/`, CC BY-SA 4.0, same list; made with `tools/skin/`). Most other houses in Sant Antoni wear the upper floors of a similar photographed house, which is not how they really look.
 
 Surface scans and photographed skies: ambientCG (CC0), among them Ground080 (beach sand), Asphalt012, 022 and 031, ManholeCover001, ScatteredLeaves007, LeafSet014 and 021 (the twigs of the trees), DaySkyHDRI065B and EveningSkyHDRI046B, and six indoor panoramas for the rooms of homes and offices (`public/PHOTOS.md`). three.js (MIT).
@@ -172,6 +180,10 @@ Trambaix and Trambesòs services use TRAM Barcelona's published GTFS schedules, 
 Bus arrivals now account for dwell time. A departure index limits each timetable refresh to potentially active trips. Vehicles blend speed changes and sample the route ahead and behind their position. Buses beyond the detailed vehicle range use simplified geometry.
 
 The Sant Antoni canopies use the individual municipal footprint IDs around the historic hall. Their clearances and beam spacing are estimates. The open sides allow passage beneath the covers.
+
+## Paving out of the roads
+
+Run `python tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment`, then `python tools/open_roads.py WORK --write` after anything that moves pavement, lanes or tram platforms, then `tools/clear_lanes.py --write`, `tools/build_lamps.py` and `tools/squares.py WORK --write`. It opens every stretch of a proper street where all lanes lie under paving, cuts back short bulges of paving in single lanes, and moves or drops lanes that lie under paving or run into a tram platform. `tests/openRoads.test.mjs` fails when a new stretch is closed; `tests/pavedStreets.json` lists those that are paved on purpose.
 
 ## Auditing pavement against traffic
 

@@ -9,6 +9,8 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | `cities/barcelona/roofs.json` | Institut Cartogràfic i Geològic de Catalunya, [LiDAR Territorial v3r1, 2021–2023](https://www.icgc.cat/ca/Geoinformacio-i-mapes/Dades-i-productes/Elevacions/Elevacions-territorial/LiDAR-Territorial), fitted to the municipal map by Annamo | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/world/`, `src/world-*.json` | OpenStreetMap contributors, Overture Maps Foundation, EUBUCCO, Microsoft building footprints | ODbL; the built map is offered under the same license |
 | the same | Ajuntament de Barcelona (municipal map, orthophoto, Open Data BCN), Instituto Geográfico Nacional | CC BY 4.0 |
+| the same | Institut Cartogràfic i Geològic de Catalunya (LiDAR heights in Sant Adrià de Besòs) | CC BY 4.0 |
+| the same | Dirección General del Catastro (buildings in Sant Adrià de Besòs, INSPIRE service) | Free reuse, naming the source |
 | the same | Terrain Tiles on AWS (Mapzen, including Copernicus EU-DEM) | [Their attribution terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 | the same | Overture Maps places | CDLA-Permissive-2.0 and other open licenses |
 | `data/kiosks.json` | Overture Maps places, OpenStreetMap and the municipal map | CDLA-Permissive-2.0, ODbL and CC BY 4.0 |
@@ -38,7 +40,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | --- | --- | --- |
 | people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
 | `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
-| other vehicles in `public/models/` | see [Vehicle sources](tools/models/README.md#vehicle-sources); the buses and vans are our own | CC0, except those below; our own are MIT |
+| other vehicles in `public/models/` | see [Vehicle sources](tools/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
 | `public/models/fiat5.json` | [1973 Fiat 500](https://blendswap.com/blend/19230) by b3dModeling (Blend Swap), recolored, with new wheels | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/vespa.json` | [Vespa](https://blendswap.com/blend/5256) by danikreuter (Blend Swap), simplified and recolored | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | trees, palms and street furniture | BlenderKit and Poly Haven, listed in [tools/models](tools/models/README.md) | CC0 |
