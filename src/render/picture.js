@@ -9,12 +9,12 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
   let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
 
   /** Where the reflections are taken from. */
-  function lens() {
-    const { x, y, z } = cam.position;
+  function lens(me_ = me) {
+    const me = me_, { x, y, z } = cam.position;
     if (y - H(x, z) > 40) return [me.x, H(me.x, me.z) + 70, me.z];
     return [me.x + Math.sin(me.yaw) * 1.5, me.y + 2.6, me.z - Math.cos(me.yaw) * 1.5];
   }
-  function follow() {
+  function follow(me) {
     cam.getWorldDirection(ahead);
     const l = Math.hypot(ahead.x, ahead.z) || 1, low = cam.position.y - me.y < 25;
     const edge = Math.min(me.x - edges[0], me.z - edges[1], edges[2] - me.x, edges[3] - me.z);
@@ -22,20 +22,20 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
   /** WebGPU schedules shadows per light. Only the main view refreshes them. */
-  function reflectNative() {
+  function reflectNative(at) {
     const { shadow } = sky.sun;
     shadow.autoUpdate = shadow.needsUpdate = false;
-    if (trip.mode === 'ride' && trip.view === 0) probe.update(me, cam);
+    if (trip.mode === 'ride' && trip.view === 0) probe.update(at, cam);
     shadow.needsUpdate = true;
   }
-  function reflect() {
+  function reflect(at) {
     shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
     U.lod.value = 4;
     U.disc.value = 0;
-    if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens());
+    if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens(at));
     caught = hour();
-    probe.now(...lens());
-    probe.now(...lens());
+    probe.now(...lens(at));
+    probe.now(...lens(at));
   }
   return {
     lens,
@@ -44,12 +44,13 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     renew() { caught = -1; },
     /** The reflections were just taken from outside. */
     caught() { caught = hour(); },
-    draw(dt, height) {
+    /** `at` is what the sky, the shadows and the reflections are centred on: the rider, or photo mode's camera. */
+    draw(dt, height, at = me) {
       above += ((flight.elevated || me.travel === 'drone' ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
-      follow();
+      follow(at);
       sky.waves.step(cam, height);
-      if (native) reflectNative();
-      else reflect();
+      if (native) reflectNative(at);
+      else reflect(at);
       U.lod.value = 0;
       U.disc.value = 1;
       if (post) return post.draw(me, dt, dark());

@@ -4,7 +4,7 @@ import { KINDS } from '../sky/weather.js';
 import { WORDS } from '#city/facts';
 import { VIEWS } from './pauseMenu.js';
 
-const ABOVE = ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'back']; // what makes no sense below ground
+const ABOVE = ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'back', 'photo']; // what makes no sense below ground
 const FORECAST = { clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in', calima: `${WORDS.dust}: dust from the Sahara is on its way`, snow: 'It is starting to snow' };
 
 /** What the keys, the buttons and the gamepad can do, by name. `game` holds the parts that are made later. */
@@ -93,6 +93,10 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
 
   const act = {
     hop,
+    photo() {
+      if (trip.mode === 'menu') act.menu();
+      if (riding() && !game.bench) game.photo.enter();
+    },
     back,
     stairs,
     pilot: autopilot,
