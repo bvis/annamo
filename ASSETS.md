@@ -6,6 +6,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 
 | Files | Source | Terms |
 | --- | --- | --- |
+| `cities/barcelona/roofs.json` | Institut Cartogràfic i Geològic de Catalunya, [LiDAR Territorial v3r1, 2021–2023](https://www.icgc.cat/ca/Geoinformacio-i-mapes/Dades-i-productes/Elevacions/Elevacions-territorial/LiDAR-Territorial), fitted to the municipal map by Annamo | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/world/`, `src/world-*.json` | OpenStreetMap contributors, Overture Maps Foundation, EUBUCCO, Microsoft building footprints | ODbL; the built map is offered under the same license |
 | the same | Ajuntament de Barcelona (municipal map, orthophoto, Open Data BCN), Instituto Geográfico Nacional | CC BY 4.0 |
 | the same | Institut Cartogràfic i Geològic de Catalunya (LiDAR heights in Sant Adrià de Besòs) | CC BY 4.0 |
