@@ -36,6 +36,7 @@ import { turbineHall } from './drawings/xemeneies.js';
 import { parish, firstTownHall, townHall } from './drawings/santadria.js';
 import * as front from './drawings/passeig.js';
 import * as gorg from './drawings/gorg.js';
+import * as south from './drawings/gorgSouth.js';
 import { rocks } from './drawings/seafront.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
@@ -63,6 +64,11 @@ export const LANDMARKS = {
   // both banks of its canal
   5453382: { build: gorg.gorgA }, 1437570: { build: gorg.gorgB }, 4394665: { build: gorg.gorgC }, 8530016: { build: gorg.gorgD }, 8245923: { build: gorg.gorgE },
   7282841: { build: gorg.westA }, 6767392: { build: gorg.westB }, 1401745: { build: gorg.westC }, 565570: { build: gorg.westD }, 2126145: { build: gorg.westE }, 8348894: { build: gorg.westF }, 7185255: { build: gorg.westG },
+  // Badalona from the Tres Xemeneies to the marina: the wholesalers' halls, the flats across the railway, the quay
+  5422836: { build: south.railHalls }, 8039542: { build: south.railHalls }, 5627391: { build: south.railHalls }, 3783853: { build: south.railHalls }, 1739507: { build: south.railHalls }, 1046692: { build: south.midHall },
+  2279431: { build: south.halls }, 8246441: { build: south.halls }, 6404904: { build: south.halls }, 7919013: { build: south.halls }, 449071: { build: south.halls }, 6451048: { build: south.halls }, 5002217: { build: south.halls }, 7434604: { build: south.halls },
+  8100177: { build: south.silverBox }, 6506107: { build: south.redHall }, 2124291: { build: south.rustHall }, 7632191: { build: south.rustHall }, 5060839: { build: south.rustHall }, 2087534: { build: south.rustHall },
+  4958297: { build: south.whiteFlats }, 2824686: { build: south.whiteFlats }, 7277025: { build: south.whiteFlats }, 4160071: { build: south.darkTower }, 488502: { build: south.cubes }, 932979: { build: south.boatShed }, 1540700: { build: south.quayRow },
   7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },

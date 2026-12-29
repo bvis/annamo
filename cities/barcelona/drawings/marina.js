@@ -6,7 +6,7 @@ import { BOATS, DECK, HALF, LINES, ROCKS } from './marinaPlan.js';
 const CONCRETE = '#a9a59a', WHITE = '#f1f1ec', ALU = '#cfd4d6', SEA = .3, V = l => l.map(p => new THREE.Vector3(...p));
 const face = (P, l, c) => { const [a, b, d] = V(l), n = b.clone().sub(a).cross(d.clone().sub(a)); if (n.lengthSq() < 1e-9) n.copy(V([l[2]])[0]).sub(a).cross(V([l[3]])[0].sub(a)); n.normalize(); const g = new THREE.BufferGeometry(), v = [0, 1, 2, 0, 2, 3].flatMap(i => l[i]); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(6).fill(n.toArray()).flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2)); P.push(tint(g, c)); };
 /** A hull 8 m long, bow towards +z, the water at y = 0: half its beam and its height at seven places. */
-function hull(P, beam, high, stripe) {
+export function hull(P, beam, high, stripe) {
   const S = [[-4, .78, .9], [-2.4, .97, .88], [-.6, 1, .9], [1.2, .86, .97], [2.7, .52, 1.08], [3.6, .2, 1.18], [4, .02, 1.24]].map(([z, b, h]) => [z, b * beam / 2, h * high]);
   for (let i = 1; i < S.length; i++) {
     const [z, b, h] = S[i - 1], [Z, B, K] = S[i];
