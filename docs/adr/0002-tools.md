@@ -1,7 +1,7 @@
 # ADR 2: Tidy up `tools/`
 
-- **Status:** proposed (request for comments)
-- **Decided by:** open
+- **Status:** accepted on 29 December 2026. Steps 1 and 2 are done
+- **Decided by:** Andrea (@akira28)
 
 ## Context
 
@@ -25,19 +25,21 @@ Many passes change the finished squares in place (`twins.py`, `restand.py`, `cle
 
 Small pull requests, in this order. Each is useful alone, so we can stop after any of them. No step changes what players see.
 
-### 1. Remove what is broken or finished
+### 1. Remove what is broken or finished (done)
 
-- Delete `measure_pavement.py`.
-- Fix `check_gpu.mjs` or delete it, with its lines in `docs/engine.md`.
-- Delete `move_to_folders.mjs` once no branch predates ADR 1.
-- Delete `check_travel.py` and `skin/walls.py`, which nothing mentions, unless someone still runs them.
-- `deploy.mjs` is already handled by #127.
+- Deleted `measure_pavement.py`.
+- Fixed `check_gpu.mjs`. It passes again.
+- Deleted `move_to_folders.mjs`: no branch on GitHub from before ADR 1 has work left to merge.
+- Deleted `check_travel.py` and `skin/walls.py`, which nothing mentioned.
+- `deploy.mjs` is handled by #127.
 
-### 2. Say what the tools need, and check it
+### 2. Say what the tools need, and check it (done)
 
-- A `pyproject.toml` and a lock file, managed by [uv](https://docs.astral.sh/uv/). Heavy packages (`torch`, `onnxruntime`, `bpy`, `laspy`, `playwright`) go in optional groups.
-- [Ruff](https://docs.astral.sh/ruff/) for linting. Start with the rules that find real mistakes (`F`), not the style rules: ruff's defaults report more than 1,100 findings today. No automatic reformatting of the whole folder yet.
-- [pytest](https://docs.pytest.org/) for the Python tests, and a CI job that runs when `tools/` or `cities/*/tools/` change.
+- `tools/pyproject.toml` and `tools/uv.lock`, managed by [uv](https://docs.astral.sh/uv/). They sit in `tools/`, not at the top, so that building the website never installs them. `torch`, `onnxruntime`, `laspy` and `playwright` are in optional groups. `bpy` is left to Blender, which brings its own.
+- [Ruff](https://docs.astral.sh/ruff/) with the rules that find mistakes (`F`), set in `ruff.toml`. Unused imports and variables and `import *` are let through until the scripts have tests. No reformatting.
+- [pytest](https://docs.pytest.org/) for the Python tests, and a CI job (`.github/workflows/tools.yml`) that runs when `tools/` or `cities/*/tools/` change. It fails on what it finds.
+
+See `tools/README.md`.
 
 ### 3. Add tests before touching code
 
@@ -95,6 +97,4 @@ We suggest our own short runner over Snakemake or doit. Those tools decide what 
 
 ## Open questions
 
-1. Is uv fine as a new requirement for whoever runs the tools? We suggest yes; a plain `requirements.txt` is the fallback.
-2. Does anyone still run `check_travel.py`, `skin/walls.py`, or the photograph tools in `photos/` and `skin/`? If the photographs are final, those two folders could be archived too.
-3. Should the CI job for Python block a merge? We suggest yes for the tests and the `F` rules.
+1. Are the photograph tools in `photos/` and `skin/` still used? If the photographs are final, those two folders could be archived.

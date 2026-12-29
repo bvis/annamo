@@ -8,7 +8,8 @@ After rebuilding the street tiles, regenerate the roof catalogue from the reposi
 Use a separate cache from the six-sheet height survey below. Its NumPy files have a different format.
 
 ```bash
-python -m pip install numpy 'shapely>=2.1' 'laspy[lazrs]'
+uv sync --project tools --group lidar
+source tools/.venv/bin/activate
 python tools/test_fit_roofs.py
 python tools/roof_points.py /path/to/roof-cache --jobs 3
 OPENBLAS_NUM_THREADS=1 python tools/fit_roofs.py /path/to/roof-cache
