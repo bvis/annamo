@@ -45,7 +45,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     /** The reflections were just taken from outside. */
     caught() { caught = hour(); },
     draw(dt, height) {
-      above += ((flight.elevated ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
+      above += ((flight.elevated || me.travel === 'drone' ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
       follow();
       sky.waves.step(cam, height);
       if (native) reflectNative();

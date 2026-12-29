@@ -9,7 +9,7 @@ const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** Where the picture is taken from: the cover, the opening flight and the ride, seen by the rider's eyes, from behind or from above.
     `look` is how far one looks aside, `back()` whether one looks back. */
-export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, pilot, solid, ground, far, controls, arrived }) {
+export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, pilot, solid, ground, far, controls, drone, arrived }) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const over = { a: new THREE.Vector3(), b: new THREE.Vector3(), to: null, path: null };
   let roll = 0;
@@ -64,6 +64,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   /** Puts eye `e` and what it looks at `l` where view `m` has them now. */
   function place(m, e, l) {
     if (me.travel === 'aranya' && trip.mode !== 'cover' && trip.mode !== 'fly') return aranya.place(m, me, look, e, l, back());
+    if (me.travel === 'drone') return drone.eye(m, look, e, l, back());
     if (me.travel === 'lizard') return lizard.place(m, me, look, e, l, back());
     if (me.travel === 'glider' && flight.elevated) return gliding(m, e, l);
     const drift = m === 1 && me.v > 2 ? (me.slip ?? 0) * (me.travel === 'car' ? .55 : .35) : 0;
@@ -125,7 +126,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   }
   /** The autopilot turns the head to what there is to see. */
   function lookAround(dt) {
-    if (!pilot.view) return controls.ahead(dt, me.v > 1);
+    if (!pilot.view) return controls.ahead(dt, me.v > 1 && me.travel !== 'drone'); // the drone's lens stays where it is turned
     const w = 1 - Math.exp(-dt * 1.6), a = Math.atan2(pilot.view.x - me.x, me.z - pilot.view.z) - me.yaw, held = controls.look;
     held.x = lerp(held.x, clamp(Math.atan2(Math.sin(a), Math.cos(a)), -2.2, 2.2), w);
     held.y = lerp(held.y, trip.view === 2 ? 0 : -.2, w);

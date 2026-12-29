@@ -61,7 +61,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     if (rides()) ride(dt);
     if (!watch?.still) {
       traffic.update(dt, me, cam);
-      if (rides() && !game.bench && !flight.elevated) onboard.step(dt, steer(), trip.view !== 0);
+      if (rides() && !game.bench && !flight.elevated && me.travel !== 'drone') onboard.step(dt, steer(), trip.view !== 0);
       people.update(dt, me, cam);
       if (rides() && !game.bench) game.hunt?.step(onboard.aboard);
     }

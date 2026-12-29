@@ -112,7 +112,7 @@ export function makeVanHunt({ $, me, trip, store, traffic, sound, say, here }) {
         van.honk = '';
       }
       // Anything of the rider's counts, the car and the giant lizard too, but not from a seat in a bus.
-      if (caughtAfter === null && !aboard && Math.abs((van.y ?? me.y) - me.y) < 3 && van.touches(me.x, me.z, travel[me.travel].radius + .15)) caught();
+      if (caughtAfter === null && !aboard && me.travel !== 'drone' && Math.abs((van.y ?? me.y) - me.y) < 3 && van.touches(me.x, me.z, travel[me.travel].radius + .15)) caught();
       if (trip.time - shown > .2 || trip.time < shown) { shown = trip.time; show(); }
     },
     hide

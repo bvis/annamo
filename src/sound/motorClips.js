@@ -1,4 +1,4 @@
-export const motors = ['car', 'electric', 'bus', 'rail', 'moto', 'pedal', 'coast'];
+export const motors = ['car', 'electric', 'bus', 'rail', 'moto', 'pedal', 'coast', 'drone'];
 
 // A shared decoded loop per engine type. Each nearby source gets its own
 // playback rate and a random phase so similar vehicles don't sound in sync.
@@ -48,6 +48,11 @@ export function motorClips(ctx, bus) {
         const car = me.travel === 'car';
         mix(me, car ? 'car' : 'electric', (car ? .17 : 0) + .28*Math.min(1,speed/9), 0,
           .73 + .7*Math.min(1,speed/(car ? 26 : 15)));
+      }
+      if (me.travel === 'drone') {
+        // Its propellers work harder, and sing higher, the more is asked of them.
+        const effort = Math.min(1, Math.hypot(me.v / 14, (me.vy ?? 0) / 5));
+        mix(me, 'drone', .22 + .2*effort, 0, .93 + .25*effort);
       }
       for (const o of near.slice(0, 4)) {
         const x = o.x-me.x, z = o.z-me.z, d = Math.hypot(x,z);

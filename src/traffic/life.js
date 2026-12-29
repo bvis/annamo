@@ -131,7 +131,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     /** Buses go before the cars. A rider who gives way lets them squeeze past. */
     coaches(me, player) {
       const riding = this.cyclists?.map(c => ({ x: c.x, z: c.z, yaw: c.yaw, half: .9, w: .6 })) ?? [];
-      const rider = me.aboard ? [] : { x: me.x, y: me.gy, z: me.z, yaw: -me.yaw, half: player.length / 2, w: me.yield ? Math.max(.1, player.width - 1) : player.width };
+      const rider = me.aboard || me.h > 2.5 ? [] : { x: me.x, y: me.gy, z: me.z, yaw: -me.yaw, half: player.length / 2, w: me.yield ? Math.max(.1, player.width - 1) : player.width };
       drivers.coaches = transit.update(me, drivers.far, streets.all, ground, phase, drivers.cars.filter(c => c.e).concat(riding, rider), this.folk, updateTrams.bodies);
     },
   };

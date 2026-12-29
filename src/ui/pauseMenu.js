@@ -31,7 +31,7 @@ export function makePauseMenu({ $, me, trip, city, flight, store, act, found, se
   });
 
   function open() {
-    $('#returnLabel').textContent = flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street';
+    $('#returnLabel').textContent = me.travel === 'drone' ? 'Bring the drone back' : flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street';
     feedback();
     $('#finds').textContent = `${found.size} of ${city.count} streets ridden, ${seen.size} of ${city.finds.length} landmarks found.`;
     camera.value = trip.view;

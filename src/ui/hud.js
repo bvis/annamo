@@ -6,7 +6,7 @@ const EVERY = .12; // seconds between two looks at it
 
 /** The labels over the picture: speed, street, places, the little map, the way to the waypoint and what may be used here.
     `way` holds the waypoint and the tour, `doors` the entrances to the metro. */
-export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier, hunt, pilot, way, doors, found, seen, trail, liftSite }) {
+export function makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier, hunt, pilot, way, doors, found, seen, trail, liftSite }) {
   const map = $('#mini'), speed = $('#speed'), here = $('#here'), spot = $('#spot');
   const pin = $('#pinHud'), pinName = $('#pinName'), pinFar = $('#pinFar');
   const lift = $('#lift'), takeoff = $('#takeoff'), instruments = $('#flightInfo'), streets = streetFinder(tiles);
@@ -19,7 +19,16 @@ export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, f
   }
   const fast = v => { speed.textContent = Math.round(v * 3.6); };
 
+  /** Whether the rider is off the streets. */
+  const aloft = () => flight.elevated || me.travel === 'drone';
   function wings() {
+    if (me.travel === 'drone') {
+      const { home } = drone;
+      lift.hidden = takeoff.hidden = true;
+      instruments.hidden = false;
+      instruments.textContent = `${Math.max(0, Math.round(me.h))} m up · ${formatDistance(Math.hypot(me.x - home.x, me.z - home.z))} from you`;
+      return;
+    }
     if (me.travel !== 'glider' && me.travel !== 'foot') return;
     lift.hidden = !(liftSite() || me.roof) || flight.running;
     const label = me.roof ? 'Lift down' : 'Roof lift';
@@ -51,7 +60,7 @@ export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, f
     pin.hidden = !to;
     if (!to) return;
     const d = Math.hypot(to.x - me.x, to.z - me.z);
-    if (!flight.elevated && !way.guide.on && d < 35) {
+    if (!aloft() && !way.guide.on && d < 35) {
       say(to.name, 'Arrived');
       way.pin = null;
       return;
@@ -87,18 +96,18 @@ export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, f
       if (!due(dt)) return;
       wings();
       if (!onboard.aboard) {
-        doors.look(flight.elevated || me.travel === 'lizard' || hunt.on ? null : below.near(me.x, me.z));
+        doors.look(aloft() || me.travel === 'lizard' || hunt.on ? null : below.near(me.x, me.z));
         place();
       }
-      if (!flight.elevated && recordTrail(trail, me.x, me.z)) store.set('trail', trail);
+      if (!aloft() && recordTrail(trail, me.x, me.z)) store.set('trail', trail);
       if (onboard.aboard) delivery.show();
       else delivery.step(trip.time);
       mini(map, tiles, me, city.docks, city.metro, hunt.pin ?? courier()?.goal ?? way.pin, courier()?.leg ?? way.guide.leg);
-      if (!flight.elevated) tour();
+      if (!aloft()) tour();
       waypoint();
       fast(me.travel === 'aranya' ? aranya.swing.speed : Math.abs(me.v));
       street();
-      if (!flight.elevated) landmarks();
+      if (!aloft()) landmarks();
     },
     /** In the metro, where the map shows what is above. */
     below(dt) {
