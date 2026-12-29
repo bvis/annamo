@@ -1,0 +1,100 @@
+# ADR 2: Tidy up `tools/`
+
+- **Status:** proposed (request for comments)
+- **Decided by:** open
+
+## Context
+
+`tools/` turns open data into a city, records sounds, makes models and textures, and checks the game. It grew one script at a time. Together with `cities/roma/tools/` it holds 158 Python files (about 12,700 lines) and 37 JavaScript files (about 2,800 lines). Measured on `main` on 29 December 2026:
+
+| What | How much |
+| --- | --- |
+| Layout | Most scripts lie side by side. Data passes, fetchers, browser checks, the release script and Barcelona's one-off fixes look alike |
+| Dependencies | No file lists the Python packages. There are at least 18, from `shapely` to `torch` and Blender's `bpy` |
+| Tests | Four Python test files, which CI never runs. CI has no Python at all. Some Node tools are covered by `tests/*.test.mjs` |
+| Importing | 108 Python files have no `__main__` guard, so importing one runs it. That is the main obstacle to testing them |
+| Imports | 44 files edit `sys.path` to find each other |
+| Repetition | `poly()` is the same in `bike_lanes.py`, `carriageways.py`, `clear_lanes.py`, `mapped_signs.py` and `playgrounds.py`. Smaller helpers repeat too |
+| Readability | About 1,000 lines are longer than 160 characters. `build_world.py` is one file of 738 lines |
+| Broken | `check_gpu.mjs` calls `loadDisplays`, which no longer exists. `measure_pavement.py` uses `argparse` without importing it |
+| Rebuilding a city | The order of the steps lives in `town.sh`, in prose in the README and at the top of single scripts. No one command rebuilds Barcelona or Rome |
+
+Many passes change the finished squares in place (`twins.py`, `restand.py`, `clear_lanes.py` and others). So the order matters, and running one again is not always harmless.
+
+## Proposal
+
+Small pull requests, in this order. Each is useful alone, so we can stop after any of them. No step changes what players see.
+
+### 1. Remove what is broken or finished
+
+- Delete `measure_pavement.py`.
+- Fix `check_gpu.mjs` or delete it, with its lines in `docs/engine.md`.
+- Delete `move_to_folders.mjs` once no branch predates ADR 1.
+- Delete `check_travel.py` and `skin/walls.py`, which nothing mentions, unless someone still runs them.
+- `deploy.mjs` is already handled by #127.
+
+### 2. Say what the tools need, and check it
+
+- A `pyproject.toml` and a lock file, managed by [uv](https://docs.astral.sh/uv/). Heavy packages (`torch`, `onnxruntime`, `bpy`, `laspy`, `playwright`) go in optional groups.
+- [Ruff](https://docs.astral.sh/ruff/) for linting. Start with the rules that find real mistakes (`F`), not the style rules: ruff's defaults report more than 1,100 findings today. No automatic reformatting of the whole folder yet.
+- [pytest](https://docs.pytest.org/) for the Python tests, and a CI job that runs when `tools/` or `cities/*/tools/` change.
+
+### 3. Add tests before touching code
+
+- Give each script we are about to change a `main()` and a `__main__` guard.
+- Unit tests for the shared math: the frame, the packing of rings into tiles, the geometry helpers.
+- For each pass over finished squares, a characterization test: a small fixture square goes in, and the output must stay the same byte for byte.
+- Before a refactoring pull request is merged, run the passes on a copy of both cities and compare. It must show no difference.
+
+### 4. Share code, then sort into folders
+
+A small package, `tools/lib/`, for the frame, the geometry helpers and the reading and writing of tiles. Then folders by job:
+
+| Folder | Holds |
+| --- | --- |
+| `lib/` | Code the other tools import |
+| `fetch/` | Downloading source data |
+| `world/` | Building squares and what a city needs as a whole |
+| `passes/` | Changes to finished squares |
+| `transit/` | Metro, trams and buses |
+| `assets/` | Models, textures, rooms, photographs, sounds |
+| `checks/` | Browser checks and benchmarks |
+
+`city.mjs` and `version.mjs` are part of the build, not of the data pipeline. They can stay where they are.
+
+Scripts that only know one place (`badalona.py`, `catalana.py`, `glories.py`, `montalegre.py`, `sepulveda_street.py`, `old_town.py` and others) move to `cities/barcelona/tools/`, as ADR 1 did with drawings and as Rome already does.
+
+Moving files touches the README, the tests, `ci.yml`, `package.json` and comments in `src/`. It is one pull request with nothing else in it, at a quiet moment.
+
+### 5. One command to rebuild a city
+
+Each city lists its steps in order in one file, and one runner executes them, can resume, and logs each step. For example `uv run tools/rebuild.py roma --from transit`.
+
+We suggest our own short runner over Snakemake or doit. Those tools decide what to run by comparing input and output files, and our passes rewrite their own input. We can reconsider once the passes write new files.
+
+### 6. Use existing tools where they fit
+
+| Ours | Instead | Suggestion |
+| --- | --- | --- |
+| `fetch_overture.py`, its own Parquet range reader | The official [overturemaps](https://pypi.org/project/overturemaps/) client, behind a short wrapper that writes the files we read today | **Replace**, after comparing the rows for one bounding box |
+| Browser checks in Python Playwright (`check_view.py`, `check_stream.py`, `ride_benchmark.py` and others) | The Node `playwright-core` we already use | **Port or delete** those that `start_check.mjs` and `speed_check.mjs` cover |
+| Our UTM formulas in `fetch_mtm.py` and `frame.py` | [pyproj](https://pyproj4.github.io/pyproj/) | **Keep** for now. Another last digit can move points and break rings. Test ours against pyproj |
+| `freeze_timetable.py`, `build_transit.py` | [gtfs-kit](https://github.com/araichev/gtfs_kit) | **Keep.** Ours is short and does one specific thing |
+| `release.sh` | `gh release create --generate-notes` | **Keep.** Our notes are commit lines, written for players |
+| `models/pack.mjs` | [glTF Transform](https://gltf-transform.dev/) | **Keep.** The game reads our own mesh format |
+
+### 7. Split the large files
+
+`build_world.py` first, then the passes over 250 lines, one at a time and only under the tests from step 3.
+
+## Not proposed
+
+- Rewriting the Python tools in JavaScript or the other way round.
+- Reformatting everything at once, which would hide the history of most lines.
+- Changing the format of the tiles.
+
+## Open questions
+
+1. Is uv fine as a new requirement for whoever runs the tools? We suggest yes; a plain `requirements.txt` is the fallback.
+2. Does anyone still run `check_travel.py`, `skin/walls.py`, or the photograph tools in `photos/` and `skin/`? If the photographs are final, those two folders could be archived too.
+3. Should the CI job for Python block a merge? We suggest yes for the tests and the `F` rules.
