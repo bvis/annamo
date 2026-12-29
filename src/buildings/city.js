@@ -7,6 +7,7 @@ import { hasHomes, roomPhotos, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import {mountLanterns} from '../street/lampMount.js';
 import { openRoof } from './canopy.js';
+import { smallBlock, putSmallBlocks } from './smallBlocks.js';
 import { hangSigns } from './shops.js';
 import { KINDS } from './trades.js';
 import { reflects, through } from '../render/glass.js';
@@ -244,6 +245,7 @@ function prepare(t) {
 /** Houses that are not built like the others. */
 function special({ t, own, pics, known, plants }, ui, u) {
   if (small(t, u) || openRoof(t, u)) return u.open = true; // a roof on posts, see blocks.js
+  if (smallBlock(t, u)) return true; // a tank or a shed
   return known(u) || !own[u.b] && !pics.of?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
 }
 /** The houses of one tile. */
@@ -263,7 +265,7 @@ function* bring({ t, things, rims, cells, plants, pics }) {
   const { slab, balc, tanks, dorm, gables, rail } = things, runs = {};
   t.ledges = [...slab, ...balc]; t.tops = { tanks: [...tanks], dorm: [...dorm], gables: [...gables] };
   if (rims.i.length) { const m = new THREE.Mesh(rims.geo(), t.lit(kit.wall, true)); m.receiveShadow = true; t.own(m); t.parapets = m; }
-  yield* plants.put(); pics.put(t);
+  yield* plants.put(); pics.put(t); putSmallBlocks(t);
   for (const s of cells.values()) { yield; const m = new THREE.Mesh(s.geo(), t.lit(kit.wall, true)); m.castShadow = m.receiveShadow = true; t.own(m); if (SHROUD) t.own(shroud(m)); }
   for (const k of THINGS) if (things[k].length) { t.many(kit[k], things[k]); yield; }
   rail.forEach(r => (runs[Math.min(12, r[5])] ??= []).push(r.slice(0, 5)));
