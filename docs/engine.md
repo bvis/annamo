@@ -28,7 +28,7 @@ Aranya (Catalan for spider) is the game's own character, in a suit of broken til
 
 ### The giant lizard
 
-A peaceful giant, about twelve metres tall, upright and heavy with jagged plates down its back, that shows the streets from the height of a fourth floor. Each city names it (`WORDS.lizard`) and gives it a coat (`LIZARD` in `scenery.js`): Barcelona's Llangardaixot wears broken tiles. **W** walks, **Shift** runs and **B** roars, and its plates light up; on touchscreens a tap with a second thumb roars. It breaks nothing: it steps over cars and people, houses, buses and trams stop it, and it ducks in tunnels and under bridges. People stop to film it. It does not fit through the doors of buses, trams and the metro, and it carries no parcels.
+A peaceful giant, about fourteen metres tall, upright and heavy with jagged plates down its back, that shows the streets from the height of a fifth floor. Each city names it (`WORDS.lizard`) and gives it a coat (`LIZARD` in `scenery.js`): Barcelona's Llangardaixot wears broken tiles. **W** walks, **Shift** runs and **B** roars, and its plates light up; on touchscreens a tap with a second thumb roars. It breaks nothing: it steps over cars and people, houses, buses and trams stop it, and it ducks in tunnels and under bridges. People stop to film it. It does not fit through the doors of buses, trams and the metro, and it carries no parcels.
 
 `src/player/lizardWalk.js` says where feet and tail go, without any drawing, `src/player/lizardBody.js` draws the body, and `src/player/lizard.js` ties them to the game. What it steps over is marked `low` where walls are made (`src/street/walls.js`).
 

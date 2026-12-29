@@ -158,7 +158,7 @@ export class LizardBody {
   /** From the city into the space of the body, which stands at `me`. */
   local(me, x, y, z) { const s = Math.sin(me.yaw), c = Math.cos(me.yaw), dx = x - me.x, dz = z - me.z; return V(dx * c + dz * s, y - me.y, dz * c - dx * s).divideScalar(this.size); }
   update(me, walk, first) {
-    this.size = SIZE * (1 - .35 * walk.duck); // under a bridge it also squeezes itself smaller
+    this.size = SIZE * (1 - .46 * walk.duck); // under a bridge it also squeezes itself smaller
     const { duck, mouth, turn, phase, time } = walk, run = smoothstep(4, 9, Math.abs(walk.pace)), going = clamp(Math.abs(walk.pace) / 2.5), step = Math.sin(phase * 2 * Math.PI), breath = Math.sin(time * 1.6) * .012;
     const lean = -(.3 * run + 1.3 * duck) + .16 * mouth + breath, q = new THREE.Quaternion(), roll = new THREE.Quaternion();
     this.places[HIPS].copy(JOINTS[HIPS]).add(V(step * .1 * going, walk.bob / this.size - duck * 1.6, 0));

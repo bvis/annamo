@@ -1,9 +1,9 @@
 import { clamp, lerp, smooth, smoothstep, wrap } from '../shared/numbers.js';
 /* How the giant lizard walks: where its two feet stand, how its tail trails behind and how low it ducks. No drawing here, so it can
-   be tested by itself. Metres, ahead is -z, and the heading `yaw` turns to the right. Sizes are by eye: as tall as a fourth floor,
+   be tested by itself. Metres, ahead is -z, and the heading `yaw` turns to the right. Sizes are by eye: as tall as a fifth floor,
    and slim enough for a lane. */
 /** The body is modelled this many times smaller than it walks the streets. */
-export const SIZE = 1.7;
+export const SIZE = 2.1;
 export const FOOT = .9 * SIZE;
 /** The tail at rest as modelled: how far behind the middle and how high each joint lies, down to the tip. */
 export const SPINE_OF_TAIL = [[1.1, 2.45], [2.3, 1.8], [3.5, 1.2], [4.7, .8], [5.9, .55], [7, .45], [8, .42]];
