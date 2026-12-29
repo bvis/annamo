@@ -6,7 +6,8 @@
   "description": "Ride an electric scooter through Barcelona in the browser",
   "imports": {
     "#city/facts": "./cities/barcelona/facts.js",
-    "#city/scenery": "./cities/barcelona/scenery.js"
+    "#city/scenery": "./cities/barcelona/scenery.js",
+    "#city/pitches": "./cities/barcelona/pitches.js"
   },
   "scripts": {
     "dev": "vite",

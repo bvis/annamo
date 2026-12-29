@@ -54,7 +54,7 @@ for key,t in tiles.items():
         for q in parts(g):
             if q.area>12 and (r:=pack(q)): out.append([kind,r]); laid+=q.area
     t['green']=out+[g for g in t.get('green',[]) if not g[0].startswith('setts')]
-KIND={'Platanus':'p','Celtis':'h','Robinia':'s','Cercis':'r','Prunus':'r','Quercus':'q','Magnolia':'q','Olea':'i','Cupressus':'y','Populus':'c','Pinus':'n','Cedrus':'z','Phoenix':'d','Jubaea':'d','Butia':'d','Washingtonia':'w','Tilia':'l','Ulmus':'l','Acer':'l'}
+KIND={'Ginkgo':'G','Morus':'R','Citrus':'O','Schinus':'P','Platanus':'p','Celtis':'h','Robinia':'s','Cercis':'r','Prunus':'r','Quercus':'q','Magnolia':'M','Olea':'i','Cupressus':'y','Populus':'c','Pinus':'n','Cedrus':'z','Phoenix':'d','Jubaea':'d','Butia':'d','Washingtonia':'w','Tilia':'l','Ulmus':'l','Acer':'l'}
 LEAF={'palm':'d','needleleaved':'n'}; seen=[]
 for r in rows('land'):
     if r.get('class')!='tree': continue

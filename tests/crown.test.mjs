@@ -4,7 +4,7 @@ import { crown, farCrown } from '../src/nature/crown.js';
 import { blow, sway } from '../src/sky/breeze.js';
 import { MeshStandardMaterial } from 'three';
 
-const KINDS=['round','wide','spire','oval','umbrella','aleppo','column','cone','bottle','olive'];
+const KINDS=['round','wide','spire','oval','umbrella','aleppo','column','cone','bottle','olive','ginkgo','magnolia','mulberry','orange','willow','pepper'];
 const rows=(g,k)=>{ const a=g.attributes[k], out=[]; for(let i=0;i<a.count;i++) out.push(Array.from(a.array.subarray(i*a.itemSize,(i+1)*a.itemSize))); return out; };
 
 test('crowns are complete, and light enough for an avenue full of them',()=>{
