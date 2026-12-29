@@ -6,7 +6,7 @@ const EVERY = .12; // seconds between two looks at it
 
 /** The labels over the picture: speed, street, places, the little map, the way to the waypoint and what may be used here.
     `way` holds the waypoint and the tour, `doors` the entrances to the metro. */
-export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier, pilot, way, doors, found, seen, trail, liftSite }) {
+export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier, hunt, pilot, way, doors, found, seen, trail, liftSite }) {
   const map = $('#mini'), speed = $('#speed'), here = $('#here'), spot = $('#spot');
   const pin = $('#pinHud'), pinName = $('#pinName'), pinFar = $('#pinFar');
   const lift = $('#lift'), takeoff = $('#takeoff'), instruments = $('#flightInfo'), streets = streetFinder(tiles);
@@ -93,7 +93,7 @@ export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, f
       if (!flight.elevated && recordTrail(trail, me.x, me.z)) store.set('trail', trail);
       if (onboard.aboard) delivery.show();
       else delivery.step(trip.time);
-      mini(map, tiles, me, city.docks, city.metro, courier()?.goal ?? way.pin, courier()?.leg ?? way.guide.leg);
+      mini(map, tiles, me, city.docks, city.metro, hunt.pin ?? courier()?.goal ?? way.pin, courier()?.leg ?? way.guide.leg);
       if (!flight.elevated) tour();
       waypoint();
       fast(me.travel === 'aranya' ? aranya.swing.speed : Math.abs(me.v));
@@ -103,8 +103,9 @@ export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, f
     /** In the metro, where the map shows what is above. */
     below(dt) {
       if (!due(dt)) return;
-      mini(map, tiles, below.above(), city.docks, city.metro, courier()?.goal ?? way.pin, null);
+      mini(map, tiles, below.above(), city.docks, city.metro, hunt.pin ?? courier()?.goal ?? way.pin, null);
       delivery.show();
+      hunt.show();
       fast(Math.abs(below.you.v));
     },
     /** What a station says: its name on arriving, and what comes next. */

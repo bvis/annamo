@@ -154,13 +154,19 @@ A ride announces the next stop (a voice from ElevenLabs): "Pròxima parada…" o
 
 ## Modes
 
-The pause menu has a page **Modes** (also **J**): **Free ride**, **Courier** and **Zombies**, one at a time.
+The pause menu has a page **Modes** (also **J**): **Free ride**, **Courier**, **The last van** and **Zombies**, one at a time.
 
 ### Courier
 
 Choose a random short, medium or long delivery from pickups near you. Select **Other parcels** to see a fresh set. New offers also appear after each delivery or when you move to another area. Pick up the parcel at the door with the yellow ring, then stop at the other door before the time runs out. `?courier` opens the game in this mode. The time comes from the way along the streets, one-way streets respected, at the pace of a real courier: 20 km/h by bicycle, 27 by scooter or car, 10 on foot, and half a minute for the door. On foot the metro counts as walking, and the clock runs on below. With the parcel the map shows the way but takes nobody anywhere, and the vehicle cannot be changed, except for going on foot. Before the pickup, jumping is allowed. A quick delivery earns a tip, a late one a third of the fee. The best time for each route and vehicle stays in the browser; a reload gives up the parcel.
 
 `src/player/courier.js` has the rules, `src/ui/modes.js` the page, `src/player/parcel.js` what stands in the street. The doors are public buildings named in `COURIER` in the city's `facts.js` (`null` for a city without the mode). `node tools/courier.mjs --write` (with `CITY=<name>` for another city) finds the ways between them and refuses a door within 80 m of a highway; routes never use one. Run it again after streets or public buildings change.
+
+### The last van
+
+An orange van is loose in town, honking at random. Find it by ear and run into it, by any means of travel; a bus seat does not count. It starts 500 to 1200 m away, drives at 23 km/h, speeds up to 32 when the rider is within 45 m and slows for bends; a bicycle makes up to 45. A button at the top says how far off and in which direction it last honked, and the maps point there, not to the van itself. Within 60 m the pointer goes, as the van can be seen. While it is out the map takes nobody anywhere. The time of the hunt is kept, and the best one stays in the browser. `?van` opens the game in this mode.
+
+The van goes along the courier's routes (`world/courier.json`), so it is on streets all over town, also where no square is loaded, and a city without the courier mode has no van. `src/player/lastVan.js` has how it drives, `src/ui/vanHunt.js` the hunt.
 
 ### Zombies
 

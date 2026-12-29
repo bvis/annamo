@@ -3,10 +3,11 @@ import { ordinary } from '../player/travel.js';
 import { cityFile } from '../street/cityFiles.js';
 import { makeDelivery } from './delivery.js';
 import { wireModes } from './modes.js';
+import { makeVanHunt } from './vanHunt.js';
 
-/** What one plays, one mode at a time: free, courier or zombies. The courier has its jobs in the menu, the parcel in the street
+/** What one plays, one mode at a time: free, courier, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
-export function makePlayModes({ $, me, store, traffic, people, flight, way, travel, act, here, sound, say }, game) {
+export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
   const courier = () => game.courier, head = $('#jobHead');
   const delivery = makeDelivery({ $, courier, me, here, store, sound, say });
@@ -29,7 +30,8 @@ export function makePlayModes({ $, me, store, traffic, people, flight, way, trav
     say(`Pick up ${route.parcel}`, `${route.from.name}, ${route.from.street}`, 5200);
   }
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
-  const draw = () => jobs(mode);
+  const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
+  const draw = () => { jobs(mode); hunt.draw(); };
 
   function setZombies(on) {
     if (people.zombies === on) return;
@@ -52,8 +54,10 @@ export function makePlayModes({ $, me, store, traffic, people, flight, way, trav
     if (mode !== 'courier') delivery.drop();
     if (mode === 'zombies' && game.onboard.aboard) game.onboard.leave(1);
     setZombies(mode === 'zombies');
+    if (mode === 'van') hunt.start();
+    else hunt.stop();
     draw();
     if (mode === 'courier' && !game.courier) openOffice();
   }
-  return { choose, draw, delivery };
+  return { choose, draw, delivery, hunt };
 }

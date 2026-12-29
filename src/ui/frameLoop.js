@@ -47,6 +47,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       for (let i = 0; i < n && rides(); i++) riding.step(dt / n);
     }
     game.courier?.tick(dt);
+    game.hunt?.tick(dt);
   }
   /** Time passes: the rider, the traffic and the people move. */
   function live(dt, watch) {
@@ -59,6 +60,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       traffic.update(dt, me, cam);
       if (rides() && !game.bench && !flight.elevated) onboard.step(dt, steer(), trip.view !== 0);
       people.update(dt, me, cam);
+      if (rides() && !game.bench) game.hunt?.step(onboard.aboard);
     }
     tiles.signals(traffic.phase);
   }

@@ -71,6 +71,7 @@ export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way
     const { hud, controls } = game;
     trip.time += dt;
     game.courier?.tick(dt);
+    game.hunt?.tick(dt);
     const exit = below.step(dt, asked, hour);
     if (exit) {
       if (exit.front) ascend(exit);
