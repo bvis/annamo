@@ -1,3 +1,4 @@
+import { RETRO } from '../render/retro.js';
 import { THREE, rod, box, tint, merge, canvas } from '../shared/util.js';
 import { fetchInflated } from '../shared/packed.js';
 import { bikeMat } from './bike.js';
@@ -83,7 +84,13 @@ export function mountBike(root, man, fallback) {
   let speed = -1;
   const pedals = [];
   let wheels = [];
-  fetchInflated('./models/city-bike.mesh').then(data => {
+  // In the 1990s look the plain shared bicycle stays; it only needs pedals under the feet.
+  if(RETRO) for(const s of sides){
+    const m = add(crank,box(.11,.035,.09,0,0,0,black));
+    m.position.set(s*.182,s*.159,0);
+    pedals.push(m);
+  }
+  else fetchInflated('./models/city-bike.mesh').then(data => {
     const [frame,wheel,arms,pedal] = decodeBike(data);
     add(bike,merge([frame,rod([.06,.21,-.033],[.06,.26,.525],.005,black),
       rod([.06,.36,-.033],[.06,.36,.525],.005,black)]));
