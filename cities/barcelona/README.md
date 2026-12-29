@@ -181,6 +181,10 @@ Bus arrivals now account for dwell time. A departure index limits each timetable
 
 The Sant Antoni canopies use the individual municipal footprint IDs around the historic hall. Their clearances and beam spacing are estimates. The open sides allow passage beneath the covers.
 
+## Paving out of the roads
+
+Run `python tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment`, then `python tools/open_roads.py WORK --write` after anything that moves pavement, lanes or tram platforms, then `tools/clear_lanes.py --write`, `tools/build_lamps.py` and `tools/squares.py WORK --write`. It opens every stretch of a proper street where all lanes lie under paving, and moves or drops lanes that run into a tram platform. `tests/openRoads.test.mjs` fails when a new stretch is closed; `tests/pavedStreets.json` lists those that are paved on purpose.
+
 ## Auditing pavement against traffic
 
 Run `node tools/check_lanes.mjs > lanes.json` from the project root. It samples each distinct signed lane offset on named edges at one-metre intervals across tile boundaries. The report lists the longest continuous raised run per lane path when at least ten samples are raised. A flag can also mean a shared surface, a bridge, an inaccurate lane centreline or an intentional traffic island.
