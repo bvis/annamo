@@ -12,10 +12,10 @@ export function makeSnowfall(scene, hi) {
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed; uniform vec3 uEye,uDrift; uniform float uTime,uPx,uDry; uniform vec4 uCab[5]; uniform vec3 uCabS[5]; varying float vA;
     void main(){ vec3 B=vec3(${box.map(v => v.toFixed(1)).join()}); vec3 fall=uDrift*(.75+.5*seed.w);
       fall.x+=sin(uTime*(.7+seed.w)+seed.y*40.)*.28; fall.z+=cos(uTime*(.6+seed.x)+seed.w*40.)*.28;
-      vec3 p=mod(seed.xyz*B+fall-uEye,B)-B*.5+uEye; float d=length(p-uEye), size=uPx*(.022+.03*seed.w*seed.w)/max(d,.1);
+      vec3 p=mod(seed.xyz*B+fall-uEye,B)-B*.5+uEye; float d=length(p-uEye), size=uPx*(.034+.05*seed.w*seed.w)/max(d,.1);
       vA=min(1.,size*.55+.2)*smoothstep(.5+uDry,1.6+uDry*.8,d)*(1.-smoothstep(12.,17.,d));
       for(int i=0;i<5;i++){ vec2 c=p.xz-uCab[i].xy; if(uCabS[i].x>0. && abs(c.x*uCab[i].w-c.y*uCab[i].z)<uCabS[i].x && abs(c.x*uCab[i].z+c.y*uCab[i].w)<uCabS[i].y && p.y<uCabS[i].z+2.8) vA=0.; }
-      gl_PointSize=clamp(size,1.5,14.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      gl_PointSize=clamp(size,2.,18.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: `uniform vec3 uTone; varying float vA; void main(){ float a=vA*(1.-smoothstep(.45,1.,length(gl_PointCoord*2.-1.))); if(a<.01) discard; gl_FragColor=vec4(uTone,a*.85);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

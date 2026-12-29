@@ -24,11 +24,11 @@ export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffi
   };
   /** Lamps and signs come on by night, and under a storm's dark sky. Returns how far it is night. */
   function shine() {
-    const night = sky.set(hour(), Math.max(weather.rain, .65 * weather.fall), weather.storm), glow = Math.max(night, .75 * weather.storm);
+    const night = sky.set(hour(), Math.max(weather.rain, .65 * weather.fall), weather.storm, weather.dust), glow = Math.max(night, .75 * weather.storm);
     dark = lampLevel.value = glow;
     lit.bulb.emissiveIntensity = glow * 4;
     rider.lights(glow);
-    traffic.lights(Math.max(glow, .45 * weather.rain));
+    traffic.lights(Math.max(glow, .45 * weather.rain, .4 * weather.dust)); // drivers light up in the dust
     if (temple) {
       const { flood, star, cross } = temple.userData;
       flood(glow);

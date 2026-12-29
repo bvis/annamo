@@ -20,8 +20,11 @@ if(uSnow[0]>0.){
   // the first flakes lie in patches, which grow together
   float lies=smoothstep(.0,.35,uSnow[0]*1.5-broad*.7-fine*.2-snowLess*.9);
   float k=lies*smoothstep(.38,.8,up+(fine-.5)*.22)*(1.-.55*snowThin);
+  #ifdef USE_ALPHATEST
+  k*=.55; // leaves and grass only catch a dusting
+  #endif
   // thin: a shade of what lies under it shows through, more where it is shallow
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.85)*(.84+.1*mid+.08*fine)*(1.-.3*snowThin),k*(.82+.14*broad));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.85)*(.84+.1*mid+.08*fine)*(1.-.3*snowThin),k*(.74+.2*broad));
   roughnessFactor=mix(roughnessFactor,.82,k); metalnessFactor*=1.-k;
 }
 #endif

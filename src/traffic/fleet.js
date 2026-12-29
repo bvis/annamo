@@ -9,6 +9,7 @@ import { applySeats } from './carSeats.js';
 import { reflects } from '../render/glass.js';
 import { THREE, REACH, aside, canvas } from '../shared/util.js';
 import { flash } from './signals.js';
+import { wet } from '../sky/weather.js';
 import { badgeAtlas, badgeGLSL } from './busBadges.js';
 import { roundMirrors } from './fiatMirrors.js';
 import { TILE } from '../shared/land.js';
@@ -61,10 +62,16 @@ vec4 grille(vec3 p){ // a honeycomb, dark behind
   return vec4(mix(vec3(.005),vec3(.045,.047,.05),1.-smoothstep(.07-w*.5,.07+w,e)),0.);
 }
 `;
+/* What mud rain leaves: drops dried where they fell, most on what faces the sky, and a splash along the sills. No picture is read for it. */
+const mudSpots = `
+float mudNoise(vec3 p){ p=fract(p*.3183099+vec3(.71,.113,.419)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float mudDrops(vec3 p, float share){ vec3 c=floor(p), f=fract(p)-.5; float h=mudNoise(c); vec3 o=vec3(mudNoise(c+11.),mudNoise(c+23.),mudNoise(c+37.))-.5; float d=length(f-o*.4), r=.22+.26*mudNoise(c+5.);
+  return step(h,share)*(1.-smoothstep(r*.75,r,d))*(.65+.35*smoothstep(r*.3,r*.8,d)); }
+`;
 const rgb = c => `vec3(${c.map(v => v.toFixed(4)).join()})`;
 /** `on` lights the lamps (x white, y red); `coat` is the varnish; a taxi has the city's colors on body, doors and boot, and maybe a shield on the front doors. */
 export function carPaint({ hi = true, color = '#fff', taxi = false, bus = false, rolling = false } = {}) {
-  const U = { uOn: { value: new THREE.Vector2() }, uPaint: { value: new THREE.Color(color) }, uFlash: flash }, m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, metalness: 1, clearcoat: hi ? (bus ? 1 : .32) : 0, clearcoatRoughness: bus ? .05 : .25, side: THREE.DoubleSide }); m.userData = { uOn: U.uOn, uPaint: U.uPaint }; if (taxi) m.defines = { ...m.defines, TAXI: 1 }; if (rolling) m.defines = { ...m.defines, DRIVEN: 1 };
+  const U = { uOn: { value: new THREE.Vector2() }, uPaint: { value: new THREE.Color(color) }, uFlash: flash, uMud: wet.uMud }, m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, metalness: 1, clearcoat: hi ? (bus ? 1 : .32) : 0, clearcoatRoughness: bus ? .05 : .25, side: THREE.DoubleSide }); m.userData = { uOn: U.uOn, uPaint: U.uPaint }; if (taxi) m.defines = { ...m.defines, TAXI: 1 }; if (rolling) m.defines = { ...m.defines, DRIVEN: 1 };
   m.busBody=!!bus;
   if (RETRO) m.userData.retro = 'whole'; // cutting them down would crumple what retroVehicles.js built
   if(bus==='bendy') m.defines={...m.defines,ARTICULATED:1};
@@ -75,13 +82,26 @@ export function carPaint({ hi = true, color = '#fff', taxi = false, bus = false,
         roughnessFactor=max(roughnessFactor,mix(.32,.43,vM.x));
         metalnessFactor=min(metalnessFactor,mix(.76,.08,vM.x));
       }`;
-    Object.assign(q.uniforms, U); q.vertexShader = 'attribute vec4 mt; varying vec4 vM; varying vec3 vP; flat varying float vSays; uniform vec3 uPaint;\n' + q.vertexShader.replace('#include <color_vertex>', 'vM=mt; vP=position; vSays=0.; vColor.rgb=color*mix(vec3(1.),uPaint,mt.x);\n#ifdef USE_INSTANCING_COLOR\nvSays=floor(instanceColor.r*.5+.001); vColor.rgb*=mix(vec3(1.),vec3(instanceColor.r-2.*vSays,instanceColor.gb),mt.x);\n#endif');
-    q.fragmentShader = lampOptics + 'varying vec4 vM; varying vec3 vP; flat varying float vSays; uniform vec2 uOn; uniform float uFlash;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    Object.assign(q.uniforms, U); q.vertexShader = 'attribute vec4 mt; varying vec4 vM; varying vec3 vP; varying vec3 vUp; flat varying float vSeed; flat varying float vSays; uniform vec3 uPaint;\n' + q.vertexShader.replace('#include <color_vertex>', 'vM=mt; vP=position; vUp=normal; vSays=0.; vSeed=.37;\n#if defined(USE_INSTANCING) && !defined(DRIVEN)\nvSeed=fract(dot(instanceMatrix[3].xz,vec2(.1371,.2917)));\n#endif\n vColor.rgb=color*mix(vec3(1.),uPaint,mt.x);\n#ifdef USE_INSTANCING_COLOR\nvSays=floor(instanceColor.r*.5+.001); vColor.rgb*=mix(vec3(1.),vec3(instanceColor.r-2.*vSays,instanceColor.gb),mt.x);\n#endif');
+    q.fragmentShader = lampOptics + mudSpots + 'varying vec4 vM; varying vec3 vP; varying vec3 vUp; flat varying float vSays; flat varying float vSeed; uniform vec2 uOn; uniform float uFlash, uMud;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 vec4 optic=vec4(0.,0.,0.,1.); if(vM.w*255.>3.5){ optic=vM.w*255.>5.5 ? grille(vP) : lampGlass(vColor.xyz,vM.w*255.>4.5); diffuseColor.rgb=optic.rgb; }
 #ifdef TAXI
 { float d=step(-.9,vP.z)*step(vP.z,1.08)+step(1.62,vP.z)*step(.62,vP.y)*step(abs(vP.x),.62); diffuseColor.rgb=mix(diffuseColor.rgb,mix(${rgb(TAXI.body)},${rgb(TAXI.doors)},min(d,1.)*step(vP.y,.93)),step(.5,vM.x));${TAXI.shield ? `
   vec2 e=vec2((vP.z-.42)/.13,(vP.y-.7)/.17); float w=e.y>0. ? 1. : 1.-e.y*e.y; diffuseColor.rgb=mix(diffuseColor.rgb,mix(${rgb(TAXI.shield[0])},${rgb(TAXI.shield[1])},step(e.x*sign(vP.x),0.)),step(.5,vM.x)*step(.6,abs(vP.x))*step(abs(e.x),w)*step(abs(e.y),1.));` : ''} }
-#endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vM.y,.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z; float glazed=step(abs(vM.y-10./255.),.003)*step(vM.x+vM.z+vM.w,.02);'+finish).replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); if(dot(normal,normalize(vViewPosition))<-.12) normal=-normal; vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'float lamp=floor(vM.w*255.+.5), lit=1.; if(lamp>3.5){ lamp-=3.; lit=optic.w; } if(lamp>.5&&lamp<1.5) totalEmissiveRadiance+=vec3(1.,.93,.8)*uOn.x*lit; else if(lamp>1.5&&lamp<2.5) totalEmissiveRadiance+=lit*vec3(1.,.02,.012)*(uOn.y*.8+mod(vSays,2.)*(1.7-uOn.y*.4)); if(lamp>.5&&lamp<2.5&&mod(vSays,8.)>1.5&&(mod(vSays,8.)>=6.||vP.x*(mod(vSays,8.)>3.5?1.:-1.)>.5)) totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(3.4,1.05,.04),uFlash);').replace('#include <lights_physical_fragment>', reflects('glazed')+'\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vM.x;\n#endif');
+#endif
+float mud=0.;
+if(uMud>0. && vM.w<.001){
+  vec3 p=vP+vSeed*9.; float top=smoothstep(.2,.8,normalize(vUp).y), far=smoothstep(.012,.05,length(fwidth(vP)));
+  float share=uMud*mix(.4,.95,top), drops=max(mudDrops(p*13.,share),mudDrops(p*29.+4.,share));
+  drops=mix(drops,share*.45,far);
+  float low=(1.-smoothstep(.35,.85,vP.y+.18*mudNoise(floor(p*11.))*(1.-far)))*(1.-top);
+  mud=clamp(drops*.85+uMud*(.34*top+.5*low),0.,.9);
+  if(abs(vM.y-10./255.)<.003 && vM.x+vM.z<.02) mud*=.55; // wipers and washers have been at the glass
+#ifdef DRIVEN
+  mud*=.6;
+#endif
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.19,.085),mud);
+}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(clamp(vM.y,.05,1.),.92,mud);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z; float glazed=step(abs(vM.y-10./255.),.003)*step(vM.x+vM.z+vM.w,.02);'+finish+' metalnessFactor*=1.-mud;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); if(dot(normal,normalize(vViewPosition))<-.12) normal=-normal; vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'float lamp=floor(vM.w*255.+.5), lit=1.; if(lamp>3.5){ lamp-=3.; lit=optic.w; } if(lamp>.5&&lamp<1.5) totalEmissiveRadiance+=vec3(1.,.93,.8)*uOn.x*lit; else if(lamp>1.5&&lamp<2.5) totalEmissiveRadiance+=lit*vec3(1.,.02,.012)*(uOn.y*.8+mod(vSays,2.)*(1.7-uOn.y*.4)); if(lamp>.5&&lamp<2.5&&mod(vSays,8.)>1.5&&(mod(vSays,8.)>=6.||vP.x*(mod(vSays,8.)>3.5?1.:-1.)>.5)) totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(3.4,1.05,.04),uFlash);').replace('#include <lights_physical_fragment>', reflects('glazed')+'\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vM.x*(1.-mud);\n#endif');
     if (!bus) applySeats(q, hi ? 45 : 24);
     if (bus) {
       q.uniforms.uOperator={value:badgeAtlas()};

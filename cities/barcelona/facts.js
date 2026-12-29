@@ -27,7 +27,7 @@ export const CLOCK = { timeZone: 'Europe/Madrid', holidays: '1-1 1-6 5-1 6-24 8-
 export const WORDS = {
   towards: 'Direcció', next: 'Pròxima estació', nextStop: 'Pròxima parada', last: 'Final de línia', exit: 'Sortida', bikes: 'Bicing', edge: 'Beyond the Rondas nothing is built yet',
   stopCode: 'CODI PARADA', stopFoot: 'Bus Barcelona', buses: 'TMB', police: ['GUÀRDIA URBANA', 'BARCELONA'], ambulance: ['AMBULÀNCIA', 'SEM   112'],
-  swinger: 'Aranya', lizard: 'Llangardaixot', tram: 'TRAM',
+  dust: 'Calima', swinger: 'Aranya', lizard: 'Llangardaixot', tram: 'TRAM',
   press: 'PREMSA', flowers: 'FLORS',
   posters: ['FESTA', 'CIRC', 'ES LLOGA', 'BALL', 'VEÏNS', 'CONCERT', 'MERCAT', 'TEATRE'],
   short: [['Carrer', 'C.'], ['Avinguda', 'Av.'], ['Passeig', 'Pg.'], ['Plaça', 'Pl.']],
