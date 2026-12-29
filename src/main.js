@@ -197,7 +197,7 @@ async function boot(saved = {}) {
   const travelBy = makeTravelChoice({ $, me, trip, tiles, flight, aranya, lizard, way, say, post }, game);
   const journeys = makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, way, pilot, travel: travelBy, post, sound, say }, game);
   const lift = makeRoofLift({ $, me, trip, flight, way, journeys, say }, game);
-  travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'scooter');
+  travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'bike'); // the speed check keeps the scooter it was measured with
   city.public = [...listed()];
   const big = bigMap(city, journeys.jump, { seen, trail, tours, guide, job: () => game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null,
     slopeAt: flight.slopeAt,

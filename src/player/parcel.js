@@ -9,7 +9,7 @@ const carton = s => [box(.4 * s, .3 * s, .34 * s, 0, .15 * s, 0, CARD), box(.07 
 const solid = g => { const m = new THREE.Mesh(g, material()); m.castShadow = m.receiveShadow = true; return m; };
 
 /** Where it rides, seen from the ground under the rider, z to the back: over the rear wheel, or on the shoulders. In the car it is on the back seat. */
-const SEAT = { bike: [0, .7, .62], scooter: [0, .8, .72], foot: [0, 1.08, .27] };
+const SEAT = { bike: [0, .755, .6], scooter: [0, .8, .72], foot: [0, 1.08, .27] };
 export function makeLoad(root) {
   let load = null; const turn = new THREE.Euler(0, 0, 0, 'YXZ');
   return { update(me, on, first) {

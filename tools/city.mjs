@@ -132,7 +132,7 @@ export async function forCity(id) {
   };
   return {
     plugins:[plugin],
-    resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/tex':join(dir,'tex')}},
+    resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
     build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
   };
 }

@@ -13,10 +13,13 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | the same | Dirección General del Catastro (buildings in Sant Adrià de Besòs, INSPIRE service) | Free reuse, naming the source |
 | the same | Terrain Tiles on AWS (Mapzen, including Copernicus EU-DEM) | [Their attribution terms](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 | the same | Overture Maps places | CDLA-Permissive-2.0 and other open licenses |
+| `edge.json` in each `world/`, `data/beyond-*.json`: the far houses past the city limit | Overture Maps buildings (OpenStreetMap contributors and others) | ODbL |
+| `public/world/beyond.webp` | Ajuntament de Barcelona / ICGC orthophoto | CC BY 4.0 |
 | `data/kiosks.json` | Overture Maps places, OpenStreetMap and the municipal map | CDLA-Permissive-2.0, ODbL and CC BY 4.0 |
 | `data/seen-*.txt` and `data/index-*.json` | Notes made from Mapillary photographs, and the walls they belong to | CC BY-SA 4.0 and ODbL |
 | bus and tram timetables, routes and stops in `public/world/` | TMB, AMB, FGC and TRAM Barcelona GTFS feeds | The terms of each publisher |
 | `cities/roma/public/world/` | OpenStreetMap contributors and Overture Maps | ODbL |
+| `cities/*/pitches.js` | OpenStreetMap contributors and Overture Maps | ODbL |
 | the same | Regione Lazio, Carta Tecnica Regionale | CC BY 4.0 |
 | `places.json` and `uses.json` in the same folder: churches, schools and other special buildings | Roma Capitale, [GeoRoma](https://geoportale.comune.roma.it/), Carta per la Qualità, layer of special buildings | The layer names no license. Used as open data under art. 52 of Italy's Codice dell'amministrazione digitale, naming the source; the city website's [legal notes](https://www.comune.roma.it/web/it/note-legali.page) keep the rights to its own contents |
 | Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
@@ -42,6 +45,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
 | `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
 | other vehicles in `public/models/` | see [Vehicle sources](tools/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
+| `public/models/city-bike.bin` | [Mountain Bike [Unibike Mission 2010]](https://blendswap.com/blend/11678) by hilux (Blend Swap), simplified, repainted, with a new rim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/fiat5.json` | [1973 Fiat 500](https://blendswap.com/blend/19230) by b3dModeling (Blend Swap), recolored, with new wheels | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/vespa.json` | [Vespa](https://blendswap.com/blend/5256) by danikreuter (Blend Swap), simplified and recolored | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | trees, palms and street furniture | BlenderKit and Poly Haven, listed in [tools/models](tools/models/README.md) | CC0 |
