@@ -72,6 +72,8 @@ A city without a Worker is seen only in Barcelona's previews: when Cloudflare bu
     python tools/playgrounds.py $R/ov --write     # what stands in a play area is an estimate: that of a Barcelona area of like size
     python tools/mapped_signs.py $R/ov --write    # last
 
+Soccer pitches get their lines, goals and fences from `cities/<name>/pitches.js`, which `CITY=<name> python tools/pitches.py WORK` makes from OpenStreetMap. A new city needs that file (an empty list will do) and runs the tool again after a rebuild of its squares.
+
 How busy the streets are is in `traffic.json` in the city's `world/`: by street name, rows of x, z and vehicles a day. Without it cars go by the number of lanes. If a city has no counts but every street has an estimate, `*` holds the figures of the streets not listed, by one, two and three or more lanes; quiet quarters then get fewer cars. `cities/roma/tools/traffic.py` makes such a file from the classes of OpenStreetMap's roads. It needs `segment` from the line above and also runs again after a rebuild.
 
 Which ponds are fountains or swimming pools, and the fountains' jets, are in `water.json`. `CITY=roma python cities/roma/tools/fountains.py $R/ov` writes it from the layers `water` and `infrastructure` and also runs again after a rebuild. How the jets look is an estimate from the shape of each basin (`tools/spouts.py`). The fountains drawn by hand get their water in `cities/roma/water.js`.
