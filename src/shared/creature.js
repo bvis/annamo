@@ -1,3 +1,4 @@
+import { noSnow } from '../shared/snowCover.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shapeFrom } from './propGeometry.js';
@@ -37,5 +38,5 @@ export function paintBy(rig, look, depth = false) {
     q.vertexShader = rig + (depth ? q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position, bent=vec3(0.,1.,0.); rigged(transformed,bent);')
       : q.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal, moved=position; rigged(moved,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=moved;'));
   };
-  m.customProgramCacheKey = () => rig + depth; return m;
+  m.customProgramCacheKey = () => rig + depth; return depth ? m : noSnow(m);
 }

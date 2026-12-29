@@ -15,7 +15,7 @@ const worn = (m, H) => {
   m.onBeforeCompile = q => {
     q.uniforms.uH = { value: H };
     Object.assign(q.uniforms, wet); placed(q);
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + WORN).replace('#include <map_fragment>', `{ float h=texture2D(uH,mat2(${Math.cos(.3).toFixed(5)},${(-Math.sin(.3)).toFixed(5)},${Math.sin(.3).toFixed(5)},${Math.cos(.3).toFixed(5)})*vW/1.7).r, w=n2(vW*.21)*.5+n2(vW*1.3+5.)*.3+n2(vW*6.)*.2, c=texture2D(uH,vW/4.3).b; float a=smoothstep(.0,.34,(1.-h)*.55+.82-w*1.12); float rub=tracks()*(.55+.45*n2(vW*1.9)); a*=1.-rub*(.48+.52*smoothstep(.35,.68,h)); diffuseColor.a*=mix(a,.1,c*.75)*(.8+.2*n2(vW*.6)); diffuseColor.rgb*=.78+.3*n2(vW*2.3+9.)-.16*smoothstep(.45,.8,w); }`)
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + WORN).replace('#include <map_fragment>', `{ float h=texture2D(uH,mat2(${Math.cos(.3).toFixed(5)},${(-Math.sin(.3)).toFixed(5)},${Math.sin(.3).toFixed(5)},${Math.cos(.3).toFixed(5)})*vW/1.7).r, w=n2(vW*.21)*.5+n2(vW*1.3+5.)*.3+n2(vW*6.)*.2, c=texture2D(uH,vW/4.3).b; float a=smoothstep(.0,.34,(1.-h)*.55+.82-w*1.12); float rub=tracks()*(.55+.45*n2(vW*1.9)); snowThin=tracks(); a*=1.-rub*(.48+.52*smoothstep(.35,.68,h)); diffuseColor.a*=mix(a,.1,c*.75)*(.8+.2*n2(vW*.6)); diffuseColor.rgb*=.78+.3*n2(vW*2.3+9.)-.16*smoothstep(.45,.8,w); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=.56+.2*texture2D(uH,vW/1.7).r-.14*tracks(); if(uWet>0.){ diffuseColor.rgb*=1.-.3*uWet; roughnessFactor=mix(roughnessFactor,.2,uWet); }');
   };
   m.customProgramCacheKey = () => 'worn paint'; return m;
@@ -90,6 +90,7 @@ const asphalt = two => q => {
       float fw=max(.012,length(fwidth(vW))*.7), pt=1.-smoothstep(-fw,fw,e); c=mix(c,a*in_,pt*.85); c*=1.-.62*(1.-smoothstep(.012,.03+fw,abs(e)))*smoothstep(.25,.5,n2(vW*.7+e));
       float cr=texture2D(uH,vW/4.3+n2(vW*.4)*.03).b*smoothstep(.5,.72,n2(vW*.085+11.))*(1.-pt); // Preserve exposed aggregate and darker tar seams beside worn wheel paths.
       c*=1.-.82*cr; rG=pt; vec2 q=vW*.62, qi=floor(q); float drip=0.; for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1), ci=qi+o; float h=h2(ci+.5); if(h<.3){ float d=length(q-ci-(vec2(h2(ci+2.),h2(ci+4.))-.5)*.7)+(n2(vW*5.)-.5)*.12; drip=max(drip,(1.-smoothstep(.02,.05+h*.75,d))*(.3+h)); } } c*=1.-.5*drip; rN=drip; rStone=texture2D(uH,vMapUv).r; c*=mix(1.,.78+.44*rStone,.85); rWear=tracks()*(.6+.4*fine); diffuseColor.rgb*=c*(.77-.135*rWear);
+      if(uSnow[0]>0.){ snowThin=rWear; snowLess=texture2D(uShelter,clamp((vW-uShOrigin)/${TILE.toFixed(1)},0.,1.)).r*.7; }
       // rain: dark all over, drier under tree canopies and bus shelters, water standing in open ruts and hollows
       pool=0.; locWet=0.; rSh=0.; if(uWet>0.){ rSh=texture2D(uShelter,clamp((vW-uShOrigin)/${TILE.toFixed(1)},0.,1.)).r; locWet=uWet*(1.-rSh*.78); pool=smoothstep(.55,.67,n2(vW*.19+19.)*.6+n2(vW*.77)*.3+rWear*.17-(1.-locWet)*.3)*locWet; diffuseColor.rgb*=mix(1.,.34,locWet)*(1.-.35*pool); } }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(.87-.24*rWear-.095*rK-.29*rN-.08*rG+.19*(rStone-.5),.33,1.); if(uWet>0.) roughnessFactor=mix(mix(roughnessFactor,.27+.16*rStone,locWet),.045,pool);')
@@ -108,7 +109,7 @@ const panots = q => {
     c*=1.-pvFade*edge*(.09+.24*step(.91,stone));` + paveGLSL + `
     vec3 repair=mix(vec3(.82,.83,.83),vec3(.95,.97,1.),stone);
     c*=mix(vec3(1.),mix(vec3(.94+.09*stone),repair,step(.91,batch)),pvFade);
-    diffuseColor.rgb*=c; pool=0.; locWet=0.; rSh=0.; if(uWet>0.){ rSh=texture2D(uShelter,clamp((vW-uShOrigin)/${TILE.toFixed(1)},0.,1.)).r; locWet=uWet*(1.-rSh*.78); vec2 w=vMapUv*1.6; pool=smoothstep(.62,.72,n2(w*.27+5.)*.62+n2(w*1.1)*.33-(1.-locWet)*.3)*locWet; diffuseColor.rgb*=mix(1.,.47,locWet)*(1.-.25*pool); } }`)
+    diffuseColor.rgb*=c; if(uSnow[0]>0.) snowLess=texture2D(uShelter,clamp((vW-uShOrigin)/${TILE.toFixed(1)},0.,1.)).r*.7; pool=0.; locWet=0.; rSh=0.; if(uWet>0.){ rSh=texture2D(uShelter,clamp((vW-uShOrigin)/${TILE.toFixed(1)},0.,1.)).r; locWet=uWet*(1.-rSh*.78); vec2 w=vMapUv*1.6; pool=smoothstep(.62,.72,n2(w*.27+5.)*.62+n2(w*1.1)*.33-(1.-locWet)*.3)*locWet; diffuseColor.rgb*=mix(1.,.47,locWet)*(1.-.25*pool); } }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness; if(uWet>0.) roughnessFactor=mix(mix(roughness,.34,locWet),.05,pool);')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/mapN\.xy \*= normalScale;/, 'mapN.xy *= normalScale*pvFade; if(uWet>0.){ mapN.xy*=1.-.8*pool; if(uRain>0.){ float n=(1.-smoothstep(.006,.022,length(fwidth(vMapUv))*1.6))*(1.-rSh*.9); if(n>0.) mapN.xy+=rings(vMapUv*1.6)*n*(.03+.4*pool); } }')).replace('#include <dithering_fragment>', mirrorGLSL);
 };

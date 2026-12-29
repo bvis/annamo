@@ -1,3 +1,4 @@
+import { noSnow } from '../shared/snowCover.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { THREE, canvas, merge, tint, rod, box } from '../shared/util.js';
 import { carPaint, GLASS } from './fleet.js';
@@ -53,6 +54,7 @@ export function carCabin(body, paint, probe, hi) {
   f.fillStyle = '#ece6d4'; f.beginPath(); f.arc(0, 0, 160, 0, 7); f.fill(); f.strokeStyle = f.fillStyle = '#23211e'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.font = '700 25px system-ui,sans-serif';
   for (let v = 0; v <= 140; v += 5) { const a = angle(v), c = Math.cos(a), s = Math.sin(a), big = v % 20 === 0; f.lineWidth = big ? 5 : 2.5; f.beginPath(); f.moveTo(c * 150, s * 150); f.lineTo(c * (big ? 130 : 139), s * (big ? 130 : 139)); f.stroke(); if (big) f.fillText(v, c * 107, s * 107); }
   f.font = '600 17px system-ui,sans-serif'; f.fillText('km/h', 0, -44);
+  root.traverse(o => { if (o.material && o.material !== coat) noSnow(o.material); });
   let last = '', turn = 0;
   return { root, update(me, dt = 0) {
     turn += (me.steer - turn) * (dt ? 1 - Math.exp(-dt * 16) : 1); wheel.rotation.z = -turn * TURNS;
