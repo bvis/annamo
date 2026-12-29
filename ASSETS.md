@@ -18,6 +18,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | bus and tram timetables, routes and stops in `public/world/` | TMB, AMB, FGC and TRAM Barcelona GTFS feeds | The terms of each publisher |
 | `cities/roma/public/world/` | OpenStreetMap contributors and Overture Maps | ODbL |
 | the same | Regione Lazio, Carta Tecnica Regionale | CC BY 4.0 |
+| `places.json` and `uses.json` in the same folder: churches, schools and other special buildings | Roma Capitale, [GeoRoma](https://geoportale.comune.roma.it/), Carta per la Qualità, layer of special buildings | The layer names no license. Used as open data under art. 52 of Italy's Codice dell'amministrazione digitale, naming the source; the city website's [legal notes](https://www.comune.roma.it/web/it/note-legali.page) keep the rights to its own contents |
 | Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
 
 ## Photographs
