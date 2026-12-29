@@ -3,7 +3,7 @@ import { hideMoving } from '../render/behind.js';
 import { neighbours, extendCast, atlasUV } from '../traffic/neighbours.js';
 import { raised, Umbrellas } from './umbrella.js';
 import { wet } from '../sky/weather.js';
-import { streetPoses, shuffled, WAIT, WAIT_UMBRELLA, UMBRELLA, TALK, PHONE as READ, SNAP, poseRow } from './poses.js';
+import { streetPoses, shuffled, WAIT, WAIT_UMBRELLA, UMBRELLA, TALK, PHONE as READ, SNAP, LOOK, poseRow } from './poses.js';
 import { Phones } from './phones.js';
 import { reachTable } from './reach.js';
 import { gloves } from '../player/cockpit.js';
@@ -48,7 +48,7 @@ if(iB.z>0.) gS=gS*(1.-iB.z)+stand(int(iB.y+.5)*${CROWD.frames}+int(fract(iB.x)*$
   put(w, d, m, phase, tone, pose=-1, from=null) {
     // Most walking and waiting people open an umbrella in the rain, staggered by individual tone.
     if (tone > 0 && tone < 2 && wet.uRain.value > .1) {
-      const r = tone * 97.31 % 1, dry = p => p < 0 ? UMBRELLA : p === WAIT || p === TALK || p === READ || p === SNAP ? WAIT_UMBRELLA : p;
+      const r = tone * 97.31 % 1, dry = p => p < 0 ? UMBRELLA : p === WAIT || p === TALK || p === READ || p === SNAP || p === LOOK && wet.uRain.value > .35 ? WAIT_UMBRELLA : p; // as it stops, they look up without it
       if (r < .74 && wet.uRain.value > .15 + r && dry(pose) !== pose) { pose = dry(pose); if (from) from = [dry(from[0]), from[1], from[2]]; this.brollies.put(w, m, this.X, this.Z, tone * 41.7 % 1); }
     }
     if ((pose === READ || pose === SNAP) && !(from?.[2] > .35)) this.phones.put(w, d, m, this.X, this.Z, pose);

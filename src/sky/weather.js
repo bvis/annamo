@@ -8,6 +8,8 @@ export const wet = { uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 
 const towards = (v, to, step) => v + clamp(to - v, -step, step);
 /** Dry, a shower, or a thunderstorm. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
 export const KINDS = ['clear', 'rain', 'storm'];
+/** The kind of weather now, for those who only listen or look. */
+export const today = { kind: 'clear' };
 export class Weather {
   kind = 'clear'; rain = 0; storm = 0; ground = 0; gust = 0; flash = 0; bolt = 0; thunder = 0; calm = false;
   /** Set from outside: picks where a bolt strikes and draws it. Returns how far away that is, in meters. */
@@ -22,6 +24,7 @@ export class Weather {
     this.share();
   }
   share() {
+    today.kind = this.kind;
     wet.uRain.value = this.rain;
     wet.uWet.value = this.ground;
     wet.uGust.value = this.gust;

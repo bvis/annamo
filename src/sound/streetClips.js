@@ -1,4 +1,6 @@
 import { VOICES } from '#city/facts';
+import { today, wet } from '../sky/weather.js';
+import { remarks, fits, placeTopic, weatherTopic, weatherShare } from './remarks.js';
 const series = (prefix, count, start = 1) =>
   Array.from({ length: count }, (_, i) => prefix + '-' + String(start + i).padStart(2, '0'));
 
@@ -8,7 +10,7 @@ export const sayings = voices => ({
   warn: [...series('warn', 4, 17), ...series('alert', 4)],
   terrace: series('terrace', 8), coast: series('coast', 4), park: series('park', 4),
 });
-export const lines = sayings(VOICES);
+export const lines = { ...sayings(VOICES), ...remarks };
 export const undead = {
   groan: Array.from({length: 4}, (_,i) => 'fx-zombie-' + (i+1)),
   growl: Array.from({length: 4}, (_,i) => 'fx-zombie-' + (i+5)),
@@ -45,6 +47,20 @@ export function streetClips(ctx, bus) {
   const buffers = new Map(), bags = {}, active = new Map();
   let nextCall = 0, nextTraffic = 6, wasZombie = false;
   let speech = 2, warning = 0, effect = 5, previous = '', lastSpeaker;
+  let weather = 'clear', changedAt = -1e9, flashed = false, thunder = 0;
+  const skyNow = () => ({ kind: today.kind, rain: wet.uRain.value, ground: wet.uWet.value, gust: wet.uGust.value });
+  /** What this one says now: about the weather or the place if there is something to say, else what was on their mind. */
+  function line(q, me, hour, topic, sky) {
+    const t = ctx.currentTime, soaked = q.stop?.kind === 'shelter';
+    let about = thunder && t > thunder ? 'thunder' : soaked ? 'shelter' : null;
+    about ??= Math.random() < weatherShare(t - changedAt) ? weatherTopic(sky, hour, Math.random()) : null;
+    about ??= placeTopic(q, me, Math.random());
+    if (about === 'thunder') thunder = 0;
+    if (about && lines[about]) return pick(about);
+    let name, tries = 6;
+    do name = pick(Math.random() < .4 ? topic : 'chat'); while (!fits(name, sky, hour) && --tries);
+    return name;
+  }
   function pick(kind) {
     const bag = bags[kind] ??= [];
     if (!bag.length) {
@@ -109,6 +125,12 @@ export function streetClips(ctx, bus) {
       }
     }
     if (!enabled) return;
+    const sky = skyNow(), family = sky.kind !== 'clear' ? sky.kind : sky.ground > .25 ? 'after' : 'clear';
+    if (family !== weather) { weather = family; changedAt = t; speech = Math.min(speech, t + 2); }
+    const flash = wet.uFlash.value > .3;
+    if (flash && !flashed) { thunder = t + 1.2; speech = Math.min(speech, thunder); }
+    flashed = flash;
+    if (thunder && t > thunder + 6) thunder = 0;
     if (zombies) {
       if (t < nextCall || active.has('monster')) return;
       let target, d = 21;
@@ -155,7 +177,7 @@ export function streetClips(ctx, bus) {
     if (t < effect && (t < speech || !near || active.has('voice'))) return;
     const { effects, topic } = surroundings(at, hour, near);
     if (near && !active.has('voice') && t >= speech && near !== lastSpeaker) {
-      play('voice', pick(Math.random() < .4 ? topic : 'chat'), near, .38);
+      play('voice', line(near, me, hour, topic, sky), near, .38);
       lastSpeaker = near;
       speech = t + (hour >= 7 && hour < 22 ? 8 : 15) + Math.random() * 12;
     }
