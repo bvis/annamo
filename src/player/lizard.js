@@ -5,7 +5,7 @@ const LONG = 7; // whatever is longer is too tall to step over: buses and trams
 
 export function makeLizard({ tiles, solid, traffic, sound, folk }) {
   let level; // the height of the ground one stands on, which tells a bridge from the road below it
-  const walk = new LizardWalk({ height: (x, z) => tiles.height(x, z, level), ceiling: (x, z) => tiles.ceiling(x, z, level), clear, wall: (p, r) => solid.out(p, r, level) });
+  const walk = new LizardWalk({ height: (x, z) => tiles.height(x, z, level), ceiling: (x, z) => tiles.overhead(x, z, level), clear, wall: (p, r) => solid.out(p, r, level) });
   /** Not on a car, nor on anybody's toes. */
   function clear(p) {
     for (let k = 0; k < 2; k++) {
@@ -44,7 +44,7 @@ export function makeLizard({ tiles, solid, traffic, sound, folk }) {
       const t = Math.max(.1, solid.ray(me.x, me.z, x, z, me.gy, true) - .05); // in front of a wall rather than behind it
       x = lerp(me.x, x, t); z = lerp(me.z, z, t);
       // Under the same roof as the lizard, not on top of it.
-      const roof = Math.min(tiles.ceiling(me.x, me.z, me.gy), tiles.ceiling(x, z, me.gy)) - me.y - .5;
+      const roof = Math.min(tiles.overhead(me.x, me.z, me.gy), tiles.overhead(x, z, me.gy)) - me.y - .5;
       const { duck } = walk, up = lerp(lerp(9.6 * SIZE, Math.max(1, high), t), 3.4, duck);
       e.set(x, Math.min(me.y + roof, Math.max(me.y + up, tiles.height(x, z, me.gy) + .6)), z);
       l.set(me.x + s * 3.5 * SIZE, me.y + lerp(4.5 * SIZE, 2.2, duck), me.z - c * 3.5 * SIZE);
