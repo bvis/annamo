@@ -5,7 +5,7 @@ import { near } from '../render/shroud.js';
 import { POLES } from '#city/facts';
 import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
 import { grain } from '../buildings/textures.js';
-import { night } from '../buildings/city.js';
+import { night } from '../render/night.js';
 import { noiseGLSL, wet } from '../sky/weather.js';
 import {homeLightGLSL} from '../buildings/homeLight.js';
 import { reflects, through } from '../render/glass.js';

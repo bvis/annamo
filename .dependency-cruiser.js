@@ -1,6 +1,6 @@
 /* Which way imports go: main.js -> features -> render -> shared (docs/adr/0001-folders-and-typescript.md). Each may use
    what is to its right, never what is to its left. The features are all the folders of src/ except render and shared, and
-   may use one another. What a city draws uses the drawing tools and nothing else of the game. `npm run check:imports` checks it here, and GitHub does on every pull request. */
+   may use one another, but no import goes round in a circle. What a city draws uses the drawing tools and nothing else of the game. `npm run check:imports` checks it here, and GitHub does on every pull request. */
 export default {
   forbidden: [
     {
@@ -20,6 +20,12 @@ export default {
       severity: 'error',
       from: { path: '^src/' },
       to: { path: '^src/[^/]+$' },
+    },
+    {
+      name: 'no-circles',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
     },
     {
       name: 'drawings-use-only-drawing-tools',

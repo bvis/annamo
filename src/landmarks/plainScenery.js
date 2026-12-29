@@ -28,7 +28,7 @@ export const PROPS = {};
 /** What buses wear on their sides, by their paint in BUSES (facts.js): `width` in metres, `draw(ctx)` on 512 by 128 dots, and `coat`, shader code that paints the side
     first. A paint left out stays bare. busBadge.js has the common oval. */
 export const BUS_BADGES = {};
-/** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/buildings/textures.js, a function of the drawing kit
+/** Windows and front doors drawn instead of the photographed ones: windows by the letters of OPEN in src/buildings/facadeSheets.js, a function of the drawing kit
     and which of three; doors by their names there, a function of the sheet. */
 export const WINDOWS = {}, DOORS = {};
 /** Who swings on lines, if not Aranya: `body`, a name in models/people.json, `geometry(person)` and `material(map)`. */

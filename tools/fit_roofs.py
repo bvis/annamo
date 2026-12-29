@@ -247,7 +247,7 @@ def survey(tiles,grids,writer,unclassified):
             check = u[2]
             for v in u[6][0]:
                 check = (31*check+v) & 0xffffffff
-            results.setdefault(key,{})[i] = [check,*record]
+            results.setdefault(key,{})[str(i)] = [check,*record]
     return results,counts
 
 def write(results):

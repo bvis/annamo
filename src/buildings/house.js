@@ -11,7 +11,7 @@ import { onSkin } from './recess.js';
 import { inside } from '../shared/ring.js';
 import { shopless } from './places.js';
 import { showPhoto } from './photoFront.js';
-import { LAY } from './textures.js';
+import { LAY } from './facadeSheets.js';
 import { THREE, hash } from '../shared/util.js';
 import { Wall, WHITE, hexOf } from './wall.js';
 /* One house of a tile: its roof and its walls, from the pavement to the cornice. `site` is what its tile keeps while its houses go up,

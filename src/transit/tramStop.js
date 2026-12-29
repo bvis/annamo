@@ -1,7 +1,7 @@
 import { WORDS } from '#city/facts';
 import { THREE, box, canvas, merge, rod, shapeFrom, tint } from '../shared/util.js';
 import { H } from '../shared/land.js';
-import { night } from '../buildings/city.js';
+import { night } from '../render/night.js';
 import { TOP, ramp, spot } from './stands.js';
 /* A stop of Trambaix or Trambesòs after street photographs: granite platform with a ramp at each end, a railing behind it, and a gray steel
    canopy with light panels over a glass wall, two round posts and the block with ticket machine and maps. In a canopy +z faces the track. */

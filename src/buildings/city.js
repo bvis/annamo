@@ -25,9 +25,10 @@ import { inside } from '../shared/ring.js';
 import { civic, placesAt } from './places.js';
 import { claim } from '../landmarks/index.js';
 import { Skins } from './skin.js';
-import { facadeSheets, LAY, tex, photo, plasterBoth, meanOf, railing } from './textures.js';
+import { facadeSheets, LAY } from './facadeSheets.js';
+import { tex, photo, plasterBoth, meanOf, railing } from './textures.js';
+import { night } from '../render/night.js';
 export { bringDisplays } from './displays.js';
-export const night = { value: 0 };
 /** Triangles with walls' coordinates: where on the sheet, which sheet, how many of it to choose from. */
 class Shell {
   p = []; n = []; f = []; l = []; c = []; i = []; b = []; by = 0;
