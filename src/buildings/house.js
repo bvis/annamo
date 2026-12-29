@@ -5,6 +5,7 @@ import { WINDOWS } from '#city/scenery';
 import { attachToWall } from '../street/lampMount.js';
 import { compose } from './fronts.js';
 import { gritAt } from './grime.js';
+import { rooftop } from './rooftops.js';
 import { groundFloor } from './groundFloor.js';
 import { hangBalconies } from './balconies.js';
 import { onSkin } from './recess.js';
@@ -70,7 +71,8 @@ function roof(site, house) {
     return;
   }
   shell.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
-  if (u.setback) setback(house); else if (n > 3 && ar > 70) roofThings(site, house);
+  if (u.setback) setback(house);
+  if (!wide && !pub && !house.booth && n > 1 && ar > 50) rooftop(site, house); else if (!u.setback && n > 3 && ar > 70) roofThings(site, house);
 }
 /** The smaller storey on top. */
 function setback({ u, h, shell }) {
