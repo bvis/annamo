@@ -2,7 +2,7 @@
 Where the map's kerb lines leave a gap, a stretch of carriageway can come out as pavement: a kerb across the whole street. This finds every
 stretch where all the lanes of a proper street lie under paving, and cuts it open along the lanes. Islands and medians stay, since lanes pass
 beside them. Streets paved in stone, walkers' streets, tunnels and narrow lanes paved from wall to wall stay too; which is which comes from
-Overture: WORK/segment.json (tools/fetch_overture.py WORK 2.055 41.31 2.245 41.478 segment). A lane that runs into a tram platform moves aside,
+Overture: WORK/segment.json (tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment). A lane that runs into a tram platform moves aside,
 or goes, and a street closed to cars that only runs through a stop leaves the traffic. May be run again. Afterwards run tools/clear_lanes.py --write, tools/build_lamps.py and tools/squares.py WORK --write.
 tests/openRoads.test.mjs guards it."""
 import collections as C,glob,json,os,sys
@@ -84,7 +84,7 @@ for k,e,line in E:
     surf={x.get('value') for x in r.get('road_surface') or []}; flags={v for x in r.get('road_flags') or [] for v in x.get('values') or []}
     if surf&set(STONE): stat['left: paved in stone']+=1; continue
     if flags&{'is_tunnel','is_covered','is_indoor','is_under_construction','is_abandoned'}: stat['left: tunnel or closed']+=1; continue
-    if col.mean()>.8 and (narrow(P,N) or r['class']=='residential' and 'paved' not in surf): stat['left: narrow or unsurfaced, paved throughout']+=1; continue
+    if col.mean()>.8 and narrow(P,N): stat['left: narrow, paved from wall to wall']+=1; continue
     off=[v/10 for v in offsets(e)]; mid=(min(off)+max(off))/2; half=(max(off)-min(off))/2+1.75
     mid_line=line.offset_curve(mid) if abs(mid)>.05 else line
     for a,b in found:
