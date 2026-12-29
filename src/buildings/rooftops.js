@@ -64,10 +64,11 @@ const pole = (from, to, r, color) => rod(from, to, r, color, r, 5);
 
 export function rooftopKit(K, std) {
   const m = std(), metal = std({ roughness: .5, metalness: .3 }), far = SPARE ? 150 : 260, near = SPARE ? 100 : 170;
-  const big = { far, cell: 110 }, small = { far: near, cell: 80, shadow: false }, mid = { far: near + 40, cell: 90 };
+  // Seen from the street, the parapets hide nearly all of it: there it ends much sooner.
+  const under = 60, big = { far, cell: 110, under }, small = { far: near, cell: 80, shadow: false, under: 30 }, mid = { far: near + 40, cell: 90, under: 45 };
   K.r_deck = [box(1, .04, 1, 0, .02, 0, '#fff'), m, { ...mid, shadow: false }];
   K.r_door = [merge([box(1.3, 2.25, .05, 0, 1.12, 0, '#f1eee6'), ...[-.31, .31].map(x => box(.54, 2.02, .02, x, 1.08, .03, '#2b3f52')),
-    ...[-1, 1].map(s => box(.34, 2.2, .05, s * .84, 1.12, .02, '#5d6f5a'))]), glows(std({ roughness: .3, metalness: .2 }), 'roof-door', 'vColor.b>vColor.r*1.5', '.9,.55,.24', .55), { far: far + 60, cell: 130, shadow: false }];
+    ...[-1, 1].map(s => box(.34, 2.2, .05, s * .84, 1.12, .02, '#5d6f5a'))]), glows(std({ roughness: .3, metalness: .2 }), 'roof-door', 'vColor.b>vColor.r*1.5', '.9,.55,.24', .55), { far: far + 60, cell: 130, shadow: false, under: 90 }];
   K.r_canopy = [merge([tint(new THREE.PlaneGeometry(1, 1.05).rotateX(-1.2).translate(0, 0, .5), '#fff'), box(1, .13, .02, 0, -.25, 1, '#eee')]), std({ side: THREE.DoubleSide }), mid];
   K.r_table = [terraceFar('#f4f2ec', '#fff'), m, mid];
   K.r_parasol = [merge([pole([0, 0, 0], [0, 2.25, 0], .025, '#8a8a86'), tint(new THREE.ConeGeometry(1.35, .48, 8, 1, true).translate(0, 2.22, 0), '#fff'), tint(new THREE.CylinderGeometry(1.35, 1.35, .09, 8, 1, true).translate(0, 1.94, 0), '#eee')]), std({ side: THREE.DoubleSide }), big];

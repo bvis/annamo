@@ -18,7 +18,7 @@ export class Wall {
   spot(s, y, out = 0) { return [...this.at(s, out, y), this.yaw]; }
   /** A piece of wall from `s` to `e` and from `lo` to `hi`, `off` metres before the rest. */
   quad(s, e, lo, hi, u0, v0, u1, v1, lay, vars = 1, color = this.color, off = 0, seed = this.look.seed) {
-    this.shell.quad(this.at(s, off, lo), this.at(e, off, lo), this.at(e, off, hi), this.at(s, off, hi), this.normal, u0, v0, u1, v1, lay, vars, seed, color, lay === LAY.party || off ? 0 : this.look.stuff);
+    this.shell.quad(this.at(s, off, lo), this.at(e, off, lo), this.at(e, off, hi), this.at(s, off, hi), this.normal, u0, v0, u1, v1, lay, vars, seed, color, lay === LAY.party || off ? 0 : this.look.stuff + (lay < LAY.court ? 8 * (this.dress || 0) : 0));
   }
   /** The underside and the top of a ledge along the whole wall that stands out by `out`. */
   soffit(out, y, v, color) { this.shell.quad(this.at(0, 0, y), this.at(this.len, 0, y), this.at(this.len, out, y), this.at(0, out, y), [0, -1, 0], 0, 0, this.len / 3, v, LAY.plain, 1, 0, color); }

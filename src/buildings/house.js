@@ -3,7 +3,7 @@ import { STOREY } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { WINDOWS } from '#city/scenery';
 import { attachToWall } from '../street/lampMount.js';
-import { compose } from './fronts.js';
+import { compose, dress } from './fronts.js';
 import { gritAt } from './grime.js';
 import { rooftop } from './rooftops.js';
 import { groundFloor } from './groundFloor.js';
@@ -158,11 +158,14 @@ function facade(w, foot, upper) {
 function storeysOver(w, base, floors) {
   const { hi, len, look, street } = w, f = { base, floors, high: (hi - base) / floors, first: Math.round(base / STOREY) }, front = street && w.grounded;
   const plan = front ? compose(w.house.b, len > 6 ? look : { ...look, trib: 0 }, w.bays, floors, look.period) : null;
+  const extra = front ? dress(w.house.b, look, look.period, FACTS.DRESS) : null;
+  w.dress = extra ? (extra.surround ? 1 : 0) + (extra.sgraffito ? 2 : 0) : 0;
   windows(w, f, plan);
+  w.dress = 0;
   w.pale = w.color.clone().lerp(WHITE, .35);
   if (street || w.kind === 2) cornice(w, base);
   if (!w.house.u.roofSteps && street && look.crown !== 'f' && len > 3) crown(w);
-  if (front) { mouldings(w, f, plan); hangBalconies(w, f, plan); }
+  if (front) { mouldings(w, f, plan); hangBalconies(w, f, plan, extra.persiana); }
 }
 function windows(w, { base, floors, high, first }, plan) {
   const { len, hi, bay, bays, look } = w;

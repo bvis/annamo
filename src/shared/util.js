@@ -20,7 +20,7 @@ export const SMALL = 1;
 export const aside = o => { if (REACH.light) o.layers.set(SMALL); return o; };
 /** Up to here (metres) small things throw a shadow with less detail. */
 const SHADE = MOBILE ? 18 : 45;
-export function scatter(scene, geo, mat, rows, { cell = 200, far = 300, shadow = true, lod = null } = {}) {
+export function scatter(scene, geo, mat, rows, { cell = 200, far = 300, shadow = true, lod = null, under = 0 } = {}) {
   if (!rows.length) return () => {};
   // Smaller squares leave out more of what is behind the rider or outside the shadows, for a few more draw calls.
   // Where a coarser shape takes over, the size of the square also decides how near, so those stay.
@@ -44,9 +44,10 @@ export function scatter(scene, geo, mat, rows, { cell = 200, far = 300, shadow =
       m.castShadow = shadow; if (mat.shade) m.customDepthMaterial = mat.shade; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; if (slight) aside(m); scene.add(m); return m;
     };
     const near = make(geo), c = near.boundingSphere;
-    out.push({ near, low: lod ? make(lod.geo) : null, x: c.center.x, z: c.center.z, r: c.radius });
+    out.push({ near, low: lod ? make(lod.geo) : null, y: c.center.y, x: c.center.x, z: c.center.z, r: c.radius });
   }
-  return (x, z) => { for (const c of out) { const d = Math.hypot(x - c.x, z - c.z) - c.r, n = d < far * REACH.k; c.near.visible = n; if (small && shadow) c.near.castShadow = d < SHADE; if (c.low) c.low.visible = !n && d < (lod.far ?? 1e9); } };
+  /* `under`: what lies on roofs is drawn only this far for an eye below it, which sees little past the parapets. */
+  return (x, z, y) => { for (const c of out) { const d = Math.hypot(x - c.x, z - c.z) - c.r, n = d < (under && y < c.y - 3 ? under : far) * REACH.k; c.near.visible = n; if (small && shadow) c.near.castShadow = d < SHADE; if (c.low) c.low.visible = !n && d < (lod.far ?? 1e9); } };
 }
 
 /** The scanned surfaces that everything is built with. */

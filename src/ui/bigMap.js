@@ -108,7 +108,7 @@ class BigMap {
   catalog() { const n = this.city.metro.length; if (this.known !== n) { this.known = n; this.places = buildPlaces(this.city); } return this.places; }
   clearSearch() { this.search.value = ''; this.hits = []; this.chosen = -1; this.hint.hidden = false; }
   find() {
-    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, 8, this.me) : []; this.chosen = this.hits.length ? 0 : -1;
+    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^launch$/i.test(q) ? Infinity : 8, this.me) : []; this.chosen = this.hits.length ? 0 : -1;
     this.hint.hidden = !!q; this.listHits();
   }
   listHits() {
