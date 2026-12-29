@@ -141,6 +141,10 @@ export async function forCity(id) {
          bot for /xmlrpc.php and the like reaches the code, and Workers Issues takes them for trouble and sends an email. */
       if(city.site.reports) writeFileSync(join(out,'404.html'),`<!doctype html><meta charset="utf-8"><title>Not found</title><p>Nothing here. <a href="/">${city.facts.GAME}</a>\n`);
       await keepApart(id,out);
+      // Built by `cf`, the page is not in dist/, where the previews of cities without a Worker were put (tools/previews.mjs).
+      if(home && out!==join(ROOT,outDir(id))) for(const g of await (await import('./previews.mjs')).guests()) {
+        if(existsSync(join(ROOT,outDir(id),g))) cpSync(join(ROOT,outDir(id),g),join(out,g),{recursive:true});
+      }
     }
   };
   return {
