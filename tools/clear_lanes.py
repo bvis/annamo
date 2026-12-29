@@ -56,6 +56,38 @@ def shape(kind,r,x,z):
     if kind in ROUND: return Point(x,z).buffer(ROUND[kind],quad_segs=2)
     if kind=='stairs': w,h={'stairs':(2.35,1.3),'lift':(1.02,1.02),'post':(.1,.1)}[r[8]]; return rect(x,z,-r[7],-w,w,-h,h)
     l,w=SIZE[kind]; return rect(x,z,r[2],-l/2,l/2,-w/2,w/2)
+# ---- shelters and posts stand square to the street they serve: not along the cut corner of a crossing, nor mirrored by a cross street
+EDGE=[]; ways=json.load(open(WORLD+'buses.json'))['paths']
+for k,t in W.items():
+    o=org(k)
+    for e in t.get('edges',[]):
+        if not(len(e)>8 and e[8]): EDGE+=[(a,b) for q in[run(e[5],o)] for a,b in zip(q,q[1:]) if math.dist(a,b)>.5]
+ROUTE=[(a,b) for p in ways for q in[np.array(p,float).reshape(-1,2).cumsum(0)/10] for a,b in zip(q,q[1:]) if math.dist(a,b)>.5]
+ET,RT=(STRtree([LineString(a) for a in v]) for v in(EDGE,ROUTE))
+def beside(p,a,b): u=b-a; l=math.hypot(*u); f=min(1,max(0,(p-a)@u/l**2)); q=a+f*u; return math.dist(p,q),q,math.atan2(u[1],u[0])
+def apart(a,b): d=(a-b)%math.pi; return min(d,math.pi-d)
+def street(p):
+    """The way of the street a stop at p serves, and the way from p to its middle: the street where a bus passes with the stop on its right, else the nearest."""
+    P=Point(*p); edges=[beside(p,*EDGE[i]) for i in ET.query(P,predicate='dwithin',distance=25)]; found=[]
+    for i in RT.query(P,predicate='dwithin',distance=18):
+        d,q,a=beside(p,*ROUTE[i])
+        if math.cos(a)*(p[1]-q[1])-math.sin(a)*(p[0]-q[0])>0: found+=[(e[0],e) for e in edges if apart(e[2],a)<.26 and math.dist(e[1],q)<8]
+    d,q,a=min(found or [(e[0],e) for e in edges],key=lambda f:f[0],default=(0,(0,None,None)))[1]
+    if a is None: return None
+    n=np.array([-math.sin(a),math.cos(a)]); return a,n if (q-p)@n>0 else -n
+SKEW=math.radians(8); turned={}
+for k,t in W.items():
+    for kind in('bus','flag'):
+        for r in t.get('things',{}).get(kind,[]):
+            v=street(org(k)+np.array(r[:2])/10)
+            if not v: continue
+            a,(tx,tz)=v
+            if kind=='bus':   # its long side along the street, its back away from it
+                if apart(r[2],a)>SKEW: turned[id(r)]=(k,r,r[2:4]); r[2:4]=round(a,2),1 if -tx*math.sin(a)+tz*math.cos(a)>0 else -1
+            else:             # a post's -z looks at the road
+                yaw=math.atan2(-tx,-tz)
+                if apart(r[2],yaw)>SKEW: turned[id(r)]=(k,r,r[2:3]); r[2]=round(yaw,2)
+
 METRO=json.load(open(WORLD+'metro.json')); CITY=json.load(open(WORLD+'city.json')); OB=[]   # kind, square, its row, the list it is in
 for k,t in W.items():
     for kind,l in t.get('things',{}).items():
@@ -181,7 +213,8 @@ def stand_bank(bank):
             else:
                 return new
     return []
-moved={}; drop=set(); far=C.defaultdict(list); dirty=set(); docks={}; todo=np.flatnonzero(bad&(KIND!='bins'))
+swung=np.array([kind=='bus' and id(r) in turned for kind,_,r,_ in OB]); stat['turned to the street: shelters']=int(swung.sum()); stat['turned to the street: posts']=len(turned)-int(swung.sum())
+moved={}; drop=set(); far=C.defaultdict(list); dirty={k for k,_,_ in turned.values()}; docks={}; todo=np.flatnonzero((bad|swung)&(KIND!='bins'))
 if CHECK: todo=[]
 ORDER=dict(dock=0,bus=1,stairs=1,signal=2,lamp=3,tree=4); botany=json.load(open(WORLD+'botany.json'))
 for i in sorted(todo,key=lambda i:ORDER.get(OB[i][0],5)):
@@ -193,7 +226,7 @@ for i in sorted(todo,key=lambda i:ORDER.get(OB[i][0],5)):
         q=q and (q[1]-x,q[2]-z)
     else:
         tough=kind not in LONG; most=dict(bus=9,tree=2.6,lamp=6,signal=8,sign=6,stairs=9,bins=6,rack=6).get(kind,4) if tough else 1.2
-        if not lane: most=min(most,3)
+        if not lane and not swung[i]: most=min(most,3)
         q=nearest(kind,k,G[i],p,most,i,kind not in ROADSIDE)
         if q is not None: new=[*r]; j=5 if kind=='stairs' else 0; u=1 if kind=='stairs' else 10; new[j]=round(r[j]+q[0]*u,2) if u==1 else round(r[j]+q[0]*10); new[j+1]=round(r[j+1]+q[1]*u,2) if u==1 else round(r[j+1]+q[1]*10)
     if q is None:
