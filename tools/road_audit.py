@@ -26,7 +26,9 @@ def main(write):
     lanes=[]
     for f in files:
         for name,t in json.loads(f.read_text()).items():
-            for _,_,one,width,street,path,offsets in t.get('edges',[]):
+            for e in t.get('edges',[]):
+                if len(e)>8 and e[8]: continue   # the Rondas and tunnels run on another level
+                street,path,offsets=e[4:7]
                 if not street or len(path)<4: continue
                 line=LineString(ring(path,origin(name)))
                 if line.length<80: continue

@@ -60,3 +60,11 @@ def test_road_audit_reads_and_writes_the_same_steps():
 @pytest.mark.parametrize('script',PACKERS)
 def test_a_ring_too_small_to_pack_is_left_out(script):
     assert helper(script,'pack')(Polygon([(400,-400),(400.01,-400),(400.01,-399.99)]),ORIGIN) is None
+
+def test_road_audit_reads_edges_with_more_to_say(tmp_path,monkeypatch,capsys):
+    import road_audit as R
+    (tmp_path/'public/world').mkdir(parents=True)
+    street=[1,1,1,100,'Street',[100,100,900,0],[0]]; tunnel=street+[0,1]
+    (tmp_path/'public/world/0_0.json').write_text(json.dumps({'0_0':{'edges':[street,tunnel]}}))
+    monkeypatch.chdir(tmp_path); R.main(False)
+    assert capsys.readouterr().out.startswith('1 lane paths checked')
