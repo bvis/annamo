@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fill, load } from '../tools/city.mjs';
-import { spotLink, issueLink } from '../src/feedback.js';
-import { REPO } from '../src/repo.js';
+import { spotLink, issueLink } from '../src/ui/feedback.js';
+import { REPO } from '../src/shared/repo.js';
 
 test('The link leads back to the same spot, without other settings',()=>{
   const u=new URL(spotLink('https://example.com/game/?bench&q=low#a',{x:1130.04,z:-2270.26,yaw:-.571,hour:17.04}));

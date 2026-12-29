@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { HIGH, WIDE, placeStops, sheet, waiting } from '../src/stopPlaces.js';
+import { HIGH, WIDE, placeStops, sheet, waiting } from '../src/transit/stopPlaces.js';
+import { squares } from './support.mjs';
 
-const dir = new URL('../public/world/', import.meta.url), tiles = Object.assign({}, ...readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(f => JSON.parse(readFileSync(new URL(f, dir)))));
+const tiles = Object.fromEntries(squares());
 const all = kind => Object.entries(tiles).flatMap(([k, t]) => { const [i, j] = k.split('_').map(Number); return (t.things?.[kind] ?? []).map(r => [r[0] / 10 + i * 400, r[1] / 10 + j * 400, ...r.slice(2)]); });
 test('bus stops without a shelter are posts, in the old town above all', () => {
   const posts = all('flag'), shelters = all('bus'), near = (l, x, z) => l.some(r => Math.hypot(r[0] - x, r[1] - z) < 4);

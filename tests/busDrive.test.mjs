@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import {steer,cornering,room,FRONT,BASE} from '../src/busDrive.js';
-import {Transit,point} from '../src/transit.js';
-import {fill,F,SIDE} from '../src/pavement.js';
+import {steer,cornering,room,FRONT,BASE} from '../src/traffic/busDrive.js';
+import {Transit,point} from '../src/transit/transit.js';
+import {fill,F,SIDE} from '../src/street/pavement.js';
+import { metres, world } from './support.mjs';
 
 const route=[[0,0,0],[80,0,80],[80,80,160]]; // east, then south: a right turn
 const none=()=>false;
@@ -61,16 +61,15 @@ test('It skips outside swing-out when a kerb borders the bend and avoids spawnin
 });
 
 test('Real V5 and 65 corridors stay off the kerb on shipped tiles',()=>{
-  const abs=r=>{ const o=new Array(r.length); let x=0,z=0; for(let i=0;i<r.length;i+=2){ x+=r[i]; z+=r[i+1]; o[i]=x*.1; o[i+1]=z*.1; } return o; };
   const tiles=new Map();
   const getTile=(i,j)=>{
     const k=i+','+j; if(tiles.has(k)) return tiles.get(k);
-    let file; try{ file=JSON.parse(readFileSync(new URL(`../public/world/${i>>1}_${j>>1}.json`,import.meta.url))); }catch{ tiles.set(k,null); return null; }
+    let file; try{ file=world(`${i>>1}_${j>>1}.json`); }catch{ tiles.set(k,null); return null; }
     const R=file[i+'_'+j]; if(!R){ tiles.set(k,null); return null; }
     const ox=i*400, oz=j*400, mask=new Uint8Array(SIDE*SIDE), edges=[];
-    for(const p of R.raised??[]) fill(mask,p.map(abs));
+    for(const p of R.raised??[]) fill(mask,p.map(metres));
     for(const [,,ow,w,,pts,lan] of R.edges??[]){
-      const P=abs(pts), p=[]; let L=0;
+      const P=metres(pts), p=[]; let L=0;
       for(let m=0;m<P.length;m+=2){ const x=P[m]+ox, z=P[m+1]+oz; if(p.length) L+=Math.hypot(x-p.at(-1)[0],z-p.at(-1)[1]); p.push([x,z,L]); }
       if(L<.5) continue;
       const X=p.map(q=>q[0]), Z=p.map(q=>q[1]);
@@ -81,7 +80,7 @@ test('Real V5 and 65 corridors stay off the kerb on shipped tiles',()=>{
   };
   const raised=(x,z)=>{ const t=getTile(Math.floor(x/400),Math.floor(z/400)); if(!t) return false; return t.mask[Math.min(SIDE-1,Math.max(0,Math.floor((z-t.oz)*F)))*SIDE+Math.min(SIDE-1,Math.max(0,Math.floor((x-t.ox)*F)))]>0; };
   const near=(x,z)=>{ const i0=Math.floor(x/400), j0=Math.floor(z/400), out=[]; for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ const t=getTile(i0+di,j0+dj); if(t) out.push(...t.edges); } return out; };
-  const data=JSON.parse(readFileSync(new URL('../public/world/buses.json',import.meta.url)));
+  const data=world('buses.json');
   const net=new Transit(data);
   for(const [label,pathIdx,s0,s1,limit] of [['V5',158,5025,5385,.10],['65',88,12065,12425,.03]]){
     const pts=net.paths[pathIdx], c={s:s0,v:8}; let steps=0, kerb=0;

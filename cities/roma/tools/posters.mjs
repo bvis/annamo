@@ -1,4 +1,4 @@
-/* Paints the made-up posters of the bus shelters: 15 drawings in two colorways, in the grid src/shelterAds.js reads (5 by 6).
+/* Paints the made-up posters of the bus shelters: 15 drawings in two colorways, in the grid src/street/shelterAds.js reads (5 by 6).
    Usage: node cities/roma/tools/posters.mjs [preview.png]. Writes cities/roma/tex/shelterAds.webp. Brands and events are invented. */
 import {readFileSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';

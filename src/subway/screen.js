@@ -1,5 +1,5 @@
 /* From the scene below ground to the screen: smooth edges, a little glow round the tubes, film tones. */
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 export function screen(renderer) {
   const gl = renderer.getContext(), half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); if (!half) return (scene, cam) => { renderer.setRenderTarget(null); renderer.render(scene, cam); };
   const size = new THREE.Vector2(), o = { type: THREE.HalfFloatType, generateMipmaps: false }, full = new THREE.WebGLRenderTarget(4, 4, { ...o, samples: 4 }), small = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false }));

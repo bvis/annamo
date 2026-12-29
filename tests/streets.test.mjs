@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
 import {readFileSync} from 'node:fs';
-import {crossings,progress,lane} from '../src/streets.js';
-import {bend,streetPoses,variants,POSE_COUNT,WAIT_UMBRELLA,UMBRELLA,poseRow} from '../src/poses.js';
-import {grip} from '../src/umbrella.js';
+import {crossings,progress,lane} from '../src/shared/streets.js';
+import {bend,streetPoses,variants,POSE_COUNT,WAIT_UMBRELLA,UMBRELLA,poseRow} from '../src/people/poses.js';
+import {grip} from '../src/people/umbrella.js';
 
 test('zebra crossings wait through vehicle green and clear on red',()=>{
   const bars=Array.from({length:18},(_,i)=>[i,-2,i,2]);
@@ -55,7 +55,7 @@ test('central Barcelona tiles contain usable lanes and signalled crossings',()=>
   assert.ok(walks>0 && riders>0);
 });
 
-import {DODGE,SIT} from '../src/poses.js';
+import {DODGE,SIT} from '../src/people/poses.js';
 
 test('bench wrists rest near the thighs and every walker has a landing pose',()=>{
   const {people,frames}=JSON.parse(readFileSync('public/models/people.json'));

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {pieces,spot,curve,onward,Cyclists} from '../src/cycling.js';
+import {pieces,spot,curve,onward,Cyclists} from '../src/traffic/cycling.js';
+import { chance } from './support.mjs';
 
 const far={x:1e4,z:0,yaw:0,v:0,h:0};
-const random=(s=7)=>()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
 const alone=(all,p,s,top=5)=>{
-  const c=new Cyclists(0,1e6,random());
+  const c=new Cyclists(0,1e6,chance());
   c.lanes(all,1);
   const [x,z,dx,dz]=spot(p,s);
   c.list.push({p,s,x,z,dx,dz,way:null,then:null,off:0,v:top,top,seed:.5,gone:0,yaw:Math.atan2(-dx,-dz)});
@@ -54,7 +54,7 @@ test('Real streets: riders cover ground, seldom turn round and stay together wit
       all.push(...pieces((t.cycle??[]).map(abs),i*400,j*400,(t.stop??[]).map(abs).map(([a,b,c,d])=>[(a+c)/2,(b+d)/2])));
     }
   }
-  const c=new Cyclists(12,125,random()), me={x:-205,z:-17,yaw:0,v:0,h:0};
+  const c=new Cyclists(12,125,chance()), me={x:-205,z:-17,yaw:0,v:0,h:0};
   c.lanes(all,1);
   let turns=0, on=0, moved=0;
   for(let i=0;i<30*240;i++){

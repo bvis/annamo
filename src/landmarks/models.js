@@ -1,6 +1,6 @@
 import { THREE, patch } from './kit.js';
-import { grain } from '../textures.js';
-import { bytes, fetchModel } from '../packed.js';
+import { grain } from '../buildings/textures.js';
+import { bytes, fetchModel } from '../shared/packed.js';
 /* Monuments that are not drawn here but come from open models, made light by tools/models/monuments.mjs. A rough shape of each is part of the
    game and always stands. The fine one is fetched when somebody comes near, and shown only that near. */
 

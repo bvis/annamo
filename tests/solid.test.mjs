@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {overlap,Bodies,meets,clearway,insist,tramDanger} from '../src/solid.js';
-import {setRails,walksRails} from '../src/stands.js';
+import {overlap,Bodies,meets,clearway,insist,tramDanger} from '../src/traffic/solid.js';
+import {setRails,walksRails} from '../src/transit/stands.js';
 
 const car=(x,z,yaw=0)=>({x,z,y:0,yaw,half:2,w:1.8});
 

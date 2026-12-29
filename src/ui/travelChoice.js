@@ -1,0 +1,70 @@
+import { WORDS } from '#city/facts';
+import { switchTravel, travel } from '../player/travel.js';
+
+const GO = { foot: 'on foot', bike: 'by bicycle', scooter: 'by scooter', car: 'by car' };
+
+/** What one travels by. `game` holds the parts that are made later. */
+export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say, post }, game) {
+  const selector = $('#travel'), lines = $('#lines'), label = $('#travelLabel');
+  const takeoff = $('#takeoff'), lift = $('#lift'), instruments = $('#flightInfo');
+
+  /** Off the roof or out of the air, unless one stays on the roof on foot or with the glider. */
+  function comeDown(staysUp) {
+    if (staysUp) return;
+    if (me.roof) flight.descend();
+    else if (me.travel === 'glider') flight.clear();
+  }
+  function choose(id) {
+    if (!Object.hasOwn(travel, id)) id = 'scooter';
+    if (me.travel === 'aranya' && me.h > .5) Object.assign(me, trip.safe); // from the roofs back to the street
+    const staysUp = me.roof && (id === 'foot' || id === 'glider');
+    comeDown(staysUp);
+    const height = me.h, swings = id === 'aranya';
+    switchTravel(me, id);
+    if (staysUp) me.h = height;
+    else lift.hidden = instruments.hidden = true;
+    if (id === 'glider' || swings) {
+      way.stopPilot();
+      trip.view ||= 1; // neither is seen by the rider's own eyes at first
+    }
+    if (id !== 'glider') takeoff.hidden = true;
+    selector.value = id;
+    lines.hidden = !swings;
+    if (swings) aranya.start();
+    else tiles.aloft(!!me.roof);
+    label.textContent = id === 'scooter' ? '' : ' · ' + travel[id].label;
+  }
+
+  /** Why one cannot change to `id` now: what to say about it. */
+  function obstacle(id) {
+    if (game.below.on) return ['On foot', 'Whatever you ride waits upstairs'];
+    if (game.onboard.aboard) return ['On board', 'Get off first'];
+    if (game.bench || me.travel === id || !['menu', 'ride'].includes(trip.mode)) return [];
+    if (me.flight || flight.running) return ['Land or return to launch first'];
+    const { courier } = game;
+    if (!courier || courier.may(id)) return null;
+    return ['You have a parcel', id === 'aranya' ? `${WORDS.swinger} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`];
+  }
+  function change(id) {
+    const why = obstacle(id);
+    if (why) {
+      if (!why.length) return;
+      selector.value = me.travel;
+      say(...why);
+      return;
+    }
+    choose(id);
+    game.riding.forgetTrick();
+    game.look.x = game.look.y = 0;
+    game.camera.snap();
+    post?.cut();
+    if (id === 'glider') game.hints.flight();
+    else say(travel[id].label);
+    if (id === 'aranya') setTimeout(game.hints.ride, 1500);
+  }
+  selector.onchange = () => {
+    change(selector.value);
+    selector.blur();
+  };
+  return { choose, change };
+}

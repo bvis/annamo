@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {neighbourhood,aerial} from '../src/aerial.js';
+import {neighbourhood,aerial} from '../src/buildings/aerial.js';
 
 const lot=[4000,0,100,0,0,100,-100,0];
 const yard=[4020,20,60,0,0,60,-60,0];

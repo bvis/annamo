@@ -1,11 +1,12 @@
 /* What is drawn by hand north of Prati and the Villa Borghese: the stadiums of the Foro Italico, the halls of the Auditorium, the Mosque, the
    fairy palaces of the Coppedè, bridges, and the towers of Monte Mario. Where things stand and how high the houses are comes from the
    regional map and OpenStreetMap; the stadiums' sections, fronts and all detail are by eye. */
-import { THREE, Sheet, drum, box, cap, rod, tint } from '../../src/landmarks/kit.js';
+import { THREE, Sheet, drum, box, cap, rod, tint, largest } from '../../src/landmarks/kit.js';
 import { leaning } from './appia.js';
 import { BRONZE, LEAD, MARBLE, PALE, TILE, TRAVERTINE, all, clad, column, facing, figure, front, gable, once, place, plain, street, tower } from './centro.js';
-import { shapeFrom } from '../../src/propGeometry.js';
-import { closed, footings, modern, pierced, plainBrick, slab } from './east.js';
+import { shapeFrom } from '../../src/shared/propGeometry.js';
+import { footings, modern, pierced, plainBrick, slab } from './east.js';
+import { circle, outward, sidesOf } from '../../src/shared/ring.js';
 
 // ---- rings: a stadium is a few of them, one above the other
 /** Points on an oval in its own axes: across, along, how square it is, and a height. */
@@ -67,7 +68,7 @@ const HALL = [400, -2358], palazzetto = { build(w, units) {
 // ---- Renzo Piano's three halls: beetles of lead over walls of thin brick
 const beetle = rise => ({ build(w, units) {
   w.clad(units, plainBrick(), u => u.h * .5); for (const u of units) {
-    let A = 0; u.ring.forEach((p, i) => { const q = u.ring[(i + 1) % u.ring.length]; A += p[0] * q[1] - q[0] * p[1]; }); const r = A > 0 ? u.ring : [...u.ring].reverse(), H = u.h * rise, ring = (k, y) => r.map(([a, b]) => [u.x + (a - u.x) * k, y, u.z + (b - u.z) * k]);
+    const r = outward(u.ring), H = u.h * rise, ring = (k, y) => r.map(([a, b]) => [u.x + (a - u.x) * k, y, u.z + (b - u.z) * k]);
     const L = [[1.09, .34], [1.12, .48], [1.05, .68], [.86, .85], [.6, .95], [.28, .995], [.02, 1]].map(([k, y]) => ring(k, H * y)); for (let i = 1; i < L.length; i++) w.add(skin(L[i - 1], L[i], i % 2 ? '#87898a' : '#939595')); w.add(skin(L[0], ring(.98, H * .4), '#5b4636'));
   }
 } });
@@ -116,7 +117,7 @@ const ribbon = once(() => { const s = new Sheet(18, 8, 30); s.r(0, 0, 18, 8, '#c
 const loggia = once(() => { const s = new Sheet(4.4, 3.4, 50); s.r(0, 0, 4.4, 3.4, '#4a565d').r(0, 0, 4.4, 1.15, '#ebe7dc').r(0, 3.1, 4.4, .3, '#ebe7dc').r(0, 0, .3, 3.4, '#ddd8cb').r(2.3, 1.15, .1, 2, '#c9c5ba'); s.tall = true; return s; });
 const bare = once(() => { const s = new Sheet(8, 6, 40); s.r(0, 0, 8, 6, '#b3aea2').stains(16, .1); for (let y = 1; y < 6; y++) s.r(0, y, 8, .03, 'rgba(50,46,40,.3)'); for (const x of [0, 4]) s.r(x, 0, .5, 6, '#a29d91'); s.tall = true; return s; });
 /** Vignola's little church of 1553, the first with an oval dome. */
-const vignola = { build(w, units) { const u = units.reduce((a, b) => b.area > a.area ? b : a); w.clad(units, modern[0](), v => v === u ? 9.4 : v.h).roofs(units, v => v === u ? 9.4 : v.h, PALE); w.add(drum(1, 1, 2.6, 0, 0, 0, '#ddd2bb', 24).scale(5.6, 1, 4.6).translate(u.x, 9.3, u.z), cap(1, 2.6, 0, 0, 0, LEAD, 24).scale(5.6, 1, 4.6).translate(u.x, 11.9, u.z)); } };
+const vignola = { build(w, units) { const u = largest(units); w.clad(units, modern[0](), v => v === u ? 9.4 : v.h).roofs(units, v => v === u ? 9.4 : v.h, PALE); w.add(drum(1, 1, 2.6, 0, 0, 0, '#ddd2bb', 24).scale(5.6, 1, 4.6).translate(u.x, 9.3, u.z), cap(1, 2.6, 0, 0, 0, LEAD, 24).scale(5.6, 1, 4.6).translate(u.x, 11.9, u.z)); } };
 
 export const NORTH = Object.fromEntries([
   [2755331, palazzetto], [327457, beetle(1.5)], [8134972, beetle(1.25)], [4024382, beetle(1.3)], [2074420, mosque], [277572, minaret], [300345, clad(bare, '#a9a498')], [6585516, clad(ribbon, '#d3d1cb')], [1482515, solar], [3738213, clad(loggia, '#cfcabd')], [2606010, clad(ministry, '#cfc7b6')], [8236791, clad(modern[0], '#c4bba9')], [7950492, vignola],
@@ -124,7 +125,7 @@ export const NORTH = Object.fromEntries([
   front(8194906, [.15, .99], 34, 0), front(8316191, [.63, .78], 30, 1), front(6575419, [-.13, -.99], 30, 0), front(7913417, [.3, .95], 24, 1), front(6031658, [.6, -.8], 24, 2), front(4595859, [.82, .58], 26, 0), front(6024354, [-1, 0], 20, 1), front(5574177, [.3, -.95], 26, 2), front(6179892, [.37, .93], 26, 1), front(7213241, [-.73, -.69], 30, 0), plain(5941992, 0), plain(3799573, 1), plain(6796684, 2), plain(568007, 0), plain(2087861, 1), plain(4801372, 0),
 ]);
 
-const around = (F, a, b, k, n = 24) => closed(oval(a, b, 0, k, n).map(([u, , v]) => place(F, [u, v]))), ring = ([x, z], r) => closed(Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]));
+const around = (F, a, b, k, n = 24) => sidesOf(oval(a, b, 0, k, n).map(([u, , v]) => place(F, [u, v]))), ring = (p, r) => sidesOf(circle(...p, r, 10));
 export const BARRIERS = [...around(OLIMPICO, 116, 150, 2.2), ...around(MARMI, 53, 110, 2.6), ...around(PIETRANGELI, 31, 50, 6), ...around(CENTRALE, 31, 43, 4), ...around(FLAMINIO, 66, 90, 3.4), ...ring(MONOLITH, 6), ...ring(GLOBE, 7), ...ring(POOL, 7), ...ring(FROGS, 4.6), ...ring(MADONNA, 4.6), ...MASTS.flatMap(([x, z]) => ring([x, z], 4)), ...footings(ARCO, 12.4, [[0, 3.9]], 5.2), ...footings(TORRETTA, 12.2, [[0, 2.5]], 4.3)];
 
 export function north(stand) {

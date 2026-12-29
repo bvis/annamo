@@ -1,6 +1,6 @@
 /* The two vans, sculpted here from common panel van dimensions: node tools/models/vans.mjs (needs `meshoptimizer`)
    Writes public/models/van.json (a low roof with side windows) and highVan.json (a tall box, windows at the cab only).
-   Ahead is -z, the ground is y = 0, lengths are metres. Axles match src/rolling.js. */
+   Ahead is -z, the ground is y = 0, lengths are metres. Axles match src/traffic/rolling.js. */
 import * as T from 'three';
 import {write} from './shapes.mjs';
 import {clamp, meet, polygon, roundRect, sculpt, slope, soften} from './sculpt.mjs';

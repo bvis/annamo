@@ -15,7 +15,7 @@ try {
  await t.route('**/preview.html',r=>r.fulfill({contentType:'text/html',body:'<canvas></canvas>'}));
  await t.goto(server.resolvedUrls.local[0]+'preview.html');
  await t.evaluate(async()=>{
-  const {nativeRenderer}=await import('/src/gpu.js'), {THREE:T}=await import('/src/util.js');
+  const {nativeRenderer}=await import('/src/render/gpu.js'), {THREE:T}=await import('/src/shared/util.js');
   const r=await nativeRenderer(document.querySelector('canvas'));
   r.setSize(128,96);
   const scene=new T.Scene(), cam=new T.PerspectiveCamera(60,1,.1,100);
@@ -30,9 +30,9 @@ try {
   const tex=new T.DataTexture(new Uint8Array(64).fill(125),4,4);tex.needsUpdate=true;
   const arr=new T.DataArrayTexture(new Uint8Array(128).fill(130),4,4,2);arr.needsUpdate=true;
   const night={value:.6};
-  const {loadDisplays}=await import('/src/displays.js');
+  const {loadDisplays}=await import('/src/buildings/displays.js');
   await loadDisplays(true);
-  if(!(await import('/src/displays.js')).hasHomes()) throw Error('Interior sheets did not load');
+  if(!(await import('/src/buildings/displays.js')).hasHomes()) throw Error('Interior sheets did not load');
   const std=()=>new T.MeshStandardMaterial();
   const wall=std();wall.fronts={s:{n:2,col:arr,mat:arr},layout:{store:1,plain:2},night,kinds:[0,1]};
   wall.lamps={tex,wall:true,TILE:400,lampLevel:night,wet:{uWet:night}};
@@ -41,22 +41,22 @@ try {
   const m=std();m.map=tex;m.signLight={night,cityHour:night,letters:true};put({glow:1,hours:1},m);
   const plate=std();plate.map=tex;plate.plate={night};put({cell:4},plate);
   for(const kind of ['dog','bird','lead']){const m=std();m.creature=kind;m.wag=night;put({aRig:4,iD:4,iA:3,iB:3,iS:1},m);}
-  const {sway}=await import('/src/breeze.js');
+  const {sway}=await import('/src/sky/breeze.js');
   for(const part of ['stem','crown','palm']){
     const m=sway(std(),part), o=put({aHinge:4,aBend:4},m), many=new T.InstancedMesh(o.geometry,m,2);
     scene.remove(o); for(const i of [0,1]) many.setMatrixAt(i,new T.Matrix4().makeTranslation(i,0,0)); scene.add(many);
   }
   const tram=std();tram.tramSection={section:0,logo:tex};put({pane:1},tram);
   const r1=new T.MeshPhysicalMaterial(); r1.userData={uPaint:{value:new T.Color()},uOn:{value:new T.Vector2()}};r1.busBody=true;r1.defines.DRIVEN=1;put({color:3,spin:4,lock:2,axle:3,mt:4},r1);
-  const {dressSea,U}=await import('/src/water.js');
+  const {dressSea,U}=await import('/src/nature/water.js');
   U.uRip.value=U.uShore.value=tex;
   for(const fan of [true,false]) put({},dressSea(std(),{},true,fan));
-  const {makeStorm}=await import('/src/storm.js');
+  const {makeStorm}=await import('/src/sky/storm.js');
   const storm=makeStorm(scene);
   storm.strike(new T.Vector3());storm.step(1,cam,96);
   const bolt=r.library.fromMaterial(storm.mesh.material);
   if(bolt.blending!==T.CustomBlending || bolt.blendDst!==T.OneFactor) throw Error('Lightning must add light');
-  const {makeRain}=await import('/src/weather.js');
+  const {makeRain}=await import('/src/sky/weather.js');
   const rain=makeRain(scene,true); rain.mesh.visible=true;rain.mesh.geometry.instanceCount=1;
   scene.add(new T.HemisphereLight());
   r.carve(r,{},tex,256);

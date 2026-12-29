@@ -1,10 +1,10 @@
-import { Work } from './kit.js';
+import { Work, largest } from './kit.js';
 import { parish, newMarket } from './common.js';
-import { CHURCH } from '../places.js';
+import { CHURCH } from '../buildings/places.js';
 import { LANDMARKS, SPARE, covered } from '#city/scenery';
 /* Houses drawn one by one. Which ones, and by whom, is written in cities/<city>/landmarks.js. */
 const cen = r => { let a = 0, x = 0, z = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; z += (p[1] + q[1]) * c; } return a ? [x / a / 3, z / a / 3, Math.abs(a / 2)] : [...r[0], 0]; };
 const HIDDEN = { build() {} };
 /** The parts of a tile's houses that are drawn here: they keep their walls to bump into, and nothing else. */
 export function claim(W, ox, oz, places) { const out = new Map(); for (const u of W.units) { const r = u.rings[0]; let mx = 0, mz = 0; for (let i = 0; i < r.length; i += 2) { mx += r[i]; mz += r[i + 1]; } /* a house a hand-drawn model stands for, known by its place */ const all = covered(mx * 2 / r.length + ox, mz * 2 / r.length + oz) ? [HIDDEN] : [LANDMARKS[u.b] ?? []].flat(), P = places?.halls.get(u.b); if (!all.length && (!P || SPARE.has(u.b))) continue; const loop = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] + ox, r[i + 1] + oz]); return o; }, ring = loop(u.rings[0]), [x, z, area] = cen(ring), v = { b: u.b, h: u.h, base: u.base, ring, holes: u.rings.slice(1).map(loop), x, z, area, walls: u.walls.map(([a, b, c, d, lo, k]) => [a + ox, b + oz, c + ox, d + oz, lo, k]) }; const i = all.findIndex(L => !L.takes || L.takes(v)); if (all.length && i < 0) continue; const key = all[i]?.with ?? (i > 0 ? u.b + ':' + i : u.b); let c = out.get(key); if (!c) out.set(key, c = { set: new Set(), units: [], hall: all.length ? null : P, drawing: LANDMARKS[all[i]?.with] ?? all[i] }); c.set.add(u); c.units.push(v); } return out; }
-export function* erect(claims, group) { for (const [b, c] of claims) { const { units } = c, big = units.reduce((a, u) => u.area > a.area ? u : a, units[0]), w = new Work(units, big.base); c.hall ? (c.hall.kind === CHURCH ? parish : newMarket)(w, units, c.hall, b, c) : c.drawing.build(w, units); const g = group(big.base); w.done(g); g.updateMatrixWorld(true); yield 1; } }
+export function* erect(claims, group) { for (const [b, c] of claims) { const { units } = c, big = largest(units), w = new Work(units, big.base); c.hall ? (c.hall.kind === CHURCH ? parish : newMarket)(w, units, c.hall, b, c) : c.drawing.build(w, units); const g = group(big.base); w.done(g); g.updateMatrixWorld(true); yield 1; } }

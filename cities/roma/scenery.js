@@ -1,8 +1,8 @@
 /* What is drawn by hand for Rome this side of the river, and all together (the other side is in centro.js): the river's walls, quays and bridges, St Peter's Square. The great monuments are open models, see monuments.js. Outlines and
    most heights come from the regional map (river.json, and the houses' own volumes); everything above them is by eye. */
 import { THREE, Sheet, Work, drum, cap, box, ball, rod, tint, flat } from '../../src/landmarks/kit.js';
-import { H } from '../../src/land.js';
-import { SQUARE } from './facts.js';
+import { H } from '../../src/shared/land.js';
+import { BUSES, SQUARE, WORDS } from './facts.js';
 import { BARRIERS, CENTRO, centro, domed } from './centro.js';
 import { BARRIERS as SOUTHERN, SOUTH, south } from './south.js';
 import { BARRIERS as EASTERN, EAST, east } from './east.js';
@@ -10,30 +10,32 @@ import { APPIA, BARRIERS as FURTHER, appia } from './appia.js';
 import { BARRIERS as NORTHERN, NORTH, north } from './north.js';
 import { BARRIERS as RAILINGS, HOUSES, SIDES, monuments, replaced, settings } from './monuments.js';
 import RIVER from './river.json';
+import { ovalBadge } from '../../src/landmarks/busBadge.js';
 import { once } from '../../src/landmarks/once.js';
-import { insidePoints as inRing } from '../../src/ring.js';
-export * from '../../src/plainScenery.js';
+import { insidePoints as inRing, areaOf, sidesOf } from '../../src/shared/ring.js';
+import { nearestAlong, pieces } from '../../src/shared/line.js';
+export * from '../../src/landmarks/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
+export { DOORS, WINDOWS } from './windows.js';
 export { steps, taken } from './monuments.js';
+/** Only the city's own buses have a badge; those of private operators are bare. */
+export const BUS_BADGES = { [BUSES.operators.atac.color]: ovalBadge(WORDS.buses) };
 
 const TRAVERTINE = '#d8ccb2', PALE = '#e4dac4', BRONZE = '#4f5a4c';
 const street = (x, z) => H(x, z, 0); // the ground above the walls
-const solidRing = r => r.map((p, i) => [...p, ...r[(i + 1) % r.length]]);
-/** Long walls count in short pieces: they are looked up by the square their middle lies in. */
-const pieces = l => l.flatMap(([a, b, c, d]) => { const n = Math.ceil(Math.hypot(c - a, d - b) / 12); return Array.from({ length: n }, (_, i) => [a + (c - a) * i / n, b + (d - b) * i / n, a + (c - a) * (i + 1) / n, b + (d - b) * (i + 1) / n]); });
-const standing = l => l.flatMap(({ lo, hi, ...s }) => pieces([Object.values(s)]).map(p => Object.assign(p, { lo, hi })));
+const standing = l => l.flatMap(({ lo, hi, ...s }) => pieces(Object.values(s)).map(p => Object.assign(p, { lo, hi })));
 const round = (x, z, r, n = 8) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 6.2832), z + r * Math.sin(i / n * 6.2832)]);
 const BASIN = 59.8; // from the obelisk to the middle of each fountain, as mapped
-export const WALLS = pieces([...RIVER.walls.flatMap(solidRing), ...solidRing(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => solidRing(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN]).concat(standing(SIDES));
+export const WALLS = [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN].flatMap(s => pieces(s)).concat(standing(SIDES));
 
 // ---- the river
 const embankment = once(() => { const s = new Sheet(12, 14, 40); s.stone('#d2c7ae', 1.3, .6).r(0, 12.7, 12, .5, '#e0d6be').stains(40, .12); s.r(0, 0, 12, 2.2, 'rgba(60,62,42,.38)'); return s; });
-const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i + 1) % r.length], dx = c - a, dz = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - dx * t, z - b - dz * t); }));
+const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i + 1) % r.length], dx = c - a, dz = d - b, t = nearestAlong(x, z, a, b, dx, dz); return Math.hypot(x - a - dx * t, z - b - dz * t); }));
 function banks(w) {
   for (const r of RIVER.walls) {
-    let A = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length]; A += p[0] * q[1] - q[0] * p[1]; });
-    for (let [a, b, c, d] of pieces(solidRing(r))) {
+    const A = areaOf(r);
+    for (let [a, b, c, d] of sidesOf(r).flatMap(s => pieces(s))) {
       const L = Math.hypot(c - a, d - b); if (L < .05) continue; const s = A > 0 ? 1 : -1, n = [-(d - b) / L * s, 0, (c - a) / L * s], ex = (c - a) / L * .3, ez = (d - b) / L * .3;
       a += n[0] * .4 - ex; b += n[2] * .4 - ez; c += n[0] * .4 + ex; d += n[2] * .4 + ez; // it stands a little into the river, before the cut edge of the ground
       const y0 = street(a, b), y1 = street(c, d), top = .95, t = .7, X = -n[0] * t, Z = -n[2] * t;
@@ -63,9 +65,9 @@ const angel = (x, y, z, s, c, yaw) => [...statue(x, y, z, s, c, yaw), ...[-1, 1]
 // ---- St Peter's
 /** Bernini's arms: a roof on Tuscan columns, four deep in the oval, and saints along the edge. */
 function colonnade(w, units) {
-  const s = arcade(), top = 16.6; const area = r => r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+  const s = arcade(), top = 16.6;
   for (const u of units) {
-    w.clad([u], s, () => top, { from: () => 13.2 }); w.cap(u.ring, top, '#b7ab93', u.holes); w.cap(u.ring, 13.2, '#a79b84', u.holes); const S = Math.sign(area(u.ring));
+    w.clad([u], s, () => top, { from: () => 13.2 }); w.cap(u.ring, top, '#b7ab93', u.holes); w.cap(u.ring, 13.2, '#a79b84', u.holes); const S = Math.sign(areaOf(u.ring));
     for (const [deep, step] of [[1.5, 4.5], [6, 4.7]]) { let left = 1.5; u.ring.forEach(([a, b], i) => { const [c, d] = u.ring[(i + 1) % u.ring.length], L = Math.hypot(c - a, d - b); if (L < .1) return; const dx = (c - a) / L, dz = (d - b) / L, nx = -dz * S, nz = dx * S; for (; left < L; left += step) { const x = a + dx * left + nx * deep, z = b + dz * left + nz * deep; if (!inRing(u.ring, x, z) || away(u.ring, x, z) < deep - .3) continue; const g = H(x, z) - u.base; w.add(drum(.82, .7, 13.2 - g, x, g, z, PALE, 9), box(1.9, .5, 1.9, x, g + .3, z, PALE), box(1.75, .45, 1.75, x, 12.9, z, PALE)); if (deep < 2 && Math.round(left / step) % 2) w.add(...statue(x, top, z, .95, PALE, i)); } left -= L; }); }
   }
 }
@@ -104,7 +106,7 @@ export function skyline(scene) {
 /** Ten angels on the bridge before the castle. */
 function angels(w) {
   const at = [42, 703]; let r = null, b = 1e9; for (const q of RIVER.bridges) { const d = away(q, ...at); if (inRing(q, ...at) || d < b) { b = inRing(q, ...at) ? -1 : d; r = q; } } if (!r) return;
-  const s = solidRing(r).filter(([a, , , ]) => a === a).map(([a, c, d, e]) => ({ a: [a, c], b: [d, e], l: Math.hypot(d - a, e - c) })).filter(e => e.l > 6 && Math.abs(e.b[1] - e.a[1]) > Math.abs(e.b[0] - e.a[0]));
+  const s = sidesOf(r).filter(([a, , , ]) => a === a).map(([a, c, d, e]) => ({ a: [a, c], b: [d, e], l: Math.hypot(d - a, e - c) })).filter(e => e.l > 6 && Math.abs(e.b[1] - e.a[1]) > Math.abs(e.b[0] - e.a[0]));
   for (const side of [-1, 1]) { const P = s.filter(e => Math.sign((e.a[0] + e.b[0]) / 2 - at[0] - (((e.a[1] + e.b[1]) / 2 - at[1]) * SLANT)) === side); if (!P.length) continue; const z = P.flatMap(e => [e.a[1], e.b[1]]), z0 = Math.min(...z), z1 = Math.max(...z); for (let i = 0; i < 5; i++) { const Z = z0 + (z1 - z0) * (i + .5) / 5, e = P.find(e => (e.a[1] - Z) * (e.b[1] - Z) <= 0); if (!e) continue; const X = e.a[0] + (e.b[0] - e.a[0]) * (Z - e.a[1]) / (e.b[1] - e.a[1]); w.add(...angel(X + side * .2, street(X - side * 1, Z) + .9, Z, 1.15, '#ddd6c6', side < 0 ? 0 : Math.PI)); } }
 }
 const SLANT = 0.06;

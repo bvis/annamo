@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crown, farCrown } from '../src/crown.js';
-import { blow, sway } from '../src/breeze.js';
+import { crown, farCrown } from '../src/nature/crown.js';
+import { blow, sway } from '../src/sky/breeze.js';
 import { MeshStandardMaterial } from 'three';
 
 const KINDS=['round','wide','spire','pine'];

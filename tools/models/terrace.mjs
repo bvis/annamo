@@ -29,4 +29,4 @@ for(const file of [bin,cafe]){
  }
 }
 if(!out.bin || !out.table || !out.chair) throw Error('Missing street prop');
-fs.writeFileSync('src/terrace.json',JSON.stringify(out)+'\n');
+fs.writeFileSync('src/street/terrace.json',JSON.stringify(out)+'\n');

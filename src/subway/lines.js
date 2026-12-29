@@ -1,14 +1,10 @@
 /* The metro's lines as tools/metro_lines.py wrote them: which way the tracks run, and where a station lies along them. No drawing here. */
+import { along } from '../shared/line.js';
 /** The packed track as [x, z, metres so far]. */
 export function rail(delta) {
   const p = []; let x = 0, z = 0, d = 0;
   for (let i = 0; i < delta.length; i += 2) { x += delta[i] / 10; z += delta[i + 1] / 10; if (i) d += Math.hypot(delta[i], delta[i + 1]) / 10; p.push([x, z, d]); }
   return p;
-}
-/** A place on a track and the way it runs there: [x, z, ux, uz]. */
-export function along(p, d) {
-  let i = 1; while (i < p.length - 1 && p[i][2] < d) i++; const a = p[i - 1], b = p[i], l = b[2] - a[2] || 1, t = (d - a[2]) / l;
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / l, (b[1] - a[1]) / l];
 }
 /** Where a station lies on a line: its middle between the two tracks, the way the first of them runs, and what the map knows of
     its platforms. x runs along the tracks and z to the right of them, so the first track is the one on the right. */

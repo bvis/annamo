@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3} from 'three';
-import {Weather,wet} from '../src/weather.js';
-import {raised,grip} from '../src/umbrella.js';
+import {Weather,wet} from '../src/sky/weather.js';
+import {raised,grip} from '../src/people/umbrella.js';
 
 test('Rain draws in within seconds, and streets dry much more slowly',()=>{
   const w=new Weather();

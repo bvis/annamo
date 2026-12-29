@@ -1,7 +1,7 @@
 """Where the pigeons of each plaza gather. Usage: python tools/squares.py WORK [--write]
 A plaza is known by its street name in public/world and by the city's trees that have it for an address (Open Data BCN, arbrat-zona, CC BY 4.0;
 WORK keeps what is fetched). Round those, the widest open pavement gets a flock, larger plazas several, the first of them the largest.
-Writes one list into the squares of public/world and may be run again. src/flocks.js reads it.
+Writes one list into the squares of public/world and may be run again. src/people/flocks.js reads it.
   flocks  [x, z, spread, birds, x, z, spread, birds, ...] in dm, from the corner of the square; not counted from one another
 Run it after anything that moves pavement, houses or trees."""
 import collections as C,glob,json,math,os,re,sys,unicodedata,urllib.request

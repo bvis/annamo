@@ -5,7 +5,7 @@ python tools/seafront.py overture/land_use.json [--write]
 
 The ground of the game is a grid of 16 m, far too coarse for a wall: the promenade used to slide down to the sand. This writes
 public/world/seafront.json: the line of the wall, the heights of the grid as they are above it (`up`) and below it (`low`), what
-stands there and where its slabs lie. src/land.js lays the two grounds against each other along the line. No tile is changed, so it
+stands there and where its slabs lie. src/shared/land.js lays the two grounds against each other along the line. No tile is changed, so it
 may be rerun at any time, and has to be after a change of heights.json or of the pavements along the sea.
 
 The wall, its stairs, the ramps and the footbridge follow OpenStreetMap (fences, retaining walls, steps), through Overture Maps (ODbL).

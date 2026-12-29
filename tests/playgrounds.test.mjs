@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { KINDS, SIZES, TONES, bows, from, unpackPlay, walls } from '../src/playPlaces.js';
-import { within as inside } from '../src/ring.js';
+import { readFileSync } from 'node:fs';
+import { KINDS, SIZES, TONES, bows, from, unpackPlay, walls } from '../src/street/playPlaces.js';
+import { within as inside } from '../src/shared/ring.js';
+import { metres, squares } from './support.mjs';
 
 const root = new URL('../', import.meta.url), dir = new URL('public/world/', root), text = f => readFileSync(new URL(f, root), 'utf8');
-const tiles = Object.assign({}, ...readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(f => JSON.parse(readFileSync(new URL(f, dir)))));
-const abs = r => { let x = 0, z = 0; return r.map((v, i) => i % 2 ? (z += v) / 10 : (x += v) / 10); };
+const tiles = Object.fromEntries(squares());
 const play = Object.entries(tiles).flatMap(([k, t]) => unpackPlay(t.play).map(p => ({ ...p, k, t })));
 
 test('the city has its swings and slides, each of a kind that can be drawn', () => {
   assert.ok(play.length > 3000, `${play.length} things`);
   for (const p of play) assert.ok(SIZES[p.kind] && p.tone >= 0 && p.tone < TONES && p.x >= 0 && p.x <= 400 && p.z >= 0 && p.z <= 400);
-  const src = text('src/playgrounds.js'), tool = text('tools/playgrounds.py').match(/KINDS=dict\(([\s\S]*?)\)\)\n/)[1];
+  const src = text('src/street/playgrounds.js'), tool = text('tools/playgrounds.py').match(/KINDS=dict\(([\s\S]*?)\)\)\n/)[1];
   assert.deepEqual([...tool.matchAll(/(\w+)=\(([\d.]+),([\d.]+)/g)].map(m => [m[1], +m[2], +m[3]]), KINDS.map(k => [k, ...SIZES[k]]), 'the tool and the game count alike');
   for (const k of KINDS) { assert.match(src, new RegExp(`^  ${k}: \\(`, 'm')); assert.ok(play.some(p => p.kind === k) || k === 'swings', `no ${k} anywhere`); }
 });
 test('they stand on the ground of a play area, outside houses and clear of trees', () => {
   const green = new Map(), off = [], blocked = [];
   for (const p of play) {
-    if (!green.has(p.k)) green.set(p.k, { ground: (p.t.green ?? []).filter(g => g[0] === 'playground').map(g => g[1].map(abs)), houses: (p.t.units ?? []).map(u => u[6].map(abs)) });
+    if (!green.has(p.k)) green.set(p.k, { ground: (p.t.green ?? []).filter(g => g[0] === 'playground').map(g => g[1].map(metres)), houses: (p.t.units ?? []).map(u => u[6].map(metres)) });
     const { ground, houses } = green.get(p.k), at = JSON.stringify([p.k, p.kind, p.x, p.z]);
     if (!ground.some(g => inside(g, p.x, p.z))) off.push(at);
     if (houses.some(h => inside(h, p.x, p.z)) || (p.t.trees ?? []).some(t => Math.hypot(t[0] / 10 - p.x, t[1] / 10 - p.z) < .7)) blocked.push(at);

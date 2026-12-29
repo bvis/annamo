@@ -2,9 +2,11 @@
    the Acqua Paola fountain and the churches of the Aventine and Trastevere. Where things stand comes from the regional map and
    OpenStreetMap; heights of walls and ruins, and all their detail, are by eye. */
 import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
-import { BRONZE, GRANITE, MARBLE, PALE, TRAVERTINE, church, column, facing, figure, fountain, gable, later, once, place, plain, street, tower, triumph } from './centro.js';
+import { BRONZE, GRANITE, MARBLE, PALE, TRAVERTINE, church, column, facing, figure, fountain, gable, later, once, place, plain, street, tower, triumph, archway } from './centro.js';
 import RIVER from './river.json';
-import { trait } from '../../src/hash.js';
+import { trait } from '../../src/shared/hash.js';
+import { listAt } from '../../src/shared/lists.js';
+import { areaOf, circle, sidesOf } from '../../src/shared/ring.js';
 
 const BRICK = '#a87458', DARK = '#8f6049';
 const masonry = once(() => { const s = new Sheet(12, 9, 44); s.stone(BRICK, .5, .16, 'rgba(70,35,20,.22)', 0, 0, 12, 9, .2); for (const [x, y, w, h] of [[1, 1.2, 3, 1.6], [6.4, 4.8, 3.6, 1.4], [9.4, .8, 1.8, 2.2]]) s.r(x, y, w, h, 'rgba(206,180,142,.4)'); for (const x of [2.6, 8.4]) s.r(x, 5.8, .3, 1.1, '#3b2a21'); s.tall = true; return s.r(0, 0, 12, 1, 'rgba(70,64,44,.3)').band(8.3, .3, '#c2a07e', .3).stains(40, .16); });
@@ -48,7 +50,7 @@ const doorway = ([x, z, nx, nz, { L, r, holes }]) => { const F = facing(x, z, nx
 // ---- the Pyramid of Cestius: 36 m of brick under marble that is white again since 2015
 const cestius = once(() => { const s = new Sheet(30, 38, 26); s.stone('#e9e5da', 1.7, .8, 'rgba(90,88,78,.3)', 0, 0, 30, 38, .07); s.text('C·CESTIVS·L·F·POB·EPVLO·PR·TR·PL', 15, 20, 1.5, '#6d675a', '600 1px Georgia, serif', 15); return s.stains(40, .1); });
 const pyramid = { open: true, build(w, units) {
-  const u = units[0], r = u.ring, T = [u.x, 36.4, u.z]; let A = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length]; A += p[0] * q[1] - q[0] * p[1]; });
+  const u = units[0], r = u.ring, T = [u.x, 36.4, u.z]; const A = areaOf(r);
   r.forEach((p, i) => { let q = r[(i + 1) % r.length]; if (A < 0) [p, q] = [q, p]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1) return; const n = new THREE.Vector3((q[1] - p[1]) / l, .4, -(q[0] - p[0]) / l).normalize().toArray(); w.tri(cestius(), [[q[0], -.5, q[1]], [p[0], -.5, p[1]], T], [[0, 0], [l / 30, 0], [l / 60, 1]], n); });
 } };
 
@@ -79,7 +81,7 @@ const piers = RUINS.flatMap(([a, b, c, d, , arches]) => { const L = Math.hypot(c
 const PAOLA = facing(-139.5, 2178, .72, -.69), PAOLA_POOL = [[-13, 1.6], [13, 1.6], [13, 6], [8, 11], [-8, 11], [-13, 6]];
 function acquaPaola(w) {
   const y = street(...place(PAOLA, [0, 6])), S = new THREE.Shape([[-14.5, 0], [14.5, 0], [14.5, 13], [-14.5, 13]].map(p => new THREE.Vector2(...p))), P = [];
-  for (const [c, r, h] of [[0, 2.5, 10.4], [-6, 2.3, 10.2], [6, 2.3, 10.2], [-11.6, 1.4, 6.4], [11.6, 1.4, 6.4]]) { const p = new THREE.Path(); p.moveTo(c - r, .01); p.lineTo(c - r, h - r); p.absarc(c, h - r, r, Math.PI, 0, true); p.lineTo(c + r, .01); p.closePath(); S.holes.push(p); }
+  for (const [c, r, h] of [[0, 2.5, 10.4], [-6, 2.3, 10.2], [6, 2.3, 10.2], [-11.6, 1.4, 6.4], [11.6, 1.4, 6.4]]) { S.holes.push(archway(c, r, h)); }
   P.push(tint(new THREE.ExtrudeGeometry(S, { depth: 2, bevelEnabled: false, curveSegments: 9 }).translate(0, 0, -2), MARBLE), box(30, 1.2, 3.2, 0, 13.4, -.8, PALE), box(19, 5.4, 2, 0, 16.6, -1, MARBLE), box(20, .8, 2.8, 0, 19.6, -1, PALE), gable(9, 3, 2, 20, 0, MARBLE), box(1.6, 3, .5, 0, 21.8, .1, PALE), box(28.6, 11, .3, 0, 5.5, -2.2, '#8d8778'));
   for (const x of [-9.2, -3.2, 3.2, 9.2]) P.push(...column(x, .8, 1, 11.6, .62, GRANITE, 10)); for (const x of [-13.8, 13.8]) P.push(...column(x, .8, 1, 11.6, .62, '#b98d7c', 10)); for (const x of [-13, 13]) P.push(rod([x, 14, -1], [x, 18.6, -1], .8, PALE, .15, 6));
   for (const x of [-6, 0, 6]) P.push(box(2.6, 6, .1, x, 3.4, -1.2, '#c3dadb')); w.put(PAOLA, P, y); w.block(PAOLA_POOL.map(p => place(PAOLA, p)), y - 1, y + .8, PALE); w.cap(PAOLA_POOL.map(([u, v]) => place(PAOLA, [u * .95, 6 + (v - 6) * .93])), y + .84, '#5fb0b4');
@@ -88,13 +90,13 @@ function acquaPaola(w) {
 /** The Palatine's south side: the arches that carried the palace of Septimius Severus. */
 function severan(w) {
   const F = facing(1812, 2459, -.6, .8), y = street(1802, 2472) - 1, P = [];
-  for (const [z, base, H, n] of [[-4, 0, 13, 7], [-14, 11, 14, 6]]) { const L = n * 11, S = new THREE.Shape([[-L / 2, 0], [L / 2, 0], [L / 2, H], [L * .2, H - 1.6], [-L * .1, H], [-L / 2, H - 2.4]].map(p => new THREE.Vector2(...p))); for (let i = 0; i < n; i++) { const c = (i + .5 - n / 2) * 11, p = new THREE.Path(); p.moveTo(c - 3.6, .01); p.lineTo(c - 3.6, 6); p.absarc(c, 6, 3.6, Math.PI, 0, true); p.lineTo(c + 3.6, .01); p.closePath(); S.holes.push(p); } P.push(tint(new THREE.ExtrudeGeometry(S, { depth: 9, bevelEnabled: false, curveSegments: 8 }).translate(0, base, z - 9), z < -9 ? '#b07c5e' : '#a87256')); }
+  for (const [z, base, H, n] of [[-4, 0, 13, 7], [-14, 11, 14, 6]]) { const L = n * 11, S = new THREE.Shape([[-L / 2, 0], [L / 2, 0], [L / 2, H], [L * .2, H - 1.6], [-L * .1, H], [-L / 2, H - 2.4]].map(p => new THREE.Vector2(...p))); for (let i = 0; i < n; i++) { S.holes.push(archway((i + .5 - n / 2) * 11, 3.6, 9.6)); } P.push(tint(new THREE.ExtrudeGeometry(S, { depth: 9, bevelEnabled: false, curveSegments: 8 }).translate(0, base, z - 9), z < -9 ? '#b07c5e' : '#a87256')); }
   w.put(F, P, y);
 }
 
 const RINGS = [[925, 3206, 5.6], [632, 2349, 5.3], [1443, 3645, 7.6]];
-export const BARRIERS = [...RUNS.flatMap(({ a, b, nx, nz }) => [1, -1].map(s => [a[0] + nx * THICK * s, a[1] + nz * THICK * s, b[0] + nx * THICK * s, b[1] + nz * THICK * s])), ...GATES.flatMap(doorway), ...piers, ...PAOLA_POOL.map((p, i, l) => [...place(PAOLA, p), ...place(PAOLA, l[(i + 1) % l.length])]),
-  ...RINGS.flatMap(([x, z, r]) => Array.from({ length: 8 }, (_, i) => [i, i + 1].flatMap(k => [x + r * Math.cos(k * Math.PI / 4), z + r * Math.sin(k * Math.PI / 4)])))];
+export const BARRIERS = [...RUNS.flatMap(({ a, b, nx, nz }) => [1, -1].map(s => [a[0] + nx * THICK * s, a[1] + nz * THICK * s, b[0] + nx * THICK * s, b[1] + nz * THICK * s])), ...GATES.flatMap(doorway), ...piers, ...sidesOf(PAOLA_POOL.map(p => place(PAOLA, p))),
+  ...RINGS.flatMap(q => sidesOf(circle(...q)))];
 
 export const SOUTH = Object.fromEntries([
   [6388235, pyramid], [2090227, church(2090227, { look: [.89, .46], color: 1, wide: 24 })], [3823240, church(3823240, { look: [-.66, -.75], wide: 20 })], [1296765, church(1296765, { look: [-.42, .91], wide: 14 })], [3552202, church(3552202, { look: [.7, -.7], color: 1, wide: 34 })], [3983711, church(3983711, { look: [-1, -.3], color: 1, wide: 26 })], [1207715, church(1207715, { look: [.91, .41], color: 2, wide: 20 })],
@@ -103,7 +105,7 @@ export const SOUTH = Object.fromEntries([
 ]);
 
 export function south(stand) {
-  const at = new Map(); for (const r of RUNS) { const k = `${Math.floor(r.a[0] / 400)}_${Math.floor(r.a[1] / 400)}`; (at.get(k) ?? at.set(k, []).get(k)).push(r); }
+  const at = new Map(); for (const r of RUNS) { const k = `${Math.floor(r.a[0] / 400)}_${Math.floor(r.a[1] / 400)}`; listAt(at, k).push(r); }
   for (const l of at.values()) stand(w => rampart(w, l), 450);
   for (const [x, z, nx, nz, o] of GATES) stand(w => gate(w, x, z, nx, nz, o), 700);
   stand(baths, 1100); stand(acquaPaola, 800); stand(severan, 1000);

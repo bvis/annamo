@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Drape, H, drops, land, lower } from '../src/land.js';
-import { EATS, FRONT, along, by, cleared, fronts, guards, plan, seafront, setSeafront, sofas, tubs } from '../src/landmarks/seafrontPlan.js';
-import { steps, taken } from '../src/landmarks/steps.js';
+import { Drape, H, drops, land, lower } from '../src/shared/land.js';
+import { EATS, FRONT, along, by, cleared, fronts, guards, plan, seafront, setSeafront, sofas, tubs } from '../cities/barcelona/drawings/seafrontPlan.js';
+import { steps, taken } from '../cities/barcelona/drawings/steps.js';
+import { crosses, world } from './support.mjs';
 
-const json = f => JSON.parse(readFileSync(new URL('../public/world/' + f, import.meta.url)));
-land.load(json('heights.json')); const flat = Float32Array.from(land.h), data = json('seafront.json'); land.split(data); setSeafront(data);
+land.load(world('heights.json')); const flat = Float32Array.from(land.h), data = world('seafront.json'); land.split(data); setSeafront(data);
 const G = guards(), first = plan.at[1], last = plan.at[14];
 /** Does a straight way run into a railing? */
-const stopped = (x, z, X, Z) => G.some(([a, b, c, d]) => { const s = (p, q, u, v, m, n) => Math.sign((u - p) * (n - q) - (v - q) * (m - p)); return s(x, z, X, Z, a, b) !== s(x, z, X, Z, c, d) && s(a, b, c, d, x, z) !== s(a, b, c, d, X, Z); });
+const stopped = (x, z, X, Z) => G.some(g => crosses([x, z, X, Z], g));
 
 test('from Carrer de Pepe Rubianes to the Hotel Arts the promenade stands about three metres over the beach', () => {
   for (let s = first + 30; s < last; s += 5) { const a = by(s, -.4), b = by(s, .4), fall = H(a.x, a.z) - H(b.x, b.z); assert.ok(!lower(a.x, a.z) && lower(b.x, b.z), `sides at ${s}`); assert.ok(fall > 2 && fall < 4.2, `${fall.toFixed(1)} m at ${s | 0}`); }

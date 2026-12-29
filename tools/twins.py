@@ -25,7 +25,7 @@ def poly(R,k):
     return shapely.make_valid(Polygon(R[0],R[1:])) if R else Polygon()
 U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=np.array([poly(u[6],k) for k,_,u in U],object); area=shapely.area(P)
 places,uses,ages=(json.loads((W/f'{n}.json').read_text()) for n in('places','uses','ages'))
-DRAWN={int(n) for f in ['src/market.js','src/pavilion.js',*glob.glob('src/landmarks/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
+DRAWN={int(n) for f in ['cities/barcelona/halls.js',*glob.glob('src/landmarks/*.js'),*glob.glob('cities/barcelona/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
 NAMED={(k,h[0]) for k,v in places.items() for h in v[0]+v[2]}
 size=collections.Counter()
 for (k,_,u),a in zip(U,area): size[k,u[2]]+=a

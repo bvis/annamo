@@ -1,5 +1,5 @@
 /* Glass doors along the edge of a platform, for lines whose trains run without a driver. They open and close with those of the train. */
-import { THREE } from '../util.js';
+import { THREE } from '../shared/util.js';
 import { TRAIN } from './service.js';
 export const OPEN = 1.7; // how wide one of them opens: more than the train's own, which may stop a hand's breadth off
 /** The middle of every door along the platform, in metres from its own middle. */

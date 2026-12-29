@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cast, atlasUV, hospitalRoute} from '../src/neighbours.js';
+import {cast, atlasUV, hospitalRoute} from '../src/traffic/neighbours.js';
 
 const read = name => JSON.parse(readFileSync('public/models/neighbours/'+name+'.json'));
 const names = read('index');

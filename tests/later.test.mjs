@@ -12,7 +12,7 @@ Object.assign(globalThis,{
   createImageBitmap:async b=>({width:b.size,height:b.size,close(){ this.closed=true; }}),
   fetch:url=>{ asked.push(url); return new Promise(ok=>answers.set(url,good=>ok({ok:good,status:good?200:404,blob:async()=>({size:64})}))); }
 });
-const {later,begin,ride,settled,oneColor}=await import('../src/later.js');
+const {later,begin,ride,settled,oneColor}=await import('../src/shared/later.js');
 const tick=()=>new Promise(ok=>setTimeout(ok,5));
 
 test('late pictures wait for the start, come in order and take the place of their stand-ins',async()=>{

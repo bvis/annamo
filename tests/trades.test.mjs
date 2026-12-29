@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {KINDS,VACANT,POST,unknown} from '../src/trades.js';
+import {KINDS,VACANT,POST,unknown} from '../src/buildings/trades.js';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const rows=JSON.parse(read('public/world/trades.json'));

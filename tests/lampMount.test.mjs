@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountLanterns,attachToWall} from '../src/lampMount.js';
+import {mountLanterns,attachToWall} from '../src/street/lampMount.js';
 
 const start = () => mountLanterns({
   height: () => 12, W: {lamps: [[2,.09,0,1],[3,0,0,0]]}

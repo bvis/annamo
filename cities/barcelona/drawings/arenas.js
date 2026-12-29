@@ -1,0 +1,36 @@
+import { Sheet, GLASS, THREE, box, rod, tint, drum, cap } from '../../../src/landmarks/kit.js';
+import { frame } from './steps.js';
+import { once } from '../../../src/landmarks/once.js';
+/* Las Arenas: the brick ring of the bullring of 1900 with its horseshoe arches, lifted off the street and standing round a shopping
+   centre, under a wide round terrace and a shallow dome. Outline from the city's map, the rest by eye. */
+const BRICK = '#9a614b', CREAM = '#e6d6b4', WHITE = '#e4e5e2', RED = '#b3402f', AT = { x: -973.8, z: 637.5, yaw: 0 }, R = 48.4, BAYS = 28, GATE = Math.PI * .75;
+/** A horseshoe arch: the round part closes in below its middle. */
+const shoe = (s, x, y, w, h, c) => { const g = s.g, r = w / 2 * 1.12, Y = y + h - r, a = Math.asin(Math.min(1, w / 2 / r)); g.fillStyle = c; g.beginPath(); g.moveTo(x - w / 2, y); g.arc(x, Y, r, -Math.PI / 2 - a, -Math.PI / 2 + a, true); g.lineTo(x + w / 2, y); g.closePath(); g.fill(); return s; };
+const opening = (s, x, y, w, h) => { shoe(s, x, y, w + .7, h + .4, CREAM); for (let k = 0; k < 11; k++) { const a = Math.PI * (k + .5) / 11, r = w * .56; s.line([[x + Math.cos(a) * r, y + h - r + Math.sin(a) * r], [x + Math.cos(a) * (r + .33), y + h - r + Math.sin(a) * (r + .33)]], .16, BRICK); } shoe(s, x, y, w, h, '#33241c'); return shoe(s, x + .06, y, w - .24, h - .14, GLASS).r(x - .04, y, .08, h - .2, '#4b372b').r(x - w / 2, y + h * .45, w, .07, '#4b372b'); };
+const W = 2 * Math.PI * R / BAYS, ring = once(() => {
+  const s = new Sheet(W, 14.6, 90); s.r(0, 0, W, 14.6, BRICK); for (let j = 0; j < 195; j++) s.r(0, j * .075, W, .013, 'rgba(70,30,18,.28)');
+  s.r(0, 0, W, .5, CREAM).r(0, 6.5, W, .35, CREAM).r(0, 7.3, W, .16, CREAM).r(0, 12.4, W, .3, CREAM); for (let i = 0; i < W / .45; i++) s.r(i * .45, 6.87, .22, .4, CREAM).r(i * .45, 12.72, .22, .55, '#7f422f'); s.r(0, 13.3, W, .3, CREAM);
+  opening(s, W / 2, .7, 3.6, 5); for (const x of [-2.35, 0, 2.35]) opening(s, W / 2 + x, 7.9, 1.5, 3.7); for (const x of [.35, W - .35]) { s.r(x - .35, 0, .7, 14.6, '#8c5440'); for (let j = 0; j < 8; j++) s.r(x - .35, .9 + j * 1.7, .7, .22, CREAM); }
+  for (let i = 0; i < W / 1.1; i++) s.r(i * 1.1 + .1, 13.75, .7, .85, '#8c5440').r(i * 1.1 + .22, 13.95, .46, .4, CREAM); return s;
+});
+const brick = once(() => { const s = new Sheet(5, 18, 60); s.r(0, 0, 5, 18, BRICK); for (let j = 0; j < 240; j++) s.r(0, j * .075, 5, .013, 'rgba(70,30,18,.28)'); for (const y of [2.6, 8.6, 9.3, 14.6]) s.r(0, y, 5, .3, CREAM); opening(s, 2.5, 10.2, 1.3, 3.2); return s; });
+const grow = u => u.ring.map(([x, z]) => [u.x + (x - u.x) * 1.06, u.z + (z - u.z) * 1.06]);
+const glass = once(() => { const s = new Sheet(6, 5, 60); s.tall = true; s.r(0, 0, 6, 5, '#8b959a').r(0, .15, 6, 4.5, GLASS); for (let i = 0; i < 4; i++) s.r(i * 1.5, 0, .09, 5, '#aab2b5'); return s.r(0, 4.65, 6, .35, '#c9cdcd'); });
+const panels = once(() => { const s = new Sheet(8, 7, 50); s.tall = true; s.r(0, 0, 8, 7, '#c5c4be'); for (let i = 0; i < 8; i++) s.r(i, 0, .04, 7, '#9d9d98'); return s.r(0, 1, 8, 2, GLASS).r(0, 4.5, 8, 2, GLASS).r(0, 3.45, 8, .06, '#9d9d98'); });
+/** Upright band of a sheet wound round the middle, `n` times. */
+const wind = (w, sheet, r, y0, y1, n, N = 84, v = 1) => { for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = (i + 1) / N * Math.PI * 2, P = (t, y) => [AT.x + Math.sin(t) * r, y, AT.z + Math.cos(t) * r], m = (a + b) / 2; w.tri(sheet, [P(a, y0), P(b, y0), P(b, y1), P(a, y1)], [[i / N * n, 0], [(i + 1) / N * n, 0], [(i + 1) / N * n, v], [i / N * n, v]], [Math.sin(m), 0, Math.cos(m)]); } };
+export function lasArenas(w, units) {
+  const P = [], on = (a, r) => [Math.sin(a) * r, Math.cos(a) * r], disc = (r0, r1, y, h, c) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, Math.PI * 2); const o = new THREE.Path(); o.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(o); P.push(tint(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 72 }).rotateX(-Math.PI / 2).translate(0, y, 0), c)); };
+  wind(w, glass(), 44, -2, 4.6, 44, 84, 1); wind(w, ring(), R, 4.6, 19.2, BAYS); wind(w, glass(), 39.5, 19, 25, 40, 84, 1.2);
+  disc(43.6, R + .5, 4.1, .55, '#8f8a82'); disc(39, R + .45, 19.1, .35, CREAM); disc(39, 40.2, 19.3, .5, '#b9b6ae'); // the ring's foot and head, and the deck behind it
+  disc(33, 49.6, 25, .9, WHITE); disc(33, 48.9, 25.9, .12, '#a98e6e'); disc(49.1, 49.25, 25.9, 1.15, '#9fb1b8'); P.push(cap(36.5, 7.6, 0, 26, 0, '#d9d8d1', 56), drum(3.4, 3, .8, 0, 33.4, 0, '#c3c6c4', 24)); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; for (let k = 0; k < 5; k++) { const q = t => { const [x, z] = on(a, 36.6 * Math.cos(t)); return [x, 26.1 + 7.6 * Math.sin(t), z]; }; P.push(rod(q(k * .28), q(k * .28 + .28), .13, '#a9aaa6', .13, 4)); } }
+  for (let i = 0; i < BAYS; i++) { const a = (i + .5) / BAYS * Math.PI * 2, [x, z] = on(a, R - .6); for (const e of [-.045, .045]) { const [u, v] = on(a + e, R - .4); P.push(rod([x, -1, z], [u, 4.3, v], .32, WHITE, .22, 7)); } } for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, [x, z] = on(a, 40), [u, v] = on(a, 48.4); P.push(rod([x, 20, z], [u, 25, v], .28, WHITE, .2, 6)); }
+  w.put(AT, P);
+  // the old main gate towards the square: a taller brick front with one great horseshoe arch and the arms above it
+  const F = frame(frame(AT, 0, 0, GATE - Math.PI / 2), 0, R + .4), G = new Sheet(15, 21, 70); G.keep = false;
+  G.r(0, 0, 15, 21, BRICK); for (let j = 0; j < 280; j++) G.r(0, j * .075, 15, .013, 'rgba(70,30,18,.28)'); for (const y of [.2, 6.6, 12.6, 16.6]) G.r(0, y, 15, .4, CREAM); opening(G, 7.5, .6, 6.4, 10.6); for (const x of [1.9, 13.1]) { opening(G, x, .8, 1.9, 5); opening(G, x, 7.7, 1.7, 4); } for (let i = 0; i < 5; i++) opening(G, 3.1 + i * 2.2, 13.2, 1.2, 2.8); G.disc(7.5, 18.6, 1.3, CREAM).disc(7.5, 18.6, 1, RED).r(6.9, 18.1, 1.2, .25, '#e4b83a').r(6.9, 18.7, 1.2, .25, '#e4b83a'); for (let i = 0; i < 30; i++) G.r(i * .5, 16.05, .25, .5, CREAM);
+  w.put(F, [box(15, 21, 3, 0, 10.5, -1.55, BRICK), box(15.6, .5, 3.6, 0, 17, -1.4, CREAM), box(15.6, .5, 3.6, 0, 21, -1.4, CREAM), ...[-6.6, 6.6].flatMap(x => [box(1.9, 23, 3.6, x, 11.5, -1.5, '#8c5440'), box(2.3, .4, 4, x, 23, -1.5, CREAM), cap(1, 1.2, x, 23.2, -1.5, CREAM, 10)])]).hang(F, G, -5.6, 5.6, 0, 21, .03, [1.9 / 15, 0, 13.1 / 15, 1]);
+  // red stairs, the wings along the street, and the glass lift that goes up to the terrace
+  for (const u of units) { const d = Math.hypot(u.x - AT.x, u.z - AT.z); if (u.area > 3000 || Math.hypot(u.x - F.x, u.z - F.z) < 14) continue; if (u.area < 60 && d > 40 && u.h < 20.5) { w.block(u.ring, -2, 16, BRICK, brick()); w.block(grow(u), 16, 16.5, CREAM); } else if (u.h > 20 && u.area > 100) w.block(u.ring, -2, 18, '#c5c4be', panels(), '#b4b3ad'); else if (u.area > 300) w.block(u.ring, -2, 4.6, '#c5c4be', glass(), '#aeb0aa'); else if (d > 48 && u.h > 20) w.block(u.ring, -2, 18, RED); }
+  { const L = { x: -976.6, z: 697.4, yaw: 0 }; w.put(L, [drum(3.6, 3.6, 29, 0, -1, 0, '#8fa9b3', 20), drum(3.9, 3.9, .6, 0, 28, 0, WHITE, 20), box(3, .5, 14, 0, 25.6, -8, WHITE), box(.12, 1.1, 14, 1.5, 26.4, -8, '#9fb1b8'), box(.12, 1.1, 14, -1.5, 26.4, -8, '#9fb1b8'), ...[0, 1, 2, 3, 4, 5].map(k => rod([Math.sin(k * 1.047) * 3.7, -1, Math.cos(k * 1.047) * 3.7], [Math.sin(k * 1.047) * 3.7, 28, Math.cos(k * 1.047) * 3.7], .14, WHITE, .14, 5))]); }
+}

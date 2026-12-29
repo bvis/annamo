@@ -37,7 +37,7 @@ function strictPage() {
     }
 }
 
-async function start(browser,url,label,strict) {
+async function start(browser,url,label,strict,units=UNITS) {
   const page=await browser.newPage({hasTouch:flag('mobile'),viewport:{width:320,height:180}}), wrong=[], began=Date.now(), home=new URL(url).origin;
   const note=t=>{ t=String(t).slice(0,600); if(!wrong.includes(t)) wrong.push(t); };
   page.on('pageerror',e=>note(e.stack||e));
@@ -49,6 +49,7 @@ async function start(browser,url,label,strict) {
   page.on('crash',()=>note('The page crashed'));
   if(flag('fallback')) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
   if(strict) await page.addInitScript(strictPage);
+  if(units<UNITS) await page.addInitScript(fewUnits,units);
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60e3});
   await page.waitForFunction(()=>window.__game && !document.querySelector('#go').disabled || /failed|can’t draw/.test(document.querySelector('#what').textContent),null,{timeout:PATIENCE,polling:500}).catch(()=>{});
   const state=await page.evaluate(()=>({go:!!window.__game && !document.querySelector('#go').disabled,what:document.querySelector('#what').textContent,bar:document.querySelector('#bar i').style.width}));
@@ -63,8 +64,8 @@ async function start(browser,url,label,strict) {
     if(settings.quality!=='mobile' || !settings.adaptive || settings.radius!==215)
       throw Error('Unexpected touch settings '+JSON.stringify(settings));
   }
-  const units=await page.evaluate(crowded,UNITS);
-  if(units) throw Error(`${label}: a shader reads ${units} textures. Macs and phones allow ${UNITS}, and what it paints turns black there.`);
+  const crowd=await tooMany(page,units);
+  if(crowd) throw Error(`${label}: ${crowd}`);
   return {page,wrong,label};
 }
 
@@ -85,6 +86,15 @@ const crowded=limit=>{
   return most>limit ? most : 0;
 };
 
+const tooMany=async(page,units=UNITS)=>{ const n=await page.evaluate(crowded,units); return n && `a shader reads ${n} textures where ${units} are allowed. What it paints turns black there.`; };
+/** Brave on an Android phone allowed no more than this. */
+const FEW=13;
+/** Runs in the page before the game: the browser says that it allows fewer textures in a shader. */
+function fewUnits(units) {
+  const G=WebGL2RenderingContext.prototype, real=G.getParameter;
+  G.getParameter=function(k) { return k===this.MAX_TEXTURE_IMAGE_UNITS ? units : real.call(this,k); };
+}
+
 /** Press Start, then ride a little by every means, through day, night and storm.
     The full picture gets a short ride, as it draws slowly here. */
 const ride=(page,short)=>page.evaluate(async short=>{
@@ -93,7 +103,7 @@ const ride=(page,short)=>page.evaluate(async short=>{
   const draw=[g.renderer.render,g.post?.draw], hush=on=>{ g.renderer.render=on ? ()=>{} : draw[0]; if(g.post) g.post.draw=on ? ()=>{} : draw[1]; };
   const run=async n=>{ hush(true); for(let i=1;i<n;i++) g.frame(time+=50); hush(false); g.frame(time+=50); await new Promise(r=>setTimeout(r,0)); };
   document.querySelector('#go').click(); g.mode='ride'; await run(1);
-  await g.settled(); await run(1); // the pictures that may come after the start (src/later.js)
+  await g.settled(); await run(1); // the pictures that may come after the start (src/shared/later.js)
   if(short) { g.key.KeyW=1; await run(8); g.key.KeyW=0; if(!(g.me.v>0)) out.push('The scooter does not move'); const e=g.renderer.getContext().getError(); return e ? [...out,'WebGL error '+e] : out; }
   for(const code of ['Digit2','Digit3','Digit4','Digit5','Digit6','Digit1']) {
     dispatchEvent(new KeyboardEvent('keydown',{code})); dispatchEvent(new KeyboardEvent('keyup',{code}));
@@ -124,7 +134,7 @@ const raise=(page,squares)=>page.evaluate(async ({squares,size})=>{
     } catch(e) { bad.push(`Square ${k}, near ?at=${x},${z}: ${e.stack||e}`); if(bad.length>4) break; }
   }
   return bad;
-},{squares,size:400}); // metres, TILE in src/land.js
+},{squares,size:400}); // metres, TILE in src/shared/land.js
 
 async function main() {
   const began=Date.now(), at=()=>` (${((Date.now()-began)/1000).toFixed(0)} s)`; let server, browser, url=value('url');
@@ -217,11 +227,14 @@ async function main() {
     const parts={
       ride:async()=>{
         const g=await start(browser,low,'lighter picture',true); report(g,await ride(g.page));
+        report(g,[await tooMany(g.page)].filter(Boolean)); // night, storm and other vehicles bring shaders of their own
         console.log('  rode by scooter, on foot, by bicycle and by car'+at()); return g;
       },
       full:async()=>{
         const g=await start(browser,url+'?still&nofly&q=high&t=17','full picture');
-        report(g,await ride(g.page,true)); console.log('  rode with the full picture'+at()); await g.page.close();
+        report(g,await ride(g.page,true)); report(g,[await tooMany(g.page)].filter(Boolean)); console.log('  rode with the full picture'+at()); await g.page.close();
+        const few=await start(browser,low.replace('q=low','q=mobile'),`a phone with ${FEW} textures`,false,FEW);
+        report(few,await ride(few.page)); report(few,[await tooMany(few.page,FEW)].filter(Boolean)); console.log(`  rode with ${FEW} textures in a shader`+at()); await few.page.close();
       },
       squares:async ready=>{
         const g=ready ?? await start(browser,low,'lighter picture',true);

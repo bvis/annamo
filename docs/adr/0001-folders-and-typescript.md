@@ -112,7 +112,7 @@ A few shared files also know single places in Barcelona. `market.js` and `pavili
       site.js, credits.html, frame.json
       tex/, public/
 
-Two tests keep it so. One walks through what `facts.js` and the feature files export and fails if it finds a function; Rome's windows and front doors, which are drawings, move from there to `scenery.js`. The other checks that drawings import only the drawing tools and helpers meant for them. The files stay `.js` rather than JSON, so that they can keep their comments. With TypeScript, one type describes what a city can have, and the editor shows it to whoever starts a new one.
+Two checks keep it so. One, a test, walks through what `facts.js` and the feature files export and fails if it finds a function; Rome's windows and front doors, which are drawings, move from there to `scenery.js`. The other checks that drawings import only the drawing tools and helpers meant for them. The files stay `.js` rather than JSON, so that they can keep their comments. With TypeScript, one type describes what a city can have, and the editor shows it to whoever starts a new one.
 
 The tools in `cities/roma/tools/` never reach the player and can wait. In time the same split fits them: the program in `tools/`, and the names of lines, operators and files in the city's data. `survey.py` reads the format of one regional map, so it would be named after that format.
 
@@ -150,7 +150,7 @@ If we stop, the few converted files go back to JavaScript by removing their type
 
 **For the tools.** Eleven scripts in `tools/` have paths into `src/` written out, such as `src/panes.json`, and four have paths to Barcelona's drawings: `glories.py`, `playgrounds.py`, `small_structures.py` and `twins.py`. **CI does not notice when these break**, so they have to be corrected and checked by hand. Comments and documents that name files need the same care.
 
-**For imports.** With the new folders, 14 of about 930 imports go the wrong way, such as `render/post.js` using `sky/weather.js`. They are few enough to clear up. Another 150 or so go from one feature to another, which is mostly natural in a game where cars mind people and trams. A check in CI starts by only reporting imports that go the wrong way, and blocks new ones once those 14 are gone.
+**For imports.** With the new folders, 14 of about 930 imports go the wrong way, such as `render/post.js` using `sky/weather.js`. They are few enough to clear up. Another 150 or so go from one feature to another, which is mostly natural in a game where cars mind people and trams. A check in CI started by only reporting imports that go the wrong way. Those 14 are gone now, and Dependency Cruiser fails the checks on new ones.
 
 **For TypeScript.**
 
@@ -181,6 +181,8 @@ Both moves were tried on copies, with scripts that move the files and correct th
 
 ## Order
 
+Steps 1 to 4 are done.
+
 | Step | Pull request | Waits for |
 | --- | --- | --- |
 | 1 | Move the files: Barcelona's drawings to its folder, the rest of `src/` into folders | Pull request 12, and a quiet moment |
@@ -192,5 +194,4 @@ Both moves were tried on copies, with scripts that move the files and correct th
 
 ## Still open
 
-- **When to move the files.** The day has to suit theletterf, whose branches that are nearly ready go in first.
 - **Whether to go on with TypeScript.** This is decided after the trial, and with it whether new files are written in TypeScript.

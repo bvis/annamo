@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3} from 'three';
-import {Gait,readClips,mix,strideAt} from '../src/gait.js';
-import {grip} from '../src/umbrella.js';
+import {Gait,readClips,mix,strideAt} from '../src/player/gait.js';
+import {grip} from '../src/people/umbrella.js';
 
 const read=f=>JSON.parse(readFileSync('public/models/'+f));
 const data=read('playerClips.json'), joints=read('people.json').people[0].joints;

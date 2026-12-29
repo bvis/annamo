@@ -1,18 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {PARK,BEDS,FENCES} from '../src/landmarks/gloriesPlan.js';
+import {PARK,BEDS,FENCES} from '../cities/barcelona/drawings/gloriesPlan.js';
+import { corners, origin, world } from './support.mjs';
+import { insidePoints } from '../src/shared/ring.js';
 
 // The Parc de les Glòries is paths and beds with one great lawn, not one lawn with paths missing.
-const read=n=>JSON.parse(fs.readFileSync(new URL(`../public/world/${n}.json`,import.meta.url)));
-const tiles={...read('2_-3'),...read('2_-4')};
+const tiles={...world('2_-3.json'),...world('2_-4.json')};
 const ground=[];
 for(const [key,t] of Object.entries(tiles)) {
-  const [i,j]=key.split('_').map(v=>v*400);
-  for(const [kind,rings] of t.green??[]) ground.push([kind,rings.map(run=>{ let x=0,z=0; const o=[]; for(let k=0;k<run.length;k+=2) { x+=run[k]; z+=run[k+1]; o.push([x/10+i,z/10+j]); } return o; })]);
+  for(const [kind,rings] of t.green??[]) ground.push([kind,rings.map(r=>corners(r,...origin(key)))]);
 }
-const inside=(r,x,z)=>{ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++) if((r[i][1]>z)!==(r[j][1]>z) && x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0]) c=!c; return c; };
-const at=(x,z)=>ground.filter(([,r])=>r.reduce((c,q)=>inside(q,x,z)?!c:c,false)).map(([k])=>k);
+const at=(x,z)=>ground.filter(([,r])=>r.reduce((c,q)=>insidePoints(q,x,z)?!c:c,false)).map(([k])=>k);
 
 test('Each part of the park has the ground it has in the city',()=>{
   assert.deepEqual(at(2073,-2452),['grass']);           // the great lawn
@@ -24,7 +23,7 @@ test('Each part of the park has the ground it has in the city',()=>{
 });
 
 test('The ground knows every kind the park asks for',()=>{
-  const src=fs.readFileSync(new URL('../src/ground.js',import.meta.url),'utf8');
+  const src=fs.readFileSync(new URL('../src/street/ground.js',import.meta.url),'utf8');
   for(const k of ['pavers','smooth','band','bed','earth','gravel','rubberred','rubbergreen']) {
     assert.ok(ground.some(g=>g[0]===k),`no ${k} in the tiles`);
     assert.match(src,new RegExp(`KIND = .*\\b${k}: '${k}'.*LIFT = .*\\b${k}: \\.`));

@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tramNetwork,pose } from '../src/tramNetwork.js';
-const data=JSON.parse(readFileSync(new URL('../public/world/tram.json',import.meta.url)));
+import { tramNetwork,pose } from '../src/transit/tramNetwork.js';
+import { corners, origin, world } from './support.mjs';
+import { insidePoints } from '../src/shared/ring.js';
+const data=world('tram.json');
 const {stops,timetable}=tramNetwork(data);
 test('TRAM T1–T6 serve named stops on usable paths',()=>{
   assert.deepEqual([...new Set(data.patterns.map(p=>p[1]))].sort(),['T1','T2','T3','T4','T5','T6']);
@@ -27,7 +29,7 @@ test('TRAM dispatch uses both networks and does not extrapolate during dwell',()
 
 const read=f=>JSON.parse(readFileSync(new URL('../public/'+f,import.meta.url)));
 test('platforms stand beside the rails, and no train runs through one',async()=>{
-  const M=await import('../src/stands.js'),{rise,TOP}=M;
+  const M=await import('../src/transit/stands.js'),{rise,TOP}=M;
   M.setStands(read('world/platforms.json')); const {stands}=M; assert.ok(stands.length>90,String(stands.length));
   let through=0,checked=0;
   for(const path of timetable.paths) for(let d=20;d<path.at(-1)[2]-20;d+=6) {
@@ -38,7 +40,7 @@ test('platforms stand beside the rails, and no train runs through one',async()=>
   for(const s of stands) for(const q of s.sheds) if(s.rows && q.l>9 && s.hi-s.lo>30) assert.ok(rise(q.x,q.z)>TOP*.8,s.name);
 });
 test('a canopy faces its track, close enough to board',async()=>{
-  const M=await import('../src/stands.js'); M.setStands(read('world/platforms.json')); const {stands}=M;
+  const M=await import('../src/transit/stands.js'); M.setStands(read('world/platforms.json')); const {stands}=M;
   const rails=timetable.paths.flatMap(p=>{ const o=[]; for(let d=0;d<p.at(-1)[2];d+=2) o.push(pose(p,d)); return o; });
   for(const s of stands) for(const q of s.sheds) {
     const front=rails.filter(([x,z])=>Math.hypot(x-q.x,z-q.z)<9.5 && (x-q.x)*Math.sin(q.yaw)+(z-q.z)*Math.cos(q.yaw)>1);
@@ -51,8 +53,8 @@ test('no house is left standing on the rails',()=>{
   for(const file of new Set([...near.keys()].map(k=>k.split('_').map(v=>v>>1).join('_')))) {
     let tiles; try { tiles=read(`world/${file}.json`); } catch { continue; }
     for(const [k,t] of Object.entries(tiles)) for(const u of near.has(k)?t.units??[]:[]) {
-      const [i,j]=k.split('_').map(Number),r=[]; let x=0,z=0; const o=u[6][0]; for(let n=0;n<o.length;n+=2) { x+=o[n]; z+=o[n+1]; r.push([i*400+x/10,j*400+z/10]); }
-      if(near.get(k).some(([a,b])=>{ let c=false; for(let m=0,n=r.length-1;m<r.length;n=m++) if((r[m][1]>b)!==(r[n][1]>b) && a<(r[n][0]-r[m][0])*(b-r[m][1])/(r[n][1]-r[m][1])+r[m][0]) c=!c; return c; })) bad.push(`${k} ${u[2]} floors ${u[1]}`);
+      const r=corners(u[6][0],...origin(k));
+      if(near.get(k).some(p=>insidePoints(r,...p))) bad.push(`${k} ${u[2]} floors ${u[1]}`);
     }
   }
   assert.ok(bad.length<=3,bad.join('; ')); if(bad.length) console.log('on the rails:',bad.join('; '));
@@ -65,7 +67,7 @@ test('the tram has every section, light enough, lamps and glass included',()=>{
   assert.ok(near<24000 && far<7000,`${near} ${far}`);
 });
 test('standing people can tell the rails from the platform',async()=>{
-  const M=await import('../src/stands.js'); M.setRails(timetable.paths); M.setStands(read('world/platforms.json'));
+  const M=await import('../src/transit/stands.js'); M.setRails(timetable.paths); M.setStands(read('world/platforms.json'));
   for(const path of timetable.paths) for(let d=5;d<path.at(-1)[2]-5;d+=50) { const [x,z,yaw]=pose(path,d); assert.ok(M.onRails(x+Math.cos(yaw),z-Math.sin(yaw))); }
   const q=M.stands.flatMap(s=>s.sheds), on=q.filter(q=>M.onRails(q.x,q.z,1)); assert.ok(on.length<=1,JSON.stringify(on));
 });

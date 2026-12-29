@@ -1,13 +1,15 @@
-import {cityHour} from '../business.js';
-import { shopGLSL } from '../shopRooms.js';
-import { showRooms, hasDisplays } from '../displays.js';
-import { near } from '../shroud.js';
+import {cityHour} from '../buildings/business.js';
+import { shopGLSL } from '../buildings/shopRooms.js';
+import { showRooms, hasDisplays } from '../buildings/displays.js';
+import { near } from '../render/shroud.js';
 import { POLES } from '#city/facts';
-import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../util.js';
-import { grain } from '../textures.js';
-import { night } from '../city.js';
-import {homeLightGLSL} from '../homeLight.js';
-import { reflects, through } from '../glass.js';
+import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
+import { grain } from '../buildings/textures.js';
+import { night } from '../render/night.js';
+import { noiseGLSL, wet } from '../sky/weather.js';
+import {homeLightGLSL} from '../buildings/homeLight.js';
+import { reflects, through } from '../render/glass.js';
+import { outward } from '../shared/ring.js';
 /* What the well-known buildings are drawn with. Walls are painted on sheets measured in metres, x to the right and y up from the
    pavement; towers, columns and roofs are solid. Panes are painted in GLASS, which the shader knows and makes reflect. */
 export const GLASS = '#22364d';
@@ -41,8 +43,8 @@ export class Sheet {
   twin(x, y, w, h, o = {}) { const { edge = '#e2cba0', col = '#e9d8b4' } = o; this.fill(x - .22, y, w + .44, h + .22, 'round', edge).fill(x, y, w, h, 'round', o.back ?? '#b98f60'); const k = (w - .24) / 2, l = h - w * .42; this.win(x + .04, y, k, l, { top: 'round', edge: null, cols: 1, rows: 3, bar: '#5a3d28' }).win(x + w - .04 - k, y, k, l, { top: 'round', edge: null, cols: 1, rows: 3, bar: '#5a3d28' }); this.r(x + w / 2 - .09, y, .18, l - k * .4, col).disc(x + w / 2, y + h - w * .27, w * .13, GLASS); return this.r(x - .4, y - .2, w + .8, .22, edge).r(x - .4, y - .3, w + .8, .1, 'rgba(30,18,8,.4)'); }
   disc(x, y, r, c) { const g = this.g; g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); return this; }
   ring(x, y, r, w, c) { const g = this.g; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); return this; }
-  line(pts, w, c) { const g = this.g; g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); return this; }
-  shape(pts, c) { const g = this.g; g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); return this; }
+  line(pts, w, c) { const g = this.g; g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); for (const p of pts) g.lineTo(...p); g.stroke(); return this; }
+  shape(pts, c) { const g = this.g; g.fillStyle = c; g.beginPath(); for (const p of pts) g.lineTo(...p); g.closePath(); g.fill(); return this; }
   /** A wheel of tracery. */
   rose(x, y, r, c = '#cbb894', n = 12, glass = GLASS) { this.disc(x, y, r * 1.16, c).ring(x, y, r * 1.08, r * .05, 'rgba(40,25,10,.5)').disc(x, y, r, glass); for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n; this.line([[x + Math.cos(a) * r * .24, y + Math.sin(a) * r * .24], [x + Math.cos(a) * r * .72, y + Math.sin(a) * r * .72]], r * .06, c).ring(x + Math.cos(a + Math.PI / n) * r * .8, y + Math.sin(a + Math.PI / n) * r * .8, r * .16, r * .055, c); } return this.ring(x, y, r * .24, r * .08, c).ring(x, y, r, r * .07, c); }
   /** A ledge with its shadow, on small brackets if there are any. */
@@ -110,7 +112,7 @@ export class Work {
   /** Every wall of these units under one repeating sheet, up to `top`. */
   clad(units, sheet, top, { from = null, only = null } = {}) { for (const u of units) for (const [x0, z0, x1, z1, lo, kind] of u.walls) { const F = front(x0, z0, x1, z1), up = u.base - this.base, y1 = top(u), y0 = from ? from(u, lo) : lo < .3 ? -6 : lo; if (F.w < .05 || y1 <= y0 || only && !only(F, kind, u)) continue; const n = F.w < sheet.W * .5 ? F.w / sheet.W : Math.round(F.w / sheet.W); if (sheet.tall) { this.hang(F, sheet, -F.w / 2, F.w / 2, y0 + up, y1 + up, 0, [0, y0 / sheet.H, n, y1 / sheet.H]); continue; } this.hang(F, sheet, -F.w / 2, F.w / 2, Math.max(0, y0) + up, y1 + up, 0, [0, Math.max(0, y0) / sheet.H, n, y1 / sheet.H]); if (y0 < 0) this.hang(F, sheet, -F.w / 2, F.w / 2, y0 + up, up, 0, [0, .004, n, .012]); } return this; }
   /** A block standing on any outline, with its own sheet or in one color. */
-  block(ring, y0, y1, color, sheet = null, roof = color) { const n = ring.length; let A = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % n]; A += p[0] * q[1] - q[0] * p[1]; }); const r = A > 0 ? ring : [...ring].reverse(); // the outside is on the left
+  block(ring, y0, y1, color, sheet = null, roof = color) { const n = ring.length, r = outward(ring); // the outside is on the left
     for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], w = Math.hypot(b[0] - a[0], b[1] - a[1]); if (w < .03) continue; const nor = [(b[1] - a[1]) / w, 0, -(b[0] - a[0]) / w], P = [[b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]]]; if (sheet) { const m = w < sheet.W * .5 ? w / sheet.W : Math.round(w / sheet.W); this.tri(sheet, P, [[0, y0 / sheet.H], [m, y0 / sheet.H], [m, y1 / sheet.H], [0, y1 / sheet.H]], nor); } else this.solid.push(flat(P, nor, color)); }
     return this.cap(r, y1, roof); }
   cap(ring, y, color, holes = []) { const V = r => r.map(p => new THREE.Vector2(...p)), all = [ring, ...holes].flat(), t = THREE.ShapeUtils.triangulateShape(V(ring), holes.map(V)), P = []; for (const f of t) { const [a, b, c] = f.map(i => all[i]), up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0; for (const p of up ? [a, b, c] : [a, c, b]) P.push(p[0], y, p[1]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); this.solid.push(tint(g, color)); return this; }
@@ -120,7 +122,7 @@ export class Work {
     const m = (b0 + b1) / 2, w = (b1 - b0) / 2 + .4, P = (a, b, h) => [a * ux - b * uz, h, a * uz + b * ux]; a0 -= .4; a1 += .4; for (const s of [-1, 1]) { const n = new THREE.Vector3(-uz * s * rise, w, ux * s * rise).normalize().toArray(), q = [P(a0, m + s * w, y), P(a1, m + s * w, y), P(a1, m, y + rise), P(a0, m, y + rise)]; this.solid.push(flat(s > 0 ? q.reverse() : q, n, color)); }
     for (const [a, s] of [[a0 + .4, -1], [a1 - .4, 1]]) { const q = [P(a, m - w, y), P(a, m + w, y), P(a, m, y + rise)]; this.solid.push(flat(s > 0 ? q.reverse() : q, [ux * s, 0, uz * s], '#b2623d')); } return this; }
   /** A round roof in strips, for a train shed. */
-  vault(u, y, rise, cols) { let best = [0, 1, 0]; u.ring.forEach((p, i) => { const q = u.ring[(i + 1) % u.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > best[0]) best = [l, (q[0] - p[0]) / l, (q[1] - p[1]) / l]; }); this.cap(u.ring, y, cols[1], u.holes); return this; }
+  vault(u, y, rise, cols) { this.cap(u.ring, y, cols[1], u.holes); return this; }
   /** `thin` sheets lie on something solid that casts the shadow for them. */
   thin = false;
   done(group) { const own = (g, m, keep = true, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.userData.landmark = true; o.userData.keep = keep; group.add(o); };
@@ -142,3 +144,7 @@ const cloth = (X, y, z, c, i, k, n, h, upright) => { const w = upright ? .82 / n
 /** The flags of a public building, the first `n` of the city's POLES. */
 export const flags = (x, y, z, n = 3) => POLES.slice(0, n).flatMap(({ stripes, upright }, i, all) => { const X = x + (i - (all.length - 1) / 2) * 1.1, o = [rod([X, y, z], [X, y + .9, z + 1.7], .025, '#d9d9d6', .02, 5)]; stripes.forEach((c, k) => o.push(...cloth(X, y + .78, z + 1.45, c, i, k, stripes.length, 1.15, upright))); return o; });
 export { THREE, box, ball, rod, tint, hash };
+/** For drawings with a shader of their own: how dark it is, and rain, wind and the clock. */
+export { night, wet, noiseGLSL };
+/** The one with the largest ground plan. */
+export const largest = units => units.reduce((a, u) => u.area > a.area ? u : a);

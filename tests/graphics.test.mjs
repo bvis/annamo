@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {graphicsURL,guardDevice,guardFrame} from '../src/graphics.js';
+import {graphicsURL,guardDevice,guardFrame} from '../src/render/graphics.js';
 
 test('WebGPU opt-in and recovery preserve the route, hour, benchmark and hash',()=>{
   const base='https://simbarna.com/?at=50%2C75&t=22&bench=1#where';

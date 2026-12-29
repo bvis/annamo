@@ -1,6 +1,6 @@
 """Find what stands out from the wall in the rectified sheets: balconies, by the row of bars or balusters over a slab.
 Run from the project root (Pillow, NumPy, SciPy). With --look DIR it also draws what it found, to be checked by eye.
-Writes src/balconies.json: sheet -> [x, y, w, h], in pixels; y is the handrail and y+h the underside of the slab."""
+Writes src/buildings/balconies.json: sheet -> [x, y, w, h], in pixels; y is the handrail and y+h the underside of the slab."""
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -137,4 +137,4 @@ if __name__ == '__main__':
         out[n] = rows; total += len(rows)
         if look: full.save(look/f'{n}.jpg', quality=85)
     print(total, 'balconies')
-    Path('src/balconies.json').write_text(json.dumps(out, separators=(',', ':'))+'\n')
+    Path('src/buildings/balconies.json').write_text(json.dumps(out, separators=(',', ':'))+'\n')

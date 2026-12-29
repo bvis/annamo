@@ -1,4 +1,4 @@
-"""Woodland for src/forest.js: where trees may stand, from Overture's land cover, with every road, path, building and water taken out.
+"""Woodland for src/nature/forest.js: where trees may stand, from Overture's land cover, with every road, path, building and water taken out.
 usage: python tools/forest.py overture_dir [out_file]        (default public/world/forest.json)
 overture_dir holds land.json, land_use.json, segment.json, building.json and water.json of tools/fetch_overture.py.
 The file: {"cell": 8, "tiles": {"i_j": base64}}, for each 400 m tile of the game 50 x 50 cells, two bits each (0 open, 1 wood, 2 scrub),

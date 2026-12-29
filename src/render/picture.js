@@ -1,0 +1,58 @@
+import { THREE } from '../shared/util.js';
+import { H } from '../shared/land.js';
+
+/** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the city's own rectangle. */
+export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, hour, dark }) {
+  const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
+  let caught = -1; // the hour the reflections were taken at
+  let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
+
+  /** Where the reflections are taken from. */
+  function lens() {
+    const { x, y, z } = cam.position;
+    if (y - H(x, z) > 40) return [me.x, H(me.x, me.z) + 70, me.z];
+    return [me.x + Math.sin(me.yaw) * 1.5, me.y + 2.6, me.z - Math.cos(me.yaw) * 1.5];
+  }
+  function follow() {
+    cam.getWorldDirection(ahead);
+    const l = Math.hypot(ahead.x, ahead.z) || 1, low = cam.position.y - me.y < 25;
+    const edge = Math.min(me.x - edges[0], me.z - edges[1], edges[2] - me.x, edges[3] - me.z);
+    sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge);
+  }
+  /** WebGPU schedules shadows per light. Only the main view refreshes them. */
+  function reflectNative() {
+    const { shadow } = sky.sun;
+    shadow.autoUpdate = shadow.needsUpdate = false;
+    if (trip.mode === 'ride' && trip.view === 0) probe.update(me, cam);
+    shadow.needsUpdate = true;
+  }
+  function reflect() {
+    shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
+    U.lod.value = 4;
+    U.disc.value = 0;
+    if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens());
+    caught = hour();
+    probe.now(...lens());
+    probe.now(...lens());
+  }
+  return {
+    lens,
+    get above() { return above; },
+    /** Takes the reflections anew with the next picture. */
+    renew() { caught = -1; },
+    /** The reflections were just taken from outside. */
+    caught() { caught = hour(); },
+    draw(dt, height) {
+      above += ((flight.elevated ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
+      follow();
+      sky.waves.step(cam, height);
+      if (native) reflectNative();
+      else reflect();
+      U.lod.value = 0;
+      U.disc.value = 1;
+      if (post) return post.draw(me, dt, dark());
+      renderer.setRenderTarget(null);
+      renderer.render(scene, cam);
+    }
+  };
+}

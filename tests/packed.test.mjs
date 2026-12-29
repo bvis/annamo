@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {inflateRawSync} from 'node:zlib';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import {bytes,unpackModel} from '../src/packed.js';
+import {bytes,unpackModel} from '../src/shared/packed.js';
 import {hasMesh,pack} from '../tools/models/pack.mjs';
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url));

@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {repeatedBays,openings} from '../src/recess.js';
-import {seasonAt,leafTint} from '../src/season.js';
-import {gutterIndex} from '../src/gutters.js';
+import {repeatedBays,openings} from '../src/buildings/recess.js';
+import {seasonAt,leafTint} from '../src/sky/season.js';
+import {gutterIndex} from '../src/street/gutters.js';
 
 test('gutter projection follows the nearest paved side, including long diagonals',()=>{
   const index=gutterIndex(),a=Math.SQRT1_2;
@@ -37,7 +37,7 @@ test('balcony estimates require aligned pairs and respect clipped ends',()=>{
 
 test('offline detections yield plausible balcony pairs beyond manually traced sheets',()=>{
   const json=path=>JSON.parse(readFileSync(path));
-  const panes=json('src/panes.json'), sheets=new Set();
+  const panes=json('src/buildings/panes.json'), sheets=new Set();
   for(const rows of Object.values(json('public/world/skins.json').tiles)) for(const r of rows){
     if(r[6]===36||r[6]===37) continue;
     const f={uv:r.slice(7,11),top:r[5]/10,foot:(r[12]??0)/10,L:Math.hypot(r[1]-r[3],r[2]-r[4])/10};

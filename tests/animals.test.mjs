@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Flock, roosts, strolls } from '../src/flocks.js';
-import { Walked, Loose, LEASH } from '../src/leash.js';
-import { inside as inRing } from '../src/ring.js';
-import { loft } from '../src/creature.js';
+import { Flock, roosts, strolls } from '../src/people/flocks.js';
+import { Walked, Loose, LEASH } from '../src/people/leash.js';
+import { inside as inRing } from '../src/shared/ring.js';
+import { loft } from '../src/shared/creature.js';
+import { chance } from './support.mjs';
 
-const chance = (seed = 7) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const flock = () => new Flock({ x: 0, z: 0, n: 12, spread: 2.4, room: 9 }, () => 0, () => true, chance());
 const run = (f, s, movers = [], roost = false) => { let rose = 0; for (let t = 0; t < s; t += .05) rose += f.update(.05, movers, roost); return rose; };
 

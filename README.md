@@ -15,21 +15,21 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 
 | Folder | Holds |
 | --- | --- |
-| `src/` | The game all cities share |
+| `src/` | The game all cities share, in a folder for each part of it: `traffic`, `people`, `street` and so on ([which holds what](docs/adr/0001-folders-and-typescript.md#1-folders-by-feature)) |
 | `cities/<city>/` | What makes one city itself |
 | `public/` | Shared models, pictures and sounds, and Barcelona's data |
 | `tools/` | Scripts that turn open data into a city, and checks |
 | `tests/` | Unit tests |
 
-The city is cut into 400 m tiles that are fetched and built round the player (`src/tiles.js`), with a plain skyline beyond them (`src/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
+The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
 
 ## The 1990s look
 
-The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/retro.js` and works for every city.
+The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/render/retro.js` and works for every city.
 
 ## Start a new city
 
-1. Copy the files of `cities/roma/` that you need into `cities/<city>/` and replace what they say. You need `facts.js`, `radio.js`, `site.js`, `credits.html`, `frame.json` and `public/` with its own `PHOTOS.md`, `social.jpg` and favicons. `scenery.js` can be one line until you draw landmarks.
+1. Copy the files of `cities/roma/` that you need into `cities/<city>/` and replace what they say. You need `facts.js`, `site.js`, `credits.html`, `frame.json` and `public/` with its own `PHOTOS.md`, `social.jpg` and favicons. `scenery.js` can be one line until you draw landmarks. Leave out of `facts.js` what the city lacks: `npm test` says which names it cannot do without.
 2. Set the frame: `frame.json` holds `lat`, `lon` and the UTM `zone`. Every meter in the city counts from that point, x east and z south.
 3. Get the data. OpenStreetMap, through Overture, gives streets and much else anywhere: `python tools/fetch_overture.py OUT W S E N segment infrastructure land_use ...`. Hills come from `tools/fetch_relief.py`. Houses with heights and roadway areas need a local survey with a license you can use.
 4. Write the city's own survey step. `cities/roma/tools/survey.py` turns a regional map into what `tools/build_world.py` reads: `survey.pkl`, `plan.json` and `heights.npz`. It is the file to adapt.
@@ -43,11 +43,12 @@ The game in `src/` is shared. What makes it Barcelona is in `cities/barcelona/`,
 
 | File | Holds |
 | --- | --- |
-| `facts.js` | Names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, trains, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio, and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), windows and front doors drawn instead of the photographed ones (`WINDOWS`, `DOORS`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`); `null` where a city has none. No drawing |
-| `scenery.js` | Landmarks drawn by hand. Without any, one line is enough: `export * from '../../src/plainScenery.js';`. `PROPS` replaces single pieces of street furniture, such as the drinking fountain, street lamps, bus shelters or containers (`src/plainScenery.js` names them all), and `SWINGER` the body of whoever swings on lines (`WORDS.swinger` in `facts.js` is the name) |
+| `facts.js` | Values only, no functions. What the city has no data for is left out, and the game goes without it: no radio stations, no radio in the menu; no `COAST`, no sea. In `src/`, a fact that every city must have is imported by name, one that a city may lack is read as `FACTS.NAME`. Here are names, words on signs, clock and holidays, start, sights, parks, coast, metro colors, trains, liveries and signs of metro, trams and buses (`METRO`, `TRAM`, `BUSES`: also which buses can be boarded), radio (`RADIO`, from `radio.js`), what quarters were built as (`QUARTERS`), and houses that photographs tell more about (`PHOTO_TOPS`, `CHURCHES`, `BRICK_MARKETS`), and how houses, pavements and water look and which languages are heard. Also what the shared drawings differ in: words over shops (`WORDS`, `TRADES`, `DINING`), taxis, number plates, flags on balconies (`FLAG`) and before public buildings (`POLES`), rules for the fronts of older houses (`FRONTS`), drinking fountains (`TAP`), squares with pigeons, writing on shop glass (`GLASS`), other pictures for rooms (`INSIDE`), how schools, police stations and other public buildings look (`CIVIC`, by the kinds in `src/buildings/places.js`), marble street plates (`PLAQUES`) and a noon gun (`NOON`). No drawing |
+| `scenery.js` | Landmarks drawn by hand. Without any, one line is enough: `export * from '../../src/landmarks/plainScenery.js';`. `small` draws small structures of single places and `falls` adds falling water. `PROPS` replaces single pieces of street furniture, such as the drinking fountain, street lamps, bus shelters or containers (`src/landmarks/plainScenery.js` names them all), `BUS_BADGES` says what buses wear on their sides, by their paint, `WINDOWS` and `DOORS` are windows and front doors drawn instead of the photographed ones, and `SWINGER` is the body of whoever swings on lines (`WORDS.swinger` in `facts.js` is the name) |
+| `drawings/` | The drawings that `scenery.js` lists, one place to a file, made with the tools in `src/landmarks/`. Rome has its own beside `scenery.js` |
 | `tex/` | Pictures that take the place of those with the same name in `src/tex/`, such as `shelterAds.webp`, the posters in bus shelters. Optional |
 | `site.js`, `credits.html` | The published page: address, name of its Worker (`worker`; without it the city cannot be published), domains of its own (`domains`), descriptions, visit counter, thanks for the data |
-| `frame.json` | The point all metres count from, and its UTM zone, for `tools/frame.py` |
+| `frame.json` | The point all metres count from, and its UTM zone, for `tools/frame.py` and `src/shared/frame.js` |
 | `public/` | The survey in `world/`, the metro's announcements in `metro/`, `PHOTOS.md`, `social.jpg`, `favicon.ico`, `favicon.svg` and `apple-touch-icon.png`. A file here also replaces a shared one of the same name, such as `signs.webp` |
 
 Barcelona, the first city, is the exception: its `world/`, `metro/`, `PHOTOS.md`, `social.jpg` and favicons stay in `public/`. Other cities never get those, so a new one also has to credit the shared photographs in its own `PHOTOS.md` and bring its own favicons.
@@ -134,7 +135,7 @@ Run the unit tests and browser checks locally before merging:
 
 `tools/start_check.mjs` opens the built game in Chromium, presses Start, rides by every means through night and a storm, opens the menu and map, and checks a sample of city squares. Use `npm run check:start -- --all` for every square. It brings its own Chromium for Linux. Elsewhere, point `CHROMIUM` to Chrome or Chromium.
 
-In a public repository GitHub runs the tests and browser checks for every pull request and every push to `main`. Each pull request from a branch of the repository also gets a quality report: how much of the code the tests run, and how complex it is, compared with `main`. A second comment compares the speed of the game before and after (`npm run check:speed`, see [Speed check](docs/engine.md#speed-check)). Neither ever blocks a merge. While the repository is private they are off, to save minutes: open **Actions → CI → Run workflow** and select the branch to run them once. GitHub then still publishes the release on `main`, and Cloudflare still runs the Barcelona browser check before publishing production. If no browser runs on Cloudflare, the build prints a warning and publishes anyway.
+In a public repository GitHub runs the tests and browser checks for every pull request and every push to `main`. Each pull request from a branch of the repository also gets a quality report: how much of the code the tests run, and how complex it is, compared with `main`, and which imports go the wrong way. A second comment compares the speed of the game before and after (`npm run check:speed`, see [Speed check](docs/engine.md#speed-check)). Neither ever blocks a merge. The checks do fail when an import goes the wrong way between the folders of `src/`, or in a circle, or when a city's drawing uses a part of the game that is not a drawing tool; `npm run check:imports` lists such imports, and the rules are in `.dependency-cruiser.js`. While the repository is private they are off, to save minutes: open **Actions → CI → Run workflow** and select the branch to run them once. GitHub then still publishes the release on `main`, and Cloudflare still runs the Barcelona browser check before publishing production. If no browser runs on Cloudflare, the build prints a warning and publishes anyway.
 
 Run `npm run check:start -- --gamepad` for the controller and desktop mouse regression checks. It feeds the browser a simulated standard-mapped controller.
 

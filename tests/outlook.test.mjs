@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { haze, outlook } from '../src/skyMath.js';
+import { haze, outlook } from '../src/sky/skyMath.js';
 
 const seen = (d, up) => Math.exp(-((haze(up) * d) ** 2)); // what the haze leaves of a thing d metres away
 

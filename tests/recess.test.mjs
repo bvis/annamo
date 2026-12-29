@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {openings,balconies,juts,onSkin} from '../src/recess.js';
+import {openings,balconies,juts,onSkin} from '../src/buildings/recess.js';
 
 const area=([l,b,r,t])=>(r-l)*(t-b);
 const f={uv:[0,0,100,100],foot:0,top:10,L:10};
@@ -17,7 +17,7 @@ test('recesses preserve the area and do not cut adjacent photo sections',()=>{
 
 test('photo atlas openings have positive depth, no overlaps and closed faces',()=>{
   const load=p=>JSON.parse(readFileSync(p));
-  const panes=load('src/panes.json'), {tiles}=load('public/world/skins.json');
+  const panes=load('src/buildings/panes.json'), {tiles}=load('public/world/skins.json');
   let count=0;
   for(const rows of Object.values(tiles)) for(const r of rows){
     const face={uv:r.slice(7,11),top:r[5]/10,foot:(r[12]??0)/10,L:Math.hypot(r[1]-r[3],r[2]-r[4])/10};
@@ -82,7 +82,7 @@ test('no wall in the city shows less than a sliver of its photograph, or stretch
 
 test('balconies of the photographs stay on their pictures, over the shops and apart',()=>{
   const load=p=>JSON.parse(readFileSync(p));
-  const found=load('src/balconies.json'), {tiles}=load('public/world/skins.json');
+  const found=load('src/buildings/balconies.json'), {tiles}=load('public/world/skins.json');
   let count=0, faces=0;
   for(const rows of Object.values(tiles)) for(const r of rows){
     const face={uv:r.slice(7,11),top:r[5]/10,foot:(r[12]??0)/10,L:Math.hypot(r[1]-r[3],r[2]-r[4])/10};

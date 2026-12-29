@@ -1,4 +1,4 @@
-"""Cuts real windows, doors, shutters and shopfronts out of street photographs -> src/tex/parts.webp, src/parts.json, PHOTOS.md
+"""Cuts real windows, doors, shutters and shopfronts out of street photographs -> src/tex/parts.webp, src/buildings/parts.json, PHOTOS.md
 Corners are pixels at 72 per metre on the straightened wall, starting `off` metres along. Run where fac.json, near.json, meta.json and orig/ are."""
 import json,cv2,sys,numpy as np
 from rect import rect
@@ -66,7 +66,7 @@ for n,a in sorted(C.items(),key=lambda t:-t[1].shape[0]):
     h,w=a.shape[:2]
     if x+w>S: x=0;y+=rh+4;rh=0
     A[y:y+h,x:x+w]=a; j,off,q,mw,mh,o=P[n]; meta[n]=dict(at=[x,y,w,h],w=mw,h=mh,**{k:v for k,v in o.items() if k not in('keep','mirror','blot')},b=F[j]['b'],x=round((F[j]['a'][0]+F[j]['z'][0])/2),z=round((F[j]['a'][1]+F[j]['z'][1])/2)); x+=w+4; rh=max(rh,h)
-A=A[:y+rh]; cv2.imwrite(OUT+'/src/tex/parts.webp',A,[cv2.IMWRITE_WEBP_QUALITY,84]); json.dump(meta,open(OUT+'/src/parts.json','w'),separators=(',',':')); print(A.shape); cv2.imwrite('parts.jpg',A)
+A=A[:y+rh]; cv2.imwrite(OUT+'/src/tex/parts.webp',A,[cv2.IMWRITE_WEBP_QUALITY,84]); json.dump(meta,open(OUT+'/src/buildings/parts.json','w'),separators=(',',':')); print(A.shape); cv2.imwrite('parts.jpg',A)
 with open(OUT+'/PHOTOS.md','w') as f:
     f.write('# Photographs inside the game\n`src/tex/parts.webp` holds windows, doors, shutters and shopfronts cut from these Mapillary photographs, straightened, color-balanced and in places mirrored or extended.\nThey are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is that file.\n\n')
     for i in sorted({N[P[n][0]] for n in P}): f.write(f"- [{i}](https://www.mapillary.com/app/?pKey={i}) by {M[i]['creator']['username']}: {', '.join(n for n in P if N[P[n][0]]==i)}\n")

@@ -1,26 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { variants } from '../src/poses.js';
-import { benchSitters, plazaPairs } from '../src/plaza.js';
-import { F, SIDE, fill } from '../src/pavement.js';
-
-const abs = r => {
-  const o = new Array(r.length);
-  let x = 0, z = 0;
-  for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; o[i] = x * .1; o[i + 1] = z * .1; }
-  return o;
-};
-
-function pointInPoly(x, z, rings) {
-  let inside = false;
-  for (const r of rings) {
-    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-      if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside;
-    }
-  }
-  return inside;
-}
+import { variants } from '../src/people/poses.js';
+import { benchSitters, plazaPairs } from '../src/street/plaza.js';
+import { F, SIDE, fill } from '../src/street/pavement.js';
+import { metres, square } from './support.mjs';
+import { within } from '../src/shared/ring.js';
 
 test('benchSitters populates dry benches off-center and clears in rain', () => {
   let dryCount = 0, pairCount = 0, rainCount = 0;
@@ -46,13 +30,13 @@ test('benchSitters populates dry benches off-center and clears in rain', () => {
 });
 
 test('plazaPairs finds open paved spots on shipped Barcelona tiles outside buildings', () => {
-  const raw = JSON.parse(readFileSync('public/world/0_-1.json'))['1_-2'];
-  const raised = raw.raised.map(p => p.map(abs));
+  const raw = square(1, -2);
+  const raised = raw.raised.map(p => p.map(metres));
   const mask = new Uint8Array(SIDE * SIDE);
   for (const p of raised) fill(mask, p);
   const tile = {
     W: {
-      units: raw.units.map(u => ({ rings: u[6].map(abs) })),
+      units: raw.units.map(u => ({ rings: u[6].map(metres) })),
       trees: raw.trees.map(([x, z, k]) => [x * .1, z * .1, k]),
       things: {
         bench: (raw.things.bench ?? []).map(r => [r[0] * .1, r[1] * .1, ...r.slice(2)]),
@@ -73,8 +57,8 @@ test('plazaPairs finds open paved spots on shipped Barcelona tiles outside build
     assert.ok(sep > .9 && sep < 1.25, `unexpected pair separation ${sep}`);
     assert.ok(tile.paved(p.a.x, p.a.z) && tile.paved(p.b.x, p.b.z));
     for (const u of tile.W.units) {
-      assert.equal(pointInPoly(p.a.x, p.a.z, u.rings), false);
-      assert.equal(pointInPoly(p.b.x, p.b.z, u.rings), false);
+      assert.equal(within(u.rings, p.a.x, p.a.z), false);
+      assert.equal(within(u.rings, p.b.x, p.b.z), false);
     }
     for (let j = i + 1; j < pairs.length; j++) {
       assert.ok(Math.hypot(p.cx - pairs[j].cx, p.cz - pairs[j].cz) >= 14);

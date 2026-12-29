@@ -1,5 +1,9 @@
 /* Rome in numbers and words: Prati and Borgo, and the old city across the river as far as the University and San Giovanni, then Ostiense, Garbatella and the Appia to the end of Via Appia Pignatelli, and in the north Monte Mario, the Foro Italico, Flaminio, Parioli, Villa Ada and Trieste. Metres count from Piazza Cola di Rienzo, x east, z south.
    What each name is for is written in the other city's facts.js; "More than one city" in the README says how the files work together. */
+import frame from './frame.json' with { type: 'json' };
+import { metres } from '../../src/shared/frame.js';
+import { TRAINS } from './trains.js';
+export { PLATFORMS } from './stations.js';
 export { STATIONS as RADIO } from './radio.js';
 export const CITY = 'Roma', GAME = 'SimRoma';
 export const STORE = 'roma.';
@@ -10,29 +14,33 @@ export const WORDS = {
   stopCode: 'FERMATA', stopFoot: 'Roma', buses: 'ATAC', police: ['POLIZIA LOCALE', 'ROMA CAPITALE'], ambulance: ['AMBULANZA', 'ARES  118'],
   swinger: 'Ragno', tram: 'Tram',
   press: 'GIORNALI', flowers: 'FIORI',
+  posters: ['FESTA', 'CIRCO', 'AFFITTASI', 'SAGRA', 'QUARTIERE', 'CONCERTO', 'MERCATO', 'TEATRO'],
   short: [['Viale', 'V.le'], ['Piazzale', 'P.le'], ['Piazza', 'P.za'], ['Lungotevere', 'L.tevere'], ['Via', 'V.']],
 };
-const at = (lon, lat) => [(lon - 12.4659) * 82851, (41.9084 - lat) * 111130];
+const at = metres(frame);
 /** Via Cola di Rienzo, looking at the Vatican. */
 export const START = { x: 62, z: 5, yaw: -1.88 };
 export const BENCH = { x: 62, z: 5, yaw: -1.88, speed: 9, seconds: 60, street: 'Via Cola di Rienzo' };
-/** The dome of St Peter's, and its square. */
-export const DOME = [-1040, 687], SQUARE = [-716, 684.5], CASTLE = [38, 594];
-export const PROMENADE = SQUARE, SHOPFRONTS = null;
+/** The dome of St Peter's, the castle, and the square before the dome. */
+const DOME = [-1040, 687], CASTLE = [38, 594];
+export const SQUARE = [-716, 684.5];
+export const PROMENADE = SQUARE;
 /** Across the river: middles of what centro.js, east.js, appia.js and north.js draw. */
-export const COLOSSEUM = [2191, 2022.5], PANTHEON = [906, 1089], VITTORIANO = [1423, 1529], LATERANO = [3340, 2495], SAN_PAOLO = [905, 5524];
+export const COLOSSEUM = [2191, 2022.5];
+const PANTHEON = [906, 1089], VITTORIANO = [1423, 1529], LATERANO = [3340, 2495], SAN_PAOLO = [905, 5524];
 export const BELLS = [DOME, at(12.4708, 41.9054), at(12.4731, 41.8987), at(12.4833, 41.9058), at(12.4984, 41.8976), at(12.4695, 41.8895), at(12.4798, 41.8846), at(12.4740, 41.8793), at(12.4759, 41.8876), LATERANO, [4123, 2243], [4561, 662], [3048, 630], [4050, 1252], [4514, 3022], [979, 5542], [1430, 6114], [1967, 5166], [4118, 5862], [1260, -2124], [-22, -3344], [153, -2284], [3459, -1547], [4395, -1602]];
 export const SPIRES = [{ x: DOME[0], z: DOME[1], h: 134 }, { x: CASTLE[0], z: CASTLE[1], h: 55 }, { x: VITTORIANO[0], z: VITTORIANO[1], h: 70 }, { x: LATERANO[0], z: LATERANO[1], h: 48 }, { x: 979, z: 5542, h: 65 }, { x: 1430, z: 6114, h: 73 }, { x: -1223, z: -1708, h: 84 }, { x: -582, z: -2612, h: 37 }];
 export const PEAKS = [[...DOME, 60, 136], [...CASTLE, 40, 56], [...VITTORIANO, 60, 71], [...COLOSSEUM, 90, 50], [...LATERANO, 60, 50], [...SAN_PAOLO, 70, 66], [1430, 6114, 25, 74], [729, 4320, 32, 90], [1260, -2124, 34, 42], [-22, -3344, 24, 42], [-921, -2839, 150, 34]];
-/** No sea: the shoreline lies far off, where nobody looks. */
-export const SHORE = [90000, 90000, 90100, 90100], SEA_EAST = 1e6, COAST = [[1e6, 1e6], [1e6 + 1, 1e6]];
 export const PARKS = [[...at(12.4664, 41.9043), 170], [...at(12.4697, 41.9054), 60], [...at(12.4722, 41.9105), 50], [...at(12.4530, 41.9035), 260], [...at(12.4800, 41.9125), 330], [...at(12.4875, 41.8885), 260], [...at(12.4955, 41.8915), 170], [1649, 2502, 200], [2342, 2674, 150], [2160, 3250, 190], [2746, 3230, 160], [-148, 2722, 130], [1190, 2590, 60], [1280, 3296, 90], [775, 3611, 90], [1050, 3600, 110], [-1050, 2550, 260], [3090, 1500, 90], [3790, -650, 200], [4700, 500, 260], [3960, 2200, 90], [3460, 2440, 80], [4650, 2620, 60], [915, 5371, 120], [641, 5181, 90], [2262, 5605, 110], [3039, 4789, 130], [4383, 4700, 420], [4700, 5250, 420], [3550, 5400, 260], [4700, 5965, 230], [5900, 6400, 380], [6519, 5700, 160], [2968, -2900, 420], [2850, -2200, 330], [1185, -2486, 230], [-2800, -1150, 330], [-1000, -1550, 300], [-1050, -2500, 170], [1800, -900, 200], [4660, -1990, 90]];
 export const SIGHTS = [['St Peter’s Basilica', -880, 687, 30, 60], ['St Peter’s Square', ...SQUARE, 12, 20], ['Castel Sant’Angelo', ...CASTLE, 50, 26], ['Ponte Sant’Angelo', ...at(12.4664, 41.9018), 12, 10], ['Palazzo di Giustizia', ...at(12.4706, 41.9040), 70, 16], ['Piazza Navona', ...at(12.4731, 41.8990), 14, 14], ['Pantheon', ...PANTHEON, 40, 24], ['Trevi Fountain', ...at(12.4833, 41.9009), 18, 14], ['Spanish Steps', ...at(12.4828, 41.9059), 20, 16], ['Piazza del Popolo', ...at(12.4763, 41.9107), 20, 16], ['Vittoriano', ...VITTORIANO, 70, 40], ['Colosseum', ...COLOSSEUM, 100, 26], ['Santa Maria Maggiore', 2698, 1201, 50, 26], ['Isola Tiberina', ...at(12.4775, 41.8905), 40, 14], ['San Giovanni in Laterano', 3400, 2482, 80, 30], ['Porta Maggiore', 4083, 1885, 30, 18], ['Termini Station', 2880, 780, 60, 16], ['Santa Croce in Gerusalemme', 4095, 2220, 40, 18], ['San Lorenzo outside the Walls', 4495, 660, 40, 14], ['Porta Pia', 3018, -86, 40, 14], ['Stadio Olimpico', -921, -2660, 130, 26], ['Stadio dei Marmi', -590, -2790, 90, 14], ['Monte Mario', -1084, -1672, 60, 14], ['Ponte Milvio', 88, -3010, 50, 12], ['Auditorium', 750, -2300, 80, 24], ['Mosque of Rome', 2400, -2925, 80, 26], ['Coppedè', 3000, -1147, 40, 18], ['San Paolo outside the Walls', 800, 5507, 80, 24], ['Gazometro', 729, 4320, 60, 50], ['Regina degli Apostoli', 1425, 6060, 50, 40], ['San Sebastiano', 4150, 5880, 40, 14], ['Tomb of Cecilia Metella', 4558, 6247, 36, 14], ['Circus of Maxentius', 4697, 5965, 120, 14], ['Circus Maximus', 1640, 2495, 90, 12], ['Baths of Caracalla', 2280, 3203, 110, 26], ['Pyramid of Cestius', 1239, 3551, 26, 30], ['Porta San Sebastiano', 2953, 3879, 22, 22], ['Acqua Paola Fountain', -132, 2172, 20, 16], ['Aventine Hill', 1160, 2600, 40, 14]];
-export const STATUES = [];
-const has = (h, ...l) => l.some(s => h.includes(s));
-/** What a quarter was mostly built as, by height: up to 3 floors, up to 8, above. */
-export const quarter = h => has(h, 'Prati', 'Esquilino', 'Testaccio', 'Castro Pretorio', 'Tiburtino', 'Ludovisi', 'Sallustiano') ? ['low', 'umbertino', 'umbertino'] : has(h, 'Della Vittoria', 'Flaminio', 'Pinciano', 'Salario', 'Nomentano', 'Tuscolano', 'Trieste') ? ['low', 'barocchetto', 'barocchetto'] : has(h, 'Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina') ? ['low', 'barocchetto', 'palazzina'] : has(h, 'Vaticano') ? ['papal', 'papal', 'papal'] : ['rione', 'rione', 'papal'];
-/* Plaster in the colors of Roman streets, travertine and brick. By eye, not from photographs: rows as in src/quarters.js. */
+export const QUARTERS = [
+  [['Prati', 'Esquilino', 'Testaccio', 'Castro Pretorio', 'Tiburtino', 'Ludovisi', 'Sallustiano'], ['low', 'umbertino', 'umbertino']],
+  [['Della Vittoria', 'Flaminio', 'Pinciano', 'Salario', 'Nomentano', 'Tuscolano', 'Trieste'], ['low', 'barocchetto', 'barocchetto']],
+  [['Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina'], ['low', 'barocchetto', 'palazzina']],
+  [['Vaticano'], ['papal', 'papal', 'papal']],
+  [[''], ['rione', 'rione', 'papal']],
+];
+/* Plaster in the colors of Roman streets, travertine and brick. By eye, not from photographs: rows as in src/buildings/quarters.js. */
 const OCHRE = ['#dcae74', '#d9a266', '#e4c08e', '#cf9660', '#e2b98a', '#d8a988', '#e8d0a4', '#c98a5e', '#dfc7a0', '#d49a7c'], CREAM = ['#e9dcc0', '#e0d0b0', '#dccbb0', '#e6d6b8', '#d6c6a8'], BRICK = ['#b4694c', '#a9604a', '#bb7857'], DUST = ['#c9986e', '#d3a378', '#b98463', '#d9b58c', '#c78f74', '#dcc6a0'];
 export const LOOKS = {
   umbertino: [[6, 'opn', 3.7, 'ffb', 0, OCHRE], [4, 'dpn', 3.6, 'ffb', 0, OCHRE], [3, 'osn', 3.8, 'bb', 0, CREAM], [3, 'opm', 3.7, 'fb', 0, CREAM], [2, 'dpm', 3.6, 'f', 0, OCHRE], [1, 'obn', 3.7, 'f', 0, BRICK]],
@@ -56,14 +64,11 @@ export const SHORT = [
 export const STOREY = 3.8, PAVING = 'slabs';
 /** What the water is dyed with: the Tiber is green and brown. */
 export const WATER = [.62, .60, .36];
-export const FALLS = null;
-export const LINES = { A: '#e27a1f', B: '#0a6cb0', B1: '#0a6cb0', C: '#0b8a4a' }, HUBS = {};
-import { trains } from './trains.js';
-export { PLATFORMS } from './stations.js';
+export const LINES = { A: '#e27a1f', B: '#0a6cb0', B1: '#0a6cb0', C: '#0b8a4a' };
 /** A white M on an upright red square. */
 export const METRO = {
-  cars: 6, trains,
-  turned: false, red: '#c8102e', voice: true, side: (x, z) => Math.abs(x) > Math.abs(z) ? x > 0 ? 'lato est' : 'lato ovest' : z > 0 ? 'lato sud' : 'lato nord',
+  cars: 6, trains: TRAINS,
+  turned: false, red: '#c8102e', voice: true, sides: [['lato nord', [0, -1]], ['lato sud', [0, 1]], ['lato ovest', [-1, 0]], ['lato est', [1, 0]]],
   words: {
     direction: 'Direzione', next: 'Prossima fermata', end: 'Capolinea', side: 'Uscita lato destro', changes: 'Corrispondenze', change: 'Corrispondenza',
     now: 'In arrivo', track: 'BIN.', lift: 'ascensore', net: 'Rete metropolitana', near: ' e dintorni', info: 'Informazioni', alarm: 'Allarme', care: 'Attenzione!', thanks: 'Grazie',
@@ -73,8 +78,10 @@ export const METRO = {
 /** Dark red over light gray, by eye: the shape is that of another city's tram. */
 export const TRAM = { name: 'Atac', band: [.24, .012, .022], body: [.62, .62, .60], mark: '#8c1c2b', ink: '#741421', seat: '#7d2430' };
 /** Dark red for the city's buses, blue-gray for the lines of private operators. Which lines run long buses is a guess. */
-const coat = op => op === 'atac' ? '#8e2331' : '#5d7488';
-export const BUSES = { color: coat, mark: coat, seat: '#7d2430', boardable: () => true, long: (op, line) => op === 'atac' && ['64', '40', '90', 'H', '60', '714', '170', '44'].includes(line) };
+export const BUSES = {
+  seat: '#7d2430',
+  operators: { atac: { color: '#8e2331', long: ['64', '40', '90', 'H', '60', '714', '170', '44'] }, '*': { color: '#5d7488' } },
+};
 /** What can be found: name, longitude, latitude, how near counts. */
 export const FINDS = [
   ['Piazza Cola di Rienzo', 12.4659, 41.9084, 50], ['Piazza del Risorgimento', 12.4581, 41.9067, 60], ['St Peter’s Square', 12.45728, 41.90222, 110], ['Castel Sant’Angelo', 12.4663, 41.9031, 110], ['Ponte Sant’Angelo', 12.4664, 41.9018, 50],
@@ -95,7 +102,7 @@ export const FINDS = [
   ['MAXXI', 12.4665, 41.9279, 60], ['Palazzetto dello Sport', 12.4707, 41.9292, 50], ['Stadio Flaminio', 12.4723, 41.9259, 60], ['Auditorium Parco della Musica', 12.475, 41.9291, 80], ['Sant’Andrea del Vignola', 12.4722, 41.9211, 40], ['Villa Glori', 12.4802, 41.9308, 120], ['Piazza Euclide', 12.4813, 41.9268, 50], ['Fontana dell’Acqua Acetosa', 12.4856, 41.9315, 50],
   ['Mosque of Rome', 12.4949, 41.9345, 90], ['Coppedè', 12.5022, 41.9187, 45], ['Piazza Ungheria', 12.4937, 41.9238, 55], ['Villa Ada', 12.5017, 41.9309, 220], ['Sant’Agnese fuori le Mura', 12.519, 41.9227, 50], ['Mausoleum of Santa Costanza', 12.5173, 41.9224, 40], ['African quarter', 12.5184, 41.9318, 80],
 ];
-/** Signs over shops without a name of their own, in the order of KINDS in src/trades.js, and over places to eat. */
+/** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat. */
 export const TRADES = [
   'CAFFÈ', 'FORNO', 'LIBRERIA', 'ABBIGLIAMENTO', 'FRUTTA  E  VERDURA', 'FARMACIA', '', 'CALZATURE', 'PARRUCCHIERE',
   'SUPERMERCATO', '', 'IMMOBILIARE', 'STUDIO  MEDICO', '', '', 'CASALINGHI', 'LAVANDERIA', 'MACELLERIA',
@@ -107,14 +114,13 @@ export const TAXI = { body: [.86, .86, .84], doors: [.86, .86, .84], shield: [[.
 /** The water of a nasone never stops. */
 export const TAP = { reach: .33, high: .69, speed: .1, runs: true };
 export const PIGEONS = [[SQUARE[0] + 30, SQUARE[1] + 18, 110, 14], [...at(12.4697, 41.9056), 50, 7], [...at(12.4581, 41.9067), 45, 6], [...at(12.4731, 41.8990), 70, 8], [...PANTHEON.map((v, i) => v - (i ? 70 : 0)), 40, 7], [...at(12.4763, 41.9107), 80, 8], [...at(12.4825, 41.8962), 60, 7], [...at(12.4823, 41.9057), 40, 6], [...at(12.4700, 41.8894), 35, 6], [925, 3206, 45, 7], [767, 3132, 40, 5], [1341, 3591, 50, 6], [3224, 2396, 45, 7], [3114, 1475, 60, 8], [2870, 800, 70, 9], [4095, 2222, 35, 5], [800, 5507, 50, 8], [1350, 5130, 30, 5], [3010, -1140, 25, 5], [40, -3080, 30, 5], [2290, -1720, 30, 5]];
-const NUMBERS = { Primo: 'I', Secondo: 'II', Terzo: 'III', Quarto: 'IV', Settimo: 'VII', Ottavo: 'VIII', Decimo: 'X', Dodicesimo: 'XII', Tredicesimo: 'XIII', Ventitreesimo: 'XXIII' };
-/** Marble plates on the corners: which district is cut into them, and how a name is written. The Vatican has none of these. */
+/** Marble plates on the corners (src/buildings/plaques.js): which district is cut into them, and what the last word of a name becomes when it is a number. The Vatican has none of these. */
 export const PLAQUES = {
   hoods: { Prati: 'R. XXII', Borgo: 'R. XIV', Trastevere: 'R. XIII', Parione: 'R. VI', Ponte: 'R. V', 'Campo Marzio': 'R. IV', Monti: 'R. I', Trevi: 'R. II', Colonna: 'R. III', Regola: 'R. VII', 'Sant\'Eustachio': 'R. VIII', Pigna: 'R. IX', Campitelli: 'R. X', 'Sant\'Angelo': 'R. XI', Ripa: 'R. XII', Esquilino: 'R. XV', Ludovisi: 'R. XVI', Sallustiano: 'R. XVII', 'Castro Pretorio': 'R. XVIII', Celio: 'R. XIX', 'San Saba': 'R. XXI', Testaccio: 'R. XX', Ostiense: 'Q. X', Portuense: 'Q. XI', Ardeatino: 'Q. XX', 'Appio-Latino': 'Q. IX', 'Appio-Pignatelli': 'Q. XXVI', 'Appio Claudio': 'Q. XXV', Torricola: 'Z. XXI', Nomentano: 'Q. V', Tiburtino: 'Q. VI', 'Prenestino-Labicano': 'Q. VII', Tuscolano: 'Q. VIII', Pinciano: 'Q. III', Salario: 'Q. IV', Gianicolense: 'Q. XII', 'Della Vittoria': 'Q. XV', Trionfale: 'Q. XIV', Aurelio: 'Q. XIII', Flaminio: 'Q. I', Parioli: 'Q. II', 'Monte Sacro': 'Q. XVI', Trieste: 'Q. XVII', 'Tor di Quinto': 'Q. XVIII', Primavalle: 'Q. XXVII', 'Val Melaina': 'Z. I' },
-  write: name => name.replace(/ (\p{L}+)$/u, (all, n) => NUMBERS[n] ? ' ' + NUMBERS[n] : all).toUpperCase(),
+  numerals: { Primo: 'I', Secondo: 'II', Terzo: 'III', Quarto: 'IV', Settimo: 'VII', Ottavo: 'VIII', Decimo: 'X', Dodicesimo: 'XII', Tredicesimo: 'XIII', Ventitreesimo: 'XXIII' },
 };
 /** The gun on the Gianicolo, fired every day at noon. */
-export const NOON = { ...(([x, z]) => ({ x, z }))(at(12.4612, 41.8917)), says: 'Noon: the cannon on the Gianicolo' };
+export const NOON = { at: at(12.4612, 41.8917), says: 'Noon: the cannon on the Gianicolo' };
 /** Number plates since 1994. */
 export const PLATE = { pattern: 'AA 000AA', letters: 'ABCDEFGHJKLMNPRSTVWXYZ', bands: 2 };
 /** Doors of the courier mode and what is handed over there, by their name in world/places.json. */
@@ -134,16 +140,15 @@ export const COURIER = [
   
   ['Chiesa della Gran Madre di Dio', 'a padlock without its key'], 
 ];
-/** No shop of souvenirs from elsewhere: tools and household goods, or furniture. */
+/** Rooms behind shop windows (src/buildings/shopRooms.js) by the ones to choose from instead. No shop of souvenirs from elsewhere: tools and household goods, or furniture. */
 export const INSIDE = { 21: [30, 15] };
-export { WINDOWS, DOORS } from './windows.js';
-/** Pediments on the main floor, ledges above, plain frames under a wide cornice; a balcony over the door or none. Shares by eye. */
+/** How the fronts of older houses are put together; src/buildings/fronts.js says what each name means. Pediments on the main floor, ledges above, plain frames under a wide cornice; a balcony over the door or none. Shares by eye. */
 export const FRONTS = {
   kin: { o: 'oR', d: 'dD', a: 'aA', w: 'wG', s: 'sP', W: 'WU' },
   floors: { o: 'osw', d: 'ssw', R: 'RPG', D: 'PPG' }, doors: { o: 'd', s: 'd', w: 'd', d: 'd', R: 'D', P: 'D', G: 'D', D: 'D' },
   balcony: .5, second: .3, courses: .85, quoins: .5, eaves: .8,
 };
-/** What public buildings look like here, over KINDS in src/places.js: plaster in ochre and brick red with stone frames, travertine for the state. By eye, not from photographs.
+/** What public buildings look like here, over KINDS in src/buildings/places.js: plaster in ochre and brick red with stone frames, travertine for the state. By eye, not from photographs.
     panels: colored boards at school doors; mark: colors of a sign that sticks out beside the door. */
 export const CIVIC = {
   school: { look: 'wpn', alt: 'spn', bay: 3.6, colors: ['#d9ae74', '#cf9468', '#e0c391', '#c99474', '#e3d0a8', '#c98a66'], panels: false },
@@ -166,7 +171,5 @@ export const GLASS = {
   wash: 'self-service · 8–22', meat: 'manzo · abbacchio · pollo', phones: 'riparazione cellulari', toLet: 'AFFITTASI',
 };
 
-export const LAUNCHES = [];
-
-/* How worn each part of town is, for src/grime.js. */
+/* How worn each part of town is, for src/buildings/grime.js. */
 export const GRIT = { base: .45, places: [] };

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {farCar} from '../src/farCar.js';
-import {merge} from '../src/propGeometry.js';
-import {rollingGeometry} from '../src/rolling.js';
+import {farCar} from '../src/traffic/farCar.js';
+import {merge} from '../src/shared/propGeometry.js';
+import {rollingGeometry} from '../src/traffic/rolling.js';
 
 test('A car far off is light, keeps its size, and its wheels turn',()=>{
   for(const [name,spec] of [['q3',{l:4.4,w:1.85,h:1.6,belt:.95,tail:.2}],['fiat5',{l:3.2,w:1.4,h:1.35,hood:.6,tail:.15}],['van',{l:4.6,w:1.85,h:1.9,hood:.8,belt:1.05,tail:.1,van:1}]]){

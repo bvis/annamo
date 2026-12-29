@@ -1,8 +1,14 @@
 /* Which stations hang together: the line an entrance in the street leads to, and the passages between lines. No drawing here. */
-import { HUBS } from '#city/facts';
-import { TILE } from '../land.js';
-import { along, rail } from './lines.js';
-const hub = n => HUBS[n] ?? n;
+import { METRO } from '#city/facts';
+import * as FACTS from '#city/facts';
+import { TILE } from '../shared/land.js';
+import { rail } from './lines.js';
+import { along } from '../shared/line.js';
+const hub = n => FACTS.HUBS?.[n] ?? n;
+/** What tells an exit from the others, by the way it lies from the platforms. */
+export const sideOf = (x, z, sides = METRO.sides) => sides.reduce((a, b) => b[1][0] * x + b[1][1] * z > a[1][0] * x + a[1][1] * z ? b : a)[0];
+/** The coat of a line's trains. */
+export const coatOf = (line, trains = METRO.trains) => trains[line] ?? trains['*'];
 /** The other lines one can change to at a station. */
 export const links = (lines, line, name) => lines.filter(l => l !== line).flatMap(l => { const s = l.ways[0].stops.find(s => hub(s[0]) === hub(name)); return s ? [{ line: l, name: s[0] }] : []; });
 /** Every entrance with stairs or a lift, each with the line whose platforms lie nearest. The rest is reached through the halls. */

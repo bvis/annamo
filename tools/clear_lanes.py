@@ -1,5 +1,5 @@
 """Keeps the roadway free of what does not belong there. Usage: python tools/clear_lanes.py [--write | --check]
-Traffic follows the lanes of `edges` and, from one street into the next, the curves of src/life.js. Lanes were measured again after the furniture had been set
+Traffic follows the lanes of `edges` and, from one street into the next, the curves of src/traffic/lane.js. Lanes were measured again after the furniture had been set
 (tools/carriageways.py), and pavements were cut, so that some of it ended up in the way. Here every object is held against the lanes as they are driven now:
   signals, lamps, signs, shelters, benches and the like    stand on the pavement and beside every lane, else they take the nearest free spot that does
   Bicing docks                                             lie wholly along the kerb or wholly on the pavement, across no lane line or crossing, else they move, get shorter, or go
@@ -32,7 +32,7 @@ for k,t in W.items():
         if len(e)>8 and e[8]: continue                                     # the Rondas and tunnels run on another level
         p=run(e[5],o); p=p[np.r_[True,np.any(np.diff(p,axis=0),axis=1)]]
         if len(p)<2: continue
-        off=[v/10 for v in e[6]]; off=off if e[2] else [max(v,min(1.5,e[3]/40)) for v in off]   # ownSide() in src/courtesy.js
+        off=[v/10 for v in e[6]]; off=off if e[2] else [max(v,min(1.5,e[3]/40)) for v in off]   # ownSide() in src/traffic/courtesy.js
         for q,a,b in((p,e[0],e[1]),)+(() if e[2] else ((p[::-1],e[1],e[0]),)):
             g=LineString(q); s=[l for v in off if not(l:=g.offset_curve(v) if v else g).is_empty]; lanes+=s; ins.append((g,off,tuple(b),(k,n),tuple(a))); outs[tuple(a)].append((g,off,(k,n)))
 def on(g,s,o):   # a place on a lane and the way it runs
@@ -50,7 +50,7 @@ LT,UT,PT,GT,HT,MT=(STRtree(v) for v in(lanes,turns,PAVE,SOFT,HOUSE,PAINT))
 SIZE=dict(bench=(1.8,.6),rack=(3.4,1.8),bus=(3.9,1.3),flag=(.12,.12),fount=(.6,.6),basket=(.4,.4),table=(1.4,1.4),kiosk=(3.5,2.1),signal=(.24,.24)); LONG=dict(hatch=(4.2,1.8),suv=(4.5,1.85),van=(5,1.95),moto=(1.9,.7)); ROUND=dict(tree=.2,lamp=.12,sign=.06)
 ROADSIDE={'dock','bins','rack','tree',*LONG}
 def shape(kind,r,x,z):
-    if kind=='dock': return rect(x,z,r[2],-r[4]*.36-.75,r[4]*.36-.55,-.2,1.65)       # the pillar at one end, the bikes to one side: furnish() in src/nature.js
+    if kind=='dock': return rect(x,z,r[2],-r[4]*.36-.75,r[4]*.36-.55,-.2,1.65)       # the pillar at one end, the bikes to one side: furnish() in src/nature/nature.js
     if kind=='bins': return rect(x,z,-r[2],-.67,.67,-.55,.55)
     if kind in LONG: l,w=LONG[kind]; return rect(x,z,math.atan2(-math.cos(r[2]),-math.sin(r[2])),-l/2,l/2,-w/2,w/2)
     if kind in ROUND: return Point(x,z).buffer(ROUND[kind],quad_segs=2)

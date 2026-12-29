@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Courier, NEAR, PACE, clock, fee, highway, limit, pay } from '../src/courier.js';
+import { Courier, NEAR, PACE, clock, fee, highway, limit, pay } from '../src/player/courier.js';
 import { COURIER } from '../cities/barcelona/facts.js';
 import { COURIER as ROMA } from '../cities/roma/facts.js';
 const from = dir => f => JSON.parse(readFileSync(new URL(dir + f, import.meta.url))), read = from('../public/world/'), roma = from('../cities/roma/public/world/');

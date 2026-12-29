@@ -10,7 +10,7 @@ The tram: The tram is based on [Adelaide Alstom Citadis 302 (original)](https://
 
 ## On the way to the player
 
-The JSON files are for the tools and tests. The build, and the development server, turn each into a `.mesh` with [Meshopt](https://github.com/zeux/meshoptimizer) and deflate (`tools/models/pack.mjs`), and the game opens it again (`src/packed.js`). Nothing is rounded: `tests/packed.test.mjs` compares every triangle. A model added to these folders needs nothing else, but the game must ask for `NAME.mesh`.
+The JSON files are for the tools and tests. The build, and the development server, turn each into a `.mesh` with [Meshopt](https://github.com/zeux/meshoptimizer) and deflate (`tools/models/pack.mjs`), and the game opens it again (`src/shared/packed.js`). Nothing is rounded: `tests/packed.test.mjs` compares every triangle. A model added to these folders needs nothing else, but the game must ask for `NAME.mesh`.
 
 ## Vehicle sources
 
@@ -49,13 +49,13 @@ The assets below were listed as [CC0](https://www.blenderkit.com/docs/licenses/)
 
 Use the glTF binary versions for the vehicles. Run `tools/models/convert.mjs` with the names above and verify all detail levels with `node --test tests/rolling.test.mjs`. Wheel faces behind the fenders must survive conversion because they rotate into view.
 
-Rebuild the street props from the project root using `node tools/models/terrace.mjs bin.glb cafe.glb` with the same offline dependencies as the vehicle converter. The output encodes millimetres. Keep chair centres aligned with the seated poses in `src/streetLife.js`.
+Rebuild the street props from the project root using `node tools/models/terrace.mjs bin.glb cafe.glb` with the same offline dependencies as the vehicle converter. The output encodes millimetres. Keep chair centres aligned with the seated poses in `src/people/streetLife.js`.
 
 ## Trees and planting
 
 All new library sources are CC0. The game ships the converted files, so builds and players need no store account.
 
-- [Palm Tree Medium Dense](https://www.blenderkit.com/asset-gallery-detail/f9c65ca8-8ad7-4b2b-80c1-b3634862da1d/) by Amanpreet Bajwa, BlenderKit. Use the original blend file with [Pine Roots](https://polyhaven.com/a/pine_roots) by Rob Tuytel, Poly Haven. The Blender command in `tools/models/trees.py` creates `src/treeMeshes.json` from the two models. The frond atlas uses the original Leaf_01 BC and OP maps for colour and alpha at 1024 px.
+- [Palm Tree Medium Dense](https://www.blenderkit.com/asset-gallery-detail/f9c65ca8-8ad7-4b2b-80c1-b3634862da1d/) by Amanpreet Bajwa, BlenderKit. Use the original blend file with [Pine Roots](https://polyhaven.com/a/pine_roots) by Rob Tuytel, Poly Haven. The Blender command in `tools/models/trees.py` creates `src/nature/treeMeshes.json` from the two models. The frond atlas uses the original Leaf_01 BC and OP maps for colour and alpha at 1024 px.
 - [Palm Tree Bark](https://polyhaven.com/a/palm_tree_bark) and [Bark Platanus](https://polyhaven.com/a/bark_platanus), Poly Haven. The diffuse and OpenGL normal maps are WebP at 512×1024 and 768×768 respectively. The original lighter mottled bark remains on plane trees. The darker scan covers other trunks and roots.
 - [Park Dirt](https://polyhaven.com/a/park_dirt) by Christopher Melani, Poly Haven. The soil bed uses a 384 px diffuse texture with vertex shading beneath the root collar.
 

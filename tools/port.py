@@ -1,4 +1,4 @@
-"""The port's container terminals, its ships and the tanks, for src/port.js: what stands there and is seen from afar.
+"""The port's container terminals, its ships and the tanks, for src/street/port.js: what stands there and is seen from afar.
 usage: python tools/port.py overture_dir          writes public/world/port.json
 overture_dir holds building.json, infrastructure.json, land_use.json and segment.json of tools/fetch_overture.py.
 

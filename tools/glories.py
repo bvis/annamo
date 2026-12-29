@@ -5,7 +5,7 @@ python tools/glories.py WORK [--write]
 
 The municipal map gives the whole park as one lawn. Here its ground is laid anew after OpenStreetMap (through Overture Maps, ODbL): what each
 path is paved with, the great lawn, the beds, playgrounds, dog runs and ponds stay where they are. Writes the `green` of the tiles, and
-src/landmarks/gloriesPlan.js with the outlines that src/landmarks/gloriesPark.js plants and fences. What grows in a bed, and the
+cities/barcelona/drawings/gloriesPlan.js with the outlines that cities/barcelona/drawings/gloriesPark.js plants and fences. What grows in a bed, and the
 winding bands on the Rambla dels Encants, are estimates. Safe to run again. Ponds are left out.
 Afterwards run tools/water.py and tools/clear_lanes.py."""
 import glob,json,math,sys
@@ -101,7 +101,7 @@ src+='/** [what grows there, outline] */\nexport const BEDS = [\n'+''.join(f'  {
 src+='/** [kind of fence, line], open at the gates */\nexport const FENCES = [\n'+''.join(f'  {js([k,r1(s.coords)])},\n' for k,s in fences)+'];\n'
 m=meridian.minimum_rotated_rectangle; src+=f'export const MERIDIAN = {js(r1(list(m.exterior.coords)[:-1]))};\n'
 if WRITE:
-    Path('src/landmarks/gloriesPlan.js').write_text(src)
+    Path('cities/barcelona/drawings/gloriesPlan.js').write_text(src)
     for f,d in files.items():
         if any(k in near for k in d): Path(f).write_text(json.dumps(d,separators=(',',':'),ensure_ascii=False))
     print('written',len(src),'bytes of plan')

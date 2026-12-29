@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { STORE, PROW, CANOPY, FACE, UPPER, LOUVERS, TOPS, WINDOWS, SLIT, STORE_WALLS, Way, face } from '../src/landmarks/cortePlan.js';
+import { STORE, PROW, CANOPY, FACE, UPPER, LOUVERS, TOPS, WINDOWS, SLIT, STORE_WALLS, Way, face } from '../cities/barcelona/drawings/cortePlan.js';
+import { corners, square } from './support.mjs';
 
 // El Corte Inglés stands on the city's own outline. A rebuilt map must not leave it behind.
-const tile = JSON.parse(fs.readFileSync(new URL('../public/world/1_-1.json', import.meta.url)))['2_-2'];
-const corners = b => tile.units.filter(u => b.includes(u[2])).flatMap(u => u[6].flatMap(r => { let x = 8000, z = -8000; const o = []; for (let i = 0; i < r.length; i += 2) o.push([(x += r[i]) / 10, (z += r[i + 1]) / 10]); return o; }));
+const tile = square(2, -2);
+const cornersOf = b => tile.units.filter(u => b.includes(u[2])).flatMap(u => u[6].flatMap(r => corners(r, 800, -800)));
 const top = s => TOPS.find(([a, b]) => s >= a && s < b)?.[2];
 
 test('the walls, the restaurant floor and the louvers follow the map', () => {
   for (const b of [STORE, PROW, CANOPY]) assert.ok(tile.units.some(u => u[2] === b), `${b} is missing`);
-  const all = corners([STORE, PROW, CANOPY]), off = p => Math.min(...all.map(c => Math.hypot(c[0] - p[0], c[1] - p[1])));
+  const all = cornersOf([STORE, PROW, CANOPY]), off = p => Math.min(...all.map(c => Math.hypot(c[0] - p[0], c[1] - p[1])));
   for (const line of [FACE, UPPER, LOUVERS.slice(1)]) for (const p of line) assert.ok(off(p) < 1.1, `${p} is ${off(p).toFixed(1)} m off`);
 });
 test('the wall is one piece from end to end, and every window sits in it', () => {

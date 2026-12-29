@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { Decks, stop } from '../src/decks.js';
-import { land, H } from '../src/land.js';
+import { Decks, stop } from '../src/street/decks.js';
+import { land, H } from '../src/shared/land.js';
+import { origin, squares, world } from './support.mjs';
 
-const W = new URL('../public/world/', import.meta.url), json = f => JSON.parse(readFileSync(new URL(f, W)));
-land.load(json('heights.json'));
-const tiles = new Map(); for (const f of readdirSync(W)) if (/^-?\d+_-?\d+\.json$/.test(f)) for (const [k, t] of Object.entries(json(f))) if (t.road) tiles.set(k, { t, ox: k.split('_')[0] * 400, oz: k.split('_')[1] * 400, deck: new Decks(t.road) });
+land.load(world('heights.json'));
+const tiles = new Map(); for (const [k, t] of squares()) if (t.road) tiles.set(k, { t, ox: origin(k)[0], oz: origin(k)[1], deck: new Decks(t.road) });
 const at = (x, z) => tiles.get(Math.floor(x / 400) + '_' + Math.floor(z / 400));
 const height = (x, z, y) => { const t = at(x, z), g = H(x, z); return t ? t.deck.height(x - t.ox, z - t.oz, g, y) : g; };
 const roads = []; for (const { t, ox, oz } of tiles.values()) for (const e of t.edges ?? []) if (e[8]) { let x = 0, z = 0; const p = []; for (let i = 0; i < e[5].length; i += 2) { x += e[5][i]; z += e[5][i + 1]; p.push([ox + x / 10, oz + z / 10, e[8][i / 2] / 100]); } roads.push({ name: e[4], lanes: e[6].map(v => v / 10), one: e[2], p }); }

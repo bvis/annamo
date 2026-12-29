@@ -1,4 +1,4 @@
-import {rollingGeometry} from '../src/rolling.js';
+import {rollingGeometry} from '../src/traffic/rolling.js';
 import * as T from 'three';
 import fs from 'node:fs';
 for(const n of ['cityBus','bendy']) test(n+' rolls every tyre across LODs',()=>{
@@ -21,7 +21,7 @@ for(const n of ['cityBus','bendy']) test(n+' rolls every tyre across LODs',()=>{
 });
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {followHitch,hinge,rearAxle,isLongBus} from '../src/articulation.js';
+import {followHitch,hinge,rearAxle,isLongBus} from '../src/traffic/articulation.js';
 
 test('route selection, corner tracking, yaw wrap and re-entry',()=>{
   assert.ok(isLongBus({op:'tmb',number:'H12'}));
@@ -41,7 +41,7 @@ test('route selection, corner tracking, yaw wrap and re-entry',()=>{
   assert.equal(c.trailer.ax,400);
 });
 
-import {steer,cornering} from '../src/busDrive.js';
+import {steer,cornering} from '../src/traffic/busDrive.js';
 for(const m of ['bus','bendy']) test(m+' steers through a right turn and straightens out',()=>{
   const route=[[0,0,0],[80,0,80],[80,80,160]];
   const c={m,s:10};

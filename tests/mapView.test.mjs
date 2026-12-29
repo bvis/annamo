@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MapView } from '../src/mapView.js';
-import { area, inside } from '../src/ring.js';
+import { MapView } from '../src/ui/mapView.js';
+import { area, inside } from '../src/shared/ring.js';
 
 const view = () => new MapView({ width: 1800, height: 1200, clientWidth: 900, clientHeight: 600 }, [-4000, -3000, 5000, 6000]);
 const near = (a, b, by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < by, `${a} is not ${b}`));

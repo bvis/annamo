@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Synth, bearing } from '../src/synth.js';
-import { Traffic } from '../src/soundEngines.js';
-import { bell, horn, thunder } from '../src/soundCalls.js';
+import { Synth, bearing } from '../src/sound/synth.js';
+import { Traffic } from '../src/sound/soundEngines.js';
+import { bell, horn, thunder } from '../src/sound/soundCalls.js';
 
 // Just enough of a sound card: it counts what is made of each kind.
 function card() {

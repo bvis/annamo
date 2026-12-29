@@ -2,7 +2,7 @@
    good appetite. One of the people in the street, in the man's own knitwear dyed red; hair, moustache and collar are added to him. Metres in
    the pose he was modelled in: feet at 0, face towards -z. By eye. */
 import * as THREE from 'three';
-import { smoothstep as smooth } from '../../src/numbers.js';
+import { smoothstep as smooth } from '../../src/shared/numbers.js';
 
 export const BODY = 'Male_Adult_02';
 const SPINE = 3, NECK = 4, HEAD = 5, HANDS = [9, 17], WRIST = [.5876, 1.0456, -.0809], FOREARM = new THREE.Vector3(.1715, -.1843, -.1001).normalize();

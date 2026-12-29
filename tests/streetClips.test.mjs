@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { streetClips } from '../src/streetClips.js';
+import { streetClips } from '../src/sound/streetClips.js';
 
 test('speech follows the walker, fades and stops when disabled', async t => {
   const calls = [];
@@ -34,7 +34,7 @@ test('speech follows the walker, fades and stops when disabled', async t => {
   assert.equal(calls.length, 1);
 });
 
-import { lines, sayings, surroundings, undead } from '../src/streetClips.js';
+import { lines, sayings, surroundings, undead } from '../src/sound/streetClips.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { cities } from '../tools/city.mjs';
 
@@ -70,8 +70,8 @@ test('local topics depend on the street and speaker proximity', () => {
   assert.ok(!surroundings(at, 2).effects.includes('cups'));
 });
 
-import { motors } from '../src/motorClips.js';
-import { dodge } from '../src/spacing.js';
+import { motors } from '../src/sound/motorClips.js';
+import { dodge } from '../src/traffic/spacing.js';
 
 test('jump away from an approaching rider, avoid walls and return to route', () => {
   const me = { x: 0, z: 0, v: 9, yaw: 0 };
@@ -109,7 +109,7 @@ test('zombies use distant groans and close growls without human voices', t => {
   assert.match(calls[1], /zombie-[5-8]/);
 });
 
-import { motorClips } from '../src/motorClips.js';
+import { motorClips } from '../src/sound/motorClips.js';
 
 test('traffic shares decoded loops and fades out while the rider keeps moving', async t => {
   const calls = [], stops = [];

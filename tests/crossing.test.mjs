@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cross} from '../src/streets.js';
-import {pieces,Cyclists} from '../src/cycling.js';
+import {cross} from '../src/shared/streets.js';
+import {pieces,Cyclists} from '../src/traffic/cycling.js';
 
 const path=()=>({x:0,z:0,dx:1,dz:0,L:14,start:16});
 const walk=(p,from,to,riders=()=>[])=>{ const log=[]; for(let t=from;t<to;t+=1/30){ const w=cross(p,t,1/30,riders(t)); log.push([t,w.s,w.v]); } return log; };

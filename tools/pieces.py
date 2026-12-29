@@ -1,4 +1,4 @@
-"""The two pictures of the whole city, cut into pieces that every phone can hold: the aerial photograph (src/far.js) and the paper map (src/ui.js).
+"""The two pictures of the whole city, cut into pieces that every phone can hold: the aerial photograph (src/buildings/far.js) and the paper map (src/ui/ui.js).
 No side of a piece is longer than 2048 pixels, whatever the city's extent; where each lies is written into city.json as `ortho` and `paper`.
 usage: python pieces.py world_dir            cuts a world that still has ortho.webp and map-*.webp, and removes those
        python pieces.py world_dir --thumbs   only makes ortho-small.webp again from the pieces of the photograph

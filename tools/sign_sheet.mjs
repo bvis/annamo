@@ -1,4 +1,4 @@
-/* Draws the faces of the traffic signs (tools/signs/faces.json, from tools/signs.py) into public/signs.webp and writes where each one is to src/signFaces.json.
+/* Draws the faces of the traffic signs (tools/signs/faces.json, from tools/signs.py) into public/signs.webp and writes where each one is to src/street/signFaces.json.
    Usage: node tools/sign_sheet.mjs [preview.png]. Needs Playwright with a Chromium, and Inter and Liberation Sans among the fonts.
    The designs follow the Reglamento General de Circulación and, for the city's own panels, street photographs. Pictograms in tools/signs/icons.json: Font Awesome Free (CC BY 4.0). */
 import fs from 'node:fs'; import { createRequire } from 'node:module';
@@ -59,5 +59,5 @@ function sheet({ faces, icons }) {
   return { out, used: y + row, url: c.toDataURL('image/webp', .93), png: c.toDataURL('image/png') };
 }
 const b = await chromium.launch(), p = await b.newPage(); await p.setContent('<canvas></canvas>'); const r = await p.evaluate(sheet, { faces, icons }); await b.close();
-fs.writeFileSync(at('../public/signs.webp'), Buffer.from(r.url.split(',')[1], 'base64')); fs.writeFileSync(at('../src/signFaces.json'), '[\n' + r.out.map(f => JSON.stringify(f)).join(',\n') + '\n]\n'); if (process.argv[2]) fs.writeFileSync(process.argv[2], Buffer.from(r.png.split(',')[1], 'base64'));
+fs.writeFileSync(at('../public/signs.webp'), Buffer.from(r.url.split(',')[1], 'base64')); fs.writeFileSync(at('../src/street/signFaces.json'), '[\n' + r.out.map(f => JSON.stringify(f)).join(',\n') + '\n]\n'); if (process.argv[2]) fs.writeFileSync(process.argv[2], Buffer.from(r.png.split(',')[1], 'base64'));
 console.log(faces.length, 'faces,', r.used, 'of 2048 rows used,', fs.statSync(at('../public/signs.webp')).size, 'bytes');

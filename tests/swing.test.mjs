@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BlockMap,within} from '../src/blocks.js';
-import {Swing,GRAVITY} from '../src/swing.js';
+import {BlockMap,within} from '../src/buildings/blocks.js';
+import {Swing,GRAVITY} from '../src/player/swing.js';
 
 const box=(a,b,c,d)=>[[a,b,c,b,c,d,a,d]];
 /** A street of the Eixample: 20 m from house to house, blocks of 113 m, 21 m high. Forward is towards -z. */

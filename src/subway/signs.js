@@ -1,6 +1,7 @@
 /* What is written and painted below ground: floor, walls, the band with the station's name, line maps, displays. All drawn here. */
 import { METRO, WORDS } from '#city/facts';
-import { THREE, canvas, hash } from '../util.js';
+import { THREE, canvas, hash } from '../shared/util.js';
+import { cellOf } from '../shared/numbers.js';
 export const FONT = '"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif';
 export function picture(w, h, draw, { repeat = true } = {}) {
   const c = canvas(w, h); draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
@@ -91,7 +92,7 @@ export class Board {
 }
 /** Small things on one sheet: [left, bottom, right, top] of each. */
 export function sheet(line, spec, lines) {
-  const at = {}, W = 2048, H = 1300, box = (k, x, y, w, h) => { at[k] = [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H]; };
+  const at = {}, W = 2048, H = 1300, box = (k, x, y, w, h) => { at[k] = cellOf(W, H, x, y, w, h); };
   const map = picture(W, H, g => {
     g.fillStyle = '#e9e8e2'; g.fillRect(0, 0, W, H);
     const poster = (k, x, y, w, h, title, draw) => { g.fillStyle = '#fbfaf6'; g.fillRect(x, y, w, h); g.fillStyle = '#1b1d20'; g.fillRect(x, y, w, 34); g.fillStyle = line.color; g.fillRect(x, y, 60, 34); text(g, title, x + 74, y + 18, 20); g.save(); g.beginPath(); g.rect(x, y + 34, w, h - 34); g.clip(); draw(x, y + 34, w, h - 34); g.restore(); g.strokeStyle = '#8c9094'; g.lineWidth = 6; g.strokeRect(x + 3, y + 3, w - 6, h - 6); box(k, x, y, w, h); };

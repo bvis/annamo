@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {model,movingModel,hilliness} from '../src/vehicleMix.js';
-import {advance,radiusOf} from '../src/rolling.js';
+import {model,movingModel,hilliness} from '../src/traffic/vehicleMix.js';
+import {advance,radiusOf} from '../src/traffic/rolling.js';
 
 for(const count of [46,90]) test('vehicle variety in '+count+' traffic slots',()=>{
   const models=Array.from({length:count},(_,i)=>movingModel(i)[1]);
