@@ -7,14 +7,16 @@ const hash1 = n => noise(n, 1);
    With all at zero every shader skips those parts, so a clear ride costs what it did before. */
 export const wet = { uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uGust: { value: 0 }, uFlash: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: new THREE.Vector3(0, 1, 0) }, uDust: { value: 0 }, uMud: { value: 0 } };
 const towards = (v, to, step) => v + clamp(to - v, -step, step);
-/** Dry, a shower, a thunderstorm, or dust from the Sahara that now and then comes down as mud. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
-export const KINDS = ['clear', 'rain', 'storm', 'calima'];
+/** Dry, a shower, a thunderstorm, snow, or dust from the Sahara that now and then comes down as mud. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
+export const KINDS = ['clear', 'rain', 'storm', 'calima', 'snow'];
 /** How hard it rains and how wet the ground gets, once settled. */
-const FALLS = { clear: [0, 0], rain: [1, 1], storm: [1, 1], calima: [0, 0] }, MUD = [.4, .35];
+const FALLS = { clear: [0, 0], rain: [1, 1], storm: [1, 1], calima: [0, 0], snow: [0, 0] }, MUD = [.4, .35];
 /** In dusty air a mud shower begins after so many seconds, lasts so long and comes back so often. */
 export const SHOWER = { first: 20, lasts: 35, every: 110 };
 export class Weather {
   kind = 'clear'; rain = 0; storm = 0; ground = 0; gust = 0; flash = 0; bolt = 0; thunder = 0; calm = false; dust = 0; mud = 0; _spell = 0;
+  /** Flakes in the air and snow on the ground, 0 to 1. */
+  fall = 0; cover = 0;
   /** Set from outside: picks where a bolt strikes and draws it. Returns how far away that is, in meters. */
   strike = null;
   _clock = 0; _nextFlash = 15; _flashAge = -1; _flashAmp = 0; _flashCount = 0; _hit = false; _rumbles = [];
@@ -25,6 +27,7 @@ export class Weather {
     if (this.kind !== was) this._spell = 0;
     if (atOnce) {
       [this.rain, this.ground] = FALLS[this.kind]; this.storm = this.kind === 'storm' ? 1 : 0; this.dust = this.kind === 'calima' ? 1 : 0;
+      this.fall = this.cover = this.kind === 'snow' ? 1 : 0;
       // Who arrives in the middle of it finds that it has rained mud before.
       if (this.dust) this.mud = Math.max(this.mud, .7);
     }
@@ -47,7 +50,10 @@ export class Weather {
   consumeThunder() { const v = this.thunder; this.thunder = 0; return v; }
   /** Says whether the light has changed. */
   step(dt) {
-    const was = this.rain, dull = this.storm, dusty = this.dust;
+    const was = this.rain, dull = this.storm, dusty = this.dust, fell = this.fall, snowing = this.kind === 'snow';
+    this.fall = towards(fell, snowing ? 1 : 0, dt / 5);
+    // settles in a minute or so; melts more slowly in the dry than in rain
+    this.cover = towards(this.cover, snowing ? 1 : 0, dt / (snowing ? 60 : this.kind === 'rain' || this.kind === 'storm' ? 20 : 45));
     if (this.kind === 'calima') this._spell += dt;
     const muddy = this.muddy, [falls, soaks] = muddy ? MUD : FALLS[this.kind];
     this.rain = towards(was, falls, dt / 5);
@@ -80,7 +86,7 @@ export class Weather {
     for (const r of this._rumbles) r.wait -= dt;
     while (this._rumbles[0]?.wait <= 0) { const { amp } = this._rumbles.shift(); if (this.rain > .3) this.thunder = Math.max(this.thunder, amp); }
     this.share();
-    return this.rain !== was || this.storm !== dull || this.dust !== dusty;
+    return this.rain !== was || this.storm !== dull || this.dust !== dusty || this.fall !== fell;
   }
   /** Sheet lightning far off, or in a storm mostly a bolt. */
   spark() {
