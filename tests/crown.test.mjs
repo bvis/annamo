@@ -11,7 +11,8 @@ test('crowns are complete, and light enough for an avenue full of them',()=>{
   for(const kind of KINDS) for(const [g,most] of [[crown(kind,true,true),2000],[crown(kind,false,false),1100],[farCrown(kind,true),40]]){
     for(const a of Object.values(g.attributes)){ assert.equal(a.count,g.attributes.position.count); assert.ok(a.array.every(Number.isFinite)); }
     assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
-    assert.ok(g.index.count/3<most,`${kind}: ${g.index.count/3} triangles`);
+    // an orange tree carries its fruit besides its leaves
+    assert.ok(g.index.count/3<most+(kind==='orange' && most===2000 ? 600 : 0),`${kind}: ${g.index.count/3} triangles`);
   }
 });
 
