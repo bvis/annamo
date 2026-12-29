@@ -21,7 +21,7 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 | `tools/` | Scripts that turn open data into a city, and checks |
 | `tests/` | Unit tests |
 
-The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
+The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). A faint curtain of light marks the limit of what is built, and past it stand the towns to come, a block for each patch of houses (`src/buildings/limit.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
 
 ## The 1990s look
 
@@ -71,6 +71,8 @@ A city without a Worker is seen only in Barcelona's previews: when Cloudflare bu
     python tools/street_posts.py $R/ov --write
     python tools/playgrounds.py $R/ov --write     # what stands in a play area is an estimate: that of a Barcelona area of like size
     python tools/mapped_signs.py $R/ov --write    # last
+
+The city limit and the far houses are in `edge.json` in `world/`. After every change of the ground in the squares, run `python tools/horizon.py edge` (with `CITY` for another city than Barcelona; a test fails until then). Where the far houses come from is in `data/beyond-<city>.json`, made once by `tools/horizon.py houses`, and Barcelona's far photograph by `tools/horizon.py photo`.
 
 How busy the streets are is in `traffic.json` in the city's `world/`: by street name, rows of x, z and vehicles a day. Without it cars go by the number of lanes. If a city has no counts but every street has an estimate, `*` holds the figures of the streets not listed, by one, two and three or more lanes; quiet quarters then get fewer cars. `cities/roma/tools/traffic.py` makes such a file from the classes of OpenStreetMap's roads. It needs `segment` from the line above and also runs again after a rebuild.
 

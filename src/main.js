@@ -151,7 +151,7 @@ async function boot(saved = {}) {
   const forest = world.forest = buildForest(scene, city, tiles, hi), port = world.port = buildPort(scene, city);
   await step(.36, 'Building towers');
   const temple = raiseTemple(scene, solid);
-  const aranya = makeAranya({ tiles, solid, traffic, sound, stands: () => temple ? [temple.group, ...far.stands] : far.stands, say });
+  const aranya = makeAranya({ tiles, limit: far.limit, solid, traffic, sound, stands: () => temple ? [temple.group, ...far.stands] : far.stands, say });
   const lizard = makeLizard({ tiles, solid, traffic, sound, folk: () => people.P });
   const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, lizard, cam.position);
   await step(.39,'Tracing the skyline');
@@ -250,7 +250,7 @@ async function boot(saved = {}) {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
-  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot: way.showPilot, traffic, tiles, solid, ground, weather, sound, say, hour: () => opt.hour });
+  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot: way.showPilot, traffic, tiles, limit: far.limit, solid, ground, weather, sound, say, hour: () => opt.hour });
   const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, lizard, flight, pilot, solid, ground, far, controls, arrived() {
     document.body.classList.add('riding');
     hints.ride();
@@ -258,7 +258,7 @@ async function boot(saved = {}) {
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
   const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips });
-  const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: city.rect, hour: () => opt.hour, dark: () => climate.dark });
+  const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips });
   sky.probe.hide = on => { player.hide(on); climate.hide(on); };
   const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), benched: BENCH, opt, pace, viewSize, world, tiles, ground, far, forest, port,

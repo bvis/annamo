@@ -1,10 +1,11 @@
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
 
-/** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the city's own rectangle. */
-export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, hour, dark }) {
+/** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the rectangle with something to see in it; near the city's `limit` the haze draws back, to show what lies past it. */
+export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, limit, hour, dark }) {
   const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
   let caught = -1; // the hour the reflections were taken at
+  let open = 1, wait = 0; // how much of the street's haze is left
   let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
 
   /** Where the reflections are taken from. */
@@ -17,7 +18,8 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     cam.getWorldDirection(ahead);
     const l = Math.hypot(ahead.x, ahead.z) || 1, low = cam.position.y - me.y < 25;
     const edge = Math.min(me.x - edges[0], me.z - edges[1], edges[2] - me.x, edges[3] - me.z);
-    sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge);
+    if (wait-- <= 0) { wait = 20; open += (.5 + .5 * Math.min(1, Math.max(0, limit.distance(me.x, me.z) - 80) / 600) - open) * .2; }
+    sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
   /** WebGPU schedules shadows per light. Only the main view refreshes them. */
   function reflectNative() {
