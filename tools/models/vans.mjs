@@ -3,7 +3,7 @@
    Ahead is -z, the ground is y = 0, lengths are metres. Axles match src/traffic/rolling.js. */
 import * as T from 'three';
 import {write} from './shapes.mjs';
-import {clamp, meet, polygon, roundRect, sculpt, slope, soften} from './sculpt.mjs';
+import {meet, polygon, roundRect, sculpt, soften, strip as surfaceStrip} from './sculpt.mjs';
 
 const paint = {color: '#ffffff', paint: 1, rough: .28, metal: .12};
 const black = {color: '#111316', rough: .3}, dark = {color: '#24272a', rough: .75}, well = {color: '#0b0c0d', rough: .95};
@@ -84,46 +84,7 @@ function van(q) {
     {make: chrome, where: (p, n) => Math.max(Math.hypot(p[0], p[1] - q.lamp + .02) - .065, onFront(p, n))},
   ]);
 
-  // Where the surface is, coming in from one side, from ahead or from behind.
-  const reach = (axis, from, to, at) => {
-    let a = from, b = to;
-    for (let i = 0; i < 24; i++) {
-      const m = (a + b) / 2, p = [...at]; p[axis] = m;
-      if (field(...p) > 0) a = m; else b = m;
-    }
-    const p = [...at]; p[axis] = a;
-    return p;
-  };
-  // A thin strip lying on the surface: door gaps, the sliding door's rail, wipers.
-  const strip = (points, axis, from, width) => {
-    const at = [], way = [];
-    for (let i = 0; i + 1 < points.length; i++) {
-      const [a, b] = [points[i], points[i + 1]], steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .09);
-      for (let j = i ? 1 : 0; j <= steps; j++) at.push([a[0] + (b[0] - a[0]) * j / steps, a[1] + (b[1] - a[1]) * j / steps]);
-    }
-    for (let i = 0; i < at.length; i++) {
-      const a = at[Math.max(0, i - 1)], b = at[Math.min(at.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      way.push([-(b[1] - a[1]) / l * width / 2, (b[0] - a[0]) / l * width / 2]);
-    }
-    const [u, v] = [[2, 1], [0, 2], [0, 1]][axis];
-    const spot = (s, t) => {
-      const p = [0, 0, 0];
-      p[u] = at[s][0] + way[s][0] * t; p[v] = at[s][1] + way[s][1] * t;
-      const hit = reach(axis, from, axis === 0 ? 0 : axis === 2 ? 0 : from, p), n = slope(field, hit);
-      return {p: hit.map((x, d) => x + n[d] * .004), n};
-    };
-    const P = [], N = [];
-    for (let s = 0; s + 1 < at.length; s++) {
-      const [a, b, c, d] = [spot(s, -1), spot(s, 1), spot(s + 1, -1), spot(s + 1, 1)];
-      const face = new T.Vector3(...b.p).sub(new T.Vector3(...a.p)).cross(new T.Vector3(...c.p).sub(new T.Vector3(...a.p)));
-      const order = face.dot(new T.Vector3(...a.n)) > 0 ? [a, b, c, c, b, d] : [a, c, b, c, d, b];
-      for (const k of order) { P.push(...k.p); N.push(...k.n); }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
-    return g;
-  };
+  const strip = (points, axis, from, width) => surfaceStrip(field, points, axis, from, width);
 
   return lod => {
     const parts = body([7600, 2100, 900][lod]);
