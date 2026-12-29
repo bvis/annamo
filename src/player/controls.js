@@ -1,7 +1,7 @@
 import { clamp } from '../shared/numbers.js';
 import { travel } from './travel.js';
 
-const KEYS = { Space: 'hop', KeyB: 'bell', KeyV: 'view', KeyM: 'map', KeyR: 'back', KeyH: 'hide', KeyN: 'time', KeyP: 'pilot', KeyT: 'rain', KeyO: 'radio', KeyG: 'stairs', KeyJ: 'jobs', KeyL: 'stops', KeyE: 'zip', KeyF: 'push', Comma: 'stationDown', Period: 'stationUp', Escape: 'menu' };
+const KEYS = { Space: 'hop', KeyB: 'bell', KeyV: 'view', KeyM: 'map', KeyR: 'back', KeyH: 'hide', KeyN: 'time', KeyP: 'pilot', KeyT: 'rain', KeyO: 'radio', KeyI: 'photo', KeyG: 'stairs', KeyJ: 'jobs', KeyL: 'stops', KeyE: 'zip', KeyF: 'push', Comma: 'stationDown', Period: 'stationUp', Escape: 'menu' };
 const SCROLLS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const IN_MENU = ['Escape', 'KeyN', 'KeyT', 'KeyO'];
 
@@ -13,6 +13,7 @@ export function makeControls({ $, view, trip, me, act, aranya, busy, changeTrave
 
   addEventListener('keydown', e => {
     if (busy() || e.target.matches?.('input,select')) return;
+    if (trip.mode === 'photo') return; // photo mode listens for itself
     const { mode } = trip;
     if (SCROLLS.includes(e.code) && mode !== 'menu' && mode !== 'cover') e.preventDefault();
     if (e.repeat || e.metaKey || e.ctrlKey) return;
@@ -29,7 +30,7 @@ export function makeControls({ $, view, trip, me, act, aranya, busy, changeTrave
   // a thumb: slide to steer, up to ride harder, down to brake; a second thumb flicks up to hop. A mouse looks round.
   view.addEventListener('pointerdown', e => {
     const mouse = e.pointerType === 'mouse';
-    if (mouse && e.button !== 0) return;
+    if (mouse && e.button !== 0 || trip.mode === 'photo') return;
     view.setPointerCapture(e.pointerId);
     if (trip.mode === 'fly') { trip.fly = 99; return; }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), main: !mouse && !touch.on, mouse, X: e.clientX, Y: e.clientY });

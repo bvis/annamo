@@ -83,17 +83,19 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
   const up = pass(`uniform sampler2D tA,tB; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int i=-1;i<2;i++) for(int j=-1;j<2;j++) c+=textureLod(tA,uv+vec2(i,j)*uPx,0.).rgb*float((2-abs(i))*(2-abs(j)))/16.; o=vec4(mix(textureLod(tB,uv,0.).rgb,c,.62),1.); }`, { tA: T(), tB: T(), uPx: v2() });
   // the eye: how bright the picture is on the whole, the middle and the street counting most
   const meter = pass(L + `uniform sampler2D tA,tO; uniform float uRate; uniform vec3 uRange; void main(){ float s=0.,w=0.; for(int i=0;i<16;i++) for(int j=0;j<12;j++){ vec2 p=(vec2(i,j)+.5)/vec2(16.,12.); vec2 q=p-vec2(.5,.42); float k=exp(-dot(q,q)*5.); s+=log2(clamp(lum(textureLod(tA,p,0.).rgb),.002,4.))*k; w+=k; } float e=clamp(uRange.x/exp2(s/w),uRange.y,uRange.z), was=texelFetch(tO,ivec2(0),0).r; o=vec4(uRate>=1.||!(was>0.)?e:mix(was,e,uRate),0.,0.,1.); }`, { tA: T(), tO: T(), uRate: F(1), uRange: { value: new THREE.Vector3(.2, .6, 2) } });
-  const film = pass(L + `uniform sampler2D tC,tB,tE; uniform vec2 uPx; uniform float uGlare,uT,uSharp;
+  const film = pass(L + `uniform sampler2D tC,tB,tE; uniform vec2 uPx; uniform float uGlare,uT,uSharp,uGain;
     vec3 agx(vec3 c){ const mat3 A=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956),I=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859); c=I*(A*c); c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.); vec3 x2=c*c,x4=x2*x2; return 15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232; }
     vec3 agxOut(vec3 c){ const mat3 O=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405),B=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187); c=O*c; c=pow(max(c,0.),vec3(2.2)); return clamp(B*c,0.,1.); }
     float n(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     void main(){ vec3 c=textureLod(tC,uv,0.).rgb; if(uSharp>0.){ vec3 a=textureLod(tC,uv+vec2(uPx.x,0.),0.).rgb,b=textureLod(tC,uv-vec2(uPx.x,0.),0.).rgb,d=textureLod(tC,uv+vec2(0.,uPx.y),0.).rgb,e=textureLod(tC,uv-vec2(0.,uPx.y),0.).rgb, lo=min(c,min(min(a,b),min(d,e))),h=max(c,max(max(a,b),max(d,e))); c=clamp(c+(c-(a+b+d+e)*.25)*uSharp,lo,h); }
-      c=mix(c,textureLod(tB,uv,0.).rgb,uGlare); vec2 q=uv-.5; c*=1.-dot(q,q)*.31; c*=texelFetch(tE,ivec2(0),0).r; c=agx(c); float g=lum(c); c=pow(max(c,0.),vec3(1.3))*1.1; g=lum(c); c=g+(c-g)*1.11; c=agxOut(c); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); float k=n(gl_FragCoord.xy+fract(uT*.618)*vec2(311.,173.))-.5; o=vec4(c+k*(.014*(1.-c)+.004),1.); }`, { tC: T(), tB: T(), tE: T(), uPx: v2(), uGlare: F(.05), uT: F(), uSharp: F(hi ? .55 : 0) });
+      c=mix(c,textureLod(tB,uv,0.).rgb,uGlare); vec2 q=uv-.5; c*=1.-dot(q,q)*.31; c*=texelFetch(tE,ivec2(0),0).r*uGain; c=agx(c); float g=lum(c); c=pow(max(c,0.),vec3(1.3))*1.1; g=lum(c); c=g+(c-g)*1.11; c=agxOut(c); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); float k=n(gl_FragCoord.xy+fract(uT*.618)*vec2(311.,173.))-.5; o=vec4(c+k*(.014*(1.-c)+.004),1.); }`, { tC: T(), tB: T(), tE: T(), uPx: v2(), uGlare: F(.05), uT: F(), uSharp: F(hi ? .55 : 0), uGain: F(1) });
 
   let w = 0, h = 0, main, laid, past = [], shade = [], chain = [], back = [], eyes = [rt(1, 1), rt(1, 1)], n = 0, k = 0, still = 0; const V = new THREE.Vector2(), VP = new THREE.Matrix4(), was = new THREE.Matrix4(), me0 = { x: 0, y: 0, z: 0, yaw: 0 }, A = new THREE.Matrix4(), B = new THREE.Matrix4(), seen = new THREE.Vector3(); let fov = 0;
   const drop = () => { for (const r of [main, laid, ...past, ...shade, ...chain, ...back]) r?.dispose(); };
   const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
   return {
+    /** Photo mode puts its lens here (depthOfField.js), and how much brighter or darker it wants the picture. */
+    lens: null, gain: 1,
     warm(...what) { fit(); return shadersFor(main,...what); },
     /** The next picture starts afresh: after a jump, nothing is left of the one before. */
     cut() { n = 0; still = 0; },
@@ -109,9 +111,10 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       if (hi) { const [a, b] = past, q = u(mix); q.tC.value = laid.texture; q.tH.value = a.texture; q.tM.value = main.texture; q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uCam.value.copy(cam.matrixWorld); q.uWas.value.copy(was); q.uMe.value.set(me.x, me.y, me.z); // what rides along moves with the rider, not with the street
         const t = q.uTurn.value.makeTranslation(me0.x, me0.y, me0.z); t.multiply(B.makeRotationY(me.yaw - me0.yaw)).multiply(B.makeTranslation(-me.x, -me.y, -me.z)); q.uNew.value = n ? Math.max(.07, 1 / (n + 1)) : 1; run(mix, b); past = [b, a]; out = b; }
       n++; was.copy(VP); Object.assign(me0, { x: me.x, y: me.y, z: me.z, yaw: me.yaw });
+      if (this.lens) out = this.lens.apply(out.texture, D, w, h, cam);
       { const q = u(down); let src = out; q.uCap.value = 40; chain.forEach(c => { q.tA.value = src.texture; q.uPx.value.set(1 / src.width, 1 / src.height); run(down, c); src = c; q.uCap.value = 1e3; }); const p = u(up); let low = chain[chain.length - 1]; for (let i = chain.length - 2; i >= 0; i--) { p.tA.value = low.texture; p.tB.value = chain[i].texture; p.uPx.value.set(1 / low.width, 1 / low.height); run(up, back[i]); low = back[i]; }
         const m = u(meter); m.tA.value = chain[Math.min(3, chain.length - 1)].texture; m.tO.value = eyes[0].texture; m.uRate.value = still++ < 2 ? 1 : 1 - Math.exp(-dt * 1.6); m.uRange.value.set(.28 - night * night * .195, .7, 2.6 + (1 - night) * night * 4); run(meter, eyes[1]); eyes.reverse();
-        const f = u(film); f.tC.value = out.texture; f.tB.value = low.texture; f.tE.value = eyes[0].texture; f.uPx.value.set(1 / w, 1 / h); f.uGlare.value = .045 + night * .05; f.uT.value = k % 97; run(film, null); }
+        const f = u(film); f.tC.value = out.texture; f.tB.value = low.texture; f.tE.value = eyes[0].texture; f.uPx.value.set(1 / w, 1 / h); f.uGlare.value = .045 + night * .05; f.uT.value = k % 97; f.uGain.value = this.gain; run(film, null); }
     } };
 }
 
@@ -204,6 +207,7 @@ function mobilePicture(renderer,scene,cam,shadersFor){
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material), eye=new THREE.Camera();
   quad.frustumCulled=false;
   return {
+    lens:null,gain:1,
     warm:(...what)=>shadersFor(city,...what),cut(){},
     smooth(on){
       const samples=on ? SPOTS : 0;
@@ -216,10 +220,19 @@ function mobilePicture(renderer,scene,cam,shadersFor){
       pixel.set(1/size.x,1/size.y);
     },
     draw(){
+      // The lens needs to know how far everything is. The ride does without.
+      if(!!city.depthTexture!==!!this.lens){
+        city.depthTexture?.dispose();
+        city.depthTexture=this.lens ? new THREE.DepthTexture(1,1,THREE.UnsignedIntType) : null;
+        city.resolveDepthBuffer=!!this.lens;
+        city.dispose();
+      }
       renderer.setRenderTarget(city);
       behind.begin(cam,H(cam.position.x,cam.position.z));
       renderer.render(scene,cam);
       behind.end();
+      material.uniforms.image.value=this.lens ? this.lens.apply(city.texture,city.depthTexture,city.width,city.height,cam).texture : city.texture;
+      renderer.toneMappingExposure=.9*this.gain;
       renderer.setRenderTarget(null);
       renderer.render(quad,eye);
     }
