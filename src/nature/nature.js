@@ -25,10 +25,11 @@ function seeds(hi) {
   const mat = leafMat('foliage');
   // pines and their like: the same leaves' wind and light, with needles for leaves
   const needled=leafMat('needles');
+  mat.userData.retro=needled.userData.retro='crown';
   const leafy=(kind,lobed=false,m=mat)=>[crown(kind,lobed,hi),m,{cell:kind==='round'?80:160,far:hi?80:50,lod:{geo:farCrown(kind,lobed)}}];
   const bark=(name)=>new THREE.MeshStandardMaterial({
     map:photo(name),normalMap:relief(name),normalScale:new THREE.Vector2(.82,.82),
-    vertexColors:true,roughness:.93
+    vertexColors:true,roughness:.93,userData:{retro:'stem'}
   });
   const stem=(palm,name)=>[wood(palm),sway(bark(name),'stem'),{
     cell:75,far:hi?81:53,lod:{geo:wood(palm,true),far:330}
@@ -37,10 +38,12 @@ function seeds(hi) {
     side:THREE.DoubleSide,roughness:.86,vertexColors:true});
   const fans=palmLeaves.clone();
   fans.alphaTest=0;
+  palmLeaves.userData.retro=fans.userData.retro='palm';
   sway(palmLeaves,'palm');
   sway(fans,'palm');
   fans.color.setRGB(.63,.91,.72);
   const localRoots=bark('plane');
+  localRoots.userData.retro='none';
   localRoots.side=THREE.DoubleSide;
   const plane=stem(false,'bark');
   plane[1].color.setRGB(.64,.62,.56);
@@ -55,7 +58,7 @@ function seeds(hi) {
     trunk:stem(false,'plane'), plane, palmStem:stem(true,'palm'),
     roots:[rootBed(),localRoots,{cell:50,far:hi?36:20,shadow:false}],
     pit:[soilBed(),
-         new THREE.MeshStandardMaterial({map:photo('treeSoil'),vertexColors:true,roughness:1,color:0xbba389}),
+         new THREE.MeshStandardMaterial({map:photo('treeSoil'),vertexColors:true,roughness:1,color:0xbba389,userData:{retro:'none'}}),
          {far:140,shadow:false}],
     palm:[palmCrown(),palmLeaves,{cell:60,far:hi?72:43,lod:{geo:palmCrown(true),far:330}}]
   };

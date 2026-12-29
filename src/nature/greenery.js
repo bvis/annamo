@@ -76,7 +76,9 @@ function wares() {
   const grass = sway(new THREE.MeshStandardMaterial({ map: blades(), alphaTest: .4, side: THREE.DoubleSide, roughness: .95 }), 'blade', { more: q => {
     q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   } });
-  const petals = soft(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }));
+  // Bushes are blobs in the 1990s look, and tufts and flowers are left out.
+  leaves.userData.retro = 'crown'; grass.userData.retro = 'none';
+  const petals = soft(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8, userData: { retro: 'none' } }));
   const near = bush(MOBILE ? 26 : 34, .44), far = bush(7, .72, .26, 0), tuft = crossed();
   // a wild bush is two to three times as big, so it takes more and relatively smaller leaves
   const rough = bush(MOBILE ? 52 : 72, .33, .15), roughFar = bush(12, .6, .24, 0);

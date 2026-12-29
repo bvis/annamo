@@ -9,6 +9,7 @@ import { BARRIERS as EASTERN, EAST, east } from './east.js';
 import { APPIA, BARRIERS as FURTHER, appia } from './appia.js';
 import { BARRIERS as NORTHERN, NORTH, north } from './north.js';
 import { BARRIERS as OUTER, PIGNETO, pigneto } from './pigneto.js';
+import { BARRIERS as OUTERMOST, EUR, enclosed, eur } from './eur.js';
 import { BARRIERS as RAILINGS, HOUSES, SIDES, monuments, replaced, settings } from './monuments.js';
 import RIVER from './river.json';
 import { ovalBadge } from '../../src/landmarks/busBadge.js';
@@ -31,16 +32,25 @@ const street = (x, z) => H(x, z, 0); // the ground above the walls
 const standing = l => l.flatMap(({ lo, hi, ...s }) => pieces(Object.values(s)).map(p => Object.assign(p, { lo, hi })));
 const round = (x, z, r, n = 8) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 6.2832), z + r * Math.sin(i / n * 6.2832)]);
 const BASIN = 59.8; // from the obelisk to the middle of each fountain, as mapped
-export const WALLS = [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN, ...OUTER].flatMap(s => pieces(s)).concat(standing(SIDES));
+export const WALLS = [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN, ...OUTER, ...OUTERMOST].flatMap(s => pieces(s)).concat(standing(SIDES));
 
 // ---- the river
 const embankment = once(() => { const s = new Sheet(12, 14, 40); s.stone('#d2c7ae', 1.3, .6).r(0, 12.7, 12, .5, '#e0d6be').stains(40, .12); s.r(0, 0, 12, 2.2, 'rgba(60,62,42,.38)'); return s; });
 const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i + 1) % r.length], dx = c - a, dz = d - b, t = nearestAlong(x, z, a, b, dx, dz); return Math.hypot(x - a - dx * t, z - b - dz * t); }));
+/** South of the Marconi bridge no walls hold the river: the ground falls to it, overgrown. */
+const WILD = 6000, overgrown = once(() => { const s = new Sheet(12, 12, 24); s.r(0, 0, 12, 12, '#6d7440'); s.stains(60, .2); return s.r(0, 0, 12, 1.4, '#5a5236'); });
+function slopes(w) {
+  for (const ring of RIVER.walls) {
+    const s = areaOf(ring) > 0 ? 1 : -1, P = sidesOf(ring).flatMap(q => pieces(q)).filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > .05), out = P.map(([a, b, c, d]) => { const L = Math.hypot(c - a, d - b); return [-(d - b) / L * s, (c - a) / L * s]; });
+    const foot = i => { const p = out[(i + P.length - 1) % P.length], q = out[i % P.length], x = p[0] + q[0], z = p[1] + q[1], L = Math.max(.6, Math.hypot(x, z)), [a, b] = P[i % P.length]; return [a + x / L * 6, -1, b + z / L * 6]; };
+    P.forEach(([a, b, c, d], i) => { if (b < WILD) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; w.tri(overgrown(), [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n); });
+  }
+}
 function banks(w) {
   for (const r of RIVER.walls) {
     const A = areaOf(r);
     for (let [a, b, c, d] of sidesOf(r).flatMap(s => pieces(s))) {
-      const L = Math.hypot(c - a, d - b); if (L < .05) continue; const s = A > 0 ? 1 : -1, n = [-(d - b) / L * s, 0, (c - a) / L * s], ex = (c - a) / L * .3, ez = (d - b) / L * .3;
+      const L = Math.hypot(c - a, d - b); if (L < .05) continue; const s = A > 0 ? 1 : -1, n = [-(d - b) / L * s, 0, (c - a) / L * s], ex = (c - a) / L * .3, ez = (d - b) / L * .3; if (b > WILD) continue;
       a += n[0] * .4 - ex; b += n[2] * .4 - ez; c += n[0] * .4 + ex; d += n[2] * .4 + ez; // it stands a little into the river, before the cut edge of the ground
       const y0 = street(a, b), y1 = street(c, d), top = .95, t = .7, X = -n[0] * t, Z = -n[2] * t;
       const span = RIVER.bridges.some(q => away(q, (a + c) / 2, (b + d) / 2) < 3.2), foot = span ? -.9 : 0;
@@ -50,7 +60,7 @@ function banks(w) {
     }
   }
 }
-function quays(w) { for (const [y, [ring, ...holes]] of RIVER.quay) { w.cap(ring, y, '#a39b88', holes); w.block(ring, -1, y - .05, '#93897a'); } }
+function quays(w) { for (const [y, [ring, ...holes]] of RIVER.quay) { const wild = ring[0][1] > WILD; w.cap(ring, y, wild ? '#747e3f' : '#a39b88', holes); w.block(ring, -1, y - .05, wild ? '#6d7440' : '#93897a'); } }
 /** A bridge is a slab as wide as the map has it, with round arches cut through from side to side. */
 function bridge(w, ring) {
   let best = null; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > .5) { const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], A = ring.map(v => v[0] * u[0] + v[1] * u[1]), B = ring.map(v => -v[0] * u[1] + v[1] * u[0]), a = [Math.min(...A), Math.max(...A), Math.min(...B), Math.max(...B)], s = (a[1] - a[0]) * (a[3] - a[2]); if (!best || s < best.s) best = { s, u, a }; } });
@@ -96,16 +106,16 @@ function court(w, units) { const top = u => u.h; w.clad(units, justice(), top); 
 const near = a => u => u.area > a;
 /** Numbers of the houses that tools/build_world.py gives: they follow from where the middle of a building lies. */
 export const LANDMARKS = {
-  8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court }, ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...PIGNETO, ...HOUSES,
+  8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court }, ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...PIGNETO, ...EUR, ...HOUSES,
 };
 /** Far blocks that would stand inside something drawn here. */
-export const gone = (x, z, h) => domed(x, z, h) || replaced(x, z);
+export const gone = (x, z, h) => domed(x, z, h) || replaced(x, z) || enclosed(x, z, h);
 /** Low things are drawn only for who is within `reach` metres: from further off, houses hide them. */
 function within(mesh, reach) { const c = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()), l = new THREE.LOD(); mesh.geometry.translate(-c.x, -c.y, -c.z); l.position.copy(c); l.addLevel(mesh, 0); l.addLevel(new THREE.Object3D(), reach); return l; }
 /** For good: what stands whichever squares are up. */
 export function skyline(scene) {
   const stand = (draw, y = 0, loose = true, reach = 0) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = y; draw(w); w.done(g); if (reach) for (const m of [...g.children]) g.add(within(m, reach)); g.userData.loose = loose; scene.add(g); g.updateMatrixWorld(true); };
-  stand(banks); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); monuments(scene); for (const part of [centro, south, east, appia, north, pigneto, settings]) part((draw, reach) => stand(draw, 0, true, reach));
+  stand(banks); stand(slopes); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); monuments(scene); for (const part of [centro, south, east, appia, north, pigneto, eur, settings]) part((draw, reach) => stand(draw, 0, true, reach));
 }
 /** Ten angels on the bridge before the castle. */
 function angels(w) {

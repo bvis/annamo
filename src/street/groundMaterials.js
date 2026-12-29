@@ -153,8 +153,8 @@ function materials() {
     rubbergreen: std({ color: '#3f8a76', roughness: .95, ...po(4) }),
     blue: stroke('#4f9fc4', 4), yellow: stroke('#c9a03a', 4), dark: stroke('#2c2e30', 6),
     paint: stroke('#e8e6de', 4),
-    lid: std({ map: photo('manhole'), normalMap: relief('manhole'), color: '#c9c4bd', roughness: .55, metalness: .35, ...over(5) }),
-    litter: std({ map: photo('fallen'), roughness: .9, alphaTest: .4, side: THREE.DoubleSide, ...po(6) })
+    lid: std({ userData: { retro: 'none' }, map: photo('manhole'), normalMap: relief('manhole'), color: '#c9c4bd', roughness: .55, metalness: .35, ...over(5) }),
+    litter: std({ userData: { retro: 'none' }, map: photo('fallen'), roughness: .9, alphaTest: .4, side: THREE.DoubleSide, ...po(6) })
   };
 }
 let kit = null;

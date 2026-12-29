@@ -1,3 +1,5 @@
+import { RETRO } from '../render/retro.js';
+import { retroTram } from '../traffic/retroVehicles.js';
 import { TRAM } from '#city/facts';
 import { applyCabin } from './cabin.js';
 import { THREE, box, canvas, merge, shapeFrom, tint } from '../shared/util.js';
@@ -114,8 +116,8 @@ export function trams(scene,ground,registerStops,solid) {
   const doorway=new THREE.MeshBasicMaterial({color:'#151a1c'}), leafs=new THREE.PlaneGeometry(1.3,2.05).rotateY(Math.PI/2);
   let stepped=null;
   const wheel=merge([
-    tint(new THREE.CylinderGeometry(.31,.31,.2,20).rotateZ(Math.PI/2),'#232627'),
-    tint(new THREE.CylinderGeometry(.23,.23,.21,16).rotateZ(Math.PI/2),'#616868'),
+    tint(new THREE.CylinderGeometry(.31,.31,.2,RETRO?8:20).rotateZ(Math.PI/2),'#232627'),
+    tint(new THREE.CylinderGeometry(.23,.23,.21,RETRO?6:16).rotateZ(Math.PI/2),'#616868'),
     ...Array.from({length:6},(_,i)=>box(.22,.038,.038,0,.165*Math.sin(i*Math.PI/3),.165*Math.cos(i*Math.PI/3),'#2d3335'))
   ]), fold=bellows();
   const local=new THREE.Matrix4(), size=new THREE.Vector3(), turn=new THREE.Quaternion(), place=new THREE.Vector3(), up=new THREE.Vector3(0,1,0);
@@ -129,7 +131,7 @@ export function trams(scene,ground,registerStops,solid) {
     registerStops?.(network.stops); setRails(network.timetable.paths);
   }).catch(e=>console.warn('TRAM unavailable',e));
   fetchModel('./models/citadis.mesh').then(d=>{
-    shapes=Object.fromEntries(Object.entries(d.parts).map(([k,l])=>[k,l.map(section)]));
+    shapes=RETRO ? retroTram() : Object.fromEntries(Object.entries(d.parts).map(([k,l])=>[k,l.map(section)]));
   }).catch(e=>console.warn('TRAM model unavailable',e));
   function infrastructure(me) {
     lastX=me.x; lastZ=me.z; corridor=false;
