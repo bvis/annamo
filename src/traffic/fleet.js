@@ -14,7 +14,7 @@ import { bytes, fetchModel } from '../shared/packed.js';
 import { sharing } from '../render/warm.js';
 /* Vehicles from real models, made light by tools/models/convert.mjs. Every corner carries its color and what it is made of:
    mt = [paint?, roughness, metal, lamp (1 white, 2 red)]. One material draws them all, and only the paint takes a car's own color. */
-export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa'];
+export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa', 'city', 'saloon', 'wagon', 'mpv'];
 // Glass is known by its smoothness: a hair under .04, as tools/models/convert.mjs writes it.
 export const GLASS = 10.2 / 255;
 function unpack(q, fine) {
