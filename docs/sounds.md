@@ -22,6 +22,7 @@ The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp
 | `fx-pigeons.mp3` | [Pigeons and squabs.wav](https://freesound.org/people/BeeProductive/sounds/389409/) | BeeProductive | CC0 |
 | `fx-shutter.mp3` | [Cortina de persiana.wav](https://freesound.org/people/Gabrlima/sounds/394399/) | Gabrlima | CC0 |
 | `fx-skate.mp3` | [Skateboard.WAV](https://freesound.org/people/14FPanskaBubik_Lukas/sounds/418542/) | 14FPanskaBubik_Lukas | CC0 |
+| `fx-snow.mp3` (six single steps) | [footsteps in fresh snow](https://freesound.org/people/florianreichelt/sounds/453168/) | florianreichelt | CC0 |
 | `fx-sparrows.mp3` | [Songbirds - House Sparrow; Several Sparrows Chirping](https://freesound.org/people/TheKingOfGeeks360/sounds/861888/) | TheKingOfGeeks360 | CC0 |
 | `fx-steps.mp3` | [Walking footsteps on pavement.WAV](https://freesound.org/people/thomasanthony321/sounds/682773/) | thomasanthony321 | CC0 |
 | `fx-surf.mp3` | [Nice small waves on sand](https://freesound.org/people/bruno.auzet/sounds/654443/) | bruno.auzet | CC0 |

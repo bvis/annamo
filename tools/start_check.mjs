@@ -111,7 +111,7 @@ const ride=(page,short)=>page.evaluate(async short=>{
     if(!(g.me.v>0)) out.push(`${g.me.travel}: does not move`);
     if(!Number.isFinite(g.me.x+g.me.y+g.me.z)) out.push(`${g.me.travel}: lost its place`);
   }
-  g.setHour(22); await run(1); g.weather.set('storm',true); await run(3); g.weather.set('clear',true); g.setHour(12); await run(1);
+  g.setHour(22); await run(1); g.weather.set('storm',true); await run(3); g.weather.set('snow',true); await run(3); g.weather.set('clear',true); g.setHour(12); await run(1);
   g.act.menu(); if(document.querySelector('#menu').hidden) out.push('The pause menu does not open'); if(!document.querySelector('#version span').textContent) out.push('The pause menu shows no version'); g.act.menu();
   g.act.map(); await run(1); if(document.querySelector('#map').hidden) out.push('The map does not open'); g.act.map();
   const gl=g.renderer.getContext().getError(); if(gl) out.push('WebGL error '+gl);

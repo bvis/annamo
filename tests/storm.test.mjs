@@ -18,7 +18,7 @@ test('A storm brings what a shower has, and more of it',()=>{
 
 test('Settings saved before storms existed still work',()=>{
   const w=new Weather(); for(const [was,is] of [[true,'rain'],[false,'clear'],['storm','storm'],['hail','clear'],[undefined,'clear']]) { w.set(was,true); assert.equal(w.kind,is); assert.equal(w.on,is!=='clear'); }
-  assert.deepEqual(KINDS,['clear','rain','storm']);
+  assert.deepEqual(KINDS,['clear','rain','storm','calima','snow']);
 });
 
 test('Thunder follows its bolt at the speed of sound, louder when near',()=>{
@@ -49,4 +49,13 @@ test('Bolts reach from the clouds to the ground, and landmarks get their share',
     assert.ok(parts[0][1]>p.y+900);
   }
   assert.ok(spires>40 && spires<140,String(spires));
+});
+
+test('snow settles slowly, wets nothing and melts when it clears', () => {
+  const w=new Weather(); w.set('snow');
+  for(let i=0;i<600;i++) w.step(.1);
+  assert.equal(w.fall,1); assert.equal(w.cover,1); assert.equal(w.rain,0); assert.equal(w.ground,0);
+  w.set('clear'); for(let i=0;i<600;i++) w.step(.1);
+  assert.equal(w.fall,0); assert.equal(w.cover,0);
+  w.set('snow',true); assert.equal(w.cover,1);
 });

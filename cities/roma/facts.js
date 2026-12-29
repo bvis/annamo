@@ -14,7 +14,7 @@ export const CLOCK = { timeZone: 'Europe/Rome', holidays: '1-1 1-6 4-25 5-1 6-2 
 export const WORDS = {
   towards: 'Direzione', next: 'Prossima fermata', nextStop: 'Prossima fermata', last: 'Capolinea', exit: 'Uscita', bikes: 'Bike sharing', edge: 'The prototype ends here',
   stopCode: 'FERMATA', stopFoot: 'Roma', buses: 'ATAC', police: ['POLIZIA LOCALE', 'ROMA CAPITALE'], ambulance: ['AMBULANZA', 'ARES  118'],
-  swinger: 'Ragno', lizard: 'Lucertolone', tram: 'Tram',
+  dust: 'Scirocco', swinger: 'Ragno', lizard: 'Lucertolone', tram: 'Tram',
   press: 'GIORNALI', flowers: 'FIORI',
   posters: ['FESTA', 'CIRCO', 'AFFITTASI', 'SAGRA', 'QUARTIERE', 'CONCERTO', 'MERCATO', 'TEATRO'],
   short: [['Viale', 'V.le'], ['Piazzale', 'P.le'], ['Piazza', 'P.za'], ['Lungotevere', 'L.tevere'], ['Via', 'V.']],
@@ -52,7 +52,8 @@ export const LOOKS = {
   papal: [[4, 'opn', 4, 'f', 0, CREAM], [3, 'wpn', 3.8, 'f', 0, DUST], [1, 'osn', 4.2, 'b', 0, CREAM]],
 };
 /** Heard in the street besides what everybody says: voices.json has the words, public/audio/ the recordings. */
-export const VOICES = [['it', 24], ['en', 4]];
+/* A third word names the only occasion for a set: the Roman shouts are for a rider who comes too close. */
+export const VOICES = [['it', 24], ['en', 4], ['rom', 12, 'warn']];
 export const SPOKEN = { Jonio: 'Ionio', 'Tiburtina FS': 'Tiburtina', 'EUR Fermi': 'Eur Fermi', 'EUR Palasport': 'Eur Palasport', 'EUR Magliana': 'Eur Magliana', 'Largo Sette Chiese / Circ.Ne XI': 'Largo Sette Chiese', 'Serenissima / Fl2': 'Serenissima, effe elle due', 'Capannelle / Civ. 217': 'Capannelle, civico duecentodiciassette', 'Capannelle / Civ. 200': 'Capannelle, civico duecento', 'Tovaglieri / Civico 237': 'Tovaglieri, civico duecentotrentasette' };
 /** Short forms in the names of stops, and what the voice says for them. The timetable's "S." became San everywhere, also for Santa and Santo. */
 export const SHORT = [

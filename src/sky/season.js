@@ -1,3 +1,5 @@
+/** A summer's day between noon and six, when the sun is what people talk about. */
+export const hot = (hour, of = season) => of === 'summer' && hour >= 12 && hour < 18;
 // Deciduous street trees only. Keep palms, olives, evergreen oaks and pines green.
 export function seasonAt(month,override){
   const names=['winter','spring','summer','autumn'];

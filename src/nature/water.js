@@ -1,3 +1,4 @@
+import { noSnow } from '../shared/snowCover.js';
 import * as THREE from 'three';
 import { hash } from '../shared/hash.js';
 import { clamp } from '../shared/numbers.js';
@@ -117,7 +118,7 @@ export function dressSea(mat, L, hi, fan = false) {
         if(uDay<.85){ float m=max(dot(R,normalize(uMoon)),0.); outgoingLight+=vec3(.62,.76,.98)*(pow(m,90.)*.6+pow(m,12.)*.05)*(1.-uDay)*clear*smoothstep(.02,.25,uMoon.y); } }\n#include <opaque_fragment>`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n${hi ? 'if(sCalm<.45) gl_FragColor.a=0.;' : ''}`);
   };
-  mat.customProgramCacheKey = () => `sea ${hi} ${fan}`; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => `sea ${hi} ${fan}`; mat.needsUpdate = true; return noSnow(mat);
 }
 /** A fan of triangles: small ones at the feet, larger ones further out. It turns and moves in steps, so that the waves do not crawl with it. */
 export function fanGeometry(reach, around, first, grow) {
@@ -154,7 +155,7 @@ const KIND = ['pond', 'fountain', 'pool', 'river']; let pans = null, light = nul
 /** What the sky gives the water: the hour, the sun, the color of the haze. */
 export function lightWater(L, hi) { light = L; fine = hi; }
 function pan(k) {
-  const o = LOOK[k], flows = k === 'river', /* it runs to the sea */ m = new THREE.MeshStandardMaterial({ color: o.water, roughness: .05, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), own = { uWater: { value: new THREE.Color(o.water) }, uFloor: { value: new THREE.Color(o.floor) }, uSoak: { value: new THREE.Vector3(...o.soak) }, uPan: { value: new THREE.Vector4(o.deep, o.chop, o.tiles, o.glow) } };
+  const o = LOOK[k], flows = k === 'river', /* it runs to the sea */ m = noSnow(new THREE.MeshStandardMaterial({ color: o.water, roughness: .05, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), own = { uWater: { value: new THREE.Color(o.water) }, uFloor: { value: new THREE.Color(o.floor) }, uSoak: { value: new THREE.Vector3(...o.soak) }, uPan: { value: new THREE.Vector4(o.deep, o.chop, o.tiles, o.glow) } };
   m.onBeforeCompile = q => {
     Object.assign(q.uniforms, own, { uDay: light.day, uCloud: light.cloud, uRain: wet.uRain, uTime: wet.uTime, uGust: wet.uGust, uRip: U.uRip, uLamp: U.uLamp });
     q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; ${flows ? 'attribute float deep; varying float vDeep;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz; ${flows ? 'vDeep=deep;' : ''}`);
