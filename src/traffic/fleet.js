@@ -1,3 +1,5 @@
+import { RETRO } from '../render/retro.js';
+import { blockify } from './retroVehicles.js';
 import { cullInstances } from '../shared/visibility.js';
 import { hideMoving } from '../render/behind.js';
 import { TAXI } from '#city/facts';
@@ -14,7 +16,7 @@ import { bytes, fetchModel } from '../shared/packed.js';
 import { sharing } from '../render/warm.js';
 /* Vehicles from real models, made light by tools/models/convert.mjs. Every corner carries its color and what it is made of:
    mt = [paint?, roughness, metal, lamp (1 white, 2 red)]. One material draws them all, and only the paint takes a car's own color. */
-export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa'];
+export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa', 'city', 'saloon', 'wagon', 'mpv'];
 // Glass is known by its smoothness: a hair under .04, as tools/models/convert.mjs writes it.
 export const GLASS = 10.2 / 255;
 function unpack(q, fine) {
@@ -23,7 +25,8 @@ function unpack(q, fine) {
 }
 export const loadModels = () => Promise.all(NAMES.map(async n => { const d = await fetchModel(`./models/${n}.mesh`);
   const lods=d.lods.map(l=>l.map(q=>unpack(q,d.fine)));
-  MODELS[n] = { l: d.l, w: d.w, h: d.h, box: d.box, lods }; })).then(() => { MODELS.fiat5.lods.slice(0, 2).forEach((l, i) => { l[0] = roundMirrors(l[0], { dress, join }, i === 0); }); });
+  MODELS[n] = { l: d.l, w: d.w, h: d.h, box: d.box, lods }; })).then(() => { if (RETRO) blockify(MODELS, { dress, join, glass: GLASS });
+  else MODELS.fiat5.lods.slice(0, 2).forEach((l, i) => { l[0] = roundMirrors(l[0], { dress, join }, i === 0); }); });
 /** Shapes of our own, given the same corners. */
 export function dress(g, { paint = 0, rough = .5, metal = 0, lamp = 0 } = {}) { const n = g.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) a.set([paint * 255, rough * 255, metal * 255, lamp], i * 4); g.setAttribute('mt', new THREE.BufferAttribute(a, 4, true)); g.deleteAttribute('uv'); return g; }
 export function join(list) { // models and our own shapes as one
@@ -63,6 +66,7 @@ const rgb = c => `vec3(${c.map(v => v.toFixed(4)).join()})`;
 export function carPaint({ hi = true, color = '#fff', taxi = false, bus = false, rolling = false } = {}) {
   const U = { uOn: { value: new THREE.Vector2() }, uPaint: { value: new THREE.Color(color) }, uFlash: flash }, m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, metalness: 1, clearcoat: hi ? (bus ? 1 : .32) : 0, clearcoatRoughness: bus ? .05 : .25, side: THREE.DoubleSide }); m.userData = { uOn: U.uOn, uPaint: U.uPaint }; if (taxi) m.defines = { ...m.defines, TAXI: 1 }; if (rolling) m.defines = { ...m.defines, DRIVEN: 1 };
   m.busBody=!!bus;
+  if (RETRO) m.userData.retro = 'whole'; // cutting them down would crumple what retroVehicles.js built
   if(bus==='bendy') m.defines={...m.defines,ARTICULATED:1};
   m.onBeforeCompile = q => {
     // Keep glass and lamp optics. Some imports have mirror-smooth rubber and trim.

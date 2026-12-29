@@ -1,3 +1,5 @@
+import { RETRO as PLAIN } from '../render/retro.js';
+import { cut } from '../render/retroShapes.js';
 import { THREE, box, clamp, merge, pick, rod, tint } from '../shared/util.js';
 import { sharing } from '../render/warm.js';
 import { sitting } from '../people/crowd.js';
@@ -91,6 +93,7 @@ function variants(K,hi){
 const PAINT = ['#e9e9e6', '#e9e9e6', '#1b1c1f', '#8d9296', '#5b6066', '#27405e', '#7d1f22', '#c8c5ba', '#39443f', '#b7bcc0', '#884536', '#2f5965', '#ece7d9', '#213047', '#62755f', '#979594', '#481f32', '#b4925b'];
 /* our own shapes stand in far off, and where no good model was to be had: the delivery van */
 const plain = c => join([c.glass && dress(c.glass, { rough: GLASS }), c.paint && dress(c.paint, { paint: 1, rough: .3, metal: .1 }), dress(c.fix, { rough: .32 })].filter(Boolean));
+const plainer = g => PLAIN ? cut(g) : g; // whoever sits on one, with fewer faces
 /** All kinds of vehicles: length, width, materials and shapes, the finest first. And what lights their lamps. */
 export function kinds(hi) {
   const mat = carPaint({ hi }), go = carPaint({ hi, rolling:true }), cab = carPaint({ hi, taxi: true }), K = {}, sign = dress(merge([box(.34, .12, .15, 0, MODELS.sedan.h - .015, .05, '#38d66b')]), { rough: .4 });
@@ -102,13 +105,17 @@ export function kinds(hi) {
   real('highVan',{hood:.93,belt:1.28,tail:.12,van:1});
   real('coupe',{hood:1.25,belt:.87,tail:.58});
   real('estate',{hood:1.02,belt:.89,tail:.14});
+  real('city',{hood:.95,belt:.95,tail:.14});
+  real('saloon',{hood:1.25,belt:.92,tail:.55});
+  real('wagon',{hood:1.25,belt:.92,tail:.12});
+  real('mpv',{hood:.75,belt:1.02,tail:.14});
   const glazing=carPaint({hi,bus:true,rolling:true});
   const articulated=carPaint({hi,bus:'bendy',rolling:true});
   for(const [key,file,material] of [['bus','cityBus',glazing],['bendy','bendy',articulated]]){
     K[key]={l:12,w:2.55,mat:material,go:material,geos:coachMeshes(MODELS[file],key==='bendy')};
   }
   K.taxi = { ...K.sedan, mat: cab, go: cab, geos: K.sedan.geos.map(g => join([g, sign])) };
-  const v=MODELS.vespa,man=sitting(),counts=[];
+  const v=MODELS.vespa,man=plainer(sitting()),counts=[];
   const scooters=[1,2].map(level=>{
     const [,,fork,stand,body]=v.lods[level];
     const front=scooterWheel(level),rear=front.clone();
@@ -121,16 +128,16 @@ export function kinds(hi) {
   K.parked={l:v.l,w:.7,mat,go,geos:[near.parked,near.parked,mid.parked,plain(moto(0))]};
   K.moto={...K.parked,geos:[near.moving,near.moving,mid.moving,plain(moto(1))]};
   const vrx=MODELS.vrx;
-  const rider=sitting({hip:new THREE.Vector3(0,.86,.31),lean:.26,
+  const rider=plainer(sitting({hip:new THREE.Vector3(0,.86,.31),lean:.26,
     hands:[-1,1].map(s=>new THREE.Vector3(s*.295,1,-.36)),
-    feet:[-1,1].map(s=>new THREE.Vector3(s*.17,.32,.11))});
+    feet:[-1,1].map(s=>new THREE.Vector3(s*.17,.32,.11))}));
   const bike=vrx.lods.map(parts=>join(parts));
   K.vrxParked={l:vrx.l,w:vrx.w,mat,go,geos:[...bike,K.parked.geos[3]]};
   K.vrx={...K.vrxParked,geos:[...bike.map(g=>join([g,rider])),K.moto.geos[3]]};
-  const roadster=MODELS.roadster, commuter=sitting({
+  const roadster=MODELS.roadster, commuter=plainer(sitting({
     hip:new THREE.Vector3(0,.79,.24),lean:.15,
     hands:[-1,1].map(s=>new THREE.Vector3(s*.31,1.01,-.36)),
-    feet:[-1,1].map(s=>new THREE.Vector3(s*.16,.28,.05))});
+    feet:[-1,1].map(s=>new THREE.Vector3(s*.16,.28,.05))}));
   const naked=roadster.lods.map(parts=>join(parts));
   K.roadsterParked={l:roadster.l,w:roadster.w,mat,go,geos:[...naked,K.parked.geos[3]]};
   K.roadster={...K.roadsterParked,geos:[...naked.map(g=>join([g,commuter])),K.moto.geos[3]]};

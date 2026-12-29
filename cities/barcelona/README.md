@@ -6,7 +6,7 @@ SimBarna is the Barcelona game of [Annamo](../../README.md), which builds browse
 
 A browser game: ride an electric scooter through Barcelona, everything between the Ronda de Dalt and the Ronda Litoral and down to the beaches, made from open data. It starts in the middle of Plaça de Catalunya; the city map (M) takes you anywhere else.
 
-Open the map (**M**, or tap the little one) for five guided tours, among them a Modernisme loop and a climb up Montjuïc. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
+Open the map (**M**, or tap the little one) for seven guided tours, among them a Modernisme loop, a climb up Montjuïc and a ridge ride over Collserola. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
 
 ## Data and how to rebuild it
 
@@ -34,7 +34,7 @@ Rebuild the city (Python with pyarrow, requests, shapely, scipy, opencv):
     python tools/build_trades.py                 # refresh the 2024 street-level census
     python tools/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
     python tools/restand.py                      # each separate building on its own ground
-    python tools/build_places.py $R/places.json  # schools, hospitals, markets, churches: names and kinds, from an Overpass export
+    python tools/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
     python tools/build_uses.py $R/Barcelona.osm.pbf $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
     python tools/small_structures.py $R/bcn/building.json --write && python tools/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/build_tours.py $R/Barcelona.osm.pbf   # guided tours along the streets
@@ -75,6 +75,7 @@ The tools write into the finished squares, so one change can undo another's work
 | `heights.json` or the pavements by the sea | `seafront.py` with `--write` |
 | `heights.json` by the Besòs, or `6_-6.json` | `river.py` with `--write` |
 | `heights.json` by the canal or the marina of Badalona | `harbor.py WORK --write`, `badalona.py`, `restand.py`, `twins.py --write` |
+| anything that adds or removes trees | `build_botany.py WORK`, or those trees lose their species |
 | `carriageways.py` | `signs.py`, then `sign_sheet.mjs` (the order of the faces must match) |
 | `clear_lanes.py` | `bus_stops.py`, then `node tools/snap_stops.mjs --write` |
 | `build_far.py` | carry the Rondas' `dry` rings in `heights.json` over, or run `rondas/build.sh` again |
@@ -101,7 +102,7 @@ To correct balconies that are wrong, look with `tools/skin/balconies.py --look D
 
 ## Sources and what is estimated
 
-The grass blades (`src/nature/blades.js`), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
+The grass blades (`src/nature/blades.js`, on all green ground), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
 
 The outlines of the beaches come from [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, ODbL). Their slope into the water is an estimate. `src/nature/beach.js` draws the sand, its wet edge and the waves that run up it.
 
@@ -173,6 +174,8 @@ The municipal inventory in `public/world/botany.json` still selects each tree. W
 
 ## Surveyed roofs and fixed views
 
+The citywide [roof survey](../../tools/survey.md#roof-shapes-across-barcelona) fits sloping roofs to the street tiles and produces `roofs.json`. Run it again after changing the footprint data.
+
 The six-sheet pilot adjusts 623 building volumes using [LiDAR Territorial v3r1](https://www.icgc.cat/ca/Geoinformacio-i-mapes/Dades-i-productes/Elevacions/Elevacions-territorial/LiDAR-Territorial), Institut Cartogràfic i Geològic de Catalunya, 2021–2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [survey and benchmark instructions](../../tools/survey.md) for the offline pipeline, filters and five fixed neighbourhood cameras.
 
 ## TRAM and bus service
@@ -182,6 +185,10 @@ Trambaix and Trambesòs services use TRAM Barcelona's published GTFS schedules, 
 Bus arrivals now account for dwell time. A departure index limits each timetable refresh to potentially active trips. Vehicles blend speed changes and sample the route ahead and behind their position. Buses beyond the detailed vehicle range use simplified geometry.
 
 The Sant Antoni canopies use the individual municipal footprint IDs around the historic hall. Their clearances and beam spacing are estimates. The open sides allow passage beneath the covers.
+
+## Paving out of the roads
+
+Run `python tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment`, then `python tools/open_roads.py WORK --write` after anything that moves pavement, lanes or tram platforms, then `tools/clear_lanes.py --write`, `tools/build_lamps.py` and `tools/squares.py WORK --write`. It opens every stretch of a proper street where all lanes lie under paving, cuts back short bulges of paving in single lanes, and moves or drops lanes that lie under paving or run into a tram platform. `tests/openRoads.test.mjs` fails when a new stretch is closed; `tests/pavedStreets.json` lists those that are paved on purpose.
 
 ## Auditing pavement against traffic
 

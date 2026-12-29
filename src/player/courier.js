@@ -1,5 +1,6 @@
 /* The courier mode: a parcel from one door to another, by street, against the clock. No page and no drawing in here.
    Doors and routes are made by tools/courier.mjs from COURIER in the city's facts.js. */
+import { ordinary } from './travel.js';
 import { clamp } from '../shared/numbers.js';
 /** Highways, their tunnels and ramps: no parcel comes from there, goes there or passes there. In the squares those roads have
     heights of their own (`ys`). The Rondas round the old town and the Eixample are streets like any other. */
@@ -68,7 +69,7 @@ export class Courier {
   take(route) { this.job = { ...route, t: 0, by: null, allowed: null }; }
   drop() { this.job = null; }
   /** With a parcel one goes on as one set out, or on foot. */
-  may(by) { return !this.job ? true : by === 'aranya' || by === 'glider' ? false : !this.job.by || by === this.job.by || by === 'foot'; }
+  may(by) { return !this.job ? true : !ordinary(by) ? false : !this.job.by || by === this.job.by || by === 'foot'; }
   /** Call as time passes, above ground and below. */
   tick(dt) { if (this.carrying) this.job.t += dt; }
   /** Call as the rider moves: { got } on picking up, { paid } on delivering, { stop } when only the speed is in the way. */

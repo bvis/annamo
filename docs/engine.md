@@ -4,7 +4,7 @@ What every city built on Annamo does, and how to check it. Places and names in t
 
 ## Controls
 
-Choose **Travel by** in the pause menu or press **1** for the default scooter, **2** to walk, **3** for a bicycle, **4** for a compact Fiat 500, **5** for Aranya, who swings through the streets on lines, or **6** for a hang glider. Switching stops you in place. Hold Shift while moving forward to run, sprint on the bicycle or boost the scooter. On touchscreens, slide up instead. The Fiat reaches 120 km/h. Hold S to brake and then reverse. Press V to change cameras.
+Choose **Travel by** in the pause menu or press **1** for the default scooter, **2** to walk, **3** for a bicycle, **4** for a compact Fiat 500, **5** for Aranya, who swings through the streets on lines, **6** for a hang glider, or **7** for the giant lizard. Switching stops you in place. Hold Shift while moving forward to run, sprint on the bicycle or boost the scooter. On touchscreens, slide up instead. The Fiat reaches 120 km/h. Hold S to brake and then reverse. Press V to change cameras.
 
 A standard-mapped gamepad can start the game and control the ride, pause menu, and map. Press **A / Cross** to start. Use the **left stick** to steer, **RT / R2** to accelerate, **LT / L2** to brake, and **Menu / Options** to pause. In menus, use the **D-pad** or **right stick** to move focus, **A / Cross** to select, and **B / Circle** to go back. Left and right change a focused slider or list. Open **Gamepad** in the pause menu for all bindings, remapping, stick settings, and vibration.
 
@@ -18,7 +18,7 @@ The red line on the map is the path you have ridden; **Clear my path** wipes it,
 
 Each city has its own guided tours. Open the map (**M**, or tap the little one), start at the first stop or join at the nearest one, and choose **Autopilot** in the tour's panel or press **P** to have it drive itself. The search finds streets, stations and public buildings, also by kind.
 
-For a direct start, append `?travel=foot`, `?travel=bike`, `?travel=car`, `?travel=aranya` or `?travel=scooter` to the game URL.
+For a direct start, append `?travel=foot`, `?travel=bike`, `?travel=car`, `?travel=aranya`, `?travel=lizard` or `?travel=scooter` to the game URL.
 
 ### Aranya
 
@@ -26,9 +26,15 @@ Aranya (Catalan for spider) is the game's own character, in a suit of broken til
 
 `src/player/swing.js` holds the physics, without any drawing: true gravity, air drag and ropes that only pull. `src/buildings/blocks.js` turns the houses into solid blocks to hold on to, climb and stand on, with roofs, parapets, balconies and landmarks taken from what is drawn. `src/player/swinger.js` draws the body and the lines, and `src/player/aranya.js` ties them to the game.
 
+### The giant lizard
+
+A peaceful giant, about fourteen metres tall, upright and heavy with jagged plates down its back, that shows the streets from the height of a fifth floor. Each city names it (`WORDS.lizard`) and gives it a coat (`LIZARD` in `scenery.js`): Barcelona's Llangardaixot wears broken tiles. **W** walks, **Shift** runs and **B** roars, and its plates light up; on touchscreens a tap with a second thumb roars. It breaks nothing: it steps over cars and people, houses, buses and trams stop it, and it ducks in tunnels and under bridges. People stop to film it. It does not fit through the doors of buses, trams and the metro, and it carries no parcels.
+
+`src/player/lizardWalk.js` says where feet and tail go, without any drawing, `src/player/lizardBody.js` draws the body, and `src/player/lizard.js` ties them to the game. What it steps over is marked `low` where walls are made (`src/street/walls.js`).
+
 ### Hang gliding
 
-Open the map with **M** and select **Launch sites**. Pick a roof lift at Torre Mapfre, Hotel Arts, Torre Glòries or Hotel W, or start on the slope at Montjuïc. **Go to lift** and **Go to launch** equip the glider. You can also walk to a lift and take it up or down with **G**. On a roof, switch between walking and the glider with **2** and **6**.
+Open the map with **M** and select **Launch sites**. Pick a roof lift at Torre Mapfre, Hotel Arts, Torre Glòries, Hotel W, Diagonal ZeroZero, Edifici Colón or Torre Urquinaona, or start on a slope: Montjuïc and its castle, Tibidabo, the Observatori Fabra, the Carretera de les Aigües, Sant Pere Màrtir, the Turó del Putxet, the Park Güell hill, the Creueta del Coll, the Búnkers del Carmel, the Turó de la Peira or the hills of Roquetes. **Go to lift** and **Go to launch** equip the glider. You can also walk to a lift and take it up or down with **G**. On a roof, switch between walking and the glider with **2** and **6**.
 
 Turn to aim, then press **Space** to run and jump. With the glider equipped, you can also select an unmarked steep slope on the map. **Go to launch** puts you there facing downhill if the spot is clear. On ordinary streets the wing stays packed. Away from the roofs, takeoff needs a clear run and a sustained drop ahead, at least 27 metres over 140 metres. In still air a level wing glides about ten metres for each metre of height lost. **A** and **D** bank, **W** dives for speed, and **S** pulls up. Release the controls to recover from a stall. Listen for rising beeps in warm air on sunny days. The haze thins as you climb, and distant houses then stand up to 6 km away instead of 3.3 km, in Mobile and Lighter 4.5 km instead of 1.9 km. Near the edge of the map the haze stays, to hide it. Touch down on land to stow the glider and continue on foot. Hitting the sea sends you back to launch. While flying, **R** or **Pause → Return to launch** takes you back for another try.
 

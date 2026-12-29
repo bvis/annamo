@@ -16,7 +16,7 @@ test('the second city has its post offices, police, theatres, museums, markets a
     assert.equal(kind.size, own.length, key + ': a house is one thing');
     for (const [b, k] of own) { assert.ok(there.has(b) && KINDS[k], `${key}: ${b}`); houses[id(k)] = (houses[id(k)] ?? 0) + 1; }
     for (const [x, z, yaw, w, k, n, b, mine] of signs) { assert.ok([x, z, yaw].every(Number.isFinite) && w > 0 && n && there.has(b)); if (mine) assert.ok(kind.has(b), n); names[id(k)] = (names[id(k)] ?? 0) + 1; }
-    for (const h of halls) { assert.equal(kind.get(h[0]), 3); assert.ok(Math.abs(Math.hypot(h[4], h[5]) - 1) < .01 && h[6] >= h[7] * .5); }
+    for (const h of halls) { assert.ok(kind.get(h[0]) === h[1] && [3, 5].includes(h[1])); assert.ok(Math.abs(Math.hypot(h[4], h[5]) - 1) < .01 && h[6] >= h[7] * .5); }
   }
   for (const [k, n] of Object.entries({ school: 400, police: 20, theatre: 40, museum: 40, market: 20, post: 5 })) assert.ok(houses[k] > n, `${k}: ${houses[k]}`);
   assert.ok(names.police > 30 && names.theatre > 60);

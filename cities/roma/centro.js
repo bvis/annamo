@@ -5,6 +5,7 @@ import { THREE, Sheet, drum, cap, box, ball, rod, tint, flat } from '../../src/l
 import { once } from '../../src/landmarks/once.js';
 import { H } from '../../src/shared/land.js';
 import { COLOSSEUM } from './facts.js';
+import BASINS from './basins.json';
 import { circle, sidesOf } from '../../src/shared/ring.js';
 
 export { once };
@@ -27,7 +28,7 @@ export const DOMES = [
   [6945941, 1030.1, 939.1, 4.6, 28.4, 16.1], [264411, 1029.2, 1694.5, 5.8, 28.1, 19.4], [833094, -305.6, 610.6, 7.2, 28, 19.1], [2711484, 1723.7, 1241.7, 4.9, 27.9, 18.9], [3903131, 144, 1351.7, 5, 24.4, 16],
   [1207715, 2170, 2413.9, 6, 28.8, 19],
   [390704, 1588.9, 1690.3, 7.9, 44.4, 20.7], [5511332, 743.9, 1133.2, 11, 44.7, 24], [5397084, 552, 1068, 11.2, 61.2, 27.6], [1288108, 1001, 1827, 10.5, 47, 26.5], [1410269, 1430, 6114, 11.6, 72.8, 43], [2066748, 1967, 5166, 7.1, 45, 22.6],
-  [8194906, 1260, -2124, 15.6, 38.8, 31.5], [8316191, -22, -3344, 9.9, 33, 21.3], [6575419, 731, -1121, 6.8, 41.7, 24.7],
+  [5979248, 5334.4, 3767.3, 11.8, 37.5, 25.3], [5460703, 1420.8, 8245.4, 7.9, 18.3, 13.3], [8194906, 1260, -2124, 15.6, 38.8, 31.5], [8316191, -22, -3344, 9.9, 33, 21.3], [6575419, 731, -1121, 6.8, 41.7, 24.7],
 ];
 const SYNAGOGUE = 1288108;
 /** They are seen from all over town, so they stand whether or not the house below is up. */
@@ -124,7 +125,7 @@ export function obelisk(w, x, z, h, foot = 4, c = PINK) { const y = street(x, z)
 const relief = once(() => { const s = new Sheet(12, 30, 40); s.r(0, 0, 12, 30, '#d9cfb9'); for (let j = 0; j < 23; j++) for (let i = 0; i < 30; i++) { const k = Math.abs(Math.sin(i * 7.1 + j * 3.7)); s.r(i * .4, j * 1.3 + i * 1.3 / 30 + .15, .14 + k * .12, .5 + k * .5, i % 2 ? '#b3a78e' : '#efe7d4'); } for (let j = 0; j < 23; j++) s.line([[0, j * 1.3], [12, (j + 1) * 1.3]], .12, '#9c907a'); return s; });
 function pillar(w, x, z, h, foot, r, c) { const y = street(x, z), n = 16; w.add(box(r * 3.4, foot, r * 3.4, x, y + foot / 2, z, PALE), drum(r * 1.35, r * 1.1, 1.2, x, y + foot, z, PALE, 16), box(r * 2.8, 1.4, r * 2.8, x, y + foot + h + .5, z, PALE), drum(r * .7, r * .6, 2, x, y + foot + h + 1.2, z, PALE, 10), ...figure(x, y + foot + h + 3.2, z, 1.9, c));
   for (let i = 0; i < n; i++) { const [p, q] = [i, i + 1].map(k => [x + r * Math.cos(k / n * 6.2832), z + r * Math.sin(k / n * 6.2832)]), m = (i + .5) / n * 6.2832; w.tri(relief(), [[q[0], y + foot, q[1]], [p[0], y + foot, p[1]], [p[0], y + foot + h, p[1]], [q[0], y + foot + h, q[1]]], [[1 - (i + 1) / n, 0], [1 - i / n, 0], [1 - i / n, 1], [1 - (i + 1) / n, 1]], [Math.cos(m), 0, Math.sin(m)]); } }
-/** A round basin with a bowl or figures in the middle, where the map has a fountain; in the `sea` one stands a scan instead. */
+/** A round basin with a bowl or figures in the middle, where the map has a fountain (basins.json; its water is in water.js); in the `sea` one stands a scan instead. */
 export function fountain(w, x, z, r, kind = 'bowl') { const y = street(x, z); w.add(drum(r, r, .75, x, y - .1, z, PALE, 20), drum(r * .9, r * .9, .06, x, y + .63, z, WATER, 20)); const k = Math.min(1.6, r / 4);
   if (kind === 'bowl') w.add(drum(.5 * k, .35 * k, 2 * k, x, y, z, TRAVERTINE, 8), drum(.5 * k, 1.9 * k, .5 * k, x, y + 2 * k, z, TRAVERTINE, 14), drum(.2 * k, .1 * k, 1 * k, x, y + 2.5 * k, z, '#cfe0e2', 6));
   else for (let i = 0; i < (kind === 'sea' ? 0 : 5); i++) { const a = i * 1.257, q = i ? r * .5 : 0; w.add(tint(new THREE.IcosahedronGeometry(k * (i ? .9 : 1.5), 0).scale(1.2, .8, 1).translate(x + q * Math.cos(a), y + .9, z + q * Math.sin(a)), '#c5b999'), ...figure(x + q * Math.cos(a), y + (i ? 1.2 : 1.8), z + q * Math.sin(a), k * (i ? 1 : 1.5), PALE)); } }
@@ -139,12 +140,11 @@ export const domed = (x, z, h) => h > 23 && DOMES.some(d => Math.abs(d[1] - x) <
 export function centro(stand) {
   stand(w => { for (const d of DOMES) dome(w, d); }); stand(scalinata, 700);
   stand(w => {
+    for (const q of BASINS.centro) fountain(w, ...q);
     obelisk(w, 865.6, -256, 24, 9); obelisk(w, 1424, 252, 14, 5); obelisk(w, 595.4, 1050, 16.5, 9); obelisk(w, 1057.7, 858.3, 22, 7); obelisk(w, 1718.7, 1037.8, 14.6, 6); obelisk(w, 898.2, 1010.2, 6.3, 5);
     pillar(w, 1522.4, 1399.5, 29.8, 5.4, 1.9, BRONZE); pillar(w, 1167.2, 839.5, 29.6, 8, 1.9, BRONZE); { const x = 2774.7, z = 1264.8, y = street(x, z); w.add(box(4, 5, 4, x, y + 2.5, z, PALE), ...column(x, z, y + 5, 14.5, 1, MARBLE, 14), ...figure(x, y + 19.6, z, 2, BRONZE)); }
-    fountain(w, 590, 956.1, 7.4, 'sea'); fountain(w, 601, 1143.5, 7.4, 'gods'); fountain(w, 595.4, 1050, 9, 'gods'); fountain(w, 797.2, -233.8, 5.5, 'gods'); fountain(w, 934.1, -278.6, 5.5, 'gods'); fountain(w, 1354.2, 288.9, 4.6); fountain(w, 1870.7, 526.9, 5, 'gods'); fountain(w, 2514.3, 633.6, 15, 'gods'); fountain(w, 1192.2, 830.8, 3.6);
     // the Roman Forum: what still stands of its temples, and the arch on the way to the Colosseum
     ruin(w, 1547, 1752, .94, 6, 3.6, 11, .7, GRANITE); ruin(w, 1637, 1862, .94, 3, 3.8, 14.8, .74); ruin(w, 1524, 1721, .94, 3, 3.6, 14, .7); ruin(w, 1716, 1817, -.57, 6, 3.6, 14, .72, '#9fa58f'); ruin(w, 1590, 1764.5, 0, 1, 3, 13.6, .7);
     triumph(w, 1879.8, 1970.4, 1.17, 13.5, 5.5, 15.4, false, street(1879.8, 1970.4));
-    fountain(w, 364.5, 2098, 3.6); fountain(w, 1723.8, 1032.4, 5); fountain(w, 967.5, 1619.1, 2.8); fountain(w, 1250.6, 1549.3, 4.4); fountain(w, 700.3, 1306.8, 5); fountain(w, 2344.7, 955, 5.5); fountain(w, 2067.1, 1503.4, 2.6);
   }, 800);
 }

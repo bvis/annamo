@@ -40,7 +40,7 @@ export function dodge(q, me, dt, ground, walls, stride = 1.15) {
     if (x*x + z*z > 625) return;
     const s = Math.sin(me.yaw), c = Math.cos(me.yaw);
     const ahead = (x*s - z*c) * Math.sign(me.v);
-    const side = x*c + z*s, width = me.travel === 'car' ? 1.65 : 1.05;
+    const side = x*c + z*s, width = me.travel === 'lizard' ? 2.9 : me.travel === 'car' ? 1.65 : 1.05;
     if (ahead <= 0 || ahead > .64*Math.abs(me.v) + 1 || Math.abs(side) > width) return;
     const preferred = side < 0 ? -1 : 1;
     let offset = 0;

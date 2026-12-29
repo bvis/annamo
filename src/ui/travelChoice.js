@@ -1,10 +1,10 @@
 import { WORDS } from '#city/facts';
-import { switchTravel, travel } from '../player/travel.js';
+import { ordinary, switchTravel, travel } from '../player/travel.js';
 
 const GO = { foot: 'on foot', bike: 'by bicycle', scooter: 'by scooter', car: 'by car' };
 
 /** What one travels by. `game` holds the parts that are made later. */
-export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say, post }, game) {
+export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, lizard, way, say, post }, game) {
   const selector = $('#travel'), lines = $('#lines'), label = $('#travelLabel');
   const takeoff = $('#takeoff'), lift = $('#lift'), instruments = $('#flightInfo');
 
@@ -20,18 +20,20 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say,
     const staysUp = me.roof && (id === 'foot' || id === 'glider');
     comeDown(staysUp);
     const height = me.h, swings = id === 'aranya';
+    if (me.travel === 'lizard' && id !== 'lizard') lizard.leave(me);
     switchTravel(me, id);
     if (staysUp) me.h = height;
     else lift.hidden = instruments.hidden = true;
-    if (id === 'glider' || swings) {
+    if (!ordinary(id)) {
       way.stopPilot();
-      trip.view ||= 1; // neither is seen by the rider's own eyes at first
+      trip.view ||= 1; // none of them is seen by the rider's own eyes at first
     }
     if (id !== 'glider') takeoff.hidden = true;
     selector.value = id;
     lines.hidden = !swings;
     if (swings) aranya.start();
     else tiles.aloft(!!me.roof);
+    if (id === 'lizard') lizard.start(me);
     label.textContent = id === 'scooter' ? '' : ' · ' + travel[id].label;
   }
 
@@ -43,7 +45,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say,
     if (me.flight || flight.running) return ['Land or return to launch first'];
     const { courier } = game;
     if (!courier || courier.may(id)) return null;
-    return ['You have a parcel', id === 'aranya' ? `${WORDS.swinger} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`];
+    return ['You have a parcel', id === 'aranya' || id === 'lizard' ? `${travel[id].label} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`];
   }
   function change(id) {
     const why = obstacle(id);
@@ -60,7 +62,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say,
     post?.cut();
     if (id === 'glider') game.hints.flight();
     else say(travel[id].label);
-    if (id === 'aranya') setTimeout(game.hints.ride, 1500);
+    if (id === 'aranya' || id === 'lizard') setTimeout(game.hints.ride, 1500);
   }
   selector.onchange = () => {
     change(selector.value);

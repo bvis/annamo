@@ -1,4 +1,6 @@
+import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
+import { ROOF_THINGS, rooftopKit } from './rooftops.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL} from './business.js';
 import {shopGLSL} from './shopRooms.js';
@@ -6,6 +8,7 @@ import { hasHomes, roomPhotos, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import {mountLanterns} from '../street/lampMount.js';
 import { openRoof } from './canopy.js';
+import { smallBlock, putSmallBlocks } from './smallBlocks.js';
 import { hangSigns } from './shops.js';
 import { KINDS } from './trades.js';
 import { reflects, through } from '../render/glass.js';
@@ -27,6 +30,8 @@ import { Skins } from './skin.js';
 import { facadeSheets, LAY } from './facadeSheets.js';
 import { tex, photo, plasterBoth, meanOf, railing } from './textures.js';
 import { night } from '../render/night.js';
+import { RETRO } from '../render/retro.js';
+import { plainFront } from '../render/retroShapes.js';
 export { bringDisplays } from './displays.js';
 /** Triangles with walls' coordinates: where on the sheet, which sheet, how many of it to choose from. */
 class Shell {
@@ -35,9 +40,10 @@ class Shell {
     const k = this.p.length / 3, y = this.by; for (const q of [a, b, c, d]) { this.p.push(q[0], q[1] + y, q[2]); this.n.push(nor[0] * 127, nor[1] * 127, nor[2] * 127, 0); this.l.push(lay, vars, seed, stuff); this.c.push(Math.min(1, col.r) * 65535, Math.min(1, col.g) * 65535, Math.min(1, col.b) * 65535, this.grit * 65535); this.b.push(y); }
     this.f.push(u0, v0, u1, v0, u1, v1, u0, v1); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  poly(rings, y, scale, lay, col) {
+  poly(rings, y, scale, lay, col, plane) {
     const V = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(new THREE.Vector2(r[i], r[i + 1])); return o; }, o = V(rings[0]), h = rings.slice(1).map(V), t = THREE.ShapeUtils.triangulateShape(o, h), all = [o, ...h].flat(), k = this.p.length / 3;
-    for (const q of all) { this.p.push(q.x, y + this.by, q.y); this.n.push(0, 127, 0, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
+    const [nx, ny, nz] = plane?.normal ?? [0, 1, 0];
+    for (const q of all) { this.p.push(q.x, y + this.by + (plane ? plane.height([q.x, q.y]) : 0), q.y); this.n.push(nx * 127, ny * 127, nz * 127, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
     for (const [a, b, d] of t) { const A = all[a], B = all[b], E = all[d], up = (B.x - A.x) * (E.y - A.y) - (B.y - A.y) * (E.x - A.x) < 0; this.i.push(k + a, k + (up ? b : d), k + (up ? d : b)); }
   }
   geo() { const g = new THREE.BufferGeometry(), A = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); A('position', new Float32Array(this.p), 3); A('normal', new Int8Array(this.n), 4, true); A('fuv', new Float32Array(this.f), 2); A('fl', new Int16Array(this.l), 4); A('color', new Uint16Array(this.c), 4, true); A('by', new Float32Array(this.b), 1); g.setIndex(this.i); return g; }
@@ -52,6 +58,27 @@ vec3 interior(vec2 pos,vec3 ray,vec3 n,float kind,float seed,float night){ retur
 const bareWalls = q => {
   q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvec4 nothing(vec2 at){ return vec4(0.); }\nvec4 nothing(vec2 at,float lod){ return vec4(0.); }').replace(/texture(2D|Lod)\(u(Marks|People),/g, 'nothing(');
 };
+/** What some houses add round their openings, see dress() in fronts.js: 1 a painted band, 2 a pattern in the plaster, 3 both.
+    \`d\` is how far the dot is from the opening, in metres. */
+const dressGLSL = `if(dr>.5 && rc.z>rc.x && abs(vN.y)<.5){
+        vec2 q=max(rc.xy-cell,cell-rc.zw)/max(fCm,vec2(.05)); float d=max(q.x,q.y), soft=fwidth(d)+.004, plain=smoothstep(.8,.95,fM.a);
+        float framed=step(.5,mod(dr,2.));
+        if(dr>1.5){
+          vec2 g=vec2(fW.x,fW.y)*2.6/.46, f=fract(g)-.5; float r=length(f), a=atan(f.y,f.x), motif=h2(vec2(vL.z,6.1));
+          float m=motif<.34 ? 1.-smoothstep(.02,.07,abs(r-.27-.09*cos(a*6.)))  // rosettes
+                : motif<.67 ? 1.-smoothstep(.04,.09,abs(abs(f.x)+abs(f.y)-.4))  // lozenges
+                : max(1.-smoothstep(.02,.07,abs(r-.42)),1.-smoothstep(.08,.13,r)); // rings and dots
+          m=mix(m,.25,smoothstep(.12,.4,max(fwidth(g.x),fwidth(g.y))));
+          float field=smoothstep(framed>.5?.36:.2,(framed>.5?.36:.2)+soft,d)*plain;
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.82,field*(1.-m));
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.09+.01,field*m);
+        }
+        if(framed>.5){
+          float band=smoothstep(.12-soft,.12+soft,d)*(1.-smoothstep(.34-soft,.34+soft,d))*plain;
+          vec3 paint=stuff>.5 ? vec3(.6,.55,.45) : mix(diffuseColor.rgb*1.3+.05,vec3(.72,.68,.58),.45);
+          diffuseColor.rgb=mix(diffuseColor.rgb,paint,band);
+        }
+      }`;
 /** Only the color of the wall. The street lamps still ask how high a dot lies. */
 function wallColorAlone(q) {
   q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float by; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=vec3(position.x,position.y-by,position.z);');
@@ -60,8 +87,9 @@ function wallColorAlone(q) {
 function facadeMaterial() {
   const s = facadeSheets(), rect = `vec4(${s.rec[LAY.store].toArray().map(v => v.toFixed(4))})`, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.35 });
   m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos};
-  m.customProgramCacheKey = () => 'house front ' + paint.level;
+  m.customProgramCacheKey = () => 'house front ' + paint.level + (RETRO ? ' plain' : '');
   m.onBeforeCompile = q => {
+    if (RETRO) { wallColorAlone(q); return plainFront(q, LAY, night, s.col); }
     if (paint.level === 3) return wallColorAlone(q);
     showRooms(q); showHomes(q);
     q.uniforms.uRoom = { value: new Float32Array(KINDS.map(k => k.room)) };
@@ -90,7 +118,7 @@ function facadeMaterial() {
         vec3 coat=own<.3?vec3(1.):own<.45?vec3(1.9,1.75,1.5):own<.6?vec3(.75,1.05,1.):own<.75?vec3(1.35,.9,.72):own<.88?vec3(.55):vec3(3.4,3.4,3.3);
         diffuseColor.rgb*=mix(vec3(1.),coat*(.8+.45*tone),wood);
       }
-      vec3 wall=vColor.rgb; float vk=vS; if(vS>3.5&&vS<4.5){ float st=step(vP.y,11.2); wall=mix(wall,vec3(.56,.51,.42),st); wall=mix(wall,vec3(.72,.68,.6),step(abs(vP.y-11.25),.22)); vk=vP.y<11.5?2.:1.; } else if(vS>4.5){ float zx=fW.x*2.6/3.3, z=abs(fract(zx)-.5)*2., zy=fract((vP.y-4.1-z*1.25)/3.2); wall=mix(wall,vec3(.78,.76,.7),step(zy,.13)); vk=zy<.13?0.:1.; } diffuseColor.rgb*=mix(vec3(1.),wall,fM.a); { vec2 w=fW*2.6; float a=min(1.,fM.a*1.3);
+      float dr=floor((vS+.5)/8.), stuff=vS-8.*dr; vec3 wall=vColor.rgb; float vk=stuff; if(stuff>3.5&&stuff<4.5){ float st=step(vP.y,11.2); wall=mix(wall,vec3(.56,.51,.42),st); wall=mix(wall,vec3(.72,.68,.6),step(abs(vP.y-11.25),.22)); vk=vP.y<11.5?2.:1.; } else if(stuff>4.5){ float zx=fW.x*2.6/3.3, z=abs(fract(zx)-.5)*2., zy=fract((vP.y-4.1-z*1.25)/3.2); wall=mix(wall,vec3(.78,.76,.7),step(zy,.13)); vk=zy<.13?0.:1.; } diffuseColor.rgb*=mix(vec3(1.),wall,fM.a); ${dressGLSL} { vec2 w=fW*2.6; float a=min(1.,fM.a*1.3);
         if(vk>.5&&vk<1.5) diffuseColor.rgb*=mix(vec3(1.),clamp(texture2D(uBr,w/1.05).rgb/uBm,.25,2.2),a);
         else { diffuseColor.rgb*=mix(1.,texture2D(uPn,fW).b*1.62,a); vec2 c=vk>2.5?vec2(1.35,.9):vec2(1.1,.42), g=w/c; float row=floor(g.y); g.x+=vk>2.5?0.:mod(row,2.)*.5; vec2 f=fract(g), fw=fwidth(w/c)+.0001, e=min(f,1.-f)*c; float j=1.-smoothstep(.008,.02+max(fw.x*c.x,fw.y*c.y),min(e.x,e.y)); if(vk>1.5){ diffuseColor.rgb*=1.-a*j*(vk>2.5?.3:.42)/(1.+18.*max(fw.x,fw.y)); diffuseColor.rgb*=1.+a*(h2(floor(g)+row)-.5)*(vk>2.5?.05:.13); } } } { float w=n2(vec2((vP.x+vP.z)*.9,vP.y*.13))*n2(vP.xz*.21+vP.y*.17); diffuseColor.rgb*=1.03-.32*w; diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,1.6,vP.y)); }` + wallGLSL)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(.06,fM.b);')
@@ -189,7 +217,7 @@ function dresser(t) {
 /** Heights in these lists are counted from the floor of the house in hand. */
 class Up extends Array { static by = 0; push(r) { r[1] += Up.by; return super.push(r); } }
 /** What hangs on the houses, in the order it is drawn. */
-const THINGS = ['works', 'flag', 'blinds', 'heads', 'trim', 'quoins', 'quoinsR', 'sill', 'laundry', 'ac', 'louver', 'pots', 'shutters', 'crosses', 'slab', 'corb', 'glassy', 'urns', 'gables', 'dorm', 'balc', 'tops', 'tanks', 'aer', 'awn'];
+const THINGS = ['works', 'flag', 'blinds', 'persiana', 'heads', 'trim', 'quoins', 'quoinsR', 'sill', 'laundry', 'ac', 'louver', 'pots', 'shutters', 'crosses', 'slab', 'corb', 'glassy', 'urns', 'gables', 'dorm', 'balc', 'tops', 'tanks', 'aer', 'awn', ...ROOF_THINGS];
 let kit = null;
 /** Tells the wheel about the walls of the well-known houses, which are drawn in landmarks/. */
 function known(site) {
@@ -212,8 +240,10 @@ function prepare(t) {
     at(x, z) { const k = (x > 200 ? 1 : 0) + (z > 200 ? 2 : 0); return cells.get(k) ?? cells.set(k, new Shell()).get(k); },
     /** Lets a wall stop the wheel. */
     stop(w) { t.solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz]); } };
-  site.known = known(site); site.pics = t.pics = new Skins(t.i, t.j); site.look = dresser(t);
-  t.rims = []; t.bays = []; // for who walks on the roofs, see blocks.js
+  site.known = known(site); site.pics = t.pics = RETRO ? { put() {} } : new Skins(t.i, t.j); // no photographs in the old look
+  site.look = dresser(t);
+  t.rims = []; t.bays = []; t.lofts = []; // for who walks on the roofs, see blocks.js
+  t.roofFolk = []; // who is up there, see people/streetLife.js
   t.lanterns = mountLanterns(t); site.plants = factoriesOf(t);
   t.walls = []; // house fronts from the ground to the roof, for behind.js
   return site;
@@ -221,12 +251,15 @@ function prepare(t) {
 /** Houses that are not built like the others. */
 function special({ t, own, pics, known, plants }, ui, u) {
   if (small(t, u) || openRoof(t, u)) return u.open = true; // a roof on posts, see blocks.js
+  if (smallBlock(t, u)) return true; // a tank or a shed
   return known(u) || !own[u.b] && !pics.of?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
 }
 /** The houses of one tile. */
 export function* raise(t) {
   kit ??= stock(); const site = prepare(t); let busy = 0;
+  const roofs = FACTS.ROOFS?.[t.i + '_' + t.j];
   for (const [ui, u] of t.W.units.entries()) {
+    if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
     if (special(site, ui, u)) continue;
     const house = survey(site, ui, u); if (++busy % 40 === 0) yield;
     Up.by = u.base; build(site, house);
@@ -238,9 +271,11 @@ function* bring({ t, things, rims, cells, plants, pics }) {
   const { slab, balc, tanks, dorm, gables, rail } = things, runs = {};
   t.ledges = [...slab, ...balc]; t.tops = { tanks: [...tanks], dorm: [...dorm], gables: [...gables] };
   if (rims.i.length) { const m = new THREE.Mesh(rims.geo(), t.lit(kit.wall, true)); m.receiveShadow = true; t.own(m); t.parapets = m; }
-  yield* plants.put(); pics.put(t);
+  yield* plants.put(); pics.put(t); putSmallBlocks(t);
   for (const s of cells.values()) { yield; const m = new THREE.Mesh(s.geo(), t.lit(kit.wall, true)); m.castShadow = m.receiveShadow = true; t.own(m); if (SHROUD) t.own(shroud(m)); }
-  for (const k of THINGS) if (things[k].length) { t.many(kit[k], things[k]); yield; }
+  // The old look keeps houses to their walls, floors and roofs.
+  for (const k of RETRO ? ['slab', 'gables', 'tops'] : THINGS) if (things[k].length) { t.many(kit[k], things[k]); yield; }
+  if (RETRO) return;
   rail.forEach(r => (runs[Math.min(12, r[5])] ??= []).push(r.slice(0, 5)));
   for (const [k, l] of Object.entries(runs)) { t.many(kit.rail(+k), l); yield; }
   yield* hangSigns(t, things.signs, night);
@@ -323,8 +358,13 @@ function stock() {
   ]), fabric, { far: 175 }];
   // Awnings over the balconies of flats: plain canvas, let down as far as the railing lets the eye in.
   K.blinds = [merge([tint(new THREE.PlaneGeometry(1, 1.62).rotateX(-.66).translate(0, -.64, .52), '#fff'), box(1, .14, .02, 0, -1.33, 1.02, '#e4e4e4'), box(1, .05, .06, 0, 0, .03, '#ccc')]), std({ side: THREE.DoubleSide }), { far: 200, shadow: false }];
+  // Rolled blinds of wooden slats, from the top of the door out over the railing and a little way down outside it.
+  { const slats = (from, to, n) => { const dy = to[0] - from[0], dz = to[1] - from[1], len = Math.hypot(dy, dz) / n, tilt = Math.atan2(dz, dy);
+      return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n; return box(1, len * .9, .022, 0, 0, 0, i % 2 ? '#fff' : '#d8d8d8').rotateX(tilt).translate(0, from[0] + dy * t, from[1] + dz * t); }); };
+    K.persiana = [merge([...slats([2.35, .08], [1.12, 1], 13), ...slats([1.12, 1], [.62, 1.03], 5)]), std({ side: THREE.DoubleSide }), { far: SPARE ? 70 : 140, cell: 90, shadow: false }]; }
   const rails = {}; K.rail = k => rails[k] ??= [merge([strip([-.5, .97], [.5, .97], 1.3 * k), strip([-.5, 0], [-.5, .97], .5), strip([.5, .97], [.5, 0], .5)]), rm, { far: 190, shadow: false }];
   siteDetails(K,std);
+  rooftopKit(K, std);
   K.laundry[1]=cloth(std());
   cloth(K.awn[1]); cloth(K.blinds[1]);
   return K;

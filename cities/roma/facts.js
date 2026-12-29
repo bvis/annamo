@@ -1,4 +1,4 @@
-/* Rome in numbers and words: Prati and Borgo, and the old city across the river as far as the University and San Giovanni, then Ostiense, Garbatella and the Appia to the end of Via Appia Pignatelli, and in the north Monte Mario, the Foro Italico, Flaminio, Parioli, Villa Ada and Trieste. Metres count from Piazza Cola di Rienzo, x east, z south.
+/* Rome in numbers and words: Prati and Borgo, and the old city across the river as far as the University and San Giovanni, then Ostiense, Garbatella and the Appia to the end of Via Appia Pignatelli, in the north Monte Mario, the Foro Italico, Flaminio, Parioli, Villa Ada and Trieste, in the east Tiburtina, Casal Bertone, Pigneto, Torpignattara, the Tuscolano, Villa Gordiani and Centocelle, and in the south the EUR, the Magliana, Montagnola, Tre Fontane and Grotta Perfetta. Metres count from Piazza Cola di Rienzo, x east, z south.
    What each name is for is written in the other city's facts.js; "More than one city" in the README says how the files work together. */
 import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
@@ -8,11 +8,13 @@ export { STATIONS as RADIO } from './radio.js';
 export const CITY = 'Roma', GAME = 'SimRoma';
 export const STORE = 'roma.';
 export const LATITUDE = 41.9;
+/** Stone pines here are old ones, far taller than a young street tree. */
+export const PINE_SIZE = 1.35;
 export const CLOCK = { timeZone: 'Europe/Rome', holidays: '1-1 1-6 4-25 5-1 6-2 6-29 8-15 11-1 12-8 12-25 12-26'.split(' ') };
 export const WORDS = {
   towards: 'Direzione', next: 'Prossima fermata', nextStop: 'Prossima fermata', last: 'Capolinea', exit: 'Uscita', bikes: 'Bike sharing', edge: 'The prototype ends here',
   stopCode: 'FERMATA', stopFoot: 'Roma', buses: 'ATAC', police: ['POLIZIA LOCALE', 'ROMA CAPITALE'], ambulance: ['AMBULANZA', 'ARES  118'],
-  swinger: 'Ragno', tram: 'Tram',
+  swinger: 'Ragno', lizard: 'Lucertolone', tram: 'Tram',
   press: 'GIORNALI', flowers: 'FIORI',
   posters: ['FESTA', 'CIRCO', 'AFFITTASI', 'SAGRA', 'QUARTIERE', 'CONCERTO', 'MERCATO', 'TEATRO'],
   short: [['Viale', 'V.le'], ['Piazzale', 'P.le'], ['Piazza', 'P.za'], ['Lungotevere', 'L.tevere'], ['Via', 'V.']],
@@ -25,18 +27,18 @@ export const BENCH = { x: 62, z: 5, yaw: -1.88, speed: 9, seconds: 60, street: '
 const DOME = [-1040, 687], CASTLE = [38, 594];
 export const SQUARE = [-716, 684.5];
 export const PROMENADE = SQUARE;
-/** Across the river: middles of what centro.js, east.js, appia.js and north.js draw. */
+/** Across the river: middles of what centro.js, east.js, appia.js, north.js, pigneto.js and eur.js draw. */
 export const COLOSSEUM = [2191, 2022.5];
 const PANTHEON = [906, 1089], VITTORIANO = [1423, 1529], LATERANO = [3340, 2495], SAN_PAOLO = [905, 5524];
-export const BELLS = [DOME, at(12.4708, 41.9054), at(12.4731, 41.8987), at(12.4833, 41.9058), at(12.4984, 41.8976), at(12.4695, 41.8895), at(12.4798, 41.8846), at(12.4740, 41.8793), at(12.4759, 41.8876), LATERANO, [4123, 2243], [4561, 662], [3048, 630], [4050, 1252], [4514, 3022], [979, 5542], [1430, 6114], [1967, 5166], [4118, 5862], [1260, -2124], [-22, -3344], [153, -2284], [3459, -1547], [4395, -1602]];
-export const SPIRES = [{ x: DOME[0], z: DOME[1], h: 134 }, { x: CASTLE[0], z: CASTLE[1], h: 55 }, { x: VITTORIANO[0], z: VITTORIANO[1], h: 70 }, { x: LATERANO[0], z: LATERANO[1], h: 48 }, { x: 979, z: 5542, h: 65 }, { x: 1430, z: 6114, h: 73 }, { x: -1223, z: -1708, h: 84 }, { x: -582, z: -2612, h: 37 }];
-export const PEAKS = [[...DOME, 60, 136], [...CASTLE, 40, 56], [...VITTORIANO, 60, 71], [...COLOSSEUM, 90, 50], [...LATERANO, 60, 50], [...SAN_PAOLO, 70, 66], [1430, 6114, 25, 74], [729, 4320, 32, 90], [1260, -2124, 34, 42], [-22, -3344, 24, 42], [-921, -2839, 150, 34]];
-export const PARKS = [[...at(12.4664, 41.9043), 170], [...at(12.4697, 41.9054), 60], [...at(12.4722, 41.9105), 50], [...at(12.4530, 41.9035), 260], [...at(12.4800, 41.9125), 330], [...at(12.4875, 41.8885), 260], [...at(12.4955, 41.8915), 170], [1649, 2502, 200], [2342, 2674, 150], [2160, 3250, 190], [2746, 3230, 160], [-148, 2722, 130], [1190, 2590, 60], [1280, 3296, 90], [775, 3611, 90], [1050, 3600, 110], [-1050, 2550, 260], [3090, 1500, 90], [3790, -650, 200], [4700, 500, 260], [3960, 2200, 90], [3460, 2440, 80], [4650, 2620, 60], [915, 5371, 120], [641, 5181, 90], [2262, 5605, 110], [3039, 4789, 130], [4383, 4700, 420], [4700, 5250, 420], [3550, 5400, 260], [4700, 5965, 230], [5900, 6400, 380], [6519, 5700, 160], [2968, -2900, 420], [2850, -2200, 330], [1185, -2486, 230], [-2800, -1150, 330], [-1000, -1550, 300], [-1050, -2500, 170], [1800, -900, 200], [4660, -1990, 90]];
-export const SIGHTS = [['St Peter’s Basilica', -880, 687, 30, 60], ['St Peter’s Square', ...SQUARE, 12, 20], ['Castel Sant’Angelo', ...CASTLE, 50, 26], ['Ponte Sant’Angelo', ...at(12.4664, 41.9018), 12, 10], ['Palazzo di Giustizia', ...at(12.4706, 41.9040), 70, 16], ['Piazza Navona', ...at(12.4731, 41.8990), 14, 14], ['Pantheon', ...PANTHEON, 40, 24], ['Trevi Fountain', ...at(12.4833, 41.9009), 18, 14], ['Spanish Steps', ...at(12.4828, 41.9059), 20, 16], ['Piazza del Popolo', ...at(12.4763, 41.9107), 20, 16], ['Vittoriano', ...VITTORIANO, 70, 40], ['Colosseum', ...COLOSSEUM, 100, 26], ['Santa Maria Maggiore', 2698, 1201, 50, 26], ['Isola Tiberina', ...at(12.4775, 41.8905), 40, 14], ['San Giovanni in Laterano', 3400, 2482, 80, 30], ['Porta Maggiore', 4083, 1885, 30, 18], ['Termini Station', 2880, 780, 60, 16], ['Santa Croce in Gerusalemme', 4095, 2220, 40, 18], ['San Lorenzo outside the Walls', 4495, 660, 40, 14], ['Porta Pia', 3018, -86, 40, 14], ['Stadio Olimpico', -921, -2660, 130, 26], ['Stadio dei Marmi', -590, -2790, 90, 14], ['Monte Mario', -1084, -1672, 60, 14], ['Ponte Milvio', 88, -3010, 50, 12], ['Auditorium', 750, -2300, 80, 24], ['Mosque of Rome', 2400, -2925, 80, 26], ['Coppedè', 3000, -1147, 40, 18], ['San Paolo outside the Walls', 800, 5507, 80, 24], ['Gazometro', 729, 4320, 60, 50], ['Regina degli Apostoli', 1425, 6060, 50, 40], ['San Sebastiano', 4150, 5880, 40, 14], ['Tomb of Cecilia Metella', 4558, 6247, 36, 14], ['Circus of Maxentius', 4697, 5965, 120, 14], ['Circus Maximus', 1640, 2495, 90, 12], ['Baths of Caracalla', 2280, 3203, 110, 26], ['Pyramid of Cestius', 1239, 3551, 26, 30], ['Porta San Sebastiano', 2953, 3879, 22, 22], ['Acqua Paola Fountain', -132, 2172, 20, 16], ['Aventine Hill', 1160, 2600, 40, 14]];
+export const BELLS = [DOME, at(12.4708, 41.9054), at(12.4731, 41.8987), at(12.4833, 41.9058), at(12.4984, 41.8976), at(12.4695, 41.8895), at(12.4798, 41.8846), at(12.4740, 41.8793), at(12.4759, 41.8876), LATERANO, [4123, 2243], [4561, 662], [3048, 630], [4050, 1252], [4514, 3022], [979, 5542], [1430, 6114], [1967, 5166], [4118, 5862], [1260, -2124], [-22, -3344], [153, -2284], [3459, -1547], [4395, -1602], [5331, 3772], [5255, 1953], [5016, 2341], [5737, 1209], [5943, 2227], [6132, 2846], [6860, 3347], [8313, 3533], [6992, 4974], [-547, 8301], [1459, 8221], [1421, 8244], [-568, 7061], [1362, 6956], [1038, 8953], [-985, 6868]];
+export const SPIRES = [{ x: DOME[0], z: DOME[1], h: 134 }, { x: CASTLE[0], z: CASTLE[1], h: 55 }, { x: VITTORIANO[0], z: VITTORIANO[1], h: 70 }, { x: LATERANO[0], z: LATERANO[1], h: 48 }, { x: 979, z: 5542, h: 65 }, { x: 1430, z: 6114, h: 73 }, { x: -1223, z: -1708, h: 84 }, { x: -582, z: -2612, h: 37 }, { x: 5334, z: 3767, h: 50 }, { x: -547, z: 8301, h: 73 }, { x: 409.5, z: 8319.5, h: 45 }, { x: -245, z: 9333, h: 56 }];
+export const PEAKS = [[...DOME, 60, 136], [...CASTLE, 40, 56], [...VITTORIANO, 60, 71], [...COLOSSEUM, 90, 50], [...LATERANO, 60, 50], [...SAN_PAOLO, 70, 66], [1430, 6114, 25, 74], [729, 4320, 32, 90], [1260, -2124, 34, 42], [-22, -3344, 24, 42], [-921, -2839, 150, 34], [-547, 8301, 36, 74], [-55, 7967, 36, 62], [492, 8607, 90, 39], [56, 9236, 62, 35], [-245, 9333, 16, 57], [-673, 9891, 34, 105], [-755, 10112, 34, 112], [476, 9031, 48, 80]];
+export const PARKS = [[...at(12.4664, 41.9043), 170], [...at(12.4697, 41.9054), 60], [...at(12.4722, 41.9105), 50], [...at(12.4530, 41.9035), 260], [...at(12.4800, 41.9125), 330], [...at(12.4875, 41.8885), 260], [...at(12.4955, 41.8915), 170], [1649, 2502, 200], [2342, 2674, 150], [2160, 3250, 190], [2746, 3230, 160], [-148, 2722, 130], [1190, 2590, 60], [1280, 3296, 90], [775, 3611, 90], [1050, 3600, 110], [-1050, 2550, 260], [3090, 1500, 90], [3790, -650, 200], [4700, 500, 260], [3960, 2200, 90], [3460, 2440, 80], [4650, 2620, 60], [915, 5371, 120], [641, 5181, 90], [2262, 5605, 110], [3039, 4789, 130], [4383, 4700, 420], [4700, 5250, 420], [3550, 5400, 260], [4700, 5965, 230], [5900, 6400, 380], [6519, 5700, 160], [2968, -2900, 420], [2850, -2200, 330], [1185, -2486, 230], [-2800, -1150, 330], [-1000, -1550, 300], [-1050, -2500, 170], [1800, -900, 200], [4660, -1990, 90], [5256, 1800, 50], [5910, 1604, 120], [6120, 1500, 130], [7290, 1540, 260], [6727, 1277, 90], [6420, 3560, 70], [6184, 3966, 90], [5760, 5170, 150], [6450, 5450, 170], [5436, 3610, 60], [6200, 230, 90], [6100, -440, 110], [8480, 1750, 150], [46, 8866, 260], [236, 7766, 170], [-55, 7709, 130], [1036, 8127, 160], [1470, 8230, 190], [860, 7990, 130], [3174, 7736, 180], [2473, 7276, 170], [1952, 7475, 140], [-407, 7245, 130], [-979, 6499, 100], [1458, 6683, 110], [1804, 6358, 90], [-800, 8900, 200], [137, 9040, 90], [1339, 8643, 100], [2273, 8533, 80], [380, 7480, 160], [-1300, 8300, 250]];
+export const SIGHTS = [['St Peter’s Basilica', -880, 687, 30, 60], ['St Peter’s Square', ...SQUARE, 12, 20], ['Castel Sant’Angelo', ...CASTLE, 50, 26], ['Ponte Sant’Angelo', ...at(12.4664, 41.9018), 12, 10], ['Palazzo di Giustizia', ...at(12.4706, 41.9040), 70, 16], ['Piazza Navona', ...at(12.4731, 41.8990), 14, 14], ['Pantheon', ...PANTHEON, 40, 24], ['Trevi Fountain', ...at(12.4833, 41.9009), 18, 14], ['Spanish Steps', ...at(12.4828, 41.9059), 20, 16], ['Piazza del Popolo', ...at(12.4763, 41.9107), 20, 16], ['Vittoriano', ...VITTORIANO, 70, 40], ['Colosseum', ...COLOSSEUM, 100, 26], ['Santa Maria Maggiore', 2698, 1201, 50, 26], ['Isola Tiberina', ...at(12.4775, 41.8905), 40, 14], ['San Giovanni in Laterano', 3400, 2482, 80, 30], ['Porta Maggiore', 4083, 1885, 30, 18], ['Termini Station', 2880, 780, 60, 16], ['Santa Croce in Gerusalemme', 4095, 2220, 40, 18], ['San Lorenzo outside the Walls', 4495, 660, 40, 14], ['Porta Pia', 3018, -86, 40, 14], ['Stadio Olimpico', -921, -2660, 130, 26], ['Stadio dei Marmi', -590, -2790, 90, 14], ['Monte Mario', -1084, -1672, 60, 14], ['Ponte Milvio', 88, -3010, 50, 12], ['Auditorium', 750, -2300, 80, 24], ['Mosque of Rome', 2400, -2925, 80, 26], ['Coppedè', 3000, -1147, 40, 18], ['San Paolo outside the Walls', 800, 5507, 80, 24], ['Gazometro', 729, 4320, 60, 50], ['Regina degli Apostoli', 1425, 6060, 50, 40], ['San Sebastiano', 4150, 5880, 40, 14], ['Tomb of Cecilia Metella', 4558, 6247, 36, 14], ['Circus of Maxentius', 4697, 5965, 120, 14], ['Circus Maximus', 1640, 2495, 90, 12], ['Baths of Caracalla', 2280, 3203, 110, 26], ['Pyramid of Cestius', 1239, 3551, 26, 30], ['Porta San Sebastiano', 2953, 3879, 22, 22], ['Acqua Paola Fountain', -132, 2172, 20, 16], ['Aventine Hill', 1160, 2600, 40, 14], ['Tiburtina Station', 5515, -408, 70, 18], ['Torrione Prenestino', 5230, 1829, 30, 10], ['Tor de’ Schiavi', 7223, 1488, 26, 14], ['Mausoleum of the Gordians', 7391, 1471, 28, 14], ['Mausoleum of Helena', 6872, 3276, 30, 16], ['Aqua Alexandrina', 6420, 3617, 50, 9], ['Porta Furba', 6325, 4664, 24, 10], ['Monte del Grano', 6969, 4787, 30, 12], ['Santa Maria Ausiliatrice', 5331, 3772, 40, 40], ['Square Colosseum', 5, 7990, 50, 60], ['Saints Peter and Paul', -500, 8319, 60, 50], ['Obelisk of Marconi', 409.5, 8319.5, 40, 30], ['Palace of Congresses', 664, 8243, 60, 26], ['The Cloud of the EUR', 492, 8607, 110, 30], ['Palazzo dello Sport', 56, 9236, 90, 24], ['Mushroom of the EUR', -245, 9333, 40, 34], ['LunEur', 840, 8052, 60, 24], ['Abbey of Tre Fontane', 1440, 8215, 60, 14], ['Eurosky Tower', -673, 9891, 60, 80], ['Museum of Roman Civilization', 925, 8552, 60, 16], ['Basilica of Don Bosco', 8275, 5515, 60, 50], ['Cinecittà Studios', 9030, 6420, 60, 10], ['Aqua Claudia', 8000, 7060, 50, 22], ['Church of the Jubilee', 9909, 2885, 40, 22], ['Torre di Centocelle', 8687, 4059, 20, 14]];
 export const QUARTERS = [
   [['Prati', 'Esquilino', 'Testaccio', 'Castro Pretorio', 'Tiburtino', 'Ludovisi', 'Sallustiano'], ['low', 'umbertino', 'umbertino']],
   [['Della Vittoria', 'Flaminio', 'Pinciano', 'Salario', 'Nomentano', 'Tuscolano', 'Trieste'], ['low', 'barocchetto', 'barocchetto']],
-  [['Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina'], ['low', 'barocchetto', 'palazzina']],
+  [['Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina', 'Pietralata', 'Collatino', 'Prenestino-Centocelle', 'Don Bosco', 'Alessandrino', 'EUR', 'Giuliano-Dalmata', 'Fonte Ostiense', 'Torrino', 'Torre Spaccata', 'Torre Maura', 'Capannelle'], ['low', 'barocchetto', 'palazzina']],
   [['Vaticano'], ['papal', 'papal', 'papal']],
   [[''], ['rione', 'rione', 'papal']],
 ];
@@ -51,13 +53,13 @@ export const LOOKS = {
 };
 /** Heard in the street besides what everybody says: voices.json has the words, public/audio/ the recordings. */
 export const VOICES = [['it', 24], ['en', 4]];
-export const SPOKEN = { Jonio: 'Ionio', 'Tiburtina FS': 'Tiburtina', 'EUR Fermi': 'Eur Fermi', 'EUR Palasport': 'Eur Palasport', 'EUR Magliana': 'Eur Magliana', 'Largo Sette Chiese / Circ.Ne XI': 'Largo Sette Chiese' };
+export const SPOKEN = { Jonio: 'Ionio', 'Tiburtina FS': 'Tiburtina', 'EUR Fermi': 'Eur Fermi', 'EUR Palasport': 'Eur Palasport', 'EUR Magliana': 'Eur Magliana', 'Largo Sette Chiese / Circ.Ne XI': 'Largo Sette Chiese', 'Serenissima / Fl2': 'Serenissima, effe elle due', 'Capannelle / Civ. 217': 'Capannelle, civico duecentodiciassette', 'Capannelle / Civ. 200': 'Capannelle, civico duecento', 'Tovaglieri / Civico 237': 'Tovaglieri, civico duecentotrentasette' };
 /** Short forms in the names of stops, and what the voice says for them. The timetable's "S." became San everywhere, also for Santa and Santo. */
 export const SHORT = [
   [/ ?-(?=\p{Ll})/gu, ', '], ['Partigiani, staz\\.Ne', 'Partigiani, Stazione'], ['Staz\\.', 'Stazione'], ['Pta', 'Porta'], ['Pze', 'Piazza'], ['Ss\\.', 'Santi'], [/S\.(?=\p{Lu}\p{Ll})/gu, 'San '], ['Cto', 'Ci Ti O'], ['Metro [aA]', 'Metro A'], ["D Italia", "d'Italia"],
   ['San M\\. Battaglia', 'San Martino della Battaglia'], ['San V\\. De Paoli', "San Vincenzo de' Paoli"], ['San A\\. della', "Sant'Andrea della"], [/San (?=Spirito|Stefano)/g, 'Santo '], [/San (?=Passera|Galla(?!\p{L})|Sofia)/gu, 'Santa '], ['San Urbano', "Sant'Urbano"],
   ['P\\. ?Istruzione', 'Pubblica Istruzione'], ['Ministero G\\. Giustizia', 'Ministero di Grazia e Giustizia'], ['Bernard\\. Da', 'Bernardino da'], ['F\\.Lli', 'Fratelli'], ['L\\. B\\. Alberti', 'Leon Battista Alberti'],
-  ['Salvi N\\.', 'Nicola Salvi'], ['Doria A\\.', 'Andrea Doria'], ['Garibaldi G\\.', 'Giuseppe Garibaldi'], ['Morosini E\\.', 'Emilio Morosini'], ['Ponzio F\\.', 'Flaminio Ponzio'], ['Betti U\\.', 'Ugo Betti'], [/(?<=\p{L}) \p{Lu}\.(?=$| \/)/gu, ''],
+  ['G\\.Da Procida', 'Giovanni da Procida'], ['Salvi N\\.', 'Nicola Salvi'], ['Doria A\\.', 'Andrea Doria'], ['Garibaldi G\\.', 'Giuseppe Garibaldi'], ['Morosini E\\.', 'Emilio Morosini'], ['Ponzio F\\.', 'Flaminio Ponzio'], ['Betti U\\.', 'Ugo Betti'], [/(?<=\p{L}) \p{Lu}\.(?=$| \/)/gu, ''],
   ['M\\.Llo', 'Maresciallo'], ['XVII', 'Diciassettesima'], ...['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette'].map((n, i) => [`Farnesina ${i + 1}`, `Farnesina ${n}`]),
   ['XXI', 'Ventuno'], ['XX', 'Venti'], ['VIII', 'ottavo'], ['VII', 'settimo'], ['IV', 'quarto'], ['III', 'terzo'], ['X', 'decimo'],
 ];
@@ -101,6 +103,14 @@ export const FINDS = [
   ['Stadio Olimpico', 12.4548, 41.9324, 90], ['Stadio dei Marmi', 12.4587, 41.9335, 60], ['Foro Italico', 12.4576, 41.9324, 70], ['Ponte della Musica', 12.4599, 41.9265, 60], ['Piazza Mazzini', 12.4635, 41.9159, 45], ['Farnesina', 12.4587, 41.9357, 50], ['Ponte Milvio', 12.4669, 41.9357, 50], ['Gran Madre di Dio', 12.4659, 41.9382, 50],
   ['MAXXI', 12.4665, 41.9279, 60], ['Palazzetto dello Sport', 12.4707, 41.9292, 50], ['Stadio Flaminio', 12.4723, 41.9259, 60], ['Auditorium Parco della Musica', 12.475, 41.9291, 80], ['Sant’Andrea del Vignola', 12.4722, 41.9211, 40], ['Villa Glori', 12.4802, 41.9308, 120], ['Piazza Euclide', 12.4813, 41.9268, 50], ['Fontana dell’Acqua Acetosa', 12.4856, 41.9315, 50],
   ['Mosque of Rome', 12.4949, 41.9345, 90], ['Coppedè', 12.5022, 41.9187, 45], ['Piazza Ungheria', 12.4937, 41.9238, 55], ['Villa Ada', 12.5017, 41.9309, 220], ['Sant’Agnese fuori le Mura', 12.519, 41.9227, 50], ['Mausoleum of Santa Costanza', 12.5173, 41.9224, 40], ['African quarter', 12.5184, 41.9318, 80],
+  ['Tiburtina Station', 12.5316, 41.9114, 120], ['Piazza Santa Maria Consolatrice', 12.5358, 41.8980, 60], ['Pigneto', 12.5269, 41.8903, 60], ['Lago Bullicante', 12.5395, 41.8944, 120], ['Torrione Prenestino', 12.5290, 41.8919, 50], ['Villa Gordiani', 12.5539, 41.8941, 150], ['Tor de’ Schiavi', 12.5531, 41.8950, 45], ['Mausoleum of Helena', 12.5488, 41.8789, 55],
+  ['Aqua Alexandrina', 12.5434, 41.8759, 80], ['Porta Furba', 12.5422, 41.8666, 45], ['Monte del Grano', 12.5500, 41.8653, 60], ['Santa Maria Ausiliatrice', 12.5302, 41.8742, 60], ['Quadraro', 12.5482, 41.8638, 60], ['Piazza dei Mirti', 12.5666, 41.8811, 60], ['Tombs of the Via Latina', 12.5354, 41.8619, 110], ['Villa Lais', 12.5317, 41.8759, 70],
+  ['Square Colosseum', 12.4657, 41.8366, 70], ['Salone delle Fontane', 12.4691, 41.8373, 50], ['Saints Peter and Paul', 12.4598, 41.8336, 60], ['Obelisk of Marconi', 12.4708, 41.8335, 50], ['Palace of Congresses', 12.4738, 41.8343, 60], ['Cloud of the EUR', 12.4718, 41.8307, 100], ['Museum of Roman Civilization', 12.4769, 41.8314, 80], ['Central Archives of the State', 12.4761, 41.8288, 60],
+  ['Lake of the EUR', 12.4666, 41.8292, 110], ['Garden of the Waterfalls', 12.4676, 41.8272, 60], ['Palazzo dello Sport', 12.4666, 41.8259, 80], ['Mushroom of the EUR', 12.4629, 41.8244, 50], ['Eurosky Tower', 12.4578, 41.8194, 80], ['LunEur', 12.4761, 41.8365, 110], ['Abbey of Tre Fontane', 12.4832, 41.8346, 70],
+  ['Piazza dei Caduti della Montagnola', 12.4834, 41.8450, 60], ['Ponte della Magliana', 12.4580, 41.8392, 60], ['Piazza Fabrizio De André', 12.4595, 41.8459, 60], ['I Granai', 12.5025, 41.8370, 110], ['Forte Ostiense', 12.4741, 41.8442, 80],
+  ['Cinecittà Studios', 12.5748, 41.8506, 70], ['Basilica of Don Bosco', 12.5649, 41.8592, 70], ['Aqua Claudia', 12.5622, 41.8448, 90], ['Turtle Lake', 12.5618, 41.8476, 50], ['Casale di Roma Vecchia', 12.5611, 41.8475, 45], ['Villa delle Vignacce', 12.5541, 41.8534, 60],
+  ['Piazza dei Consoli', 12.5571, 41.8619, 60], ['Parco di Centocelle', 12.5664, 41.8687, 150], ['Torre di Centocelle', 12.5707, 41.8718, 50], ['Church of the Jubilee', 12.5852, 41.8822, 60], ['Aqua Alexandrina at the Alessandrino', 12.5739, 41.8785, 70], ['Torre Spaccata', 12.5867, 41.8555, 50],
+  ['Villa of the Sette Bassi', 12.5760, 41.8375, 90], ['Capannelle', 12.5687, 41.8307, 60], ['Parco Palatucci', 12.5850, 41.8844, 100],
 ];
 /** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat. */
 export const TRADES = [
@@ -113,10 +123,10 @@ export const TRADES = [
 export const TAXI = { body: [.86, .86, .84], doors: [.86, .86, .84], shield: [[.24, .012, .03], [.8, .42, .02]] };
 /** The water of a nasone never stops. */
 export const TAP = { reach: .33, high: .69, speed: .1, runs: true };
-export const PIGEONS = [[SQUARE[0] + 30, SQUARE[1] + 18, 110, 14], [...at(12.4697, 41.9056), 50, 7], [...at(12.4581, 41.9067), 45, 6], [...at(12.4731, 41.8990), 70, 8], [...PANTHEON.map((v, i) => v - (i ? 70 : 0)), 40, 7], [...at(12.4763, 41.9107), 80, 8], [...at(12.4825, 41.8962), 60, 7], [...at(12.4823, 41.9057), 40, 6], [...at(12.4700, 41.8894), 35, 6], [925, 3206, 45, 7], [767, 3132, 40, 5], [1341, 3591, 50, 6], [3224, 2396, 45, 7], [3114, 1475, 60, 8], [2870, 800, 70, 9], [4095, 2222, 35, 5], [800, 5507, 50, 8], [1350, 5130, 30, 5], [3010, -1140, 25, 5], [40, -3080, 30, 5], [2290, -1720, 30, 5]];
+export const PIGEONS = [[SQUARE[0] + 30, SQUARE[1] + 18, 110, 14], [...at(12.4697, 41.9056), 50, 7], [...at(12.4581, 41.9067), 45, 6], [...at(12.4731, 41.8990), 70, 8], [...PANTHEON.map((v, i) => v - (i ? 70 : 0)), 40, 7], [...at(12.4763, 41.9107), 80, 8], [...at(12.4825, 41.8962), 60, 7], [...at(12.4823, 41.9057), 40, 6], [...at(12.4700, 41.8894), 35, 6], [925, 3206, 45, 7], [767, 3132, 40, 5], [1341, 3591, 50, 6], [3224, 2396, 45, 7], [3114, 1475, 60, 8], [2870, 800, 70, 9], [4095, 2222, 35, 5], [800, 5507, 50, 8], [1350, 5130, 30, 5], [3010, -1140, 25, 5], [40, -3080, 30, 5], [2290, -1720, 30, 5], [5050, 2010, 45, 6], [5364, 3890, 40, 6], [8178, 3170, 35, 5], [5789, 1152, 35, 5], [409, 8290, 60, 7], [60, 8800, 50, 6], [1450, 7041, 40, 6]];
 /** Marble plates on the corners (src/buildings/plaques.js): which district is cut into them, and what the last word of a name becomes when it is a number. The Vatican has none of these. */
 export const PLAQUES = {
-  hoods: { Prati: 'R. XXII', Borgo: 'R. XIV', Trastevere: 'R. XIII', Parione: 'R. VI', Ponte: 'R. V', 'Campo Marzio': 'R. IV', Monti: 'R. I', Trevi: 'R. II', Colonna: 'R. III', Regola: 'R. VII', 'Sant\'Eustachio': 'R. VIII', Pigna: 'R. IX', Campitelli: 'R. X', 'Sant\'Angelo': 'R. XI', Ripa: 'R. XII', Esquilino: 'R. XV', Ludovisi: 'R. XVI', Sallustiano: 'R. XVII', 'Castro Pretorio': 'R. XVIII', Celio: 'R. XIX', 'San Saba': 'R. XXI', Testaccio: 'R. XX', Ostiense: 'Q. X', Portuense: 'Q. XI', Ardeatino: 'Q. XX', 'Appio-Latino': 'Q. IX', 'Appio-Pignatelli': 'Q. XXVI', 'Appio Claudio': 'Q. XXV', Torricola: 'Z. XXI', Nomentano: 'Q. V', Tiburtino: 'Q. VI', 'Prenestino-Labicano': 'Q. VII', Tuscolano: 'Q. VIII', Pinciano: 'Q. III', Salario: 'Q. IV', Gianicolense: 'Q. XII', 'Della Vittoria': 'Q. XV', Trionfale: 'Q. XIV', Aurelio: 'Q. XIII', Flaminio: 'Q. I', Parioli: 'Q. II', 'Monte Sacro': 'Q. XVI', Trieste: 'Q. XVII', 'Tor di Quinto': 'Q. XVIII', Primavalle: 'Q. XXVII', 'Val Melaina': 'Z. I' },
+  hoods: { Prati: 'R. XXII', Borgo: 'R. XIV', Trastevere: 'R. XIII', Parione: 'R. VI', Ponte: 'R. V', 'Campo Marzio': 'R. IV', Monti: 'R. I', Trevi: 'R. II', Colonna: 'R. III', Regola: 'R. VII', 'Sant\'Eustachio': 'R. VIII', Pigna: 'R. IX', Campitelli: 'R. X', 'Sant\'Angelo': 'R. XI', Ripa: 'R. XII', Esquilino: 'R. XV', Ludovisi: 'R. XVI', Sallustiano: 'R. XVII', 'Castro Pretorio': 'R. XVIII', Celio: 'R. XIX', 'San Saba': 'R. XXI', Testaccio: 'R. XX', Ostiense: 'Q. X', Portuense: 'Q. XI', Ardeatino: 'Q. XX', 'Appio-Latino': 'Q. IX', 'Appio-Pignatelli': 'Q. XXVI', 'Appio Claudio': 'Q. XXV', Torricola: 'Z. XXI', Nomentano: 'Q. V', Tiburtino: 'Q. VI', 'Prenestino-Labicano': 'Q. VII', Tuscolano: 'Q. VIII', Pinciano: 'Q. III', Salario: 'Q. IV', Gianicolense: 'Q. XII', 'Della Vittoria': 'Q. XV', Trionfale: 'Q. XIV', Aurelio: 'Q. XIII', Flaminio: 'Q. I', Parioli: 'Q. II', 'Monte Sacro': 'Q. XVI', Trieste: 'Q. XVII', 'Tor di Quinto': 'Q. XVIII', Primavalle: 'Q. XXVII', 'Val Melaina': 'Z. I', 'Prenestino-Centocelle': 'Q. XIX', Pietralata: 'Q. XXI', Collatino: 'Q. XXII', Alessandrino: 'Q. XXIII', 'Don Bosco': 'Q. XXIV', 'Giuliano-Dalmata': 'Q. XXXI', EUR: 'Q. XXXII', 'Fonte Ostiense': 'Z. XXIV', Torrino: 'Z. XXVII', 'Torre Spaccata': 'Z. XII', 'Torre Maura': 'Z. XV', Capannelle: 'Z. XVIII' },
   numerals: { Primo: 'I', Secondo: 'II', Terzo: 'III', Quarto: 'IV', Settimo: 'VII', Ottavo: 'VIII', Decimo: 'X', Dodicesimo: 'XII', Tredicesimo: 'XIII', Ventitreesimo: 'XXIII' },
 };
 /** The gun on the Gianicolo, fired every day at noon. */
@@ -138,7 +148,17 @@ export const COURIER = [
   ['Chiesa di San Giuda Taddeo ai Cessati Spiriti', 'a carnival mask'], ['istituto Professionale Pellegrino Artusi succursale', 'a sourdough starter'],
   ['Chiesa di San Pio X', 'a jar of olives'], ['Liceo Artistico Ripetta', 'a box of oil paints'], ['Chiesa di San Valentino', 'a bundle of love letters'], ['Basilica del Sacro Cuore Immacolato di Maria', 'a dome in cardboard'],
   
-  ['Chiesa della Gran Madre di Dio', 'a padlock without its key'], 
+  ['Chiesa della Gran Madre di Dio', 'a padlock without its key'],
+  ['Nuovo Cinema Aquila', 'a reel of black and white film'], ['Chiesa di San Barnaba', 'a football signed by the whole parish'], ['Chiesa di Santa Maria Consolatrice', 'a model train'], ['Cinema Broadway', 'a sack of popcorn'],
+  ['Liceo classico e linguistico Immanuel Kant', 'a very precise clock'], ['Teatro Studio Uno', 'a pair of tap shoes'], ['Chiesa di Sant\'Ireneo', 'a bell rope'], ['Chiesa di San Romano martire', 'a brass trumpet'],
+  ['Istituto Tecnico Via Grottaferrata', 'a box of cogwheels'], ['Teatro Furio Camillo', 'a trapeze'],
+  ['Liceo classico Francesco Vivona', 'a marble foot'], ['Chiesa dello Spirito Santo alla Ferratella', 'a white paper dove'], ['Liceo artistico Roma 1', 'a portfolio of drawings'],
+  ['Museum of Roman Civilization', 'a very small Rome in plaster'], ['Chiesa di Gesù Buon Pastore', 'a wooden sheep'], ['Teatro Bianco', 'a white mask'],
+  ['Ospedale Sant\'Eugenio', 'a bag of clean sheets'], ['Scuola Primaria "Via Lione"', 'forty red crayons'],
+  ['Basilica di San Giovanni Bosco', 'a pair of juggling balls'], 
+  ['Biblioteca Rugantino', 'a puppet with a red nose'], ['Policlinico Casilino', 'a bunch of get-well cards'], ['Cinema Teatro Don Bosco', 'a reel of film in a round tin'], ['Liceo scientifico Teresa Gullace', 'a crate of artichokes'], 
+  ['Scuola primaria Francesco De Sanctis', 'a box of chalk'], 
+  ['Chiesa di Sant\'Ignazio d\'Antiochia', 'a candle as tall as a child'], ['Teatro Tor Bella Monaca', 'a stage wig'], ['Chiesa di San Giustino', 'a reed organ pipe'],
 ];
 /** Rooms behind shop windows (src/buildings/shopRooms.js) by the ones to choose from instead. No shop of souvenirs from elsewhere: tools and household goods, or furniture. */
 export const INSIDE = { 21: [30, 15] };
@@ -162,6 +182,8 @@ export const CIVIC = {
   hall: { look: 'osn', alt: 'ssn', colors: ['#dccba6', '#e2d6bb', '#d2b98a'] },
   post: { look: 'ssn', alt: 'wsn', colors: ['#e2d6bb', '#dccba6'], mark: ['#f3c613', '#12356f'] },
 };
+/** The stones parish churches are drawn in here, of those in src/landmarks/common.js: mostly travertine with a rounded front, some brick. None of the modern kind: by size alone the old basilicas would get it. */
+export const PARISH = [2, 2, 2, 1, 1, 0];
 export const FLAG = { stripes: ['#1c7f45', '#f2f0e8', '#c22f35'], upright: true };
 /** Before public buildings: Italy, Europe and the city in its dark red and yellow. */
 export const POLES = [FLAG, { stripes: ['#1c3f94'] }, { stripes: ['#8e1f2f', '#f0b323'], upright: true }];
@@ -172,4 +194,33 @@ export const GLASS = {
 };
 
 /* How worn each part of town is, for src/buildings/grime.js. */
-export const GRIT = { base: .45, places: [] };
+export const GRIT = { base: .45, places: [
+  [850, 950, 850, .6], // the old city in the bend of the river
+  [500, -2300, 900, .3], // Flaminio and the Foro Italico
+  [2300, -1500, 1100, .12], // Parioli
+  [3300, -1300, 750, .2], // Trieste and Coppedè
+  [-150, 0, 750, .25], // Prati
+  [-900, 650, 480, .1], // the Vatican and Borgo
+  [1350, 2850, 450, .15], // the Aventine
+  [400, 2150, 480, .9], // Trastevere
+  [800, 3300, 480, .75], // Testaccio
+  [3150, 1350, 650, .9], // Termini and the Esquiline
+  [4150, 1250, 520, 1], // San Lorenzo
+  [900, 4250, 700, .85], // Ostiense
+  [5050, 2100, 420, .75], // Pigneto
+  [6250, 3000, 480, .65], // Torpignattara
+  [200, 8500, 1100, .12], // the EUR
+  [-750, 6900, 600, .7], // the Magliana
+  [8200, 5500, 700, .45], // Don Bosco and Cinecittà
+  [9600, 3500, 700, .7], // the Alessandrino
+] };
+/** Living statues where visitors walk: x, z, the way they look, the pose and the moment of it at which they froze. Spots by eye. */
+export const STATUES = [
+  [597, 1000, 0, 'umbrella', .3], [602, 1096, 3.1, 'talk', .17], [898, 984, 3.1, 'photo', .1], [850, -213, -.6, 'talk', .31], [1342, 292, -1.57, 'photo', .1],
+  [-420, 680, 0, 'talk', .17], [1700, 1690, -.9, 'umbrella', .3], [1850, 1790, 2.2, 'photo', .1], [2110, 1948, 2.4, 'talk', .31],
+];
+/** Where a hang glider can run downhill, over the slopes of the regional map: x, z and the way to run. */
+export const LAUNCHES = [
+  { name: 'Monte Mario', x: -1105, z: -1607, yaw: 1.77 }, { name: 'Villa Madama', x: -1140, z: -2045, yaw: .79 }, { name: 'Madonnina', x: -1612, z: -2813, yaw: 2.75 },
+  { name: 'Gianicolo', x: -413, z: 1840, yaw: 1.18 }, { name: 'Pincio', x: 1043, z: -327, yaw: 4.32 }, { name: 'Villa Glori', x: 1237, z: -2693, yaw: .98 },
+];

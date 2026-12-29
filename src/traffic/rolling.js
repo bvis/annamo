@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 // Front/rear [height, longitudinal position] measured on the shipped meshes.
 // Some imports sit a few millimetres above ground or have asymmetric arches.
-const axes={
+export const axes={
   vrx:[[.2949,-.73855],[.31525,.6348]],
   sedan:[[.342,-1.608],[.342,1.307]],
   quatre:[[.32,-1.199],[.32,.954]],
@@ -18,6 +18,7 @@ const axes={
   van:[[.344,-1.52],[.344,1.52]],
   highVan:[[.4,-1.914],[.4,1.747]], estate:[[.352,-1.444],[.315,1.349]], coupe:[[.377,-1.54],[.377,1.319]],
   roadster:[[0.29,-0.747],[0.308,0.679]],
+  city:[[.31,-1.25],[.31,1.3]], saloon:[[.325,-1.38],[.325,1.34]], wagon:[[.325,-1.4],[.325,1.36]], mpv:[[.325,-1.36],[.325,1.38]],
   moto:[[radius,frontZ],[radius,rearZ]]
 };
 

@@ -3,6 +3,7 @@
    OpenStreetMap; heights of walls and ruins, and all their detail, are by eye. */
 import { THREE, Sheet, drum, box, rod, tint, flat } from '../../src/landmarks/kit.js';
 import { BRONZE, GRANITE, MARBLE, PALE, TRAVERTINE, church, column, facing, figure, fountain, gable, later, once, place, plain, street, tower, triumph, archway } from './centro.js';
+import BASINS from './basins.json';
 import RIVER from './river.json';
 import { trait } from '../../src/shared/hash.js';
 import { listAt } from '../../src/shared/lists.js';
@@ -78,7 +79,7 @@ function baths(w) {
 const piers = RUINS.flatMap(([a, b, c, d, , arches]) => { const L = Math.hypot(c - a, d - b), at = t => place(BATHS, [a + (c - a) * t / L, b + (d - b) * t / L]); let from = 0; return [...arches, [L, 0]].map(([m, r]) => { const s = [...at(from), ...at(m - r)]; from = m + r; return s; }); });
 
 // ---- the great fountain on the Janiculum: five arches like a triumphal arch, water from Lake Bracciano
-const PAOLA = facing(-139.5, 2178, .72, -.69), PAOLA_POOL = [[-13, 1.6], [13, 1.6], [13, 6], [8, 11], [-8, 11], [-13, 6]];
+export const PAOLA = facing(-139.5, 2178, .72, -.69), PAOLA_POOL = [[-13, 1.6], [13, 1.6], [13, 6], [8, 11], [-8, 11], [-13, 6]];
 function acquaPaola(w) {
   const y = street(...place(PAOLA, [0, 6])), S = new THREE.Shape([[-14.5, 0], [14.5, 0], [14.5, 13], [-14.5, 13]].map(p => new THREE.Vector2(...p))), P = [];
   for (const [c, r, h] of [[0, 2.5, 10.4], [-6, 2.3, 10.2], [6, 2.3, 10.2], [-11.6, 1.4, 6.4], [11.6, 1.4, 6.4]]) { S.holes.push(archway(c, r, h)); }
@@ -94,7 +95,7 @@ function severan(w) {
   w.put(F, P, y);
 }
 
-const RINGS = [[925, 3206, 5.6], [632, 2349, 5.3], [1443, 3645, 7.6]];
+const RINGS = BASINS.south;
 export const BARRIERS = [...RUNS.flatMap(({ a, b, nx, nz }) => [1, -1].map(s => [a[0] + nx * THICK * s, a[1] + nz * THICK * s, b[0] + nx * THICK * s, b[1] + nz * THICK * s])), ...GATES.flatMap(doorway), ...piers, ...sidesOf(PAOLA_POOL.map(p => place(PAOLA, p))),
   ...RINGS.flatMap(q => sidesOf(circle(...q)))];
 
@@ -110,5 +111,5 @@ export function south(stand) {
   for (const [x, z, nx, nz, o] of GATES) stand(w => gate(w, x, z, nx, nz, o), 700);
   stand(baths, 1100); stand(acquaPaola, 800); stand(severan, 1000);
   stand(w => { triumph(w, 670.6, 2718, -.707, 13, 5, 14, false, street(670.6, 2718)); triumph(w, 2946, 3848, .22, 10, 5, 9, false, street(2946, 3848)); }, 400);
-  stand(w => { for (const [x, z, r] of RINGS) fountain(w, x, z, r, x === 925 ? 'gods' : 'bowl'); const y = street(1527, 2577); w.add(box(14, 3, 9, 1527, y + 1.5, 2577, TRAVERTINE), box(4, 5, 4, 1527, y + 5.5, 2577, PALE), ...figure(1527, y + 8, 2577, 2.6, BRONZE)); }, 700);
+  stand(w => { for (const q of RINGS) fountain(w, ...q); const y = street(1527, 2577); w.add(box(14, 3, 9, 1527, y + 1.5, 2577, TRAVERTINE), box(4, 5, 4, 1527, y + 5.5, 2577, PALE), ...figure(1527, y + 8, 2577, 2.6, BRONZE)); }, 700);
 }

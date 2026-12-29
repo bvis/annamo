@@ -9,7 +9,7 @@ import {SIT,CYCLE,WAIT,TALK,PHONE,SNAP,CHAT,UMBRELLA,WAIT_UMBRELLA,variants} fro
 import {fade} from './company.js';
 import {grip} from './umbrella.js';
 import {CROWD} from './crowd.js';
-import {guests,serve,waiters} from './terraceLife.js';
+import {guests,serve,waiters,busy} from './terraceLife.js';
 import {customers} from '../street/kioskPlaces.js';
 import {SIGHTS} from '#city/facts';
 import * as FACTS from '#city/facts';
@@ -35,6 +35,8 @@ const AT_SIGHT={takes:SNAP,checks:PHONE,poses:TALK};
 const STILL={talk:TALK,umbrella:WAIT_UMBRELLA,photo:SNAP};
 const M=new THREE.Matrix4(), W=new THREE.Matrix4(), T=new THREE.Matrix4();
 
+/** How far off (metres) one still sees who is up on a roof. */
+const ROOF_REACH = 90;
 class StreetLife {
   sat=[]; where={x:GONE,z:0,changed:-1,hour:-1,rain:-1}; // see seated()
   crowds=new Map(); before=0; onRoad=[]; count=0;
@@ -215,6 +217,17 @@ class StreetLife {
     for(const p of this.seated()) this.person(p.x,p.z,p.yaw,p.talks?CHAT:SIT,p.seed,p.talks?this.time*.12+p.seed*.2+p.turn:undefined,p.y,0,{extra:true});
   }
 
+  /* ---- on the roofs ---- */
+  /** At home on the azoteas (buildings/roofPlan.js): more of them late in the day, none in the rain. */
+  onRoofs(t){
+    if(this.rain>.15) return;
+    const full=busy(this.hour());
+    for(const p of t.roofFolk??[]){
+      if(this.away(p.x,p.z)>((this.me.y??0)<p.y-3?ROOF_REACH/2:ROOF_REACH) || hash(p.seed*9973|0,31)>.25+full*.75) continue;
+      this.person(p.x,p.z,p.yaw,p.pose,p.seed,p.pose===CHAT||p.pose===TALK?this.time*.12+p.seed:undefined,p.y,0,{extra:true});
+    }
+  }
+
   /* ---- squares and sights ---- */
   onBenches(t){
     const {ox,oz}=t;
@@ -255,7 +268,7 @@ class StreetLife {
       if(this.away(x,z)>this.reach || !ground.raised(x,z)) return;
       const y=ground.height(x,z), pose=STILL[still];
       plinths.setMatrixAt(plinths.count++,W.makeTranslation(x,y,z));
-      this.person(x,z,yaw,pose,(i*2+.5)/variants,moment,y+.465,0,{tone:2.5,extra:true}); // never moves: the phase stands still
+      this.person(x,z,yaw,pose,((i*2+Math.floor(i*2/variants))%variants+.5)/variants,moment,y+.465,0,{tone:2.5,extra:true}); // never moves: the phase stands still
       for(let k=0;k<3;k++){ // and a few who look on
         const a=yaw+(k-1)*.62+.1*i, X=x-2.9*Math.sin(a), Z=z-2.9*Math.cos(a), seed=hash(i,k,5);
         if(ground.raised(X,Z)) this.person(X,Z,a+Math.PI,k===i%3?SNAP:k===1?TALK:WAIT,seed,this.time*.13+seed);
@@ -280,7 +293,7 @@ class StreetLife {
       this.atDoors(t);
       if(rain<.2 && hour>7) this.serving(t);
       if(kioskOpen(hour)) this.atKiosks(t);
-      this.onBenches(t); this.chatting(t);
+      this.onBenches(t); this.chatting(t); this.onRoofs(t);
     }
     this.atTables();
     if(rain<.3) this.atSights();

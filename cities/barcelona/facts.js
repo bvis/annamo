@@ -2,6 +2,7 @@
    survey (public/world). Nothing here touches the page, so tests and the build can read it too. Metres count from Sepúlveda with
    Villarroel, x east, z south. Another city has a file like this one: see "More than one city" in the README.
    Only values stand here, no functions. What a city lacks it leaves out, and the game then does without: no `null`, no empty list. */
+export { default as ROOFS } from './roofs.json' with { type: 'json' };
 import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
 export { STATIONS as RADIO } from './radio.js';
@@ -18,6 +19,7 @@ export const FOREST = './world/forest.json';
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', INDUSTRY = './world/industry.json';
 /** Degrees north, for the sun and the moon. */
+export const PINE_SIZE = 1;
 export const LATITUDE = 41.4;
 /** The clock of the timetables. Public holidays, month-day, run the Sunday service. */
 export const CLOCK = { timeZone: 'Europe/Madrid', holidays: '1-1 1-6 5-1 6-24 8-15 9-11 9-24 10-12 11-1 12-6 12-8 12-25 12-26'.split(' ') };
@@ -25,7 +27,7 @@ export const CLOCK = { timeZone: 'Europe/Madrid', holidays: '1-1 1-6 5-1 6-24 8-
 export const WORDS = {
   towards: 'Direcció', next: 'Pròxima estació', nextStop: 'Pròxima parada', last: 'Final de línia', exit: 'Sortida', bikes: 'Bicing', edge: 'Beyond the Rondas nothing is built yet',
   stopCode: 'CODI PARADA', stopFoot: 'Bus Barcelona', buses: 'TMB', police: ['GUÀRDIA URBANA', 'BARCELONA'], ambulance: ['AMBULÀNCIA', 'SEM   112'],
-  swinger: 'Aranya', tram: 'TRAM',
+  swinger: 'Aranya', lizard: 'Llangardaixot', tram: 'TRAM',
   press: 'PREMSA', flowers: 'FLORS',
   posters: ['FESTA', 'CIRC', 'ES LLOGA', 'BALL', 'VEÏNS', 'CONCERT', 'MERCAT', 'TEATRE'],
   short: [['Carrer', 'C.'], ['Avinguda', 'Av.'], ['Passeig', 'Pg.'], ['Plaça', 'Pl.']],
@@ -95,6 +97,8 @@ export const QUARTERS = [
 
 /** How high a floor is. LOOKS would be looks of houses beside those in src/buildings/quarters.js, for QUARTERS to name. */
 export const STOREY = 3.2;
+/** The share of houses with a painted band round the windows, sgraffito in the plaster, and blinds over the balconies: src/buildings/fronts.js. */
+export const DRESS = { surround: .38, sgraffito: .2, persiana: .4 };
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */
 export const VOICES = [['ca', 40], ['es', 16], ['en', 4]];
 /** What the pavements are laid with (src/buildings/textures.js). WATER would be the color of a river's water (src/nature/water.js). */
@@ -170,6 +174,8 @@ export const FINDS = [
   ['Casa Batlló', 2.1649, 41.3917, 45], ['La Pedrera', 2.1620, 41.3953, 45], ['Casa de les Punxes', 2.1640, 41.3980, 55], ['Sagrada Família', 2.1744, 41.4036, 110], ['Sant Pau hospital', 2.1744, 41.4116, 110], ['Plaça Monumental', 2.1811, 41.4001, 80], ['Torre Glòries', 2.1894, 41.4034, 100], ['Park Güell', 2.1527, 41.4145, 220], ['Plaça de Lesseps', 2.1500, 41.4065, 80], ['Casa Vicens', 2.1507, 41.4035, 40],
   ['Plaça d’Espanya', 2.1489, 41.3751, 90], ['Magic Fountain', 2.1517, 41.3712, 80], ['Olympic Stadium', 2.1557, 41.3648, 170], ['Montjuïc Castle', 2.1661, 41.3634, 190], ['Palau Nacional', 2.1532, 41.3690, 90], ['Camp Nou', 2.1228, 41.3809, 200], ['Sants station', 2.1400, 41.3790, 110], ['Plaça de Francesc Macià', 2.1440, 41.3925, 70], ['Pedralbes Monastery', 2.1122, 41.3956, 110], ['Sarrià', 2.1213, 41.3990, 90],
   ['Bunkers del Carmel', 2.1617, 41.4192, 150], ['Diagonal Mar', 2.2170, 41.4090, 170], ['Fòrum', 2.2215, 41.4110, 190], ['Rambla del Poblenou', 2.2030, 41.4010, 70], ['Parc de la Pegaso', 2.1870, 41.4295, 130], ['Sant Andreu', 2.1897, 41.4354, 90], ['Plaça Virrei Amat', 2.1746, 41.4298, 70], ['Horta', 2.1604, 41.4300, 90],
+  // Past the Rondas, up in the hills and at the edges of the city.
+  ['Tibidabo', 2.1188, 41.4220, 90], ['Torre de Collserola', 2.1143, 41.4173, 90], ['Observatori Fabra', 2.1239, 41.4185, 70], ['Vil·la Joana', 2.0975, 41.4213, 60], ['Pantà de Vallvidrera', 2.0976, 41.4145, 90], ['Laberint d’Horta', 2.1457, 41.4402, 100], ['Can Masdeu', 2.1575, 41.4458, 60], ['Castell de Torre Baró', 2.1763, 41.4514, 60], ['Casa de l’Aigua', 2.1893, 41.4545, 60], ['Parc de la Trinitat', 2.1951, 41.4492, 110], ['Can Dragó', 2.1826, 41.4365, 110], ['Mercabarna', 2.1136, 41.3348, 200],
 ];
 /** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat: restaurant, bar, café, pizzeria. */
 export const TRADES = [
@@ -214,7 +220,21 @@ export const LAUNCHES = [
   { name: 'Hotel Arts', x: 2914, z: -539, yaw: 3.43, roof: [2944.7, -539.1, 154.7, 18.5] },
   { name: 'Torre Glòries', x: 2358, z: -2386, yaw: 1.1, roof: [2385.5, -2386, 144.8, 8] },
   { name: 'Hotel W', x: 2358, z: 1482, yaw: -.12, roof: [2398, 1502, 100, 8], base: [2430, 1500] },
-  { name: 'Montjuïc', x: 548, z: 2074, yaw: 1.95 }
+  { name: 'Diagonal ZeroZero', x: 4810, z: -3191, yaw: 1.08, roof: [4805.8, -3201.6, 88.2, 12] },
+  { name: 'Edifici Colón', x: 1171, z: 590, yaw: .98, roof: [1186.3, 593.4, 94.1, 16] },
+  { name: 'Torre Urquinaona', x: 1005, z: -871, yaw: 1.47, roof: [1002.5, -859.5, 72, 12] },
+  { name: 'Montjuïc', x: 548, z: 2074, yaw: 1.95 },
+  { name: 'Castell de Montjuïc', x: 430, z: 2160, yaw: 2.95 },
+  { name: 'Carretera de les Aigües', x: -4272, z: -3488, yaw: 2.95 },
+  { name: 'Sant Pere Màrtir', x: -4925, z: -1529, yaw: 1.96 },
+  { name: 'Observatori Fabra', x: -3062, z: -4033, yaw: .98 },
+  { name: 'Tibidabo', x: -3538, z: -4487, yaw: 5.3 },
+  { name: 'Turó del Putxet', x: -1595, z: -2848, yaw: 1.96 },
+  { name: 'Park Güell hill', x: -867, z: -3555, yaw: 2.16 },
+  { name: 'Creueta del Coll', x: -1271, z: -3976, yaw: 2.36 },
+  { name: 'Búnkers del Carmel', x: 79, z: -4141, yaw: 2.16 },
+  { name: 'Turó de la Peira', x: 353, z: -5671, yaw: 5.89 },
+  { name: 'Roquetes hills', x: 755, z: -7552, yaw: 3.73 }
 ];
 
 /* How worn each part of town is, for src/buildings/grime.js: a level for everywhere, and circles of x, z, radius and level.

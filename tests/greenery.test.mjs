@@ -36,7 +36,16 @@ test('gardens get decorative shrubs, the wild gets bigger bushes and long grass,
 });
 
 test('blades cover the whole lawn and none reaches over its edge', () => {
-  const { whole, quarter } = patches(at, 0, 0, 0, 0);
+  const [whole, quarter, bit] = patches(at, 0, 0, 0, 0);
   assert.ok(whole.length > 20);
-  for (const [list, half] of [[whole, .8], [quarter, .4]]) for (const [x, z] of list) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(at(x + a * (half - .05), z + b * (half - .05)), `${x},${z}`);
+  for (const [list, half] of [[whole, .8], [quarter, .4], [bit, .2]]) for (const [x, z] of list) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(at(x + a * (half - .05), z + b * (half - .05)), `${x},${z}`);
+});
+
+test('blades grow up to the very edge of the grass, in narrow beds and in cemeteries too', () => {
+  const G = { green: [['flowerbed', [[10, 10, 40, 10, 40, 11, 10, 11]]], ['cemetery', [square(60, 10, 20)]]], edges: [[0, 1, 0, 8, 1, [0, 100, 400, 100]]] };
+  const turf = soil(G, () => true, undefined, null, true), planted = soil(G, () => true);
+  assert.ok(patches(turf, 0, 0, 0, 0)[2].some(([x, z]) => z > 10 && z < 11));
+  assert.ok(turf(70, 20));
+  assert.equal(planted(70, 20), 0);
+  assert.ok(turf(120, 100) === 0 && turf(120, 104.5) === 0);
 });

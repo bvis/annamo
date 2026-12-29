@@ -13,18 +13,23 @@ import { parkedBike, bikeMat } from '../traffic/bike.js';
 import { wet } from '../sky/weather.js';
 import { scuff } from '../buildings/grime.js';
 import { PROPS, inPark, seafront, spots } from '#city/scenery';
+import { PINE_SIZE } from '#city/facts';
 export { wind } from '../sky/breeze.js';
 let flora = null;
 function seeds(hi) {
-  const mat = sway(new THREE.MeshStandardMaterial({ map: photo('foliage'), alphaTest: .42, side: THREE.DoubleSide, roughness: .8, vertexColors: true }), 'crown', { leaves: 1024, more: q => {
+  const leafMat = map => sway(new THREE.MeshStandardMaterial({ map: photo(map), alphaTest: .42, side: THREE.DoubleSide, roughness: .8, vertexColors: true }), 'crown', { leaves: 1024, more: q => {
     // The tint of a tree colors its leaves, not its wood.
     q.vertexShader = 'varying float vLeaf;\n' + q.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvLeaf=step(-.5,aHinge.w); if(vLeaf<.5) vColor.rgb=color.rgb;');
     q.fragmentShader = 'varying float vLeaf;\n' + q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <opaque_fragment>', 'float transmission=pow(max(0.,dot(directionalLights[0].direction,-normalize(vViewPosition))),3.); outgoingLight+=vLeaf*diffuseColor.rgb*vec3(.84,.99,.32)*directionalLights[0].color*(.012+.085*transmission);\n#include <opaque_fragment>');
   } });
-  const leafy=(kind,lobed=false)=>[crown(kind,lobed,hi),mat,{cell:kind==='round'?80:160,far:hi?80:50,lod:{geo:farCrown(kind,lobed)}}];
+  const mat = leafMat('foliage');
+  // pines and their like: the same leaves' wind and light, with needles for leaves
+  const needled=leafMat('needles');
+  mat.userData.retro=needled.userData.retro='crown';
+  const leafy=(kind,lobed=false,m=mat)=>[crown(kind,lobed,hi),m,{cell:kind==='round'?80:160,far:hi?80:50,lod:{geo:farCrown(kind,lobed)}}];
   const bark=(name)=>new THREE.MeshStandardMaterial({
     map:photo(name),normalMap:relief(name),normalScale:new THREE.Vector2(.82,.82),
-    vertexColors:true,roughness:.93
+    vertexColors:true,roughness:.93,userData:{retro:'stem'}
   });
   const stem=(palm,name)=>[wood(palm),sway(bark(name),'stem'),{
     cell:75,far:hi?81:53,lod:{geo:wood(palm,true),far:330}
@@ -33,20 +38,27 @@ function seeds(hi) {
     side:THREE.DoubleSide,roughness:.86,vertexColors:true});
   const fans=palmLeaves.clone();
   fans.alphaTest=0;
+  palmLeaves.userData.retro=fans.userData.retro='palm';
   sway(palmLeaves,'palm');
   sway(fans,'palm');
   fans.color.setRGB(.63,.91,.72);
   const localRoots=bark('plane');
+  localRoots.userData.retro='none';
   localRoots.side=THREE.DoubleSide;
   const plane=stem(false,'bark');
   plane[1].color.setRGB(.64,.62,.56);
+  const bole=(shape,name,r,g,b)=>{ const s=stem(shape,name); s[1].color.setRGB(r,g,b); return s; };
   return {
     fan:[fanCrown(),fans,{cell:60,far:hi?72:43,lod:{geo:fanCrown(true),far:330}}],
-    round:leafy('round'), lobed:leafy('round',true), wide:leafy('wide'), spire:leafy('spire'), pine:leafy('pine'),
+    round:leafy('round'), lobed:leafy('round',true), wide:leafy('wide'), spire:leafy('spire'), oval:leafy('oval'),
+    umbrella:leafy('umbrella',true,needled), aleppo:leafy('aleppo',false,needled), column:leafy('column',false,needled), cone:leafy('cone',false,needled),
+    bottle:leafy('bottle'), olive:leafy('olive'),
+    pineStem:bole('pine','plane',1.5,1.08,.86), bottleStem:bole('bottle','palm',.78,.9,.66),
+    oliveStem:bole('olive','plane',1.2,1.18,1.08), ombuStem:bole('ombu','plane',1.35,1.25,1.05),
     trunk:stem(false,'plane'), plane, palmStem:stem(true,'palm'),
     roots:[rootBed(),localRoots,{cell:50,far:hi?36:20,shadow:false}],
     pit:[soilBed(),
-         new THREE.MeshStandardMaterial({map:photo('treeSoil'),vertexColors:true,roughness:1,color:0xbba389}),
+         new THREE.MeshStandardMaterial({map:photo('treeSoil'),vertexColors:true,roughness:1,color:0xbba389,userData:{retro:'none'}}),
          {far:140,shadow:false}],
     palm:[palmCrown(),palmLeaves,{cell:60,far:hi?72:43,lod:{geo:palmCrown(true),far:330}}]
   };
@@ -66,28 +78,36 @@ export function thin(i,j,trees,free) {
   return trees.filter((_,n)=>left[n]);
 }
 
-// Crown width, total height, silhouette, foliage tint. A shared mesh for
+// Crown width, total height, silhouette, foliage tint, trunk of its own. A shared mesh for
 // each silhouette keeps avenues of different species instanced together.
 const trees = {
   p:[1.14,1.15,'round','#fffde3'], h:[.94,.97,'round','#c4dcac'],
   k:[1.3,1.42,'round','#a9c496'], // a hackberry of sixty years
   s:[1.02,.92,'wide','#e2edaf'], t:[1.26,1.08,'wide','#f0ea9e'],
-  m:[.87,.85,'wide','#dbefa7'], b:[.71,1,'spire','#aac6a4'],
+  m:[.87,.85,'wide','#dbefa7'], b:[.92,.9,'bottle','#cfe6a4','bottleStem'],
   j:[1.03,.96,'wide','#c6d6bc'], r:[.68,.74,'round','#d3ac92'],
   o:[.56,.68,'round','#99ba85'], q:[.91,.92,'round','#8aa589'],
   c:[.44,1.29,'spire','#859e87'], l:[.97,1.06,'round','#d1e5ab'],
   e:[.67,1.36,'spire','#a2c3b4'], a:[.82,.9,'round','#c8dca8'],
-  w:[.88,1.42,'fan'], d:[1.18,.97,'palm'], n:[1.1,1.12,'pine','#849c66']
+  w:[.88,1.42,'fan'], d:[1.18,.97,'palm'],
+  n:[1.02,1.12,'umbrella','#c2d29a','pineStem'], v:[.95,1.08,'aleppo','#d6dcae','pineStem'],
+  z:[.88,1.15,'cone','#a9c4b0'], y:[1,1.05,'column','#8fa982'],
+  x:[.86,.98,'oval','#b9d39a'], i:[.86,.84,'olive','#d5ded2','oliveStem'],
+  g:[.98,.98,'wide','#c2dc9c','bottleStem'], f:[1.22,.98,'wide','#8caa78','ombuStem']
 };
+// How high up each shape holds a line that is thrown at it.
+const HOLD={umbrella:7.6,aleppo:7,bottle:6.6,column:8,cone:7,olive:3.8};
 export function* plant(t,hi) {
   flora??=seeds(hi);
-  const groups={round:[],lobed:[],wide:[],spire:[],pine:[],palm:[],fan:[]}, planes=[], trunks=[], pits=[], stems=[], roots=[];
+  const groups={round:[],lobed:[],wide:[],spire:[],oval:[],umbrella:[],aleppo:[],column:[],cone:[],bottle:[],olive:[],palm:[],fan:[]}, planes=[], trunks=[], pits=[], stems=[], roots=[];
+  const boles={pineStem:[],bottleStem:[],oliveStem:[],ombuStem:[]};
   const data=tileBotany(t.i,t.j), S=t.seed;
   t.limbs=[];
   t.W.trees.forEach(([x,z,k],i)=>{
     const code=data?.length===t.W.trees.length ? data[i] : '-';
-    const [width,height,shape,color]=trees[code]??trees[['p','a','d','n'][k]];
-    const a=x+t.ox,b=z+t.oz, s=(.83+.33*hash(i,3,S))*(inPark(a,b) ? .72 : 1); // the trees at Glòries are a few years old
+    const [width,height,shape,color,bole]=trees[code]??trees[['p','a','d','n'][k]];
+    const pine=shape==='umbrella' ? PINE_SIZE : 1; // Rome's pines are old and tall
+    const a=x+t.ox,b=z+t.oz, s=(.83+.33*hash(i,3,S))*(inPark(a,b) ? .72 : 1)*pine; // the trees at Glòries are a few years old
     const pos=[x,t.height(x,z),z,hash(i,S)*6.3];
     const row=[...pos,[width*s,height*s,width*s]];
     const isPlane=code==='p' || (!trees[code] && k===0);
@@ -97,7 +117,7 @@ export function* plant(t,hi) {
       if(tint) tone.multiply(new THREE.Color(...tint));
       row.push(tone);
       const r=Math.sqrt(width)*s;
-      (isPlane ? planes : trunks).push([...pos,[r,height*s,r]]);
+      (isPlane ? planes : bole ? boles[bole] : trunks).push([...pos,[r,height*s,r]]);
     } else {
       stems.push([...pos,row[4]]);
       row.push(new THREE.Color().setRGB(.83+.29*hash(i,6,S),.87+.22*hash(i,7,S),.72+.28*hash(i,8,S)));
@@ -106,16 +126,17 @@ export function* plant(t,hi) {
     const rootTint=isPlane ? new THREE.Color().setRGB(1.18,1.27,1.05) : new THREE.Color(0xffffff);
     roots.push([...pos,[rootScale,s,rootScale],rootTint]);
     groups[isPlane ? 'lobed' : shape].push(row);
-    t.limbs.push([a,pos[1]+(color ? 6.2 : 7.3)*(color ? height*s : row[4][1]),b,color ? Math.min(1.3,width*s) : 0]); // where a line holds: high in the crown
+    t.limbs.push([a,pos[1]+(color ? HOLD[shape] ?? 6.2 : 7.3)*(color ? height*s : row[4][1]),b,color ? Math.min(1.3,width*s) : 0]); // where a line holds: high in the crown
     if(t.paved(x,z)) pits.push([x,pos[1],z,.785,1]);
     const w=.16;
-    t.solid.push([a-w,b-w,a+w,b+w]);
-    t.solid.push([a-w,b+w,a+w,b-w]);
+    t.solid.push(Object.assign([a-w,b-w,a+w,b+w],{slim:true}));
+    t.solid.push(Object.assign([a-w,b+w,a+w,b-w],{slim:true}));
   });
   for(const [k,rows] of Object.entries(groups)) if(rows.length) { t.many(flora[k],rows); yield; }
   t.many(flora.plane,planes);
   t.many(flora.trunk,trunks);
   t.many(flora.palmStem,stems);
+  for(const [k,rows] of Object.entries(boles)) t.many(flora[k],rows);
   t.many(flora.roots,roots);
   t.many(flora.pit,pits);
   yield;

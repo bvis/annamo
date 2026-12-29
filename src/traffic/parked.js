@@ -4,7 +4,7 @@ import { contacts } from '../render/contact.js';
 import { bays } from '../street/kerb.js';
 import { Fleet } from './fleet.js';
 import { wheelGrade } from './rolling.js';
-import { model } from './vehicleMix.js';
+import { hilliness, model } from './vehicleMix.js';
 import { axles, shade } from './vehicles.js';
 /* What is parked, each in its own bay: the map has them all. */
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(0, 0, 0, 'YXZ'), F = new THREE.Vector3();
@@ -12,7 +12,8 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3
 /** Four walls round a car, so that nobody goes through it. */
 function fence(t, x, z, yaw, l, w) {
   const s = Math.sin(yaw), c = Math.cos(yaw), k = (a, b) => [x + s * a + c * b, z + c * a - s * b], q = [k(-l, -w), k(l, -w), k(l, w), k(-l, w)];
-  q.forEach((p, i) => t.solid.push([...p, ...q[(i + 1) % 4]]));
+  const low = { x, z, yaw, l: l * 2, w: w * 2 };
+  q.forEach((p, i) => t.solid.push(Object.assign([...p, ...q[(i + 1) % 4]], { low })));
 }
 export class Parked {
   #rows = new Map(); #stale = true; #last = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0 };
@@ -25,7 +26,7 @@ export class Parked {
   }
   drop(t) { this.#rows.delete(t); this.#stale = true; }
   #car(t, k, [x, z, yaw]) {
-    const n = model(k, hash(x * 10, z * 10, 5)), car = this.kinds[n], X = x + t.ox, Z = z + t.oz;
+    const X = x + t.ox, Z = z + t.oz, n = model(k, hash(x * 10, z * 10, 5), hilliness(H, X, Z)), car = this.kinds[n];
     fence(t, X, Z, yaw, car.l / 2, car.w / 2);
     const { y, pitch, roll } = wheelGrade(H, X, Z, yaw, axles(car.base ?? n), car.w);
     // Keep the bay's kerb height without treating a kerb lip as road camber.

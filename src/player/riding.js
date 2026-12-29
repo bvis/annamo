@@ -5,10 +5,10 @@ import { clamp, lerp } from '../shared/numbers.js';
 import { hinge } from '../traffic/articulation.js';
 import { strideAt } from './gait.js';
 import { R as WHEEL } from './scooter.js';
-import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel } from './travel.js';
+import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
 
 /** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
-export function makeRiding({ trip, me, controls, pad, flight, aranya, pilot, showPilot, traffic, tiles, solid, ground, weather, sound, say, hour }) {
+export function makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot, traffic, tiles, solid, ground, weather, sound, say, hour }) {
   const { key, touch } = controls;
   let trick = { k: '', t: 0 }, honked = 0, grab = 0, edge = -9;
 
@@ -87,7 +87,8 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, pilot, sho
   function meetCarriage(c, vehicle, shift, yaw) {
     const dx = me.x - c.x, dz = me.z - c.z;
     if (Math.abs(dx) + Math.abs(dz) > 14 || Math.abs((c.y ?? vehicle.y ?? me.y) - me.y) > 2.5) return;
-    const kind = traffic.kinds[c.m] ?? c, s = Math.sin(c.yaw), q = Math.cos(c.yaw), X = dx * q - dz * s, Z = dx * s + dz * q + shift;
+    const kind = traffic.kinds[c.m] ?? c; if (me.travel === 'lizard' && kind.l && lizard.stepsOver(kind)) return;
+    const s = Math.sin(c.yaw), q = Math.cos(c.yaw), X = dx * q - dz * s, Z = dx * s + dz * q + shift;
     const long = me.travel === 'car' ? 1.02 : 0, half = travel[me.travel].width / 2;
     const px = kind.w / 2 + half + long * Math.abs(Math.sin(c.yaw + yaw)) - Math.abs(X);
     const pz = (c.half ?? kind.l / 2) - shift + half + long * Math.abs(Math.cos(c.yaw + yaw)) - Math.abs(Z);
@@ -136,7 +137,7 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, pilot, sho
     const s = Math.sin(me.yaw) * .65, c = Math.cos(me.yaw) * .65;
     const slope = Math.atan2(ground.height(me.x + s, me.z - c, gy) - ground.height(me.x - s, me.z + c, gy), 1.3);
     me.tilt = lerp(me.tilt ?? 0, air ? 0 : slope, 1 - Math.exp(-dt * 10));
-    if (air || me.travel === 'foot' || me.travel === 'glider') return;
+    if (air || walks(me.travel)) return;
     const rolls = Math.abs(me.v) > .3 || Math.abs(slope) > .06 && !brake && v > .05;
     if (rolls) me.v -= Math.sin(clamp(slope, -.25, .25)) * (go ? 1.6 : 4.2) * dt;
   }
@@ -150,9 +151,9 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, pilot, sho
   }
   /** Wheels, pedals and legs turn with the way that was made. */
   function turnWheels(way, { go, brake }, v) {
-    const id = me.travel, walks = id === 'foot' || id === 'glider';
+    const id = me.travel;
     me.roll += id === 'scooter' ? way / WHEEL : way;
-    if (walks) me.stride += way / strideAt(v);
+    if (walks(id)) me.stride += way / strideAt(v);
     me.pedaling = id === 'bike' && (pilot.on ? !me.braking : go > 0 && !brake) && me.v > 0;
     if (me.pedaling) me.stride += way / 5.5;
     me.foot = v < .35;
@@ -180,6 +181,7 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, pilot, sho
     const way = Math.hypot(me.x - x, me.z - z) * Math.sign(me.v);
     me.v = limitSpeed(id, me.v);
     turnWheels(way, asked, v);
+    if (id === 'lizard') trip.shake = Math.max(trip.shake, lizard.step(me, dt));
     if (!hit && v > 2 && Math.abs(me.pitch) < .1 && !up) keepSafe();
     sound.motor(Math.abs(me.v), gas, brake, me.stand || (id === 'car' && boost), id === 'glider' ? 'foot' : id, Math.abs(me.slip ?? 0));
   }

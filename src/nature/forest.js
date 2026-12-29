@@ -26,13 +26,13 @@ function wares(hi) {
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g;
   };
   // the crown seen close by: small cards of leaves all through it, lit as one round mass from either side
-  const cards = (wide, high, count, size) => {
+  const cards = (wide, high, count, size, u0 = .5, v0 = .5, rise = .249) => {
     const P = [], Nn = [], U = [], Cc = [], I = [], at = new THREE.Vector3(), turn = new THREE.Euler(), q = new THREE.Quaternion(), v = new THREE.Vector3();
     for (let k = 0; k < count; k++) {
       const y = 1 - 2 * (k + .5) / count, r = Math.sqrt(1 - y * y), a = k * 2.39996, R = .45 + .45 * roll(k, 1), s = size * (.8 + .4 * roll(k, 5)) / 2;
       at.set(Math.cos(a) * r * wide * R, y * high * R, Math.sin(a) * r * wide * R); q.setFromEuler(turn.set((roll(k, 2) - .5) * 1.8, roll(k, 3) * 6.3, (roll(k, 4) - .5) * 1.8));
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        v.set(i * s, j * s, 0).applyQuaternion(q).add(at); P.push(v.x, v.y, v.z); U.push(.5 + (i + 1) * .249 + .001, .5 + (j + 1) * .249 + .001);
+        v.set(i * s, j * s, 0).applyQuaternion(q).add(at); P.push(v.x, v.y, v.z); U.push(u0 + (i + 1) * .249 + .001, v0 + (j + 1) * rise + .001);
         const n = v.clone().set(v.x / wide, v.y / high + .35, v.z / wide).normalize(); Nn.push(n.x, n.y, n.z); const c = .78 + .3 * (y * .5 + .5) * (.6 + R * .5); Cc.push(c, c, c);
       }
       const b = k * 4; I.push(b, b + 1, b + 2, b, b + 2, b + 3);
@@ -42,9 +42,10 @@ function wares(hi) {
   const leaves = new THREE.MeshStandardMaterial({ map: photo('foliage'), alphaTest: .42, side: THREE.DoubleSide, roughness: .9, vertexColors: true });
   leaves.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
   leaves.customProgramCacheKey = () => 'forestLeaves';
+  const needles = leaves.clone(); needles.map = photo('needles'); needles.onBeforeCompile = leaves.onBeforeCompile; leaves.userData.retro = needles.userData.retro = 'crown'; needles.customProgramCacheKey = leaves.customProgramCacheKey;
   const fine = hi && !MOBILE, few = fine ? 1 : .7;
   return {
-    crowns: [cards(2.9, 2.6, 48 * few, 2 / Math.sqrt(few)), cards(3.5, 1.5, 40 * few, 2 / Math.sqrt(few))], leaves,
+    crowns: [cards(2.9, 2.6, 48 * few, 2 / Math.sqrt(few)), cards(3.9, 1.3, 40 * few, 2.1 / Math.sqrt(few), 0, .035, .232)], leaves, needles,
     trunk: merge([rod([0, -.6, 0], [0, 1, 0], .2, '#6b5848', .13, 5)]),
     lump: lump(fine ? new THREE.IcosahedronGeometry(1, 0) : new THREE.OctahedronGeometry(1)), clump: lump(new THREE.OctahedronGeometry(1)), dull: new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true }),
     near: MOBILE ? 25 : hi ? 90 : 45
@@ -77,7 +78,7 @@ function stand(group, trees) {
         lumps.push([x, y + mid, z, yaw, s * (pine ? 3.6 : 3.1), s * (pine ? 1.6 : 2.7), shade(FLAT[kind], r)]);
       } else lumps.push([x, y + .6 * s, z, yaw, 1.9 * s, 1.3 * s, shade(FLAT[2], r)]);
     }
-    const near = [...crowns.map((rows, i) => rows.length && many(group, kit.crowns[i], kit.leaves, rows, !MOBILE)), trunks.length && many(group, kit.trunk, kit.dull, trunks, false)].filter(Boolean);
+    const near = [...crowns.map((rows, i) => rows.length && many(group, kit.crowns[i], i ? kit.needles : kit.leaves, rows, !MOBILE)), trunks.length && many(group, kit.trunk, kit.dull, trunks, false)].filter(Boolean);
     const all = many(group, kit.lump, kit.dull, lumps, false), bushes = lumps.length > trunks.length;
     // scrub has no nearer shape, so where a square is drawn in leaves its bushes stay lumps
     const low = bushes && near.length ? many(group, kit.lump, kit.dull, lumps.filter((_, i) => list[i][3] === 2), false) : null;
@@ -108,7 +109,7 @@ export function* growForest(t, hi, free = () => true) {
     if (kind === 2 && !out) { t.scrub.push([x, z, size, q]); continue; }
     trees.push([x, y, z, kind, size, q, r]);
     if (kind === 2) continue;
-    const a = x + t.ox, b = z + t.oz; t.solid.push([a - .16, b - .16, a + .16, b + .16]); t.solid.push([a - .16, b + .16, a + .16, b - .16]);
+    const a = x + t.ox, b = z + t.oz; for (const e of [-.16, .16]) t.solid.push(Object.assign([a - .16, b + e, a + .16, b - e], { slim: true }));
     if (q < .25) t.limbs?.push([a, y + (kind ? 8 : 4.5) * size, b, 2]); // where a line holds
   }
   yield;

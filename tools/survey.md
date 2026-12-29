@@ -2,6 +2,59 @@
 
 ICGC [LiDAR Territorial v3r1](https://www.icgc.cat/ca/Geoinformacio-i-mapes/Dades-i-productes/Elevacions/Elevacions-territorial/LiDAR-Territorial), 2021–2023 coverage, Institut Cartogràfic i Geològic de Catalunya, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The street tiles contain derived estimates. Raw point clouds stay offline.
 
+## Roof shapes across Barcelona
+
+After rebuilding the street tiles, regenerate the roof catalogue from the repository root.
+Use a separate cache from the six-sheet height survey below. Its NumPy files have a different format.
+
+```bash
+python -m pip install numpy 'shapely>=2.1' 'laspy[lazrs]'
+python tools/test_fit_roofs.py
+python tools/roof_points.py /path/to/roof-cache --jobs 3
+OPENBLAS_NUM_THREADS=1 python tools/fit_roofs.py /path/to/roof-cache
+node --test tests/roof.test.mjs
+```
+
+The downloader needs curl. Budget about 52 GB of traffic for the 2021–2023 coverage.
+It checks each LAZ against the size listed by ICGC, writes a local point cache and
+removes the LAZ. Run the same command to resume. Each worker holds at most one raw
+sheet on disk. Use a fresh cache when changing editions.
+
+The fitter reads the actual unit polygons, including courtyards, through the same
+coordinate transform as the municipal map. It samples one building return per 50 cm
+cell and joins neighbouring sheets before fitting. A 55 cm margin avoids walls and
+vegetation near the eaves. At least 30 cells and half of the interior area must be
+represented. Where a whole sheet lacks building returns, it tries unclassified
+and overlapping flight returns inside footprints. These require at least 60 cells,
+72% coverage, a median height within 3.5 m of the map and an 80th-percentile
+absolute error at most 10 cm.
+
+A nearly level surface stays flat. For other roofs the fitter compares a single plane,
+a gable with an adjustable ridge, two to four parallel gables and, for convex buildings,
+a hip. It downweights outliers and checks the packed model against all sampled cells.
+For a slope to qualify, 80% of the returns must fall within 18 cm of the surface.
+Its error must improve on the flat fit by at least 45% and 10 cm. Uncertain fits
+leave the existing geometry alone. These are geometric estimates. A stepped
+terrace can resemble a slope and a roof with many dormers may have no clear fit.
+
+The cache's `survey.csv` gives one row per unit. Tile and zero-based unit index
+locate the exact volume. Plot IDs can repeat. Eave and peak are fitted elevations
+in metres in the scan's vertical datum. Pitch is in degrees. The slope axis runs
+clockwise from game east towards south. For a gable the ridge runs perpendicular
+to that axis, offset in metres from the mean of the exterior vertices. Coverage
+is a fraction and the residual is the 80th percentile in metres. Empty fields
+mean the model was unavailable or rejected.
+
+Only `cities/barcelona/roofs.json` goes into the game. Each row holds a check on
+the plot and outline, shape (0 hip, 1 single plane, 2 gable, 3 repeated gables),
+grade in thousandths and, where needed, axis in tenths of a degree and ridge
+offset in centimetres or span count. The renderer anchors the measured shape to
+the existing walls to preserve the alignment of windows and doors. Photographic
+fronts, bespoke landmarks, canopies, setbacks and the distant skyline keep their
+own geometry. The factory renderer accepts strip profiles and retains its own
+roof for hips. The automated survey does not change the building heights from
+the separate pass below.
+
 ## Reproduce the six-sheet pass
 
 Use Python 3, numpy, shapely 2, laspy and lazrs. Start with freshly built tiles after restoring the reviewed Catastro corrections and installing the photographic façades. Allow about 2 GB of temporary space. From the repository root in Bash:

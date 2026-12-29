@@ -75,13 +75,13 @@ class Tile {
     this.map = drawTile(this.W, this.ox, this.oz, this.deck); for (const u of this.W.units) u.walls = null; this.W.green = this.W.marks = this.W.bars = null; this.W.blocks = this.W.blocks.map(b => b.map((v, k) => v + (k % 2 ? this.oz : this.ox))); yield;
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
     for (const end=performance.now()+1500; !world.hurry && this.pics && !this.pics.ready && performance.now()<end && Math.hypot(this.ox+TILE/2-world.camera.position.x,this.oz+TILE/2-world.camera.position.z)>TILE*.8;) yield 1;
-    this.update(world.camera.position.x,world.camera.position.z);
+    this.update(world.camera.position.x,world.camera.position.z,world.camera.position.y);
     if (world.renderer) yield* warm(world.renderer,this.group,world.sent??=new WeakSet(),world.shaders);
     if (REACH.hide) yield* hideAll(this.group);
     // Keep the distant mesh intact until the complete local replacement is ready.
     for(const o of this.mine) o.visible=true;
     this.aloft(world.aloft);
-    this.update(world.camera.position.x,world.camera.position.z);
+    this.update(world.camera.position.x,world.camera.position.z,world.camera.position.y);
     scene.add(this.group);
     this.group.visible=true;
     if (REACH.hide) behind.stand(this, this.walls); this.walls = null;
@@ -89,7 +89,7 @@ class Tile {
   }
   /** The backs of the parapets are only drawn for who can see them. */
   aloft(on) { if (this.parapets) this.parapets.visible = !!on; }
-  update(x, z) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z); }
+  update(x, z, y) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z, y); }
   end(world) {
     behind.drop(this);
     this.pics?.drop(); this.dropSigns?.(); this.dropStops?.(); this.dropPlaques?.(); world.traffic.drop(this); world.solid.drop(this); world.scene.remove(this.group); world.far.hide(this.i, this.j, false);
@@ -110,6 +110,8 @@ export class Tiles {
   height(x, z, y) { const t = this.tile(x, z), h = t ? t.height(x - t.ox, z - t.oz, y) : H(x, z), k = rise(x, z); return Math.max(k ? Math.max(h, H(x, z) + k) : h, steps(x, z, y)); }
   ceiling(x, z, y) { const t = this.tile(x, z); return t?.deck ? t.deck.ceiling(x - t.ox, z - t.oz, y) : Infinity; }
   under(x, z, y) { const t = this.tile(x, z); return !!t?.deck?.under(x - t.ox, z - t.oz, y); }
+  /** How high the lowest thing over a street or a tunnel hangs; Infinity under the sky. */
+  overhead(x, z, y) { const t = this.tile(x, z); return t?.deck?.overhead(x - t.ox, z - t.oz, y ?? this.height(x, z)) ?? Infinity; }
   known(x, z) { return !!this.tile(x, z)?.mask; }
   raised(x, z) { const t = this.tile(x, z); return !!t && t.paved(x - t.ox, z - t.oz); }
   open(x, z) { return this.has.has(this.key(x, z)); }
@@ -169,7 +171,7 @@ export class Tiles {
   /** Builds what lies round a place at once, for a jump across town. */
   async settle(x, z, r, tick) { const want = this.wanted(x, z, r); await Promise.all(want.map(([, i, j]) => this.file(i, j).p)); const left = () => want.filter(([, i, j]) => !this.at.get(i + ',' + j)?.ready).length, n = left() || 1; for (let g = 0; left() && g < 4000; g++) { this.step(x, z, 40); tick?.(1 - left() / n); await new Promise(q => setTimeout(q, 0)); } }
   get ready() { return [...this.at.values()].filter(t => t.ready); }
-  update(x, z) { for (const t of this.at.values()) if (t.ready) t.update(x, z); }
+  update(x, z, y) { for (const t of this.at.values()) if (t.ready) t.update(x, z, y); }
   aloft(on) { if (!!on === !!this.world.aloft) return; this.world.aloft = on; for (const t of this.at.values()) if (t.ready) t.aloft(on); }
   signals(p) { for (const t of this.at.values()) if (t.ready) t.signals(p); }
   blocks(x, z) { const k = this.world.changed + ':' + Math.round(x / 60) + ',' + Math.round(z / 60); if (k !== this.bk) { this.bk = k; this.bl = this.ready.flatMap(t => t.W.blocks).filter(b => Math.hypot(b[0] - x, b[1] - z) < 330); } return this.bl; }

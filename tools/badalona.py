@@ -48,6 +48,14 @@ for k in('17_-17','18_-17'):
     road['w']=[r for r in road.get('w',[]) if not on((r[1]+r[3])/200+i*T,(r[2]+r[4])/200+j*T)]
     if not road['s']: del t['road']
     (W/f).write_text(json.dumps(body,separators=(',',':'),ensure_ascii=False))
+# pavement that the kerb lines leave lying across the lanes of a street, too narrow a case for open_roads.py
+for k,name,x,z,reach in(('17_-20','Carrer de la Costa',7164,-7710,9),('15_-16','Passatge del Riu Ebre',6172,-6115,9),('16_-18','Plaça de Pep Ventura',6636,-7103,5)):
+    i,j=map(int,k.split('_')); f=f'{i//2}_{j//2}.json'; body=load(f); t=body[k]; o=np.array([i*400.,j*400.])
+    lane=[LineString(np.cumsum(np.reshape(e[5],(-1,2)),0)/10+o).offset_curve(s*v/10).buffer(1.7) for e in t['edges'] if e[4]==name for v in e[6] for s in((-1,) if e[2] else (1,-1))]
+    gap=shapely.unary_union(lane).intersection(shapely.Point(x,z).buffer(reach))
+    def poly(p): r=[np.array(r,float).reshape(-1,2).cumsum(0)/10+o for r in p]; return Polygon(r[0],r[1:]).buffer(0)
+    t['raised']=[q for p in t['raised'] for q in(rings(poly(p).difference(gap),o) if poly(p).intersection(gap).area>.5 else [p])]
+    (W/f).write_text(json.dumps(body,separators=(',',':'),ensure_ascii=False))
 for k in sorted({f'{i}_{j}' for i in range(16,20) for j in range(-20,-12)}):
     i,j=map(int,k.split('_')); f=W/f'{i//2}_{j//2}.json'
     if not f.exists() or not (t:=json.loads(f.read_text()).get(k)) or not t.get('trees'): continue

@@ -1,9 +1,11 @@
+import { measuredRoof } from './roof.js';
 import { STOREY } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { WINDOWS } from '#city/scenery';
 import { attachToWall } from '../street/lampMount.js';
-import { compose } from './fronts.js';
+import { compose, dress } from './fronts.js';
 import { gritAt } from './grime.js';
+import { rooftop } from './rooftops.js';
 import { groundFloor } from './groundFloor.js';
 import { hangBalconies } from './balconies.js';
 import { onSkin } from './recess.js';
@@ -50,8 +52,27 @@ export function build(site, house) {
 // ---- the roof
 function roof(site, house) {
   const { u, b, n, ar, pub, h, rings, shell } = house, wide = pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
+  if (u.roof && !house.booth && !house.mark) {
+    const { faces, steps, ends } = measuredRoof(rings, u.roof);
+    // Keep the existing wall and cornice heights. The survey supplies the rise above them.
+    const top = u.top = h + .9;
+    u.roofSteps = steps;
+    if (n <= 2 && !pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
+    const sheet = wide || u.roof[2] < 100;
+    for (const face of faces) shell.poly([face.ring], top, .625, sheet ? LAY.plain : LAY.roof,
+      sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE, face);
+    const color = site.look(b, n, pub, house.part).col;
+    for (const [[x,z],[X,Z],a,c] of ends) {
+      const len = Math.hypot(X-x,Z-z);
+      if (len < .001) continue;
+      shell.quad([X,top,Z], [x,top,z], [x,top+a,z], [X,top+c,Z], [(Z-z)/len,0,(x-X)/len],
+        0, 0, len/3, Math.max(a,c)/3, LAY.plain, 1, 0, color);
+    }
+    return;
+  }
   shell.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
-  if (u.setback) setback(house); else if (n > 3 && ar > 70) roofThings(site, house);
+  if (u.setback) setback(house);
+  if (!wide && !pub && !house.booth && n > 1 && ar > 50) rooftop(site, house); else if (!u.setback && n > 3 && ar > 70) roofThings(site, house);
 }
 /** The smaller storey on top. */
 function setback({ u, h, shell }) {
@@ -78,7 +99,7 @@ function buildWall(site, house, [x0, z0, x1, z1, from, kind]) {
   if (w.grounded && !house.booth) site.t.walls.push([x0 + site.ox, z0 + site.oz, x1 + site.ox, z1 + site.oz, w.base + house.h, site.t.deck ? w.base : -Infinity, w.nx, w.nz]);
   const photos = photosOn(w); w.footed = w.grounded && !photos.length;
   if (w.grounded && !w.footed) w.footing();
-  if (house.booth) booth(w); else { if (lo < w.hi + .5) parapet(w); clothe(w, photos); }
+  if (house.booth) booth(w); else { if (!house.u.roofSteps && lo < w.hi + .5) parapet(w); clothe(w, photos); }
 }
 /** The photographs that show this wall. */
 function photosOn(w) {
@@ -137,17 +158,20 @@ function facade(w, foot, upper) {
 function storeysOver(w, base, floors) {
   const { hi, len, look, street } = w, f = { base, floors, high: (hi - base) / floors, first: Math.round(base / STOREY) }, front = street && w.grounded;
   const plan = front ? compose(w.house.b, len > 6 ? look : { ...look, trib: 0 }, w.bays, floors, look.period) : null;
+  const extra = front ? dress(w.house.b, look, look.period, FACTS.DRESS) : null;
+  w.dress = extra ? (extra.surround ? 1 : 0) + (extra.sgraffito ? 2 : 0) : 0;
   windows(w, f, plan);
+  w.dress = 0;
   w.pale = w.color.clone().lerp(WHITE, .35);
   if (street || w.kind === 2) cornice(w, base);
-  if (street && look.crown !== 'f' && len > 3) crown(w);
-  if (front) { mouldings(w, f, plan); hangBalconies(w, f, plan); }
+  if (!w.house.u.roofSteps && street && look.crown !== 'f' && len > 3) crown(w);
+  if (front) { mouldings(w, f, plan); hangBalconies(w, f, plan, extra.persiana); }
 }
 function windows(w, { base, floors, high, first }, plan) {
   const { len, hi, bay, bays, look } = w;
   if (plan) for (const [a, e, f, g, open] of plan.rects) w.quad(a * bay, e * bay, base + f * high, base + g * high, a, first + f, e, first + g, LAY.open(open), 3);
   else w.quad(0, len, base, hi, 0, first, bays, first + floors, w.kind === 1 ? LAY.court : LAY.open(look.open), 3);
-  w.quad(0, len, hi, hi + 1, 0, 0, len / 3, .33, LAY.plain);
+  w.quad(0, len, hi, w.house.u.roofSteps ? hi + .9 : hi + 1, 0, 0, len / 3, .33, LAY.plain);
 }
 /** The cornice: a face, and what is seen from below and above. */
 function cornice(w, base) {

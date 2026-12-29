@@ -1,4 +1,5 @@
 import { Courier } from '../player/courier.js';
+import { ordinary } from '../player/travel.js';
 import { cityFile } from '../street/cityFiles.js';
 import { makeDelivery } from './delivery.js';
 import { wireModes } from './modes.js';
@@ -22,7 +23,7 @@ export function makePlayModes({ $, me, store, traffic, people, flight, way, trav
     way.stopPilot();
     if (me.roof) flight.descend();
     game.courier.take(route);
-    if (me.travel === 'aranya' || me.travel === 'glider') travel.choose('bike');
+    if (!ordinary(me.travel)) travel.choose('bike');
     act.menu();
     delivery.show();
     say(`Pick up ${route.parcel}`, `${route.from.name}, ${route.from.street}`, 5200);
