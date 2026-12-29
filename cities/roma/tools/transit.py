@@ -36,7 +36,9 @@ SPOTS={'Ottaviano':('A',[(-652,-118),(-628,-140)]),'Lepanto':('A',[(8,-326),(36,
  'Ponte Lungo':('A',[(4431,3395),(4378,3372)]),'Furio Camillo':('A',[(4696,3750),(4746,3705)]),'Lodi':('C',[(4322,2392),(4360,2402)]),
  'Castro Pretorio':('B',[(3300,215),(3325,250)]),'Policlinico':('B',[(3815,-20),(3848,8)]),'Bologna':('B',[(4530,-600),(4568,-565)]),
  'Garbatella':('B',[(1470,4650),(1395,4690)]),'Basilica San Paolo':('B',[(1035,5890),(985,5830)]),'Colli Albani':('A',[(5285,4300),(5325,4345)]),
- 'Sant\'Agnese | Annibaliano':('B1',[(4120,-1735),(4170,-1700)]),'Libia':('B1',[(4395,-2585),(4450,-2615)])}
+ 'Sant\'Agnese | Annibaliano':('B1',[(4120,-1735),(4170,-1700)]),'Libia':('B1',[(4395,-2585),(4450,-2615)]),
+ 'Tiburtina FS':('B',[(5290,-245),(5325,-215)]),'Quintiliani':('B',[(6010,-770)]),'Arco di Travertino':('A',[(5765,4720),(5815,4680)]),'Porta Furba | Quadraro':('A',[(6795,4935),(6845,4980)]),'Numidio Quadrato':('A',[(7165,5120),(7180,5160)]),
+ 'Pigneto':('C',[(5140,2195),(5190,2220)]),'Malatesta':('C',[(6140,2320),(6185,2350)]),'Teano':('C',[(7050,2110),(7100,2140)]),'Gardenie':('C',[(7940,2450),(7985,2485)]),'Mirti':('C',[(8325,3010),(8360,3060)]),'Parco di Centocelle':('C',[(8450,3715),(8490,3755)])}
 def other(line,name):
     """Tracks that belong to somebody else: another line, or the railway to the sea that runs beside line B."""
     return bool(name) and (name.startswith('Metro ') and name!='Metro '+line[0] and name!='Metro '+line or any(w in name for w in('Lido','Metromare','リド')))
@@ -60,7 +62,7 @@ def readable(name):
         return low if low in LOW and m.start() and name[m.start()-1]!='/' else re.sub(r"(^|[.'])(\w)",lambda v:v[1]+v[2].upper(),low)
     name=re.sub(r'\s*\((M[ABC]|H|FS|FL)[^)]*\)?|\s*-\s*TEMPORANEAMENTE SOPPRESSA','',name); name=re.sub(r'\s+',' ',name).strip()
     return name if name!=name.upper() else re.sub(r"[^\s/]+",word,name).replace('/',' / ').replace('San O',"Sant'O").replace('San Apostoli','Santi Apostoli').replace("D'I","d'I")
-TILES={tuple(t) for t in json.load(open(W+'/city.json'))['tiles']}; X0,Z0=(v*G.TILE for v in map(min,zip(*TILES))); X1,Z1=((v+1)*G.TILE for v in map(max,zip(*TILES))); MAP=unary_union([shapely.box(i*G.TILE,j*G.TILE,(i+1)*G.TILE,(j+1)*G.TILE) for i,j in TILES])
+TILES={tuple(t) for t in json.load(open(W+'/city.json'))['tiles']}; X0,Z0=(v*G.TILE for v in map(min,zip(*TILES))); X1,Z1=((v+1)*G.TILE for v in map(max,zip(*TILES))); MAP=unary_union([shapely.box(i*G.TILE,j*G.TILE,(i+1)*G.TILE,(j+1)*G.TILE) for i,j in TILES]); NEAR=MAP.buffer(150); shapely.prepare(NEAR)
 def seconds(t):
     if not t.strip(): return None
     h,m,s=map(int,t.split(':')); return h*3600+m*60+s
@@ -121,8 +123,8 @@ def table(kind,F,on_rails=None):
         if key not in known:
             l=shapes[sh]; d=along(l,[pos[s] for s in stops]); off=max(Point(pos[s]).distance(l.interpolate(v)) for s,v in zip(stops,d)); bad['stops over 60 m off their line']+=off>60; a,b=0,len(d)-1
             if kind=='bus':
-                inner=l.intersection(MAP.buffer(150)); c=[l.project(Point(q)) for g in getattr(inner,'geoms',[inner]) if g.length for q in(g.coords[0],g.coords[-1])]; known[key]=None
-                if not c: continue
+                q=np.array(l.segmentize(5).coords); far=np.r_[0,np.hypot(*np.diff(q,axis=0).T).cumsum()]; c=far[shapely.contains_xy(NEAR,q)]; known[key]=None   # measured along the line: one that comes back the same way passes a point twice
+                if not len(c): continue
                 a=max(0,bisect.bisect_right(d,min(c))-1); b=min(len(d)-1,bisect.bisect_left(d,max(c)))
                 if b<=a: continue
                 l=substring(l,d[a],d[b])

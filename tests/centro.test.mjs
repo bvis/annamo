@@ -6,19 +6,19 @@ import { FINDS, PLAQUES } from '../cities/roma/facts.js';
 
 // what the drawings are made with needs a browser; here only their list matters
 registerHooks({ resolve: (s, c, next) => s.endsWith('/kit.js') ? { url: 'data:text/javascript,export const ' + ['THREE', 'Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat', 'largest'].map(n => n + '=0').join(), shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
-const { CENTRO, DOMES } = await import('../cities/roma/centro.js'), { BARRIERS: SOUTHERN, SOUTH } = await import('../cities/roma/south.js'), { BARRIERS: EASTERN, EAST } = await import('../cities/roma/east.js'), { BARRIERS: FURTHER, APPIA } = await import('../cities/roma/appia.js'), { BARRIERS: NORTHERN, NORTH } = await import('../cities/roma/north.js'), BARRIERS = [...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN];
+const { CENTRO, DOMES } = await import('../cities/roma/centro.js'), { BARRIERS: SOUTHERN, SOUTH } = await import('../cities/roma/south.js'), { BARRIERS: EASTERN, EAST } = await import('../cities/roma/east.js'), { BARRIERS: FURTHER, APPIA } = await import('../cities/roma/appia.js'), { BARRIERS: NORTHERN, NORTH } = await import('../cities/roma/north.js'), { BARRIERS: EASTERNMOST, PIGNETO } = await import('../cities/roma/pigneto.js'), BARRIERS = [...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN, ...EASTERNMOST];
 
 const dir = new URL('../cities/roma/public/world/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
 const tiles = Object.assign({}, ...readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(read)), city = read('city.json');
 const houses = new Map(); for (const [k, t] of Object.entries(tiles)) { const [i, j] = k.split('_').map(Number); for (const u of t.units ?? []) { const l = houses.get(u[2]) ?? houses.set(u[2], []).get(u[2]); l.push({ h: u[0] / 10, x: i * 400 + u[6][0][0] / 10, z: j * 400 + u[6][0][1] / 10 }); } }
 
 test('Every house drawn by hand stands on the map', () => {
-  for (const b of Object.keys({ ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH })) assert.ok(houses.has(+b), `no house ${b}`);
+  for (const b of Object.keys({ ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...PIGNETO })) assert.ok(houses.has(+b), `no house ${b}`);
 });
 
 test('Every dome rises from its own church', () => {
   for (const [b, x, z, r, top, base] of DOMES) {
-    assert.ok(top > base, `${b}: under its roof`); assert.ok(b in CENTRO || b in SOUTH || b in APPIA || b in NORTH || b === 2549673, `${b}: nobody draws the church below`);
+    assert.ok(top > base, `${b}: under its roof`); assert.ok(b in CENTRO || b in SOUTH || b in APPIA || b in NORTH || b in PIGNETO || b === 2549673, `${b}: nobody draws the church below`);
     assert.ok(houses.get(b)?.some(u => Math.abs(u.h - top) < .3 && Math.hypot(u.x - x, u.z - z) < r * 2), `${b}: no such part on the map`);
   }
 });
