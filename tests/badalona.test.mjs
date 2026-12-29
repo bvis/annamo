@@ -4,6 +4,7 @@ import { H, land, lower } from '../src/shared/land.js';
 import { walls } from '../cities/barcelona/drawings/riverPlan.js';
 import { BOATS, LINES, ROCKS, jetty } from '../cities/barcelona/drawings/marinaPlan.js';
 import { LANDING, MONKEY, pier, PIER, PIER_WALLS } from '../cities/barcelona/drawings/petroliPlan.js';
+import { at, FROM, place, ROUND, STOPS, TO, trainAt } from '../cities/barcelona/drawings/coastRailPlan.js';
 import { world } from './support.mjs';
 
 const harbor = world('harbor.json'); land.load(world('heights.json')); for (const b of Object.values(harbor)) land.split(b);
@@ -40,4 +41,13 @@ test('a house in Badalona is built like its time and its height', async () => {
 test('nobody sits in the sea, under a shower or on a court', async () => {
   const { CAMPS, COURTS, SHOWERS, near } = await import('../cities/barcelona/drawings/sandPlan.js'); assert.ok(CAMPS.length > 200);
   const dry = CAMPS.filter(c => H(c.x, c.z) > 1.1 && !near(c.x, c.z, SHOWERS, 5) && !near(c.x, c.z, COURTS, 11)); assert.ok(dry.length > 60, `${dry.length}`); assert.ok(CAMPS.some(c => c.cool));
+});
+test('the trains by the sea call at both stations, never faster than 90 km/h, on rails that lie on the ground', () => {
+  for (const way of [1, -1]) {
+    let last = null, top = 0; const waits = STOPS.map(() => 0);
+    for (let t = 0; t < ROUND; t += .5) { const s = trainAt(t, way); if (s !== null && last !== null) top = Math.max(top, (s - last) * way / .5); STOPS.forEach((c, i) => { waits[i] += s === c ? .5 : 0; }); last = s; }
+    assert.ok(top > 24 && top < 25.1, `${top}`); assert.ok(waits.every(w => w > 20), `${waits}`);
+  }
+  for (let s = 1650; s < TO - 5; s += 25) { const p = place(s), over = at(s)[0] - H(p.x, p.z); assert.ok(over > .1 && over < 1.6, `${s} ${over}`); }
+  assert.ok(FROM < STOPS[0]);
 });

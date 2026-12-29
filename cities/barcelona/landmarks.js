@@ -39,6 +39,7 @@ import * as front from './drawings/passeig.js';
 import * as gorg from './drawings/gorg.js';
 import * as south from './drawings/gorgSouth.js';
 import { rocks } from './drawings/seafront.js';
+import { museum, santaMaria, station, vila } from './drawings/badalonaTown.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
 const hall = (o, name, style, opt) => ({ whole: true, build: w => ironHall(w, o, name, style, opt) });
@@ -70,6 +71,7 @@ export const LANDMARKS = {
   2279431: { build: south.halls }, 8246441: { build: south.halls }, 6404904: { build: south.halls }, 7919013: { build: south.halls }, 449071: { build: south.halls }, 6451048: { build: south.halls }, 5002217: { build: south.halls }, 7434604: { build: south.halls },
   8100177: { build: south.silverBox }, 6506107: { build: south.redHall }, 2124291: { build: south.rustHall }, 7632191: { build: south.rustHall }, 5060839: { build: south.rustHall }, 2087534: { build: south.rustHall },
   4958297: { build: south.whiteFlats }, 2824686: { build: south.whiteFlats }, 7277025: { build: south.whiteFlats }, 4160071: { build: south.darkTower }, 488502: { build: south.cubes }, 932979: { build: south.boatShed }, 1540700: { build: south.quayRow },
+  925328: { build: vila }, 810450: { build: station }, 426624: { build: museum }, 1609892: { build: santaMaria },
   7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },

@@ -16,10 +16,14 @@ import { marketCover } from './drawings/marketCover.js';
 import { streetPavilion } from './drawings/streetPavilion.js';
 import { SOUTH, gorgSouth } from './drawings/gorgSouthStreet.js';
 import { BEACH, beach } from './drawings/sand.js';
+import { railway, rolling, run } from './drawings/coastRail.js';
+import { RAILS } from './drawings/coastRailPlan.js';
+import { ride } from './drawings/teleferic.js';
 import { SAGRADA } from './facts.js';
 
 export { LANDMARKS, SPARE } from './landmarks.js';
-export { ride as moving } from './drawings/teleferic.js';
+/** The cabins over the harbor and the trains by the sea. */
+export const moving = (t, gone) => { ride(t, gone); run(t, gone); };
 export const steps = flights.steps, taken = (x, z) => flights.taken(x, z) || bare(x, z), WALLS = [...flights.WALLS, ...RIDE_WALLS];
 export { covered } from './drawings/ridgePlan.js';
 export { plan, setSeafront, seafront, onWall, reef } from './drawings/seafrontPlan.js';
@@ -50,6 +54,7 @@ export const LIZARD = { back: '#ffffff', belly: '#f1e6c8', crest: '#e2852b', eye
 /** Street furniture of single tiles. `stand` gives a group in the city's own metres. */
 export function* street(t, stand, season) {
   if (SOUTH.has(t.i + '_' + t.j)) { const g = stand(0); gorgSouth(g, t, (x, z) => t.street(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1; }
+  if (RAILS.has(t.i + '_' + t.j)) { const g = stand(0); railway(g, t, (x, z) => t.street(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1; }
   if (BEACH.has(t.i + '_' + t.j)) { const g = stand(0); beach(g, t, (x, z) => t.street(x - t.ox, z - t.oz), season === 'summer'); g.updateMatrixWorld(true); yield 1; }
   if (t.i !== -1 || t.j !== 0) return;
   const g = stand(0); sepulvedaStreet(g, (x, z) => t.height(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1;
@@ -58,5 +63,6 @@ export function* street(t, stand, season) {
 export function skyline(scene) {
   towers(scene);
   monkey(scene);
+  rolling(scene);
   collserola(scene);
 }
