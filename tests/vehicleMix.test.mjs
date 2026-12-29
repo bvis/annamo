@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {model,movingModel} from '../src/traffic/vehicleMix.js';
+import {model,movingModel,hilliness} from '../src/traffic/vehicleMix.js';
 import {advance,radiusOf} from '../src/traffic/rolling.js';
 
 for(const count of [46,90]) test('vehicle variety in '+count+' traffic slots',()=>{
@@ -15,4 +15,10 @@ test('parked motorcycles have no riders and touring bikes turn both wheels indep
   const bike={m:'adventure',v:3};
   advance(bike,.1,radiusOf('vrx'));
   assert.ok(bike.angle<bike.rearAngle && bike.rearAngle<0);
+});
+test('4WDs are rare on flat streets and common in the hills',()=>{
+  const offroad=(k,h)=>Array.from({length:1000},(_,i)=>model(k,(i+.5)/1000,h)).filter(m=>['q3','tesla','touring'].includes(m)).length;
+  for(const k of ['hatch','suv']) { assert.equal(offroad(k,0),30); assert.equal(offroad(k,1),300); }
+  assert.equal(hilliness((x)=>.01*x,0,0),0);
+  assert.equal(hilliness((x)=>.2*x,0,0),1);
 });

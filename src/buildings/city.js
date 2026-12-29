@@ -1,3 +1,4 @@
+import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL} from './business.js';
@@ -35,9 +36,10 @@ class Shell {
     const k = this.p.length / 3, y = this.by; for (const q of [a, b, c, d]) { this.p.push(q[0], q[1] + y, q[2]); this.n.push(nor[0] * 127, nor[1] * 127, nor[2] * 127, 0); this.l.push(lay, vars, seed, stuff); this.c.push(Math.min(1, col.r) * 65535, Math.min(1, col.g) * 65535, Math.min(1, col.b) * 65535, this.grit * 65535); this.b.push(y); }
     this.f.push(u0, v0, u1, v0, u1, v1, u0, v1); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  poly(rings, y, scale, lay, col) {
+  poly(rings, y, scale, lay, col, plane) {
     const V = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(new THREE.Vector2(r[i], r[i + 1])); return o; }, o = V(rings[0]), h = rings.slice(1).map(V), t = THREE.ShapeUtils.triangulateShape(o, h), all = [o, ...h].flat(), k = this.p.length / 3;
-    for (const q of all) { this.p.push(q.x, y + this.by, q.y); this.n.push(0, 127, 0, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
+    const [nx, ny, nz] = plane?.normal ?? [0, 1, 0];
+    for (const q of all) { this.p.push(q.x, y + this.by + (plane ? plane.height([q.x, q.y]) : 0), q.y); this.n.push(nx * 127, ny * 127, nz * 127, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
     for (const [a, b, d] of t) { const A = all[a], B = all[b], E = all[d], up = (B.x - A.x) * (E.y - A.y) - (B.y - A.y) * (E.x - A.x) < 0; this.i.push(k + a, k + (up ? b : d), k + (up ? d : b)); }
   }
   geo() { const g = new THREE.BufferGeometry(), A = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); A('position', new Float32Array(this.p), 3); A('normal', new Int8Array(this.n), 4, true); A('fuv', new Float32Array(this.f), 2); A('fl', new Int16Array(this.l), 4); A('color', new Uint16Array(this.c), 4, true); A('by', new Float32Array(this.b), 1); g.setIndex(this.i); return g; }
@@ -226,7 +228,9 @@ function special({ t, own, pics, known, plants }, ui, u) {
 /** The houses of one tile. */
 export function* raise(t) {
   kit ??= stock(); const site = prepare(t); let busy = 0;
+  const roofs = FACTS.ROOFS?.[t.i + '_' + t.j];
   for (const [ui, u] of t.W.units.entries()) {
+    if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
     if (special(site, ui, u)) continue;
     const house = survey(site, ui, u); if (++busy % 40 === 0) yield;
     Up.by = u.base; build(site, house);
