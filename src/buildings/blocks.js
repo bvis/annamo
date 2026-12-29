@@ -91,6 +91,7 @@ export class CityBlocks {
       if (u.roofSteps) for (const [rise, rings] of u.roofSteps) m.add(rings.map(move), top - .1, top + rise).small = true;
       if (u.setback && !u.open) { const [rise, ...q] = u.setback; m.add([move(q.map(v => v * .1))], top - 1, top + rise * .1); }
     }
+    for (const [ring, lo, hi] of t.lofts ?? []) m.add([move(ring)], lo, hi); // penthouses and stair houses on the roofs
     for (const [x0, z0, x1, z1, nx, nz, lo, hi] of t.rims ?? []) small([x0 + ox, z0 + oz, x1 + ox, z1 + oz, x1 + ox - nx * .16, z1 + oz - nz * .16, x0 + ox - nx * .16, z0 + oz - nz * .16], lo - .4, hi);
     for (const [x, y, z, yaw, [w, , d]] of t.ledges ?? []) small(box(x, z, yaw, w, d), y - .15, y + 1.05, out(yaw));
     for (const [x, y, z, yaw, w, d, h] of t.bays ?? []) small(box(x, z, yaw, w, d), y, y + h, out(yaw));

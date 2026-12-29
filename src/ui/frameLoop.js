@@ -99,7 +99,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       if (rides()) sound.ring(c, me);
     }
     const { x, z } = cam.position.y > 90 ? me : cam.position;
-    tiles.update(x, z);
+    tiles.update(x, z, cam.position.y);
     skinStep(x, z);
     port.step(x, z);
   }

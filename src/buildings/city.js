@@ -1,5 +1,6 @@
 import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
+import { ROOF_THINGS, rooftopKit } from './rooftops.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL} from './business.js';
 import {shopGLSL} from './shopRooms.js';
@@ -216,7 +217,7 @@ function dresser(t) {
 /** Heights in these lists are counted from the floor of the house in hand. */
 class Up extends Array { static by = 0; push(r) { r[1] += Up.by; return super.push(r); } }
 /** What hangs on the houses, in the order it is drawn. */
-const THINGS = ['works', 'flag', 'blinds', 'persiana', 'heads', 'trim', 'quoins', 'quoinsR', 'sill', 'laundry', 'ac', 'louver', 'pots', 'shutters', 'crosses', 'slab', 'corb', 'glassy', 'urns', 'gables', 'dorm', 'balc', 'tops', 'tanks', 'aer', 'awn'];
+const THINGS = ['works', 'flag', 'blinds', 'persiana', 'heads', 'trim', 'quoins', 'quoinsR', 'sill', 'laundry', 'ac', 'louver', 'pots', 'shutters', 'crosses', 'slab', 'corb', 'glassy', 'urns', 'gables', 'dorm', 'balc', 'tops', 'tanks', 'aer', 'awn', ...ROOF_THINGS];
 let kit = null;
 /** Tells the wheel about the walls of the well-known houses, which are drawn in landmarks/. */
 function known(site) {
@@ -241,7 +242,8 @@ function prepare(t) {
     stop(w) { t.solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz]); } };
   site.known = known(site); site.pics = t.pics = RETRO ? { put() {} } : new Skins(t.i, t.j); // no photographs in the old look
   site.look = dresser(t);
-  t.rims = []; t.bays = []; // for who walks on the roofs, see blocks.js
+  t.rims = []; t.bays = []; t.lofts = []; // for who walks on the roofs, see blocks.js
+  t.roofFolk = []; // who is up there, see people/streetLife.js
   t.lanterns = mountLanterns(t); site.plants = factoriesOf(t);
   t.walls = []; // house fronts from the ground to the roof, for behind.js
   return site;
@@ -362,6 +364,7 @@ function stock() {
     K.persiana = [merge([...slats([2.35, .08], [1.12, 1], 13), ...slats([1.12, 1], [.62, 1.03], 5)]), std({ side: THREE.DoubleSide }), { far: SPARE ? 70 : 140, cell: 90, shadow: false }]; }
   const rails = {}; K.rail = k => rails[k] ??= [merge([strip([-.5, .97], [.5, .97], 1.3 * k), strip([-.5, 0], [-.5, .97], .5), strip([.5, .97], [.5, 0], .5)]), rm, { far: 190, shadow: false }];
   siteDetails(K,std);
+  rooftopKit(K, std);
   K.laundry[1]=cloth(std());
   cloth(K.awn[1]); cloth(K.blinds[1]);
   return K;
