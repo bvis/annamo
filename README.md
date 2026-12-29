@@ -131,8 +131,6 @@ Cloudflare publishes the game with [`cf`](https://developers.cloudflare.com/cf/)
 
 `cf` builds the page and the Worker's code itself. `npx cf deploy --dry-run` tries it without an account.
 
-Two files stay only for former commands in the dashboard: `tools/deploy.mjs`, which calls the two above, and `wrangler.jsonc`, for `npx wrangler deploy` and `npx wrangler preview`. Once the dashboard has the commands above and every open branch has `cloudflare.config.ts`, delete both.
-
 ## Versions
 
 Every push to `main` that passes the checks on GitHub becomes a [release](../../releases). Its number is the time of the commit in Barcelona: `2026.12.24.1953` was made at 19:53 on 24 December 2026. The pause menu shows it with the commit, and feedback issues and the speed test name it too. Previews and local builds say “test build”. There is no number to raise by hand; see `tools/version.mjs` and `tools/release.sh`.
