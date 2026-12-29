@@ -29,8 +29,8 @@ class BigMap {
   open(p) {
     this.me = p; this.box.hidden = false; this.fit(); this.view.to(p.x, p.z, .55 * this.cv.width / Math.max(1, this.cv.clientWidth));
     this.clearSearch(); this.hitList.hidden = true; this.cleared = null; this.showTrail();
-    const { pin, guide } = this, j = this.job(); this.hint.textContent = j?.carrying ? `Deliver ${j.parcel} · no jumping until then` : this.usual;
-    if (j) this.pick({ ...j.goal, kind: 'stop', sub: (j.carrying ? 'Deliver here' : 'Pick up here') + ' · ' + j.goal.street });
+    const { pin, guide } = this, j = this.job(); this.hint.textContent = j?.carrying ? j.hint ?? `Deliver ${j.parcel} · no jumping until then` : this.usual;
+    if (j) this.pick({ ...j.goal, kind: 'stop', sub: j.sub ?? (j.carrying ? 'Deliver here' : 'Pick up here') + ' · ' + j.goal.street });
     else if (guide.on) this.showTour(guide.tour, false);
     else this.pick(pin && { ...pin, sub: 'Waypoint' });
     this.draw();
@@ -69,7 +69,7 @@ class BigMap {
   /** With a parcel the map only shows the way; and as long as there is a job, tours wait. */
   waitForJob() {
     const j = this.job(), tour = this.picked.tour; if (!j || !(j.carrying || tour || this.picked.kind === 'launch')) return;
-    this.goButton.disabled = true; this.goButton.textContent = j.carrying ? 'No jumps with a parcel' : 'Deliver first';
+    this.goButton.disabled = true; this.goButton.textContent = j.carrying ? j.refusal ?? 'No jumps with a parcel' : 'Deliver first';
     this.autoButton.hidden = true; if (tour) this.pinButton.hidden = true;
   }
   // ---- the card of what is picked

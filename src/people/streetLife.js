@@ -36,7 +36,7 @@ const STILL={talk:TALK,umbrella:WAIT_UMBRELLA,photo:SNAP};
 const M=new THREE.Matrix4(), W=new THREE.Matrix4(), T=new THREE.Matrix4();
 
 /** How far off (metres) one still sees who is up on a roof. */
-const ROOF_REACH = 90;
+const ROOF_REACH = 60;
 class StreetLife {
   sat=[]; where={x:GONE,z:0,changed:-1,hour:-1,rain:-1}; // see seated()
   crowds=new Map(); before=0; onRoad=[]; count=0;

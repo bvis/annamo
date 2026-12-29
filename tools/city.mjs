@@ -33,7 +33,7 @@ export async function load(id) {
 
 /** index.html with the city's words in it. */
 export function fill(html,{facts,site,credits}) {
-  const words={...site,credits,city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger,lizard:facts.WORDS.lizard};
+  const words={...site,credits,city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger,lizard:facts.WORDS.lizard,dust:facts.WORDS.dust};
   return html.replace(/\{\{(\w+)\}\}/g,(_,k)=>{
     if(typeof words[k]!=='string') throw Error(`index.html asks for {{${k}}}, which ${facts.CITY} does not have`);
     return words[k];
@@ -132,7 +132,7 @@ export async function forCity(id) {
   };
   return {
     plugins:[plugin],
-    resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/tex':join(dir,'tex')}},
+    resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
     build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
   };
 }

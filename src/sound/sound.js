@@ -5,6 +5,7 @@ import { masterGain } from './ambience.js';
 import { streetClips } from './streetClips.js';
 import { announcer, LEAD } from '../subway/voice.js';
 import { Synth, rnd } from './synth.js';
+import { snowSteps } from './snowSteps.js';
 import { OwnMotor, Traffic } from './soundEngines.js';
 import * as calls from './soundCalls.js';
 /* Everything one hears. synth.js makes the notes, soundCalls.js what sounds once, soundEngines.js what drives. */
@@ -110,14 +111,14 @@ class Hall {
 
 export function makeSound() {
   const master = new Master();
-  let s = null, around, own, traffic, motors, clips, hall, voice, stops, heard = 0, wings = 0;
+  let s = null, around, own, traffic, motors, clips, hall, voice, stops, crunch, heard = 0, wings = 0;
   /** A sound that needs nothing but the synth, once there is one. */
   const play = f => (...a) => { if (s) f(s, ...a); };
   function begin() {
     try {
       const synth = new Synth(new AudioContext(), master.level, () => master.silent);
       clips = streetClips(synth.c, synth.street); motors = motorClips(synth.c, synth.street);
-      around = new Surroundings(synth); traffic = new Traffic(synth); own = new OwnMotor(synth);
+      around = new Surroundings(synth); crunch = snowSteps(synth.c, synth.out); traffic = new Traffic(synth); own = new OwnMotor(synth);
       master.synth = s = synth;
     } catch { /* a browser without sound */ }
   }
@@ -127,7 +128,7 @@ export function makeSound() {
     start() { if (!s) return begin(); master.apply(true); return s.c.resume(); },
     mute(v) { master.set({ on: !v }, true); }, get level() { return { c: s?.c ?? null }; },
     thunder: play(calls.thunder), gun: play(calls.gun), bell: play(calls.bell), thud: play(calls.thud), honk: play(calls.honk), stomp: play(calls.stomp), roar: play(calls.roar), click: play(calls.click),
-    line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), ring: play(calls.ring),
+    line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), vanHorn: play(calls.vanHorn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },
     below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, on ? .012 : 0, .5); },
     metro(noise) { hall?.train(noise); },
@@ -139,6 +140,8 @@ export function makeSound() {
       if (name === null) return void stops?.hush();
       stops ??= announcer(s.c, s.out, fetch, 'stops', LEAD); if (!now) stops.load(LEAD); speak(stops, name, now);
     },
+    footfall(loud) { if (!master.silent) crunch?.step(loud); },
+    wheelsInSnow(loud, speed) { crunch?.roll(loud, speed); },
     rain(k, wet, v, gust = 0) { around?.rain(k, wet, v, gust); },
     /** The hub motor (or 5-speed car engine) plus tyre scrub during drifts and skids. */
     motor(v, go, brake, boost, mode = 'scooter', slip = 0) {

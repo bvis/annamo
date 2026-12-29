@@ -12,6 +12,10 @@ The tram: The tram is based on [Adelaide Alstom Citadis 302 (original)](https://
 
 The JSON files are for the tools and tests. The build, and the development server, turn each into a `.mesh` with [Meshopt](https://github.com/zeux/meshoptimizer) and deflate (`tools/models/pack.mjs`), and the game opens it again (`src/shared/packed.js`). Nothing is rounded: `tests/packed.test.mjs` compares every triangle. A model added to these folders needs nothing else, but the game must ask for `NAME.mesh`.
 
+## The bicycle
+
+`city-bike.bin`, the player's bicycle, is [Mountain Bike [Unibike Mission 2010]](https://blendswap.com/blend/11678) by hilux (Blend Swap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). `python -I tools/models/mountain_bike.py rowercolor.blend` converts it with Blender's `bpy` module: it thins it to about 60,000 triangles, repaints the frame and turns a new rim. The game adds the chain, a bell and a rack.
+
 ## Vehicle sources
 
 The Fiat 500 and the Vespa are CC BY, as the table says. Their uploaders listed the other vehicles as CC0 when they were downloaded. Only the optimized game assets ship. The keys are the game's slots, so a key does not always name the car in it; `tools/models/rules.mjs` says how each was converted, and `tools/models/candidates.json` lists what else was downloaded. Blend Swap files are `.blend` and were exported to GLB with Blender first; the Golf and the motorbike are drawn along x and are turned by their rules.
@@ -39,7 +43,6 @@ The assets below were listed as [CC0](https://www.blenderkit.com/docs/licenses/)
 
 | Asset | Contributor | Use |
 | --- | --- | --- |
-| [Pink city bicycle](https://www.blenderkit.com/asset-gallery-detail/4c1a83c1-829f-4c00-878e-9e73c6b89c3b/) | Kin Chen | `city-bike.bin`, the bicycles people ride |
 | [Renault 4CV](https://www.blenderkit.com/asset-gallery-detail/6b5c8290-5a9a-4712-a699-89e98e22cda2/) | FLIGHTS GEAR | `quatre` classic |
 | [Metal Bench](https://www.blenderkit.com/asset-gallery-detail/17208e80-4a12-4509-ac48-ed20ea923f87/) | Seatla Morake | Shortened to fit existing bench placements, simplified to 498 triangles |
 | [Asphalt](https://www.blenderkit.com/asset-gallery-detail/7701b217-7af5-429f-80fe-a28ad42eab50/) | PBRPX | Secondary asphalt albedo and normal, resized to 1024 px |

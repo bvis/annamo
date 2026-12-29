@@ -1,3 +1,4 @@
+import { installSnow } from '../shared/snowCover.js';
 import { MOBILE } from '../shared/detail.js';
 import { REACH, THREE } from '../shared/util.js';
 import { guardDevice } from './graphics.js';
@@ -28,6 +29,7 @@ function webgl(canvas) {
 export async function makeRenderer(canvas, hi, lost) {
   const gpu = await webgpu(canvas), native = !!gpu;
   if (RETRO) facets();
+  installSnow();
   const recover = native ? guardDevice(gpu, lost) : undefined, renderer = gpu ?? webgl(canvas);
   if (!renderer) return { renderer };
   REACH.fullWebGL = hi && !native;

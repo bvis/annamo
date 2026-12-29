@@ -8,7 +8,8 @@
   {"name": "Lily", "id": "pFZP5JQG7iQjIQuC4Bku"},
   {"name": "Chris", "id": "iP95p4xoKVk53GoZ742B"},
   {"name": "River", "id": "SAz9YHcvj6GT2YYXdXww"},
-  {"name": "Will", "id": "bIHbv24MWmeRgasZH58o"}
+  {"name": "Will", "id": "bIHbv24MWmeRgasZH58o"},
+  {"name": "Antonio", "id": "A0z2PL2oV9VPd0HQLBmN", "own": true}
  ],
  "lines": {
   "chat-01": "Oh, sto arrivando. Tienimi il posto, eh?",
@@ -74,6 +75,18 @@
   "it-21": "Hai da cambiare cinque euro?",
   "it-22": "Aspetta, che ti faccio una foto.",
   "it-23": "Di qua si fa prima.",
-  "it-24": "Tranquillo, ci penso io."
+  "it-24": "Tranquillo, ci penso io.",
+  "rom-01": ["[shouting] Li mortacci tua!", 8],
+  "rom-02": ["[shouting] Ahooo!", 8],
+  "rom-03": ["[shouting] Aò, ma 'ndo vai?!", 8],
+  "rom-04": ["[shouting] Ma che sei cecato?!", 8],
+  "rom-05": ["[shouting] A bello, guarda 'ndo metti le rote!", 8],
+  "rom-06": ["[shouting] Ahò, rallenta, che nun stamo a Monza!", 8],
+  "rom-07": ["[shouting] Ma che te possino!", 8],
+  "rom-08": ["[shouting] Anvedi 'sto fenomeno!", 8],
+  "rom-09": ["[shouting] E daje! Ma allora sei de coccio!", 8],
+  "rom-10": ["[shouting] Aò, e chi sei, Valentino Rossi?", 8],
+  "rom-11": ["[shouting] Ma vattene, va'!", 8],
+  "rom-12": ["[shouting] Mortacci, che strizza!", 8]
  }
 }
