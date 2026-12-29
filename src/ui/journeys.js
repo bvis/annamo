@@ -110,7 +110,7 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     }
     await jump([stop.x, stop.z, stop.name], { yaw: heading(guide.tour.legs[at]) });
     if (auto) {
-      if (!ordinary(me.travel)) travel.choose('scooter');
+      if (!ordinary(me.travel)) travel.choose('bike');
       pilot.start(null, me);
     }
     way.showPilot();
