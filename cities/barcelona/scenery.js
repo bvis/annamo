@@ -13,11 +13,13 @@ import * as flights from './drawings/steps.js';
 import { cascade } from './drawings/cascadaWater.js';
 import { marketCover } from './drawings/marketCover.js';
 import { streetPavilion } from './drawings/streetPavilion.js';
+import { placed } from './drawings/placed.js';
+import * as plan from './drawings/placedPlan.js';
 import { SAGRADA } from './facts.js';
 
 export { LANDMARKS, SPARE } from './landmarks.js';
 export { ride as moving } from './drawings/teleferic.js';
-export const steps = flights.steps, taken = (x, z) => flights.taken(x, z) || bare(x, z), WALLS = [...flights.WALLS, ...RIDE_WALLS];
+export const steps = flights.steps, taken = (x, z) => flights.taken(x, z) || bare(x, z) || plan.taken(x, z), WALLS = [...flights.WALLS, ...RIDE_WALLS, ...plan.WALLS];
 export { covered } from './drawings/ridgePlan.js';
 export { plan, setSeafront, seafront, onWall, reef } from './drawings/seafrontPlan.js';
 export { buildSeafront, seaside } from './drawings/seafront.js';
@@ -53,4 +55,5 @@ export function* street(t, stand) {
 export function skyline(scene) {
   towers(scene);
   collserola(scene);
+  placed(scene);
 }
