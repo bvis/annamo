@@ -1,4 +1,4 @@
-import { Sheet, GLASS, THREE, box, ball, drum, rod, tint, flags, front, largest } from '../../../src/landmarks/kit.js';
+import { Sheet, GLASS, THREE, box, ball, drum, rod, tint, flags, front, largest, hash } from '../../../src/landmarks/kit.js';
 import { once, sides, walls, surround, balusters } from '../../../src/landmarks/shapes.js';
 import { H } from '../../../src/shared/land.js';
 import { frame } from './steps.js';
@@ -100,4 +100,28 @@ export function townHall(w, units) {
   for (const [x, z] of VILA.masts) { const P = [drum(.2, .13, 17, 0, 0, 0, STEEL, 8)]; for (let i = 0; i < 6; i++) { const a = i * 2.2, y = 10.5 + i * 1.05; P.push(rod([0, y, 0], [Math.sin(a) * .7, y, Math.cos(a) * .7], .05, STEEL, .05, 4), drum(.12, .28, .4, Math.sin(a) * .85, y - .3, Math.cos(a) * .85, '#d6d9da', 8)); } w.put({ x, z, yaw: VILA.yaw }, P, G(x, z)); }
   { const [x, z] = VILA.lift, P = [box(2.8, .2, 2.8, 0, 3.6, 0, '#7f8f87'), box(2.5, 3.5, 2.5, 0, 1.75, 0, '#5e7a70')]; for (const a of [-1.35, 1.35]) for (const d of [-1.35, 0, 1.35]) P.push(box(.1, 3.6, .1, a, 1.8, d, '#a9b3ae')); w.put({ x, z, yaw: VILA.yaw }, P, G(x, z)); }
   for (const [x, z] of VILA.benches) { const P = [box(.55, .08, 12, 0, .47, 0, WOOD), box(.08, .4, 12, .3, .75, 0, WOOD)]; for (let d = -5.5; d <= 5.5; d += 2.2) P.push(box(.5, .45, .08, 0, .22, d, '#3b3f42')); w.put({ x, z, yaw: VILA.yaw }, P, G(x, z)); }
+}
+
+/* The brick block where Avinguda de Catalunya meets Mossèn Cinto Verdaguer: long brick balconies on the avenue, bays of dark metal at the
+   corner, and a lower wing down the side street. After photographs; the floors are counted, their heights shared out over the map's volume. */
+const TERRA = '#bf8465', METAL = '#3b3f44', GROUND = 4;
+const brick = (W, H, draw) => once(() => { const s = new Sheet(W, H, 60); s.stone(TERRA, .3, .075, 'rgba(95,60,42,.2)', 0, 0, W, H, .07).stains(8, .04); draw(s, W, H); return s; });
+const panes = (s, x, y, w, h, n, seed) => { s.r(x, y, w, h, METAL); const g = w / n; for (let i = 0; i < n; i++) { s.r(x + i * g + .05, y + .06, g - .1, h - .12, GLASS); const b = [0, .25, .5, 1, 0][Math.floor(hash(i, seed, 3) * 5)] * (h - .12); if (b) s.r(x + i * g + .05, y + h - .06 - b, g - .1, b, hash(i, seed) > .5 ? '#4b4c4d' : '#c9c4b8'); } };
+const shopRow = (s, W, x0 = 0) => { s.r(x0, GROUND - 1, W - x0, 1, '#26282b'); for (let x = x0 + .3; x + 2.6 <= W; x += 3.2) s.r(x, .1, 2.7, 2.8, '#33363a').r(x + .1, .2, 2.5, 2.6, GLASS).room(x + .1, .2, 2.5, 2.6, Math.round(x) % 9); };
+const floors = (H, n, f) => { for (let i = 0; i < n; i++) f(GROUND + i * (H - GROUND) / n, i); };
+const avenue = brick(9.6, 17.6, (s, W, H) => { shopRow(s, W); floors(H, 4, (y, i) => { s.r(0, y + .02, W, 2.55, '#2e2b2a'); for (let k = 0; k < 3; k++) panes(s, k * 3.2 + .3, y + .1, 2.5, 2.25, 2, i * 3 + k); }); });
+const lowWing = brick(9.2, 14, (s, W, H) => { shopRow(s, W); floors(H, 3, (y, i) => { for (const x of [.5, 5.1]) { s.r(x - .1, y + .75, 3.8, 1.85, '#c7a98a'); panes(s, x, y + .85, 3.6, 1.65, 4, i * 2 + x); } }); });
+const blind = brick(6.9, 17.6, (s, W, H) => { s.r(.4, 0, 3, 2.9, '#33363a'); floors(H, 4, (y, i) => panes(s, .3, y + .5, 1.1, 2.1, 1, i)); });
+const metalBay = brick(4.5, 19.2, (s, W, H) => { s.r(0, 0, W, H, '#2d3034').r(.2, .1, W - .4, 2.7, GLASS).room(.2, .1, W - .4, 2.7, 4).r(0, 2.9, W, 1.1, '#24402f'); floors(H, 5, (y, i) => { s.r(0, y, W, .35, '#4a4f55'); panes(s, .15, y + .45, W - .3, 2.3, 3, i); }); });
+const corner = brick(6, 17.6, (s, W, H) => { s.r(.2, .2, 2.9, 2.6, '#d8d8d4').r(0, GROUND - 1, W, 1, '#26282b'); floors(H, 4, (y, i) => { s.r(.1, y - .1, 3.1, 3.4, '#5c6167'); panes(s, .25, y + .1, 2.8, 2.9, 2, i + 5); }); });
+const blind5 = brick(5, 17.6, (s, W) => { s.r(0, GROUND - 1, W, 1, '#26282b'); });
+const yard = brick(9.6, 3.2, (s, W) => { for (let k = 0; k < 3; k++) panes(s, k * 3.2 + .8, 1, 1.5, 1.4, 2, k); });
+export function brickCorner(w, units) {
+  yard().tall = true; const is = (f, x, z) => Math.hypot(f.x - x, f.z - z) < 1.2;
+  for (const u of units) { const B = u.base - w.base, top = B + u.h; for (const [x0, z0, x1, z1, lo] of u.walls) { const f = front(x0, z0, x1, z1); if (f.w < .05) continue;
+      const long = is(f, 4874.4, -5387.5), round = f.w < 9.5 && u.h > 17 && u.h < 18 && f.x > 4898 && f.z > -5375.5, s = long || round ? avenue() : is(f, 4878.8, -5430.4) ? lowWing() : is(f, 4861.3, -5417.4) ? blind() : is(f, 4858.4, -5412.2) ? metalBay() : is(f, 4854.1, -5410.2) ? corner() : is(f, 4850.9, -5407.1) ? blind5() : null;
+      if (!s) { w.hang(f, yard(), -f.w / 2, f.w / 2, B + (lo < .3 ? -3 : lo), top, 0, [0, (lo < .3 ? -3 : lo) / 3.2, f.w / 9.6, u.h / 3.2]); continue; }
+      const n = long ? 6 : s === lowWing() ? 4 : round ? f.w / s.W : 1; w.hang(f, s, -f.w / 2, f.w / 2, B, top, 0, [0, 0, n, 1]).hang(f, s, -f.w / 2, f.w / 2, B - 3, B, 0, [0, .001, n, .004]);
+      if (long || round) floors(u.h, 4, y => w.put(f, [box(f.w - (long ? 2 : 0), .24, 1.15, 0, y - .1, .55, '#8d8378'), box(f.w - (long ? 2 : 0), 1.05, .14, 0, y + .4, 1.1, TERRA), box(f.w - (long ? 2 : 0), .05, .05, 0, y + 1.08, 1.1, '#2b2e31')], B)); }
+    w.cap(u.ring, top - .05, '#ab8a78', u.holes); }
 }

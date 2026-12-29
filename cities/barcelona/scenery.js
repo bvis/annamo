@@ -13,6 +13,7 @@ import { bare, RIDE_WALLS } from './drawings/ridgePlan.js';
 import * as flights from './drawings/steps.js';
 import { cascade } from './drawings/cascadaWater.js';
 import { marketCover } from './drawings/marketCover.js';
+import { mercadillo } from './drawings/mercadillo.js';
 import { streetPavilion } from './drawings/streetPavilion.js';
 import { SOUTH, gorgSouth } from './drawings/gorgSouthStreet.js';
 import { BEACH, beach } from './drawings/sand.js';
@@ -58,6 +59,7 @@ export function* street(t, stand, season) {
   if (SOUTH.has(t.i + '_' + t.j)) { const g = stand(0); gorgSouth(g, t, (x, z) => t.street(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1; }
   if (RAILS.has(t.i + '_' + t.j)) { const g = stand(0); railway(g, t, (x, z) => t.street(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1; }
   if (BEACH.has(t.i + '_' + t.j)) { const g = stand(0); beach(g, t, (x, z) => t.street(x - t.ox, z - t.oz), season === 'summer'); g.updateMatrixWorld(true); yield 1; }
+  if (t.i === 14 && t.j === -13) { const g = stand(0); mercadillo(g, (x, z) => t.height(x - t.ox, z - t.oz), t.solid); g.updateMatrixWorld(true); yield 1; }
   if (t.i !== -1 || t.j !== 0) return;
   const g = stand(0); sepulvedaStreet(g, (x, z) => t.height(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1;
 }
