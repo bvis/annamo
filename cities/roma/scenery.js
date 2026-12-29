@@ -8,6 +8,7 @@ import { BARRIERS as SOUTHERN, SOUTH, south } from './south.js';
 import { BARRIERS as EASTERN, EAST, east } from './east.js';
 import { APPIA, BARRIERS as FURTHER, appia } from './appia.js';
 import { BARRIERS as NORTHERN, NORTH, north } from './north.js';
+import { BARRIERS as OUTER, PIGNETO, pigneto } from './pigneto.js';
 import { BARRIERS as RAILINGS, HOUSES, SIDES, monuments, replaced, settings } from './monuments.js';
 import RIVER from './river.json';
 import { ovalBadge } from '../../src/landmarks/busBadge.js';
@@ -27,7 +28,7 @@ const street = (x, z) => H(x, z, 0); // the ground above the walls
 const standing = l => l.flatMap(({ lo, hi, ...s }) => pieces(Object.values(s)).map(p => Object.assign(p, { lo, hi })));
 const round = (x, z, r, n = 8) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 6.2832), z + r * Math.sin(i / n * 6.2832)]);
 const BASIN = 59.8; // from the obelisk to the middle of each fountain, as mapped
-export const WALLS = [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN].flatMap(s => pieces(s)).concat(standing(SIDES));
+export const WALLS = [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN, ...OUTER].flatMap(s => pieces(s)).concat(standing(SIDES));
 
 // ---- the river
 const embankment = once(() => { const s = new Sheet(12, 14, 40); s.stone('#d2c7ae', 1.3, .6).r(0, 12.7, 12, .5, '#e0d6be').stains(40, .12); s.r(0, 0, 12, 2.2, 'rgba(60,62,42,.38)'); return s; });
@@ -92,7 +93,7 @@ function court(w, units) { const top = u => u.h; w.clad(units, justice(), top); 
 const near = a => u => u.area > a;
 /** Numbers of the houses that tools/build_world.py gives: they follow from where the middle of a building lies. */
 export const LANDMARKS = {
-  8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court }, ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...HOUSES,
+  8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court }, ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...PIGNETO, ...HOUSES,
 };
 /** Far blocks that would stand inside something drawn here. */
 export const gone = (x, z, h) => domed(x, z, h) || replaced(x, z);
@@ -101,7 +102,7 @@ function within(mesh, reach) { const c = new THREE.Box3().setFromObject(mesh).ge
 /** For good: what stands whichever squares are up. */
 export function skyline(scene) {
   const stand = (draw, y = 0, loose = true, reach = 0) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = y; draw(w); w.done(g); if (reach) for (const m of [...g.children]) g.add(within(m, reach)); g.userData.loose = loose; scene.add(g); g.updateMatrixWorld(true); };
-  stand(banks); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); monuments(scene); for (const part of [centro, south, east, appia, north, settings]) part((draw, reach) => stand(draw, 0, true, reach));
+  stand(banks); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); monuments(scene); for (const part of [centro, south, east, appia, north, pigneto, settings]) part((draw, reach) => stand(draw, 0, true, reach));
 }
 /** Ten angels on the bridge before the castle. */
 function angels(w) {
