@@ -16,7 +16,7 @@ export const PLATFORMS = [
 /** Where trains stop: the middle of the platforms. */
 export const STOPS = [1715, 4560];
 /** Where a way leads under the tracks. The ground of the game has no such dips, so boards lie across instead and the fence is open. */
-export const WAYS = [1834, 4057, 4323, 4664, 4819, 4920, 5165, 5267, 5542];
+export const WAYS = [1834, 4057, 4323, 4819, 5145, 5267, 5542];
 /** The bridge over the Besòs. */
 export const BRIDGE = [1400, 1562];
 let sum = 0; const CUM = LINE.map((p, i) => i ? sum += Math.hypot(p[0] - LINE[i - 1][0], p[1] - LINE[i - 1][1]) : 0);
