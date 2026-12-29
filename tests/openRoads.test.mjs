@@ -9,6 +9,8 @@ import {squares,origin,metres,corners,world} from './support.mjs';
 // on purpose (stone streets of the old town, tunnels): those places are listed in pavedStreets.json. A new one fails here.
 // After looking at it on an aerial photograph and finding it right, list them again with UPDATE_PAVED=1.
 const LIST=new URL('./pavedStreets.json',import.meta.url);
+// Lanes that still run into paving for a short way, mostly where the lane itself was measured a little off. Lower it, never raise it.
+const LEFT=416;
 const tiles=new Map(squares());
 const masks=new Map();
 function paved(x,z){
@@ -76,4 +78,26 @@ test('no lane runs into a tram platform',()=>{
     }
   }
   assert.deepEqual(found,[]);
+});
+/** Short stretches, well inside the paving, where a lane runs into a bulge of it while the rest of its street is open. */
+function bulges(){
+  let n=0;
+  for(const {line,lanes} of streets()){
+    const points=[...along(line)];
+    for(const v of lanes){
+      const at=(s,d)=>paved(s[0]+s[2]*d,s[1]+s[3]*d);
+      // deep in the paving, and not on an island or a median, which has roadway close by on both sides
+      const deep=points.map(s=>at(s,v) && at(s,v-.5) && at(s,v+.5) && [1,-1].some(side=>[1,2,3,4,5].every(d=>at(s,v+side*d))));
+      for(let i=0,run=0;i<=deep.length;i++){
+        if(deep[i]){ run++; continue; }
+        if(run>=3 && run<=deep.length/2) n++;
+        run=0;
+      }
+    }
+  }
+  return n;
+}
+test('paving does not creep back into single lanes',()=>{
+  const found=bulges();
+  assert.ok(found<=LEFT,`${found} short stretches of lane run into paving, ${LEFT} at most`);
 });

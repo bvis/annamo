@@ -19,6 +19,7 @@ export const FOREST = './world/forest.json';
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', INDUSTRY = './world/industry.json';
 /** Degrees north, for the sun and the moon. */
+export const PINE_SIZE = 1;
 export const LATITUDE = 41.4;
 /** The clock of the timetables. Public holidays, month-day, run the Sunday service. */
 export const CLOCK = { timeZone: 'Europe/Madrid', holidays: '1-1 1-6 5-1 6-24 8-15 9-11 9-24 10-12 11-1 12-6 12-8 12-25 12-26'.split(' ') };

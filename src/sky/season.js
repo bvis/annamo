@@ -5,7 +5,7 @@ export function seasonAt(month,override){
 }
 export const season=seasonAt(new Date().getMonth(),new URLSearchParams(globalThis.location?.search).get('season'));
 export function leafTint(code,time,seed){
-  if(!'phkstmjl'.includes(code)) return null;
+  if(!'phkstmjlxg'.includes(code)) return null;
   if(time==='spring') return [1.01,1.08,.82];
   if(time==='autumn') return [1.45+seed*.8,.92-seed*.36,.44];
   if(time==='winter') return [1.24+seed*.46,.74,.56];
