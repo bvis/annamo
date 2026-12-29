@@ -3,7 +3,7 @@ import { hospitalRoute } from './neighbours.js';
 import {MOBILE} from './detail.js';
 import {bays,kerbStop,filterLane,stopSignals} from './kerb.js';
 import {coachMeshes} from './busKit.js';
-import {model,movingModel} from './vehicleMix.js';
+import {model,movingModel,hilliness} from './vehicleMix.js';
 import {livery} from './livery.js';
 import {DODGE,WAIT,TALK,PHONE,variants as BODIES} from './poses.js';
 import {astray,beside as nextTo,company,facing,fade,follow,meeting,opposite,pause,reason,round} from './company.js';
@@ -192,8 +192,8 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     const rows = [];
     for (const [k, list] of Object.entries(t.W.park)) for (const row of list) {
       if (reserved.has(row)) continue;
-      const [x, z, yaw] = row, n = model(k, hash(x * 10, z * 10, 5)), car = K[n];
-      const X = x + t.ox, Z = z + t.oz;
+      const [x, z, yaw] = row, X = x + t.ox, Z = z + t.oz;
+      const n = model(k, hash(x * 10, z * 10, 5), hilliness(H, X, Z)), car = K[n];
       fence(X, Z, yaw, car.l / 2, car.w / 2);
       const modelName = car.base ?? n;
       const base = AXLE_MODELS[modelName] ?? modelName;
@@ -214,13 +214,15 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
   const on = (e, s, o) => { const p = e.p, m = e.m; let i = 1; while (i < p.length - 1 && p[i][2] < s) i++; const a = p[i - 1], b = p[i], u = m[i - 1], v = m[i], t = (s - a[2]) / (b[2] - a[2] || 1), ax = a[0] + u[0] * o, az = a[1] + u[1] * o, bx = b[0] + v[0] * o, bz = b[1] + v[1] * o, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [lerp(ax, bx, t), lerp(az, bz, t), dx / l, dz / l]; };
   // and those that drive: no car stands where the rider could see it appear
   const N = MOBILE?.cars ?? (hi ? 180 : 92), cars = [], FAR = MOBILE?.near ?? (hi ? 460 : 330); let fresh = true, coaches = [], room = Infinity, recount = 0;
+  // a private car is chosen for where it appears: up in the hills more of them are 4WDs
+  const dressFor = (c, x, z) => { if (c.k !== 'hatch' && c.k !== 'suv' || c.m === 'guardia') return; const m = model(c.k, hash(c.serial, 136), hilliness(H, x, z)); if (m === c.m) return; c.m = m; c.c = own(shade(m, hash(c.serial, 9)), c.serial); };
   const start = (c, me) => { const fast = me.deck && Math.random() < .75; for (let t = 0; t < 14; t++) { spot ??= draw(all, e => e.lan.length && e.L >= 30 ? e.L * e.flow / e.pace : 0); // a car stands where cars are: long, busy, slow streets
-      const e = spot(Math.random()); if (!e || e.L < 30 || t < 9 && fast && !e.ys) continue; const s = 8 + Math.random() * (e.L - 16), q = on(e, s, off(e, c.lane)), d = Math.hypot(q[0] - me.x, q[1] - me.z); if (d > FAR - 40 || d < (fresh ? 24 : MOBILE ? 115 : 170) || cars.some(o => o !== c && o.e && Math.hypot(o.x - q[0], o.z - q[1]) < 11) || coaches.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 16) || updateTrams.bodies.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 10)) continue; Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x: q[0], z: q[1], shift: 0, call:null, filter:0, from: -1, mind: null, honk: '' }); return true; } return false; };
+      const e = spot(Math.random()); if (!e || e.L < 30 || t < 9 && fast && !e.ys) continue; const s = 8 + Math.random() * (e.L - 16), q = on(e, s, off(e, c.lane)), d = Math.hypot(q[0] - me.x, q[1] - me.z); if (d > FAR - 40 || d < (fresh ? 24 : MOBILE ? 115 : 170) || cars.some(o => o !== c && o.e && Math.hypot(o.x - q[0], o.z - q[1]) < 11) || coaches.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 16) || updateTrams.bodies.some(o => Math.hypot(o.x - q[0], o.z - q[1]) < 10)) continue; dressFor(c, q[0], q[1]); Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x: q[0], z: q[1], shift: 0, call:null, filter:0, from: -1, mind: null, honk: '' }); return true; } return false; };
+  const own=(c,i)=>[c[0]+(i*37%997)/57000,c[1],c[2]]; // too little to see: its plate and who sits in it
   for (let i = 0; i < N; i++) {
     const [k,m]=movingModel(i);
-    const own=c=>[c[0]+(i*37%997)/57000,c[1],c[2]]; // too little to see: its plate and who sits in it
     const color=m==='ambulance'?[.86,.87,.02]:m==='guardia'?[1,1,1]:shade(m,hash(i,9));
-    const c = { k, m, serial:i, c: own(color), e: null, s: 0, v: 6, top: 9.5 + hash(i, 4) * 3, n: null, lane: hash(i, 5) * 12 | 0, x: 0, z: 0, yaw: null, tilt: 0 }; cars.push(c); }
+    const c = { k, m, serial:i, c: own(color, i), e: null, s: 0, v: 6, top: 9.5 + hash(i, 4) * 3, n: null, lane: hash(i, 5) * 12 | 0, x: 0, z: 0, yaw: null, tilt: 0 }; cars.push(c); }
   const next = c => { const o = (outs.get(c.e.b) ?? []).filter(e => e.a !== e.b && e.id !== c.e.id); if (!o.length) return null; const st = o.filter(e => e.p[0] && (() => { const q = e.p[1], p = e.p[0], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return ((q[0] - p[0]) * c.e.dx + (q[1] - p[1]) * c.e.dz) / l > .7; })()); return busiest(st.length && Math.random() < .72 ? st : o, e => e.flow, Math.random()); };
   // on a road of the Rondas a car asks for the height near its own level; on a street the ground is enough
   const along = (e, s) => { const p = e.p; let i = 1; while (i < p.length - 1 && p[i][2] < s) i++; return lerp(e.ys[i - 1], e.ys[i], clamp((s - p[i - 1][2]) / (p[i][2] - p[i - 1][2] || 1))); };
