@@ -33,12 +33,17 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
   const draw = () => { jobs(mode); hunt.draw(); };
 
-  function setZombies(on) {
-    if (people.zombies === on) return;
-    people.zombies = on;
-    if (on) people.clearExtras();
-    traffic.setQuiet(on, me);
-    if (!on) people.again();
+  /** Who is out: the usual, only walkers after the rider (zombies), or nobody at all (the last van). */
+  function setStreets(zombies, deserted) {
+    const were = people.zombies || people.deserted;
+    if (people.zombies !== zombies) {
+      people.zombies = zombies;
+      if (zombies) people.clearExtras();
+    }
+    people.desert(deserted);
+    traffic.desert(deserted);
+    traffic.setQuiet(zombies || deserted, me);
+    if (were && !zombies && !deserted) people.again();
   }
   async function openOffice() {
     try {
@@ -52,8 +57,10 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   function choose(to) {
     mode = to;
     if (mode !== 'courier') delivery.drop();
-    if (mode === 'zombies' && game.onboard.aboard) game.onboard.leave(1);
-    setZombies(mode === 'zombies');
+    const gone = mode === 'zombies' || mode === 'van'; // no buses, no trams
+    if (gone && game.onboard.aboard) game.onboard.leave(1);
+    if (mode === 'van' && game.below.on) game.metro.surface(); // and no metro
+    setStreets(mode === 'zombies', mode === 'van');
     if (mode === 'van') hunt.start();
     else hunt.stop();
     draw();

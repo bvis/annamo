@@ -22,7 +22,7 @@ export function makeVanHunt({ $, me, trip, store, traffic, sound, say, here }) {
     const record = best() === null ? '' : ` Your best time is ${clock(best())}.`;
     if (!van) note.textContent = 'Listening for the van…';
     else if (caughtAfter !== null) note.textContent = `You caught it in ${clock(caughtAfter)}.${record}`;
-    else note.textContent = `An orange van is loose in town, honking. Follow the noise and run into it.${record}`;
+    else note.textContent = `The city is empty but for one orange van. Follow its horn and run into it.${record}`;
   }
   /** A new van, a good way off. */
   function begin() {

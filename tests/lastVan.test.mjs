@@ -43,18 +43,6 @@ test('a caught van stands still and is quiet', () => {
   assert.deepEqual([van.x, van.z, van.v], [x, z, 0]);
 });
 
-test('it waits behind a vehicle, then pushes past', () => {
-  const van = new LastVan(plan('../public/world/'), seeded());
-  van.start(0, 0);
-  const ahead = { x: van.x - Math.sin(van.yaw) * 6, z: van.z - Math.cos(van.yaw) * 6, yaw: van.yaw, half: 2, w: 1.8 };
-  const step = () => van.step(.05, { rider: me, others: [{ ...ahead }] });
-  for (let i = 0; i < 30; i++) step();
-  assert.ok(van.v < .5, `${van.v}`);
-  const { x, z } = van;
-  for (let i = 0; i < 120; i++) step();
-  assert.ok(Math.hypot(van.x - x, van.z - z) > 5);
-});
-
 test('directions by the compass', () => {
   assert.deepEqual([compass(0, -1), compass(1, 0), compass(0, 1), compass(-1, 0), compass(-1, -1)], ['north', 'east', 'south', 'west', 'northwest']);
 });

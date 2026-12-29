@@ -13,6 +13,7 @@ import { beat } from './signals.js';
 import { Bodies } from './solid.js';
 import { StreetNet } from './streetNet.js';
 import { axles, kinds } from './vehicles.js';
+import { dockedMat } from './bike.js';
 /* The traffic as a whole: cars, buses and trams in their order, and those that drive, drawn. Where cars go is in streetNet.js and
    lane.js, what drivers do in drivers.js, what is parked in parked.js. */
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -46,12 +47,10 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
   const phase = [2, 0], solids = new Bodies(), streets = new StreetNet(), drivers = new Drivers(streets, K, solids, updateTrams, phase, hi);
   fetch('./world/traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes
 
-  /** The van of the mode "The last van" (player/lastVan.js): other drivers wait for it, and it goes round town on its own. */
+  /** The van of the mode "The last van" (player/lastVan.js), alone in an empty city. */
   const loose = { m: 'van', k: 'van', c: ORANGE, x: 0, z: 0, y: 0, v: 0, yaw: 0, tilt: 0 };
-  function drive(van, dt, me, folk) {
-    const others = solids.near(van.x, van.z, loose.y, 20, van).slice();
-    for (const f of folk) if (Math.abs(f.x - van.x) + Math.abs(f.z - van.z) < 20) others.push({ x: f.x, z: f.z, yaw: 0, half: .3, w: .6 });
-    van.step(dt, { rider: me, others, lane: (...way) => streets.lane(...way) });
+  function drive(van, dt, me) {
+    van.step(dt, { rider: me, lane: (...way) => streets.lane(...way) });
     Object.assign(loose, { x: van.x, z: van.z, v: van.v, yaw: van.yaw, flags: van.caught ? 6 : 0 });
   }
 
@@ -88,6 +87,11 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
       fleet.begin(me.x, me.z); fleet.end();
       shade.begin(); shade.end();
     },
+    /** Takes what is parked away too, or brings it back: nothing that carries anyone is left. Nothing moves either while
+        `setQuiet` is on. `solid`: the walls, those round parked cars among them. */
+    desert(on) {
+      parked.gone = on; parked.stale(); solid.noCars = on; dockedMat.visible = !on;
+    },
     cast: () => oneOfEach(K),
     streets: () => streets.all,
     lane: (...way) => streets.lane(...way),
@@ -101,7 +105,13 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
       this.clock = drivers.time += dt; beat(this.clock); lightsAt(this.clock % 34, phase);
       if (this.quiet) { // the kerbside fleet stays, and tram tracks, stops and the rider's shadow
         updateTrams(me, this.rail, true);
-        shade.begin(); shadeRider(me, player);
+        shade.begin(); fleet.begin(at.x, at.z);
+        if (this.van) {
+          drive(this.van, dt, me);
+          show(loose, at, dt);
+          this.van.y = loose.y;
+        }
+        fleet.end(); shadeRider(me, player);
         parked.show(cam, at);
         return;
       }
@@ -109,18 +119,12 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
       drivers.bodies();
       updateTrams(me, this.rail, false, solids, this.folk);
       for (const o of updateTrams.bodies) solids.add(o);
-      if (this.van) solids.add(this.van.body(loose.y));
       this.coaches(me, player);
       const folk = this.folk = [...(this.walkers ?? []), ...(this.cyclists ?? []).map(c => ({ x: c.x, z: c.z, vx: c.dx * c.v, vz: c.dz * c.v, bike: true, wide: .35 }))];
       drivers.drive(dt, me, player, folk);
       this.cars = drivers.cars.concat(drivers.coaches);
       shade.begin(); fleet.begin(at.x, at.z);
       for (const c of this.cars) if (c.e || c.board) show(c, at, dt);
-      if (this.van) {
-        drive(this.van, dt, me, folk);
-        show(loose, at, dt);
-        this.van.y = loose.y;
-      }
       fleet.end(); shadeRider(me, player);
       parked.show(cam, at);
     },

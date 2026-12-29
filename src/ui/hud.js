@@ -87,7 +87,7 @@ export function makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, f
       if (!due(dt)) return;
       wings();
       if (!onboard.aboard) {
-        doors.look(flight.elevated || me.travel === 'lizard' ? null : below.near(me.x, me.z));
+        doors.look(flight.elevated || me.travel === 'lizard' || hunt.on ? null : below.near(me.x, me.z));
         place();
       }
       if (!flight.elevated && recordTrail(trail, me.x, me.z)) store.set('trail', trail);

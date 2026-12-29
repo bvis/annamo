@@ -164,7 +164,7 @@ Choose a random short, medium or long delivery from pickups near you. Select **O
 
 ### The last van
 
-An orange van is loose in town, honking at random. Find it by ear and run into it, by any means of travel; a bus seat does not count. It starts 500 to 1200 m away, drives at 23 km/h, speeds up to 32 when the rider is within 45 m and slows for bends; a bicycle makes up to 45. A button at the top says how far off and in which direction it last honked, and the maps point there, not to the van itself. Within 60 m the pointer goes, as the van can be seen. While it is out the map takes nobody anywhere. The time of the hunt is kept, and the best one stays in the browser. `?van` opens the game in this mode.
+The city is eerily empty: no people, no dogs, no traffic, nothing parked, no buses, trams or metro. Only the pigeons stay, and one orange van, honking at random. Find it by ear and run into it, by any means of travel; a bus seat does not count. It starts 500 to 1200 m away, drives at 23 km/h, speeds up to 32 when the rider is within 45 m and slows for bends; a bicycle makes up to 45. A button at the top says how far off and in which direction it last honked, and the maps point there, not to the van itself. Within 60 m the pointer goes, as the van can be seen. While it is out the map takes nobody anywhere. The time of the hunt is kept, and the best one stays in the browser. `?van` opens the game in this mode.
 
 The van goes along the courier's routes (`world/courier.json`), so it is on streets all over town, also where no square is loaded, and a city without the courier mode has no van. `src/player/lastVan.js` has how it drives, `src/ui/vanHunt.js` the hunt.
 

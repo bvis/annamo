@@ -1,13 +1,10 @@
 /* The mode "The last van": one orange van drives round town, honking, until the rider runs into it. No page and no drawing here.
    It goes where the courier goes, along the routes of world/courier.json, so it is on streets all over town, also where no
    square of the city is loaded, and never on a highway. */
-import { clearway } from '../traffic/solid.js';
-
 export const LENGTH = 5.08, WIDTH = 1.93;
 const CRUISE = 6.5, FLEE = 9, BEND = 4; // metres a second: a bicycle makes 12.5 at most
 const NEARBY = 45; // metres at which the driver sees who is after it
 const FROM = 500, TO = 1200; // metres from the rider at which a hunt begins
-const PATIENCE = 2.5, THROUGH = 3; // seconds behind other vehicles, then seconds of pushing past them
 
 /** A route's line as points, without the doors at its ends, which lie on the pavement. */
 function points(line) {
@@ -30,7 +27,7 @@ export class LastVan {
       const [a, b] = k.split('>').map(Number), p = points(line);
       return { a, b, p, L: p.at(-1)?.s ?? 0 };
     }).filter(r => r.p.length > 1 && r.L > 50);
-    Object.assign(this, { x: 0, z: 0, yaw: 0, v: 0, s: 0, shift: 0, route: null, caught: false, honk: '', wait: 2, held: 0, through: 0 });
+    Object.assign(this, { x: 0, z: 0, yaw: 0, v: 0, s: 0, shift: 0, route: null, caught: false, honk: '', wait: 2 });
   }
 
   /** The place `s` metres along the route. */
@@ -66,7 +63,7 @@ export class LastVan {
       else if (Math.abs(d - (FROM + TO) / 2) < off) { off = Math.abs(d - (FROM + TO) / 2); best = { route, s }; }
     }
     const { route, s } = good.length ? good[Math.floor(this.#random() * good.length)] : best;
-    Object.assign(this, { route, s, shift: 0, v: CRUISE, caught: false, honk: '', wait: 1.5, held: 0, through: 0 });
+    Object.assign(this, { route, s, shift: 0, v: CRUISE, caught: false, honk: '', wait: 1.5 });
     this.#place();
   }
 
@@ -80,29 +77,17 @@ export class LastVan {
     this.s = 0;
   }
 
-  /** The box it fills, for other drivers. */
-  body(y = 0) { return { owner: this, x: this.x, y, z: this.z, yaw: this.yaw, half: LENGTH / 2, w: WIDTH }; }
-
   /**
    * One step of `dt` seconds. `rider` is where the hunter is. Where the city is loaded, `lane(x, z, dx, dz)` says how far right
-   * the middle of a lane is, and `others` are the vehicles and people it should not drive through.
+   * the middle of a lane is.
    */
-  step(dt, { rider, lane, others = [] }) {
+  step(dt, { rider, lane }) {
     this.honk = '';
     if (this.caught) { this.v = 0; return; }
     const near = Math.hypot(rider.x - this.x, rider.z - this.z) < NEARBY;
     const [dx, dz] = this.#way(this.s), [ex, ez] = this.#way(this.s + 12);
     const want = dx * ex + dz * ez < .7 ? BEND : near ? FLEE : CRUISE;
-    let free = Infinity;
-    if (others.length && this.through <= 0) {
-      const now = this.body(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-      free = clearway(now, d => ({ ...now, x: this.x + fx * d, z: this.z + fz * d }), others, 1.5 + this.v * this.v / 8);
-    }
-    this.held = free < .5 ? this.held + dt : 0;
-    this.through = Math.max(0, this.through - dt);
-    if (this.held > PATIENCE) { this.held = 0; this.through = THROUGH; }
-    const aim = free < .5 ? 0 : Math.min(want, Math.max(1.5, free * 2));
-    this.v += Math.max(-9 * dt, Math.min(3 * dt, aim - this.v));
+    this.v += Math.max(-9 * dt, Math.min(3 * dt, want - this.v));
     this.s += this.v * dt;
     if (this.s >= this.route.L) this.#turnOff();
     const b = this.base, at = lane?.(b.x, b.z, b.dx, b.dz);

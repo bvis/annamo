@@ -54,7 +54,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     trip.time += dt;
     moment.value = wind.value = sky.U.t.value = trip.time;
     inhabited.value = traffic.quiet ? 0 : 1;
-    moving(trip.time);
+    moving(trip.time, people.deserted);
     if (rides()) ride(dt);
     if (!watch?.still) {
       traffic.update(dt, me, cam);
