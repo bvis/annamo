@@ -15,6 +15,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | the same | Overture Maps places | CDLA-Permissive-2.0 and other open licenses |
 | `edge.json` in each `world/`, `data/beyond-*.json`: the far houses past the city limit | Overture Maps buildings (OpenStreetMap contributors and others) | ODbL |
 | `public/world/beyond.webp` | Ajuntament de Barcelona / ICGC orthophoto | CC BY 4.0 |
+| `cities/barcelona/platforms.json`: what the metro's platforms and halls are made of | Shortened from a work of others, see the license | [MIT](public/third-party-license.txt) |
 | `data/kiosks.json` | Overture Maps places, OpenStreetMap and the municipal map | CDLA-Permissive-2.0, ODbL and CC BY 4.0 |
 | `data/seen-*.txt` and `data/index-*.json` | Notes made from Mapillary photographs, and the walls they belong to | CC BY-SA 4.0 and ODbL |
 | bus and tram timetables, routes and stops in `public/world/` | TMB, AMB, FGC and TRAM Barcelona GTFS feeds | The terms of each publisher |
@@ -45,6 +46,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
 | `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
 | other vehicles in `public/models/` | see [Vehicle sources](tools/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
+| Barcelona's landmarks in `public/monuments/` and `cities/barcelona/monuments.json` | Shapes made from a work of others, changed; measured with ICGC laser scans (CC BY 4.0). The statues on the two monuments are by the authors named in `cities/barcelona/credits.html` | [MIT](public/third-party-license.txt); ICGC and statues CC BY 4.0 |
 | `public/models/city-bike.bin` | [Mountain Bike [Unibike Mission 2010]](https://blendswap.com/blend/11678) by hilux (Blend Swap), simplified, repainted, with a new rim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/fiat5.json` | [1973 Fiat 500](https://blendswap.com/blend/19230) by b3dModeling (Blend Swap), recolored, with new wheels | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/vespa.json` | [Vespa](https://blendswap.com/blend/5256) by danikreuter (Blend Swap), simplified and recolored | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
