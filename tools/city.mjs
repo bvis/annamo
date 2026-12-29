@@ -97,10 +97,10 @@ const TYPES={'.json':'application/json','.webp':'image/webp','.png':'image/png',
 /** The game asks for facts that not every city has (FACTS.NAME in src/). That such a name is missing is no news. */
 const quiet=(level,log,tell)=>{ if(!(log.code==='IMPORT_IS_UNDEFINED' && /cities\/\w+\/facts\.js/.test(log.message))) tell(level,log); };
 
-/** For a city with code on its Worker (`reports`), Cloudflare's plugin builds that code and the page together, when `cf` asks
-    for it: `cf build` and `cf deploy` set this variable. A plain `vite build` stays as it was, into the city's own folder. */
-async function publishing({site},env=process.env) {
-  if(!site.reports || env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT!=='true') return [];
+/** `cf build` and `cf deploy` set this variable: then Cloudflare's plugin builds the page and the code of the Worker
+    together. A plain `vite build` makes only the page, into the city's own folder. */
+async function publishing(env=process.env) {
+  if(env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT!=='true') return [];
   return [(await import('@cloudflare/vite-plugin')).cloudflare()];
 }
 
@@ -138,15 +138,11 @@ export async function forCity(id) {
       // Chrome and Edge report a tab that died by themselves, to the address named here.
       if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);
       await keepApart(id,out);
-      // Built by `cf`, the page is not in dist/, where the previews of cities without a Worker were put (tools/previews.mjs).
-      if(home && out!==join(ROOT,outDir(id))) for(const g of await (await import('./previews.mjs')).guests()) {
-        if(existsSync(join(ROOT,outDir(id),g))) cpSync(join(ROOT,outDir(id),g),join(out,g),{recursive:true});
-      }
     }
   };
   return {
     define:{__REPORTS__:JSON.stringify(city.site.reports)},
-    plugins:[plugin,...await publishing(city)],
+    plugins:[plugin,...await publishing()],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
     build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
   };

@@ -56,19 +56,17 @@ Barcelona, the first city, is the exception: its `world/`, `metro/`, `PHOTOS.md`
     npm run build                    # Barcelona, into dist/
     CITY=<city> npm run dev          # another city
     CITY=<city> npm run build        # into dist-<city>/
-    CITY=<city> npx cf deploy ./dist-<city>
+    CITY=<city> npx cf deploy        # builds and publishes it
 
 Every city is published by a Worker of its own, at an address of its own, with `CITY` set among its build variables. If its `site.js` lists `domains`, publishing leaves the Worker no address at `workers.dev`. The domains themselves are attached to the Worker by hand, in its Cloudflare account under Settings > Domains & Routes; publishing neither adds nor removes any. The sites do not know of each other: the build stops if a page contains the game's name, address or email of another city in `cities/`, or another city's name outside the survey (`tools/city.mjs`). The one exception is the note `original` in a city's `site.js`, a row on the About page that credits the game it is made from.
 
-Cloudflare builds Barcelona from this repository. The other cities with a Worker are published by GitHub, `.github/workflows/cities.yml`, and may be in another Cloudflare account. Every push to `main` builds and publishes them. In a public repository, this workflow also runs the production browser check and publishes a `workers.dev` preview for each pull request from a branch of the repository, never from a fork. It posts the preview address and removes the preview when the pull request closes. A new city goes into the list `city` there and needs a repository secret `CLOUDFLARE_API_TOKEN_<CITY>`: an API token of that account alone, with the role **Editor** for that Worker alone. Someone with access to the account creates the Worker and attaches its domains once beforehand. `account` in `site.js` names the account. Without the secret nothing is published. A preview needs the Worker to exist.
+Cloudflare builds Barcelona from this repository. The other cities with a Worker are published by GitHub, `.github/workflows/cities.yml`, and may be in another Cloudflare account. Every push to `main` builds and publishes them. In a public repository, this workflow also publishes a `workers.dev` preview for each pull request from a branch of the repository, never from a fork. It posts the preview address and removes the preview when the pull request closes. A new city goes into the list `city` there and needs a repository secret `CLOUDFLARE_API_TOKEN_<CITY>`: an API token of that account alone, with the role **Editor** for that Worker alone. Someone with access to the account creates the Worker and attaches its domains once beforehand. `account` in `site.js` names the account. Without the secret nothing is published. A preview needs the Worker to exist.
 
 ### Crash reports
 
 A city with `reports: '/report'` in its `site.js` says when the game breaks; Barcelona and Rome do. The game (`src/shared/crash.js`) sends errors nobody caught, a lost picture, a shader the graphics card refused, and, on the next visit, a ride that ended without the page being closed, which on a phone mostly means it ran out of memory (now and then it is a false alarm). Chrome and Edge also report a dead tab by themselves. A few lines on the Worker (`worker/report.js`) write each as an error, and Cloudflare's [Workers Issues](https://developers.cloudflare.com/workers/observability/issues/) groups them: in the dashboard, under the Worker's **Issues**. There it can be told to send new ones to a chat or a webhook. A report holds the version, the browser, the picture quality and the place to the nearest 100 m, and no name. The code in a stack is the built one: to read it, check out the commit named in the version and build it with `npx vite build --sourcemap`.
 
-Such a city is not published from a folder: `npx cf deploy` builds the page and the Worker's code together, with [Cloudflare's Vite plugin](https://www.npmjs.com/package/@cloudflare/vite-plugin), as `cities.yml` does. Cloudflare's own build of Barcelona gets there through `tools/deploy.mjs`.
-
-A city without a Worker is seen only in Barcelona's previews: when Cloudflare builds a branch other than `main`, `tools/previews.mjs` puts it in a folder of the same preview, `<preview>/<city>/`. Nothing links to it, and it never goes along with `main`. If it fails to build, the log says so and Barcelona's preview stays. Run `npm run check:others` locally to build and start the other cities in a browser.
+`npx cf deploy` builds the page and the Worker's code together, with [Cloudflare's Vite plugin](https://www.npmjs.com/package/@cloudflare/vite-plugin), for every city alike. Run `npm run check:others` to build and start the other cities in a browser.
 
 `CITY` also picks the frame in `tools/frame.py`. The tools that read Barcelona's own open data, and those that write straight to `public/world`, still work for Barcelona only, but for these three. In another city they take playgrounds, dog areas, bollards, stop and give way signs and missing drinking fountains from OpenStreetMap (through Overture Maps) and write them into its finished squares. Run them again after every rebuild of the squares:
 
@@ -126,12 +124,12 @@ Cloudflare publishes the game with [`cf`](https://developers.cloudflare.com/cf/)
 | Setting | Command |
 | --- | --- |
 | Build command | `npm run build` |
-| Deploy command | `if [ -f tools/deploy.mjs ]; then node tools/deploy.mjs; else npx cf deploy ./dist; fi` |
-| Preview command | `if [ -f tools/deploy.mjs ]; then node tools/deploy.mjs previews; else npx cf previews deploy ./dist; fi` |
+| Deploy command | `npx cf deploy` |
+| Preview command | `npx cf previews deploy` |
 
-`tools/deploy.mjs` hands `cf` the built folder, or for a city with crash reports lets it build the page and the Worker's code itself. The `else` is for branches from before it; once none are left, the commands can be just `node tools/deploy.mjs` and `node tools/deploy.mjs previews`. `node tools/deploy.mjs --dry-run` tries a deployment without an account.
+`cf` builds the page and the Worker's code itself. `npx cf deploy --dry-run` tries it without an account.
 
-`wrangler.jsonc` stays only for the former commands, `npx wrangler deploy` and `npx wrangler preview`. Once every open branch has `cloudflare.config.ts`, delete it.
+Two files stay only for former commands in the dashboard: `tools/deploy.mjs`, which calls the two above, and `wrangler.jsonc`, for `npx wrangler deploy` and `npx wrangler preview`. Once the dashboard has the commands above and every open branch has `cloudflare.config.ts`, delete both.
 
 ## Versions
 
