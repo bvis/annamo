@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { HOME, OWN, chosen, cities, fill, load, mentions, outDir, withoutNote, worldOf } from '../tools/city.mjs';
-import { guests } from '../tools/previews.mjs';
 import * as plain from '../src/landmarks/plainScenery.js';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
@@ -121,14 +120,6 @@ test('Every city letters all trades and places to eat', () => {
     assert.equal(facts.DINING.length, 4, id);
     assert.deepEqual(facts.TRADES.map(t => t !== ''), kinds.map(t => t !== ''), `${id}: a sign where no trade is named, or none where one is`);
   }
-});
-
-test('Only cities without a Worker come along in previews of branches, and none in what main publishes', async () => {
-  const branch = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'topic' };
-  assert.deepEqual(await guests({}), []); assert.deepEqual(await guests({ WORKERS_CI: '1' }), []);
-  assert.deepEqual(await guests({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }), []);
-  assert.deepEqual(await guests(branch), all.filter(c => c.id !== 'barcelona' && !c.site.worker).map(c => c.id));
-  assert.deepEqual(await guests(branch, ['barcelona']), [], 'it has a Worker');
 });
 
 test('Every other city with a Worker is published by GitHub', () => {

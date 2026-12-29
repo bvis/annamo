@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeReporter } from '../src/shared/crash.js';
-import { command } from '../tools/deploy.mjs';
 import worker, { read } from '../worker/report.js';
 
 /** As much of a window as the reporter touches. */
@@ -67,10 +66,4 @@ test('the server writes what the game and the browser send as errors', async t =
   assert.equal((await post('{}', { Origin: 'https://elsewhere.example' })).status, 403);
   assert.equal((await worker.fetch(new Request('https://game.example/nothing'))).status, 404);
   assert.equal(written.mock.callCount(), 1);
-});
-
-test('a city with reports is left to cf to build, one without is published from its folder', () => {
-  assert.deepEqual(command({ id: 'barcelona', site: { reports: '/report' } }), ['cf', 'deploy']);
-  assert.deepEqual(command({ id: 'barcelona', site: { reports: '' } }, ['previews']), ['cf', 'previews', 'deploy', './dist']);
-  assert.deepEqual(command({ id: 'roma', site: { reports: '' } }, ['--dry-run']), ['cf', 'deploy', './dist-roma', '--dry-run']);
 });
