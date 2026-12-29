@@ -7,6 +7,8 @@ import { trait as roll, noise } from '../shared/hash.js';
 import { soil, sow, SOWN_ROWS, DECORATIVE } from './greeneryRules.js';
 import { woodsOf } from './forest.js';
 import { carpet } from './blades.js';
+import { H, TILE } from '../shared/land.js';
+import { river } from '../shared/river.js';
 import { inPark } from '#city/scenery';
 
 /* The shrubs of a garden, then those of the wild: leaf color, how high against its width, and the color of its flowers. */
@@ -19,7 +21,7 @@ const SHRUBS = [
   { leaf: [.72, .76, .5], high: .85 },                        // lentisk
   { leaf: [.85, .9, .52], high: 1.25, flower: '#e8c440' }     // broom
 ];
-const TUFT = [[.8, .9, .6], [.98, 1, .7]], TALL = [[1.05, .9, .55], [.82, .86, .5], [1.2, 1, .66]];
+const TUFT = [[.8, .9, .6], [.98, 1, .7]], TALL = [[1.05, .9, .55], [.82, .86, .5], [1.2, 1, .66]], REEDS = [[.34, .42, .24], [.46, .48, .28], [.62, .55, .38]];
 
 /** Small pictures of leaves all over a low dome, and a dark heart so that nothing shows through. 1 m wide, 1 m high. */
 function bush(count, size, heart = .2, round = 1) {
@@ -85,17 +87,18 @@ function wares() {
 }
 /** The planting of a tile that is being built, after its woods. */
 export function* dressParks(t, free = () => true) {
-  const paved = (x, z) => t.paved(x, z), woods = woodsOf(t.i, t.j);
+  const paved = (x, z) => t.paved(x, z) && !t.bridged(x, z), woods = woodsOf(t.i, t.j);
   // grass grows right up to a trunk and under a bench; nothing else does
   const turf = soil({ ...t.W, trees: [], things: {} }, paved, free, woods); yield;
   if (turf) carpet(t, turf);
   // a park that the city plants by hand keeps to its own shrubs
   const at = turf && soil(t.W, paved, (x, z) => free(x, z) && !inPark(x + t.ox, z + t.oz), woods);
-  if (!at && !t.scrub?.length) return;
+  const water = river.bed[t.i + '_' + t.j];
+  if (!at && !t.scrub?.length && !water) return;
   kit ??= wares(); yield;
   const shrubs = [], wild = [], flowers = SHRUBS.map(() => []), tufts = [], tall = [];
   // the bushes of the woodland map
-  for (const [x, z, size, q] of t.scrub ?? []) { const s = SHRUBS[DECORATIVE], wide = 2.3 * size; wild.push([x, t.height(x, z) - .1, z, q * 6.3, [wide, 1.5 * size * s.high, wide], new THREE.Color(...s.leaf).multiplyScalar(.85 + .3 * q)]); }
+  for (const [x, z, size, q] of t.scrub ?? []) { if (t.bridged(x, z)) continue; const s = SHRUBS[DECORATIVE], wide = 2.3 * size; wild.push([x, t.height(x, z) - .1, z, q * 6.3, [wide, 1.5 * size * s.high, wide], new THREE.Color(...s.leaf).multiplyScalar(.85 + .3 * q)]); }
   t.scrub = null;
   for (let from = 0; at && from < SOWN_ROWS; from += 24) {
     for (const [x, z, what, kind, size, turn] of sow(at, t.i, t.j, from, Math.min(SOWN_ROWS, from + 24))) {
@@ -111,6 +114,15 @@ export function* dressParks(t, free = () => true) {
   }
   t.many(kit.shrub, shrubs); yield;
   t.many(kit.wild, wild); yield;
+  // reeds on both sides of a river, in stands with gaps between them
+  for (const rings of water ?? []) for (const r of rings) for (let i = 0; i < r.length; i += 2) {
+    const [a, b, c, d] = [r[i], r[i + 1], r[(i + 2) % r.length], r[(i + 3) % r.length]], l = Math.hypot(c - a, d - b); if (l < .1 || a === c && !(a % TILE) || b === d && !(b % TILE)) continue;
+    for (let s = 0; s < l; s += .55) {
+      const x0 = a + (c - a) * s / l, z0 = b + (d - b) * s / l; if (noise(Math.floor((x0 + t.ox) / 11), Math.floor((z0 + t.oz) / 11), 47) < .3) continue;
+      const v = noise(x0 + t.ox, z0 + t.oz, 53), q = noise(x0 + t.ox, z0 + t.oz, 59), e = (v - .35) * 5, x = x0 + (d - b) / l * e, z = z0 - (c - a) / l * e; if (x < 0 || z < 0 || x >= TILE || z >= TILE || t.bridged(x, z) || !free(x, z) && v > .5) continue;
+      tall.push([x, H(x + t.ox, z + t.oz), z, v * 6.3, [1.5 + q, 1.7 + 1.5 * q, 1.5 + q], new THREE.Color(...REEDS[q * REEDS.length | 0])]);
+    }
+  }
   flowers.forEach((rows, k) => rows.length && t.many(kit.petals(kit.flowers[k]), rows));
   t.many(kit.tuft, tufts); yield;
   t.many(kit.tall, tall); yield;

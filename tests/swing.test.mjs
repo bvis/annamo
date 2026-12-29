@@ -114,3 +114,7 @@ test('a push in mid-air carries one on, and gives less each time',()=>{
   for(let n=0;n<4;n++){ const v=-s.v[2]; s.step(1/240,{push:true}); gain.push(-s.v[2]-v); up.push(s.v[1]); for(let t=0;t<.8;t+=1/60) s.step(1/60,{}); }
   assert.ok(gain[0]>8 && up[0]>5.5,`${gain} ${up}`); for(let i=1;i<4;i++) assert.ok(up[i]<up[i-1]); assert.ok(s.feet<40,'nobody flies for ever');
 });
+test('a floor overhead stops her head: she neither climbs through it nor hangs a line on it',()=>{
+  const slab={rings:[[-60,-60,60,-60,60,60,-60,60]],lo:5,hi:6,open:false,field:null,floor:true}, world={ground:(x,z,y=0)=>y>5.5?6:0,near:(x,z,r,f)=>f(slab),perches(){}};
+  for(const more of [{},{zip:true},{push:true}]){ const s=new Swing(world); s.place(0,0,0,0); for(let i=0;i<240;i++){ s.step(1/60,{go:1,hold:i%80<50,...(i%60?{}:more)}); assert.ok(s.feet<3.4,`at ${s.feet} in step ${i}`); } }
+});

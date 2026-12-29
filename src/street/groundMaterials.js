@@ -147,6 +147,7 @@ function materials() {
     band: lay(std({ map: tex(IMG.concrete), color: '#77787a', roughness: .8, ...po(2) }), 1 / 5, .7854, damped),
     earth: lay(std({ map: tex(IMG.concrete), color: '#d8c4a0', roughness: 1, ...po(1) }), 1 / 3.4, .4, damped),
     bed: lay(std({ map: photo('grass'), color: '#8f8268', roughness: 1, ...po(2) }), 1 / 2),
+    shingle: lay(std({ map: photo('sand'), color: '#9b9f98', roughness: 1, ...po(2) }), 1 / 1.4),
     gravel: lay(std({ map: photo('sand'), color: '#d6c3a4', roughness: 1, ...po(2) }), 1 / 2),
     rubberred: std({ color: '#b0403c', roughness: .95, ...po(4) }),
     rubbergreen: std({ color: '#3f8a76', roughness: .95, ...po(4) }),
