@@ -1,4 +1,4 @@
-import { THREE, SPARE, box, merge, rod, tint, ball, hash } from '../shared/util.js';
+import { THREE, SPARE, box, merge, rod, tint, hash } from '../shared/util.js';
 import { night } from '../render/night.js';
 import { RETRO } from '../render/retro.js';
 import { terraceFar } from '../street/terrace.js';
@@ -60,17 +60,18 @@ function glows(mat, key, test, light, share = 1) {
   };
   mat.customProgramCacheKey = () => key; return mat;
 }
-/** A leaf or a bloom: a lump of a few faces. */
-const tuft = (x, y, z, r, color, sy = .8) => ball(r, x, y, z, color, 1, sy, 1, 5);
+/** A leaf or a bloom: a lump of eight faces. A roof holds hundreds, and one flies over thousands of roofs' worth at once. */
+const tuft = (x, y, z, r, color, sy = .8) => tint(new (r < .3 ? THREE.OctahedronGeometry : THREE.IcosahedronGeometry)(r, 0).scale(1, sy, 1).translate(x, y, z), color);
 const pole = (from, to, r, color) => rod(from, to, r, color, r, 5);
 
 export function rooftopKit(K, std) {
-  const m = std(), metal = std({ roughness: .5, metalness: .3 }), far = SPARE ? 150 : 260, near = SPARE ? 100 : 170;
-  // Seen from the street, the parapets hide nearly all of it: there it ends much sooner.
-  const under = 60, big = { far, cell: 110, under }, small = { far: near, cell: 80, shadow: false, under: 30 }, mid = { far: near + 40, cell: 90, under: 45 };
-  K.r_deck = [box(1, .04, 1, 0, .02, 0, '#fff'), m, { ...mid, shadow: false }];
+  const m = std(), metal = std({ roughness: .5, metalness: .3 }), far = SPARE ? 100 : 130;
+  // All of it is small: from the air it ends where it shrinks to a few dots, and only parasols and frames throw a shadow. Seen
+  // from the street, the parapets hide nearly all of it, so there it ends sooner still. Wide squares keep the number of draws down.
+  const big = { far, cell: 220, under: 60 }, mid = { far: far * .75, cell: 220, shadow: false, under: 45 }, small = { far: far * .5, cell: 220, shadow: false, under: 30 };
+  K.r_deck = [box(1, .04, 1, 0, .02, 0, '#fff'), m, mid];
   K.r_door = [merge([box(1.3, 2.25, .05, 0, 1.12, 0, '#f1eee6'), ...[-.31, .31].map(x => box(.54, 2.02, .02, x, 1.08, .03, '#2b3f52')),
-    ...[-1, 1].map(s => box(.34, 2.2, .05, s * .84, 1.12, .02, '#5d6f5a'))]), glows(std({ roughness: .3, metalness: .2 }), 'roof-door', 'vColor.b>vColor.r*1.5', '.9,.55,.24', .55), { far: far + 60, cell: 130, shadow: false, under: 90 }];
+    ...[-1, 1].map(s => box(.34, 2.2, .05, s * .84, 1.12, .02, '#5d6f5a'))]), glows(std({ roughness: .3, metalness: .2 }), 'roof-door', 'vColor.b>vColor.r*1.5', '.9,.55,.24', .55), { far: far + 40, cell: 220, shadow: false, under: 90 }];
   K.r_canopy = [merge([tint(new THREE.PlaneGeometry(1, 1.05).rotateX(-1.2).translate(0, 0, .5), '#fff'), box(1, .13, .02, 0, -.25, 1, '#eee')]), std({ side: THREE.DoubleSide }), mid];
   K.r_table = [terraceFar('#f4f2ec', '#fff'), m, mid];
   K.r_parasol = [merge([pole([0, 0, 0], [0, 2.25, 0], .025, '#8a8a86'), tint(new THREE.ConeGeometry(1.35, .48, 8, 1, true).translate(0, 2.22, 0), '#fff'), tint(new THREE.CylinderGeometry(1.35, 1.35, .09, 8, 1, true).translate(0, 1.94, 0), '#eee')]), std({ side: THREE.DoubleSide }), big];
@@ -78,7 +79,7 @@ export function rooftopKit(K, std) {
     ...[-.28, .28].flatMap(x => [-.95, .72].map(z => box(.06, .27, .06, x, .13, z, '#6e665a')))]), m, mid];
   const posts = [-1.5, 1.5].flatMap(x => [-1.2, 1.2].map(z => box(.09, 2.4, .09, x, 1.2, z, '#8a6a4a')));
   K.r_pergola = [merge([...posts, ...[-1.2, 1.2].map(z => box(3.3, .12, .08, 0, 2.42, z, '#8a6a4a')), ...Array.from({ length: 7 }, (_, i) => box(.07, .07, 2.65, -1.5 + i * .5, 2.52, 0, '#9c7a56'))]), m, big];
-  K.r_vine = [merge(Array.from({ length: 90 }, (_, i) => { const a = hash(i, 1), c = hash(i, 2); return tuft((i < 8 ? -1.5 : a * 3.2 - 1.6), 2.55 + hash(i, 3) * .16 - (i < 8 ? i * .24 : 0), i < 8 ? -1.2 : c * 2.4 - 1.2, .09 + hash(i, 4) * .11, i % 3 ? '#52703a' : '#6f8a3e', .45); })), m, big];
+  K.r_vine = [merge(Array.from({ length: 48 }, (_, i) => { const a = hash(i, 1), c = hash(i, 2); return tuft((i < 6 ? -1.5 : a * 3.2 - 1.6), 2.55 + hash(i, 3) * .16 - (i < 6 ? i * .3 : 0), i < 6 ? -1.2 : c * 2.4 - 1.2, .12 + hash(i, 4) * .14, i % 3 ? '#52703a' : '#6f8a3e', .45); })), m, big];
   K.r_bulbs = [merge([pole([-1.5, 2.3, 1.2], [1.5, 2.3, 1.2], .008, '#222'), ...Array.from({ length: 11 }, (_, i) => tuft(-1.4 + i * .28, 2.22, 1.24, .065, '#fff2b0', 1.2))]),
     glows(std(), 'roof-bulbs', 'vColor.r>.6', '4.,2.4,.8'), small];
   const pegged = [[-.75, .55, .6], [-.1, .42, .5], [.55, .75, .48]].map(([x, h, w], i) => box(w, h, .02, x, 1.72 - h / 2, .5, ['#fff', '#e4a58d', '#9fb8d4'][i]));
@@ -86,7 +87,7 @@ export function rooftopKit(K, std) {
   K.r_panel = [merge([box(1.55, .05, 1, 0, 0, 0, '#b9bec2'), box(1.47, .02, .93, 0, .03, 0, '#1f2c48'), box(.02, .025, .93, 0, .035, 0, '#8b95a8')]).rotateX(.55).translate(0, .42, 0),
     std({ roughness: .25, metalness: .4 }), big];
   K.r_chimney = [merge([box(.62, 1.1, .34, 0, .55, 0, '#b4674a'), box(.74, .08, .46, 0, 1.14, 0, '#c9c4b8'), ...[-.16, .16].map(x => tint(new THREE.CylinderGeometry(.08, .09, .3, 6).translate(x, 1.33, 0), '#a55b3f'))]), m, big];
-  K.r_cooler = [merge([box(.85, .62, .36, 0, .37, 0, '#d8d7d0'), tint(new THREE.CircleGeometry(.22, 10).translate(-.14, .38, .185), '#56595a'), ...[-.3, .3].map(x => box(.07, .07, .42, x, .03, 0, '#555'))]), metal, { ...mid, shadow: false }];
+  K.r_cooler = [merge([box(.85, .62, .36, 0, .37, 0, '#d8d7d0'), tint(new THREE.CircleGeometry(.22, 10).translate(-.14, .38, .185), '#56595a'), ...[-.3, .3].map(x => box(.07, .07, .42, x, .03, 0, '#555'))]), metal, mid];
   K.r_dish = [merge([pole([0, 0, 0], [0, .9, 0], .025, '#777'), tint(new THREE.SphereGeometry(.42, 10, 3, 0, 6.3, 0, .9).rotateX(-2.1).translate(0, 1.12, .2), '#e6e4de'), pole([0, .86, 0], [0, 1.02, .42], .012, '#777')]), std({ side: THREE.DoubleSide }), small];
   const pot = (r, high, color = '#b0603e') => tint(new THREE.CylinderGeometry(r, r * .72, high, 8).translate(0, high / 2, 0), color);
   const frond = i => { const a = i * .9, out = .75 + (i % 3) * .12; return [pole([0, 1.55, 0], [Math.cos(a) * out * .55, 1.95 - (i % 2) * .18, Math.sin(a) * out * .55], .02, '#5d7a35'), box(out, .012, .16, out * .55, 0, 0, i % 2 ? '#56753a' : '#6a8a40').rotateZ(-.28 - (i % 2) * .2).rotateY(-a).translate(0, 1.93, 0)]; };
@@ -96,6 +97,6 @@ export function rooftopKit(K, std) {
   const trough = box(1.15, .34, .34, 0, .17, 0, '#8f6b4c');
   K.r_trough = [merge([trough, ...Array.from({ length: 6 }, (_, i) => tuft(-.45 + i * .18, .42 + (i % 3) * .05, (i % 2) * .06 - .03, .15 + (i % 3) * .03, ['#5b7737', '#70894a', '#45602f'][i % 3], 1))]), m, small];
   K.r_blooms = [merge([box(1, .3, .3, 0, .15, 0, '#cfc7b8'), ...Array.from({ length: 5 }, (_, i) => tuft(-.38 + i * .19, .36, 0, .13, '#557033')),
-    ...Array.from({ length: 11 }, (_, i) => tuft(-.45 + i * .09, .46 + (i % 3) * .045, (hash(i, 7) - .5) * .28, .055, ['#c8385a', '#e26a9c', '#d8452f'][i % 3], 1))]), m, small];
+    ...Array.from({ length: 11 }, (_, i) => tuft(-.45 + i * .09, .46 + (i % 3) * .045, (hash(i, 7) - .5) * .28, .06, ['#c8385a', '#e26a9c', '#d8452f'][i % 3], 1))]), m, small];
   K.r_pot = [merge([pot(.22, .34), ...Array.from({ length: 5 }, (_, i) => tuft(Math.cos(i * 1.9) * .13, .47 + i * .06, Math.sin(i * 1.9) * .13, .15, i % 2 ? '#5f7f3b' : '#3f5a2c', 1.1))]), m, small];
 }
