@@ -99,7 +99,7 @@ To correct balconies that are wrong, look with `tools/skin/balconies.py --look D
 
 ## Sources and what is estimated
 
-The grass blades (`src/nature/blades.js`), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
+The grass blades (`src/nature/blades.js`, on all green ground), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
 
 The outlines of the beaches come from [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, ODbL). Their slope into the water is an estimate. `src/nature/beach.js` draws the sand, its wet edge and the waves that run up it.
 
@@ -180,6 +180,10 @@ Trambaix and Trambesòs services use TRAM Barcelona's published GTFS schedules, 
 Bus arrivals now account for dwell time. A departure index limits each timetable refresh to potentially active trips. Vehicles blend speed changes and sample the route ahead and behind their position. Buses beyond the detailed vehicle range use simplified geometry.
 
 The Sant Antoni canopies use the individual municipal footprint IDs around the historic hall. Their clearances and beam spacing are estimates. The open sides allow passage beneath the covers.
+
+## Paving out of the roads
+
+Run `python tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment`, then `python tools/open_roads.py WORK --write` after anything that moves pavement, lanes or tram platforms, then `tools/clear_lanes.py --write`, `tools/build_lamps.py` and `tools/squares.py WORK --write`. It opens every stretch of a proper street where all lanes lie under paving, cuts back short bulges of paving in single lanes, and moves or drops lanes that lie under paving or run into a tram platform. `tests/openRoads.test.mjs` fails when a new stretch is closed; `tests/pavedStreets.json` lists those that are paved on purpose.
 
 ## Auditing pavement against traffic
 

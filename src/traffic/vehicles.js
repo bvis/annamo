@@ -102,6 +102,10 @@ export function kinds(hi) {
   real('highVan',{hood:.93,belt:1.28,tail:.12,van:1});
   real('coupe',{hood:1.25,belt:.87,tail:.58});
   real('estate',{hood:1.02,belt:.89,tail:.14});
+  real('city',{hood:.95,belt:.95,tail:.14});
+  real('saloon',{hood:1.25,belt:.92,tail:.55});
+  real('wagon',{hood:1.25,belt:.92,tail:.12});
+  real('mpv',{hood:.75,belt:1.02,tail:.14});
   const glazing=carPaint({hi,bus:true,rolling:true});
   const articulated=carPaint({hi,bus:'bendy',rolling:true});
   for(const [key,file,material] of [['bus','cityBus',glazing],['bendy','bendy',articulated]]){

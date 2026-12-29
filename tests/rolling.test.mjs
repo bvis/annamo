@@ -17,7 +17,7 @@ test('rolling follows distance, wraps continuously and stops at rest',()=>{
 });
 
 test('both axles turn at each imported car LOD without detaching triangles',()=>{
-  for(const name of ['quatre','alto','deux','fiat5','sedan','q3','tesla','kombi','van','highVan','coupe','estate']){
+  for(const name of ['quatre','alto','deux','fiat5','sedan','q3','tesla','kombi','van','highVan','coupe','estate','city','saloon','wagon','mpv']){
     const model=JSON.parse(readFileSync('public/models/'+name+'.json'));
     for(const [lod,[part]] of model.lods.entries()){
       const source=new THREE.BufferGeometry();
@@ -113,7 +113,7 @@ test('the Fiat keeps its mirrors within its own width',async()=>{
 });
 
 test('new imported traffic has tires reaching the road at every detail level',()=>{
-  for(const name of ['van','highVan','coupe','estate','roadster']){
+  for(const name of ['van','highVan','coupe','estate','roadster','city','saloon','wagon','mpv']){
     const model=JSON.parse(readFileSync('public/models/'+name+'.json'));
     for(const [lod,parts] of model.lods.entries()){
       const bottoms=new Map();

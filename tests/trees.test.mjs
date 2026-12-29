@@ -4,7 +4,7 @@ import { wood, soilBed, rootBed, palmCrown, fanCrown } from '../src/nature/trees
 
 test('tree meshes are indexed, complete and finite at both viewing distances',()=>{
   for(const g of [soilBed(),rootBed(),...[true,false].flatMap(far=>
-    [wood(false,far),wood(true,far),palmCrown(far),fanCrown(far)])]){
+    [wood(false,far),wood(true,far),...['pine','bottle','olive','ombu'].map(k=>wood(k,far)),palmCrown(far),fanCrown(far)])]){
     for(const key of ['position','normal','uv','color']){
       const a=g.getAttribute(key);
       assert.equal(a.count,g.attributes.position.count);

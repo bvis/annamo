@@ -72,3 +72,16 @@ export function compose(b, look, bays, floors, period = -1, rules = FACTS.FRONTS
   }
   return o;
 }
+/** Shades of the blinds let down over a railing: green, wood, sand and faded white, one color a house. */
+export const PERSIANAS = ['#64765c', '#64765c', '#90795a', '#b5a583', '#cbc7b8'];
+/** What a house adds to its front besides its openings: \`rates\` is DRESS in a city's facts.js, the share of houses that have each.
+    surround: a painted band round the openings. sgraffito: a pattern scratched in the plaster, on old houses of plaster only.
+    persiana: the color of the blinds hung over balcony railings, or null. A house read from a photograph is left as it was read. */
+export function dress(b, look, period = -1, rates) {
+  const o = { surround: false, sgraffito: false, persiana: null }, r = k => hash(b, 80 + k);
+  if (!rates || look.known) return o;
+  if (look.old && look.stuff === 0 && r(1) < rates.sgraffito) o.sgraffito = true;
+  if (r(2) < (look.old ? rates.surround : rates.surround / 2)) o.surround = true;
+  if (r(3) < (look.old ? rates.persiana : period === 3 ? rates.persiana / 2 : 0)) o.persiana = pick(PERSIANAS, r(4));
+  return o;
+}
