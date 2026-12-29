@@ -4,7 +4,7 @@ import { RETRO, patches } from '../render/retro.js';
 import { PAVING } from '#city/facts';
 /* Pictures laid over surfaces: scans, drawn ones, their relief and grain. The shared drawing tools and the cities use them too, so nothing here may need what a city draws. */
 export function tex(c, { srgb = true, rep = true, aniso = 8 } = {}) { const t = c.isTexture ? c : new THREE.Texture(c); t.needsUpdate = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
-export function speckle(size, base, amt, n = 0, f = null) { const c = canvas(size), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, size, size); f?.(g, size); const d = g.getImageData(0, 0, size, size); for (let i = 0; i < size * size; i++) { const x = i % size, y = i / size | 0, v = (hash(x, y, n) - .5) * amt + (hash(x >> 2, y >> 2, n) - .5) * amt * .6; for (let k = 0; k < 3; k++) d.data[i * 4 + k] += v; } g.putImageData(d, 0, 0); return c; }
+export function speckle(size, base, amt, n = 0, f = null) { const c = canvas(size), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, size, size); f?.(g, size); const d = g.getImageData(0, 0, size, size); for (let i = 0; i < size * size; i++) { const x = i % size, y = i / size | 0, v = (hash(x, y, n) - .5) * amt + (hash(x >> 2, y >> 2, n) - .5) * amt * .6; for (let k = 0; k < 3; k++) d.data[i * 4 + k] += v; } g.putImageData(d, 0, 0); return RETRO ? patches(c, 4) : c; }
 /** The flower of Barcelona: four round petals and a ring, twenty centimetres a side. */
 export function panot() {
   if (PAVING === 'slabs') return speckle(1024, '#6d6a65', 7, 5, (g, s) => { const n = 4, h = s / 8; // plain stone slabs in courses

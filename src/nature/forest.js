@@ -42,7 +42,7 @@ function wares(hi) {
   const leaves = new THREE.MeshStandardMaterial({ map: photo('foliage'), alphaTest: .42, side: THREE.DoubleSide, roughness: .9, vertexColors: true });
   leaves.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
   leaves.customProgramCacheKey = () => 'forestLeaves';
-  const needles = leaves.clone(); needles.map = photo('needles'); needles.onBeforeCompile = leaves.onBeforeCompile; needles.customProgramCacheKey = leaves.customProgramCacheKey;
+  const needles = leaves.clone(); needles.map = photo('needles'); needles.onBeforeCompile = leaves.onBeforeCompile; leaves.userData.retro = needles.userData.retro = 'crown'; needles.customProgramCacheKey = leaves.customProgramCacheKey;
   const fine = hi && !MOBILE, few = fine ? 1 : .7;
   return {
     crowns: [cards(2.9, 2.6, 48 * few, 2 / Math.sqrt(few)), cards(3.9, 1.3, 40 * few, 2.1 / Math.sqrt(few), 0, .035, .232)], leaves, needles,

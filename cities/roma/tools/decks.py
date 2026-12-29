@@ -1,4 +1,4 @@
-"""What stands above the streets in the east: the viaducts of the Tangenziale and of Tiburtina, with the height of every corner, and the lines of the ancient aqueducts.
+"""What stands above the streets in the east and the south: the viaducts of the Tangenziale and of Tiburtina, those of Via Cristoforo Colombo and by the Magliana, with the height of every corner, and the lines of the ancient aqueducts.
 usage: CITY=roma python cities/roma/tools/decks.py DBT_DIR overture_dir WORK [SQUARES]        after survey.py; writes `decks`, `pillars`, `arcades` and `under` into WORK/river.json, which town.py lists copies next to the city's code, and copies it there itself. With the folder of
 the finished squares it also takes out the streets that run along a viaduct: cars drive on the ground, so there they would cross the tracks and yards below"""
 import sys,os,json,math,shutil,glob,numpy as np,shapely,pyogrio
@@ -6,18 +6,23 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','..','..','tools'))
 import frame as G, heights
+from scipy.spatial import cKDTree
 D,OV,W=sys.argv[1:4]; T=G.TILE; land=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in json.load(open(W+'/plan.json'))['tiles']]); gr=heights.Ground(W+'/heights.npz')
-EAST=land.intersection(box(4300,-800,8800,5600)); c=np.array([G.utm(x,z) for x in(4200,8900) for z in(-900,5700)]); BB=(*c.min(0),*c.max(0))
+EAST=land.intersection(box(4300,-800,8800,5600)); PLACE=unary_union([EAST,land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
+x0,z0,x1,z1=PLACE.bounds; c=np.array([G.utm(x,z) for x in(x0-100,x1+100) for z in(z0-100,z1+100)]); BB=(*c.min(0),*c.max(0))
 polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def layer(n):
     m,_,g,f=pyogrio.raw.read(f'{D}/{n}.shp',bbox=BB); g=shapely.from_wkb(g); return shapely.transform(shapely.force_2d(g),G.loc),g,dict(zip(m['fields'],f))
-V,VR,F=layer('AC_VEI'); lv=F['LIVELLO'].astype(str); low=shapely.STRtree([shapely.make_valid(q) for q,l in zip(V,lv) if l=='0']); decks=[]; pillars=[]
+V,VR,F=layer('AC_VEI'); lv=F['LIVELLO'].astype(str); low=shapely.STRtree([shapely.make_valid(q) for q,l in zip(V,lv) if l=='0']); river=unary_union([shapely.make_valid(q) for q in layer('ASTA_F_ASTA_F_ASU')[0] if q.area>1e6]); decks=[]; pillars=[]
 for q,r,l in zip(V,VR,lv):
-    if l not in('1','2') or not q.intersects(EAST) or q.area<150: continue
-    q=shapely.make_valid(q); under=[low.geometries[k].intersection(q) for k in low.query(q,predicate='intersects')]; share=sum(u.area for u in under)/q.area; k=shapely.get_coordinates(r,include_z=True); xy,h=G.loc(k[:,:2]),k[:,2]
-    if share<.1 and np.ptp(h)<=3: continue   # survey.py makes these roadway
+    if l not in('1','2') or not q.intersects(PLACE) or q.area<150 or q.intersection(river).area>120: continue   # bridges over the river are drawn as such
+    q=shapely.make_valid(q); under=[low.geometries[k].intersection(q) for k in low.query(q,predicate='intersects')]; share=sum(u.area for u in under)/q.area; k=shapely.get_coordinates(r,include_z=True); xy,h=G.loc(k[:,:2]),k[:,2]; level=np.ptp(h)<=3
+    known=h>3
+    if known.any(): h=h[known][cKDTree(xy[known]).query(xy)[1]]
+    if len(h)>8: h=np.where(np.abs(h-(m:=np.median(h[cKDTree(xy).query(xy,k=min(9,len(h)))[1]],1)))<5,h,m)   # single corners lie at the height of the sea, or of the street below
+    if share<.1 and level: continue   # survey.py makes these roadway
     at=lambda x,z:float(h[np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-z))])
-    for p in polys(q.intersection(EAST)):
+    for p in polys(q.intersection(PLACE)):
         p=p.simplify(.35)
         if p.area<100: continue
         rings=[[round(v,1) for x,z in r.coords[:-1] for v in(x,z,at(x,z))] for r in(p.exterior,*p.interiors)]; decks.append(rings)

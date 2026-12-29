@@ -1,5 +1,6 @@
 import { THREE, SPARE, box, merge, rod, tint, ball, hash } from '../shared/util.js';
 import { night } from '../render/night.js';
+import { RETRO } from '../render/retro.js';
 import { terraceFar } from '../street/terrace.js';
 import { cloth } from './patina.js';
 import { LAY } from './facadeSheets.js';
@@ -25,6 +26,7 @@ export function rooftop(site, house) {
       if (hash(b, ui, 93) < .5) things.aer.push([x, h + s.high + 2.3, z, hash(b, ui, 94) * 6, 1]); else things.r_cooler.push([x, h + s.high, z, 0, 1]);
     }
   }
+  if (RETRO) return; // the old look keeps the penthouses and stair houses, without what stands about
   for (const { kind, x, y, z, yaw, scale, color } of plan.items) {
     if (kind === 'tank') things.tanks.push([x, h + .7, z, 0, 1]);
     else if (kind === 'aerial') things.aer.push([x, h + 2.4, z, yaw, 1]);

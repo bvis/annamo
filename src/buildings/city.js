@@ -30,6 +30,8 @@ import { Skins } from './skin.js';
 import { facadeSheets, LAY } from './facadeSheets.js';
 import { tex, photo, plasterBoth, meanOf, railing } from './textures.js';
 import { night } from '../render/night.js';
+import { RETRO } from '../render/retro.js';
+import { plainFront } from '../render/retroShapes.js';
 export { bringDisplays } from './displays.js';
 /** Triangles with walls' coordinates: where on the sheet, which sheet, how many of it to choose from. */
 class Shell {
@@ -85,8 +87,9 @@ function wallColorAlone(q) {
 function facadeMaterial() {
   const s = facadeSheets(), rect = `vec4(${s.rec[LAY.store].toArray().map(v => v.toFixed(4))})`, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.35 });
   m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos};
-  m.customProgramCacheKey = () => 'house front ' + paint.level;
+  m.customProgramCacheKey = () => 'house front ' + paint.level + (RETRO ? ' plain' : '');
   m.onBeforeCompile = q => {
+    if (RETRO) { wallColorAlone(q); return plainFront(q, LAY, night, s.col); }
     if (paint.level === 3) return wallColorAlone(q);
     showRooms(q); showHomes(q);
     q.uniforms.uRoom = { value: new Float32Array(KINDS.map(k => k.room)) };
@@ -237,7 +240,8 @@ function prepare(t) {
     at(x, z) { const k = (x > 200 ? 1 : 0) + (z > 200 ? 2 : 0); return cells.get(k) ?? cells.set(k, new Shell()).get(k); },
     /** Lets a wall stop the wheel. */
     stop(w) { t.solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz]); } };
-  site.known = known(site); site.pics = t.pics = new Skins(t.i, t.j); site.look = dresser(t);
+  site.known = known(site); site.pics = t.pics = RETRO ? { put() {} } : new Skins(t.i, t.j); // no photographs in the old look
+  site.look = dresser(t);
   t.rims = []; t.bays = []; t.lofts = []; // for who walks on the roofs, see blocks.js
   t.roofFolk = []; // who is up there, see people/streetLife.js
   t.lanterns = mountLanterns(t); site.plants = factoriesOf(t);
@@ -269,7 +273,9 @@ function* bring({ t, things, rims, cells, plants, pics }) {
   if (rims.i.length) { const m = new THREE.Mesh(rims.geo(), t.lit(kit.wall, true)); m.receiveShadow = true; t.own(m); t.parapets = m; }
   yield* plants.put(); pics.put(t); putSmallBlocks(t);
   for (const s of cells.values()) { yield; const m = new THREE.Mesh(s.geo(), t.lit(kit.wall, true)); m.castShadow = m.receiveShadow = true; t.own(m); if (SHROUD) t.own(shroud(m)); }
-  for (const k of THINGS) if (things[k].length) { t.many(kit[k], things[k]); yield; }
+  // The old look keeps houses to their walls, floors and roofs.
+  for (const k of RETRO ? ['slab', 'gables', 'tops'] : THINGS) if (things[k].length) { t.many(kit[k], things[k]); yield; }
+  if (RETRO) return;
   rail.forEach(r => (runs[Math.min(12, r[5])] ??= []).push(r.slice(0, 5)));
   for (const [k, l] of Object.entries(runs)) { t.many(kit.rail(+k), l); yield; }
   yield* hangSigns(t, things.signs, night);

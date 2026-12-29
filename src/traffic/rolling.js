@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 // Front/rear [height, longitudinal position] measured on the shipped meshes.
 // Some imports sit a few millimetres above ground or have asymmetric arches.
-const axes={
+export const axes={
   vrx:[[.2949,-.73855],[.31525,.6348]],
   sedan:[[.342,-1.608],[.342,1.307]],
   quatre:[[.32,-1.199],[.32,.954]],

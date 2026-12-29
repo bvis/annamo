@@ -1,3 +1,4 @@
+import { RETRO } from '../render/retro.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { THREE, canvas, merge, tint, rod, box } from '../shared/util.js';
 
@@ -58,9 +59,9 @@ export function cockpit(turn) {
   turn.add(dash);
   dash.position.set(0, .805, .345);
   dash.rotation.x = -.99;
-  add(dash, new RoundedBoxGeometry(.145, .092, .029, 3, .011).translate(0,0,-.015), dark);
+  add(dash, (RETRO ? new THREE.BoxGeometry(.145, .092, .029) : new RoundedBoxGeometry(.145, .092, .029, 3, .011)).translate(0,0,-.015), dark);
   const hardware = [], cables = [];
-  for (const s of [-1,1]) {
+  for (const s of RETRO ? [] : [-1,1]) { // screws, cables and grip rings are too fine for the 1990s
     const x = s * .235;
     for (const y of [-.03,.03]) {
       hardware.push(tint(new THREE.CylinderGeometry(.003,.003,.002,10)
@@ -78,8 +79,8 @@ export function cockpit(turn) {
         .rotateZ(Math.PI/2).translate(s*a,.712,.41));
     }
   }
-  add(turn, merge(cables), dark);
-  add(dash, merge(hardware), alloy);
+  if (cables.length) add(turn, merge(cables), dark);
+  if (hardware.length) add(dash, merge(hardware), alloy);
   const panel = canvas(384,240), ctx = panel.getContext('2d');
   const map = new THREE.CanvasTexture(panel);
   map.colorSpace = THREE.SRGBColorSpace;
