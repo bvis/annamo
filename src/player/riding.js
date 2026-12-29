@@ -8,7 +8,7 @@ import { R as WHEEL } from './scooter.js';
 import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
 
 /** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
-export function makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot, traffic, tiles, solid, ground, weather, sound, say, hour }) {
+export function makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot, traffic, tiles, limit, solid, ground, weather, sound, say, hour }) {
   const { key, touch } = controls;
   let trick = { k: '', t: 0 }, honked = 0, grab = 0, edge = -9;
 
@@ -113,11 +113,12 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pi
   }
   /** Back to where one was if there is no city here. */
   function stayInside(x, z, yaw) {
-    if (tiles.tile(me.x, me.z)) return;
+    const out = !pilot.on && !pilot.ghost && limit.leaves(x, z, me.x, me.z); // tours may follow a street that dips out and back
+    if (!out && tiles.tile(me.x, me.z)) return;
     Object.assign(me, { x, z, v: me.v * .5, lat: 0 });
-    if (tiles.open(x + Math.sin(yaw) * 12, z - Math.cos(yaw) * 12) || trip.time - edge <= 4) return;
+    if (!out && tiles.open(x + Math.sin(yaw) * 12, z - Math.cos(yaw) * 12) || trip.time - edge <= 4) return;
     edge = trip.time;
-    say('The edge of the city', WORDS.edge);
+    say('The city limit', WORDS.edge);
   }
 
   function fall(dt, gy) {
