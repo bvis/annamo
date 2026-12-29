@@ -67,7 +67,7 @@ export const FORMS = {
     clump: (k, n) => { const R = Math.sqrt((k + .5) / n), a = k * fair, low = k % 3 === 2;
       return [ring(3.5 * R, a, 7.5 - 2.4 * R * R - (low ? 1.4 : 0) + .5 * (noise(k, 1) - .5)), low ? .2 : 1 - .5 * R, R]; } },
   // the orange tree: a clipped dark ball, hung with fruit
-  orange: { heart: 4.2, lift: .15, size: .76, clumps: .74, full: true, fruit: 30,
+  orange: { heart: 4.2, lift: .15, size: .76, clumps: .74, full: true, fruit: 130,
     limbs: i => [2.2 + i * .14, ring(.8 + .3 * noise(i), i * fair, 3.4 + .2 * i)],
     clump: (k, n) => { const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .7 + .3 * noise(k, 1);
       return [V(Math.cos(a) * r * 2 * R, 4.3 + y * 1.7 * R, Math.sin(a) * r * 2 * R), y * .5 + .5, R]; } },
@@ -93,10 +93,9 @@ function sheet() {
     done() { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3], ['aHinge', H, 4], ['aBend', B, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I); return g; }
   };
 }
-// the corners and faces of an icosahedron
-const BALL = (() => { const t = (1 + Math.sqrt(5)) / 2;
-  return [[[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => V(...p).normalize()),
-    [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]]; })();
+// the corners and faces of an octahedron: at the size of an orange, smooth light makes it round enough
+const BALL = [[V(1, 0, 0), V(0, 0, 1), V(-1, 0, 0), V(0, 0, -1), V(0, 1, 0), V(0, -1, 0)],
+  [[4, 1, 0], [4, 2, 1], [4, 3, 2], [4, 0, 3], [5, 0, 1], [5, 1, 2], [5, 2, 3], [5, 3, 0]]];
 /** Light falls on a crown as on one round mass with rounder lumps in it. */
 const facing = (p, lump, heart = HEART) => p.clone().sub(heart).setY((p.y - heart.y + 1) * 1.1).normalize().addScaledVector(p.clone().sub(lump), .55).normalize();
 
@@ -170,12 +169,13 @@ export function crown(kind, lobed, hi) {
       for (let v = 0; v < 2; v++) for (let u = 0; u < cols; u++) { const a = start + v * (cols + 1) + u; g.quad(a, a + 1, a + cols + 2, a + cols + 1); }
     }
   });
-  // Oranges: little twenty-sided balls among the outer leaves, moving with their branch. They are wood to the shader, so the
+  // Oranges: many small eight-sided balls among the outer leaves, moving with their branch. They are wood to the shader, so the
   // tree's tint leaves them alone, and they take their color through the white corner of the picture.
   for (let j = 0; j < (form?.fruit ?? 0) * (hi ? 1 : .5); j++) {
-    const e = ends[(j * 7) % ends.length], a = j * fair, y = .9 - 1.7 * noise(j, 11), r = Math.sqrt(1 - y * y);
-    const at = e.at.clone().sub(heart).normalize().multiplyScalar(.55).add(e.at).add(V(Math.cos(a) * r * .5, y * .5, Math.sin(a) * r * .5));
-    const R = (hi ? .18 : .25) * (.85 + .3 * noise(j, 12)), ripe = .7 + .3 * noise(j, 13), bend = [follow(e), e.limb.beat, 1, e.beat];
+    const e = ends[(j * 7) % ends.length], a = j * fair, y = .9 - 1.8 * noise(j, 11), r = Math.sqrt(1 - y * y), out = .35 + .4 * noise(j, 14);
+    const at = e.at.clone().sub(heart).normalize().multiplyScalar(.5).add(e.at).add(V(Math.cos(a) * r * out, y * out, Math.sin(a) * r * out));
+    // about ten centimetres across in the street: an orange, and a little more so that it still shows from the saddle
+    const R = (hi ? .08 : .12) * (.85 + .3 * noise(j, 12)), ripe = .7 + .3 * noise(j, 13), bend = [follow(e), e.limb.beat, 1, e.beat];
     const first = g.n;
     for (const d of BALL[0]) g.add(at.clone().addScaledVector(d, R), d, .993, .014, [ripe * (.8 + .2 * d.y), ripe * (.25 + .09 * d.y), .006], [at.x, at.y, at.z, -1], bend);
     for (const [p, q, s] of BALL[1]) g.tri(first + p, first + q, first + s);

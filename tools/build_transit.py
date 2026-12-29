@@ -1,5 +1,5 @@
 """Rebuild bus paths, timetables and metro access points from operator GTFS.
-Run from the root with a cache directory as the first argument.
+Run from the root with a cache directory as the first argument. With --add, after the map has grown: only add what the game lacks.
 """
 import csv
 import datetime as dt
@@ -31,6 +31,35 @@ def inside(x,z):
 # A station is spelled as the metro lines spell it, whatever capitals a feed uses.
 SPELLED = {s[0].casefold(): s[0] for l in json.loads((world/'subway.json').read_text()) for w in l['ways'] for s in w['stops']}
 
+# Where a feed and the metro lines call one station by different names.
+ALIAS = {'Bellvitge':'Bellvitge Rambla Marina','Av. Carrilet':'Avinguda Carrilet',"L'Hospitalet Av. Carrilet":'Avinguda Carrilet','Can Tries | Gornal':'Can Tries - Gornal'}
+
+def add(old_metro,old,metro,data):
+    """What is new beyond what the game has: the stations it lacked and the buses of paths it lacked. The rest stays as it is, and so do stop names and recordings."""
+    have = {(r[2],r[0],r[1]) for r in old_metro}
+    metro = old_metro+[r for r in metro if (r[2],r[0],r[1]) not in have]
+    paths = {tuple(p):n for n,p in enumerate(old['paths'])}
+    times = {tuple(t):n for n,t in enumerate(old['times'])}
+    patterns = {}
+    known = set(paths)
+    for days,start,pattern,timing in data['trips']:
+        op,number,path,*rest = data['patterns'][pattern]
+        key = tuple(data['paths'][path])
+        if key in known: continue
+        if pattern not in patterns:
+            if key not in paths:
+                paths[key] = len(old['paths'])
+                old['paths'].append(data['paths'][path])
+            patterns[pattern] = len(old['patterns'])
+            old['patterns'].append([op,number,paths[key],*rest])
+        t = tuple(data['times'][timing])
+        if t not in times:
+            times[t] = len(old['times'])
+            old['times'].append(data['times'][timing])
+        old['trips'].append([days,start,patterns[pattern],times[t]])
+    old['trips'].sort(key=lambda t:t[1:])
+    return metro,old
+
 def seconds(hms):
     if not hms: return None
     h,m,s = map(int,hms.split(':'))
@@ -45,7 +74,7 @@ def pack(a):
     flat[1:] -= flat[:-1].copy()
     return flat.flatten().tolist()
 
-def generate(cache):
+def generate(cache,keep=False):
     cache.mkdir(parents=True,exist_ok=True)
     metro = []
     data = dict(paths=[],patterns=[],times=[],services=[],trips=[],dates={})
@@ -95,6 +124,7 @@ def generate(cache):
             if not rail_lines[station] or not inside(x,z0): continue
             name = stops[station]['stop_name'].removeprefix('Barcelona - ')
             name = SPELLED.get(name.casefold(),name)
+            name = ALIAS.get(name,name)
             kind = 'station' if op=='fgc' else 'lift' if 'ascensor' in r['stop_name'].lower() else 'stairs'
             metro.append([round(x,1),round(z0,1),name,sorted(rail_lines[station]),kind])
         if not bus: continue
@@ -154,9 +184,12 @@ def generate(cache):
             data['trips'].append([service[svc],t,patterns[key],timing[offsets],trip if op=='amb' else ''])
         print(op,len(lines),'paths,',len(runs),'trips')
     fit(world,metro)
-    for key,obj in [('metro',metro),('buses',freeze(data))]:
+    data = freeze(data)
+    if keep:
+        metro,data = add(*(json.loads((world/f'{n}.json').read_text()) for n in ('metro','buses')),metro,data)
+    for key,obj in [('metro',metro),('buses',data)]:
         (world/(key+'.json')).write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':'))+'\n')
-    print(len(metro),'metro locations',data['dates'])
+    print(len(metro),'metro locations',len(data['trips']),'trips')
 
 if __name__=='__main__':
-    generate(Path(sys.argv[1]))
+    generate(Path(sys.argv[1]),'--add' in sys.argv)

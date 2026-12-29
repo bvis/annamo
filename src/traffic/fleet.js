@@ -65,8 +65,10 @@ vec4 grille(vec3 p){ // a honeycomb, dark behind
 /* What mud rain leaves: drops dried where they fell, most on what faces the sky, and a splash along the sills. No picture is read for it. */
 const mudSpots = `
 float mudNoise(vec3 p){ p=fract(p*.3183099+vec3(.71,.113,.419)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float mudDrops(vec3 p, float share){ vec3 c=floor(p), f=fract(p)-.5; float h=mudNoise(c); vec3 o=vec3(mudNoise(c+11.),mudNoise(c+23.),mudNoise(c+37.))-.5; float d=length(f-o*.4), r=.22+.26*mudNoise(c+5.);
-  return step(h,share)*(1.-smoothstep(r*.75,r,d))*(.65+.35*smoothstep(r*.3,r*.8,d)); }
+float mudCloud(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(mudNoise(i),mudNoise(i+vec3(1,0,0)),f.x),mix(mudNoise(i+vec3(0,1,0)),mudNoise(i+vec3(1,1,0)),f.x),f.y), mix(mix(mudNoise(i+vec3(0,0,1)),mudNoise(i+vec3(1,0,1)),f.x),mix(mudNoise(i+vec3(0,1,1)),mudNoise(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float mudDrops(vec3 p, float share){ vec3 c=floor(p), f=fract(p)-.5; float h=mudNoise(c); vec3 o=vec3(mudNoise(c+11.),mudNoise(c+23.),mudNoise(c+37.))-.5; float d=length(f-o*.45), r=.14+.3*mudNoise(c+5.);
+  return step(h,share)*(1.-smoothstep(r*.35,r,d))*(.45+.55*mudNoise(c+19.)); }
 `;
 const rgb = c => `vec3(${c.map(v => v.toFixed(4)).join()})`;
 /** `on` lights the lamps (x white, y red); `coat` is the varnish; a taxi has the city's colors on body, doors and boot, and maybe a shield on the front doors. */
@@ -92,15 +94,18 @@ vec4 optic=vec4(0.,0.,0.,1.); if(vM.w*255.>3.5){ optic=vM.w*255.>5.5 ? grille(vP
 float mud=0.;
 if(uMud>0. && vM.w<.001){
   vec3 p=vP+vSeed*9.; float top=smoothstep(.2,.8,normalize(vUp).y), far=smoothstep(.012,.05,length(fwidth(vP)));
-  float share=uMud*mix(.4,.95,top), drops=max(mudDrops(p*13.,share),mudDrops(p*29.+4.,share));
-  drops=mix(drops,share*.45,far);
-  float low=(1.-smoothstep(.35,.85,vP.y+.18*mudNoise(floor(p*11.))*(1.-far)))*(1.-top);
-  mud=clamp(drops*.85+uMud*(.34*top+.5*low),0.,.9);
+  float cloud=mix(mudCloud(p*4.),.5,smoothstep(.06,.25,length(fwidth(vP))));
+  vec3 torn=p+.035*(vec3(mudCloud(p*17.),mudCloud(p*17.+5.),mudCloud(p*17.+9.))-.5)*2.; // no drop dries round
+  float share=uMud*mix(.3,.85,top), drops=max(mudDrops(torn*15.,share),mudDrops(torn*37.+4.,share));
+  drops=mix(drops,share*.25,far);
+  float low=(1.-smoothstep(.3,.95,vP.y+.35*(cloud-.5)))*(1.-top);
+  float runs=(1.-top)*smoothstep(.55,.85,mudCloud(p*vec3(23.,2.2,23.)))*(1.-far); // rivulets down the sides
+  mud=clamp(uMud*((.12+.3*top)*(.4+1.2*cloud)+.55*low+.22*runs)+drops*.6,0.,.88);
   if(abs(vM.y-10./255.)<.003 && vM.x+vM.z<.02) mud*=.55; // wipers and washers have been at the glass
 #ifdef DRIVEN
   mud*=.6;
 #endif
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.19,.085),mud);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.18,.09)*(.85+.3*mud),mud);
 }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(clamp(vM.y,.05,1.),.92,mud);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z; float glazed=step(abs(vM.y-10./255.),.003)*step(vM.x+vM.z+vM.w,.02);'+finish+' metalnessFactor*=1.-mud;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); if(dot(normal,normalize(vViewPosition))<-.12) normal=-normal; vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'float lamp=floor(vM.w*255.+.5), lit=1.; if(lamp>3.5){ lamp-=3.; lit=optic.w; } if(lamp>.5&&lamp<1.5) totalEmissiveRadiance+=vec3(1.,.93,.8)*uOn.x*lit; else if(lamp>1.5&&lamp<2.5) totalEmissiveRadiance+=lit*vec3(1.,.02,.012)*(uOn.y*.8+mod(vSays,2.)*(1.7-uOn.y*.4)); if(lamp>.5&&lamp<2.5&&mod(vSays,8.)>1.5&&(mod(vSays,8.)>=6.||vP.x*(mod(vSays,8.)>3.5?1.:-1.)>.5)) totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(3.4,1.05,.04),uFlash);').replace('#include <lights_physical_fragment>', reflects('glazed')+'\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vM.x*(1.-mud);\n#endif');
     if (!bus) applySeats(q, hi ? 45 : 24);
     if (bus) {

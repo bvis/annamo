@@ -101,6 +101,10 @@ export const STOREY = 3.2;
 export const DRESS = { surround: .38, sgraffito: .2, persiana: .4 };
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */
 export const VOICES = [['ca', 40], ['es', 16], ['en', 4]];
+/** What passers-by say about the weather and about what is around: how many recordings each occasion has (src/sound/remarks.js). */
+export const REMARKS = { drizzle: 4, downpour: 5, shelter: 5, thunder: 3, gust: 3, after: 4, heat: 4, calima: 6, snow: 6, sagrada: 3, batllo: 3, window: 3, lizard: 3 };
+/** Which of those are about one of the SIGHTS. */
+export const SIGHT_REMARKS = { 'Sagrada Família': 'sagrada', 'Casa Batlló': 'batllo' };
 /** What the pavements are laid with (src/buildings/textures.js). WATER would be the color of a river's water (src/nature/water.js). */
 export const PAVING = 'flowers';
 /** The colors of the metro's lines. */

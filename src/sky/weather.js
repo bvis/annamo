@@ -13,6 +13,8 @@ export const KINDS = ['clear', 'rain', 'storm', 'calima', 'snow'];
 const FALLS = { clear: [0, 0], rain: [1, 1], storm: [1, 1], calima: [0, 0], snow: [0, 0] }, MUD = [.4, .35];
 /** In dusty air a mud shower begins after so many seconds, lasts so long and comes back so often. */
 export const SHOWER = { first: 20, lasts: 35, every: 110 };
+/** The kind of weather now, for those who only listen or look. */
+export const today = { kind: 'clear' };
 export class Weather {
   kind = 'clear'; rain = 0; storm = 0; ground = 0; gust = 0; flash = 0; bolt = 0; thunder = 0; calm = false; dust = 0; mud = 0; _spell = 0;
   /** Flakes in the air and snow on the ground, 0 to 1. */
@@ -36,6 +38,7 @@ export class Weather {
     this.share();
   }
   share() {
+    today.kind = this.kind;
     wet.uRain.value = this.rain;
     wet.uWet.value = this.ground;
     wet.uGust.value = this.gust;

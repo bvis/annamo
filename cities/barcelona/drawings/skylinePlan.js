@@ -5,6 +5,11 @@ import { unseen } from './ridgePlan.js';
 export const XEMENEIES = [[6138, -4943], [6184.5, -4985.5], [6224, -5022]];
 /** The turbine hall beside them. */
 export const TURBINES = [[6166.1, -4889.9], [6144.2, -4914.7], [6271, -5032.4], [6293.5, -5008]];
+/** The towers of L'Hospitalet (hospitalet.js). */
+export const PORTA = [-2971.8, 3009.2];
+export const REALIA = { at: [-3000, 2930], slab: [[-2992.5, 2954], [-2982.5, 2915.3], [-3003.8, 2909.8], [-3013.8, 2948.5]], core: [[-3008, 2912], [-3014, 2920], [-3019, 2929], [-3018, 2940], [-3012, 2944], [-3007, 2935], [-3005, 2922]] };
+export const RENAISSANCE = { at: [-3161.7, 2852.2], ring: [[-3174, 2864], [-3149, 2864], [-3149, 2839], [-3174, 2839]] };
+export const HYATT = { mid: [-4382.5, 3995.3], ring: [[-4403, 3984.5], [-4371.5, 4016.5], [-4361, 4006], [-4392.5, 3974]] };
 /** [x, z, within, taller than, number on the city's map] */
 export const GONE = [
   [2386, -2388, 14, 100, 2001865], [2424, -2403, 9, 100, 2001865], // Torre Glòries, and a lift that the map makes as tall
@@ -12,6 +17,7 @@ export const GONE = [
   [2944.7, -527, 38, 100, 4600178], [3028, -634, 26, 100, 3172621], [3007, -448, 14, 15, 20001620], // Hotel Arts, Torre Mapfre, the fish
   [-701, 2072, 30, 0, 8172099], // Palau Sant Jordi
   [-611, 1515, 100, 5, 5115153], // Palau Nacional
+  [...PORTA, 25, 20, 2904082], [...REALIA.at, 28, 20, 3217928], [...RENAISSANCE.at, 24, 20, 7646036], [...HYATT.mid, 30, 20, 5524880], // L'Hospitalet
   [2243, 986.5, 12, 60, 4493784], // Torre de Sant Sebastià
   ...[7105820, 7182473, 2294729].map((id, i) => [...XEMENEIES[i], 14, 10, id]), [6222, -4964, 14, 10, 5583304], [6277, -5016, 6, 10, 5583850],
 ];

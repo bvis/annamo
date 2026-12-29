@@ -106,9 +106,9 @@ for name, seed, pair, hanging in (('ginkgo', 5, lambda: (twig(ginkgo, 46, 7, 9),
         m = mass(t, T - STRIP, hanging)
         if name == 'mulberry' and i: # oranges that show from afar
             d = ImageDraw.Draw(m)
-            for _ in range(24):
+            for _ in range(90):
                 a, r = random.uniform(0, 7), random.uniform(0, 1) ** .5 * 170; x, y = T / 2 + math.cos(a) * r, (T - STRIP) / 2 + math.sin(a) * r
-                d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=(224, 122, 20, 255))
+                d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=(224, 122, 20, 255))
         # a twig picture stands with its stalk at the foot, also of those that hang
         sheet.paste(t, (i * T, 0)); sheet.paste(m, (i * T, T)); sheet.paste(bark((126, 112, 90), (74, 62, 48)), (i * T, 2 * T - STRIP))
     ImageDraw.Draw(sheet).rectangle((2 * T - 14, 2 * T - STRIP, 2 * T, 2 * T), fill=(255, 255, 255, 255))
