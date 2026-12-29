@@ -7,6 +7,8 @@ import { HALL_WALLS, hallFloor, inTurbines } from './turbinesPlan.js';
 import { YARD_WALLS } from './yardPlan.js';
 import { terrace, onTerrace, onVila, VILA_WALLS } from './santadriaPlan.js';
 import { ramp, inRiver } from './riverPlan.js';
+import { pier, PIER_WALLS } from './petroliPlan.js';
+import { jetty, SHORE_WALLS } from './marinaPlan.js';
 import { insidePoints as within } from '../../../src/shared/ring.js';
 /** The Cascada in the Ciutadella: a pool between two arms of steps that climb to the terrace round the arch. Heights over the ground. */
 export const FALLS = { x: 2136.5, z: -882, yaw: 0, terrace: 6.8, ring: [[2109.4, -872], [2109.6, -876], [2122.6, -889.6], [2150.4, -889.5], [2163.6, -876.5], [2163.6, -872], [2150, -872], [2142.9, -879.9], [2128.4, -879.9], [2122.3, -872]],
@@ -42,7 +44,7 @@ export const TNC = { x: 2099.5, z: -1960.1, yaw: Math.PI / 4 };
 const STAIRS = [[-26.5, 0], [-26.5, 5.6], [26.5, 5.6], [26.5, 0]].map(([a, d]) => { const p = frame(TNC, a, d); return [p.x, p.z]; });
 /** What stops a wheel or a foot: [x, z, x, z] in metres. */
 const round = (r, open = []) => r.map((p, i) => [...p, ...r[(i + 1) % r.length]]).filter((_, i) => !open.includes(i));
-export const WALLS = [...HALL_WALLS, ...YARD_WALLS, ...VILA_WALLS, ...FORT_WALLS, ...STORE_WALLS, ...round(SQUARE, [6, 7, 8, 9, 10, 11, 17]), ...round(FALLS.pool), ...round(JAUME_FOOT), ...round(STAIRS, [3]), ...[-1, 1].map(s => { const p = frame(GUELL, s * 14, 0), q = frame(GUELL, s * 14, -9); return [p.x, p.z, q.x, q.z]; }),
+export const WALLS = [...HALL_WALLS, ...YARD_WALLS, ...VILA_WALLS, ...PIER_WALLS, ...SHORE_WALLS, ...FORT_WALLS, ...STORE_WALLS, ...round(SQUARE, [6, 7, 8, 9, 10, 11, 17]), ...round(FALLS.pool), ...round(JAUME_FOOT), ...round(STAIRS, [3]), ...[-1, 1].map(s => { const p = frame(GUELL, s * 14, 0), q = frame(GUELL, s * 14, -9); return [p.x, p.z, q.x, q.z]; }),
   ...FORUM.cores.flatMap(([x, z, a, b]) => round([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const p = frame({ x, z, yaw: Math.PI / 4 }, i * a / 2, j * b / 2); return [p.x, p.z]; })))];
 /** Whoever is under the square, among the columns, stays there. */
 function square(x, z, y) {
@@ -54,7 +56,7 @@ function square(x, z, y) {
 }
 /** Height of the steps in metres above the sea, or -Infinity beside them. */
 export function steps(x, z, y) {
-  const q = Math.max(square(x, z, y), fort(x, z), seafront(x, z), hallFloor(x, z, y), terrace(x, z), ramp(x, z)); if (q > -Infinity) return q;
+  const q = Math.max(square(x, z, y), fort(x, z), seafront(x, z), hallFloor(x, z, y), terrace(x, z), ramp(x, z), pier(x, z, y), jetty(x, z, y)); if (q > -Infinity) return q;
   for (const f of FLIGHTS) {
     const X = x - f.x, Z = z - f.z; if (Math.abs(X) + Math.abs(Z) > f.l * 1.5 + f.w) continue;
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw), a = X * c - Z * s, d = X * s + Z * c;

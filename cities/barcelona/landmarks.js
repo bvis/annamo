@@ -36,7 +36,11 @@ import { turbineHall } from './drawings/xemeneies.js';
 import { mercat } from './drawings/mercat.js';
 import { parish, firstTownHall, townHall, brickCorner } from './drawings/santadria.js';
 import { firaHall, firaWalk, bellvitge, hermitage } from './drawings/hospitalet.js';
+import * as front from './drawings/passeig.js';
+import * as gorg from './drawings/gorg.js';
+import * as south from './drawings/gorgSouth.js';
 import { rocks } from './drawings/seafront.js';
+import { museum, santaMaria, station, vila } from './drawings/badalonaTown.js';
 import { TAKEN, takes } from './drawings/placedPlan.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
@@ -59,6 +63,20 @@ export const LANDMARKS = {
   7695766: { takes: u => u.h > 5, build: casaVicens }, 20000092: { build: cascada, open: true }, 262807: { with: 20000092 },
   6137372: { takes: u => near(-647.9, -3504.8, 9)(u) || near(-665.5, -3488, 8)(u), build: parkGuell },
   1834103: [{ takes: u => u.area > 7000, build: montjuicCastle, open: true }, { takes: u => u.x > 283 && u.z > 1950 && u.z < 2200, build() {}, open: true }], 5609279: [{ takes: u => u.area > 40000, build: olympicStadium }, { build() {} }],
+  // the front of Badalona, from the marina to the pier
+  2916344: { build: front.marinaHotel }, 5644077: { build: front.marinaBlocks }, 8910854: { with: 5644077 }, 4622106: { build: front.westTower }, 5646774: { build: front.eastTower }, 6391123: { build: front.mill },
+  2863331: { build: front.greyRow }, 6779947: { build: front.mauveRow }, 7501405: { build: front.duskRow }, 1952979: { build: front.redHouse }, 6148768: { build: front.banded }, 3420706: { build: front.banded },
+  8409046: { build: front.screens }, 2557499: { build: front.screens }, 4041931: { build: front.screens }, 7510450: { build: front.anisette },
+  // both banks of its canal
+  5453382: { build: gorg.gorgA }, 1437570: { build: gorg.gorgB }, 4394665: { build: gorg.gorgC }, 8530016: { build: gorg.gorgD }, 8245923: { build: gorg.gorgE },
+  7282841: { build: gorg.westA }, 6767392: { build: gorg.westB }, 1401745: { build: gorg.westC }, 565570: { build: gorg.westD }, 2126145: { build: gorg.westE }, 8348894: { build: gorg.westF }, 7185255: { build: gorg.westG },
+  // Badalona from the Tres Xemeneies to the marina: the wholesalers' halls, the flats across the railway, the quay
+  5422836: { build: south.railHalls }, 8039542: { build: south.railHalls }, 5627391: { build: south.railHalls }, 3783853: { build: south.railHalls }, 1739507: { build: south.railHalls }, 1046692: { build: south.midHall },
+  2279431: { build: south.halls }, 8246441: { build: south.halls }, 6404904: { build: south.halls }, 7919013: { build: south.halls }, 449071: { build: south.halls }, 6451048: { build: south.halls }, 5002217: { build: south.halls }, 7434604: { build: south.halls },
+  8100177: { build: south.silverBox }, 6506107: { build: south.redHall }, 2124291: { build: south.rustHall }, 7632191: { build: south.rustHall }, 5060839: { build: south.rustHall }, 2087534: { build: south.rustHall },
+  4958297: { build: south.whiteFlats }, 2824686: { build: south.whiteFlats }, 7277025: { build: south.whiteFlats }, 4160071: { build: south.darkTower }, 488502: { build: south.cubes }, 932979: { build: south.boatShed }, 1540700: { build: south.quayRow },
+  925328: { build: vila }, 810450: { build: station }, 426624: { build: museum }, 1609892: { build: santaMaria },
+  7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },
   7898246: { build: cityHall }, 6824102: { build: generalitat }, 4580161: { build: bishopsBridge, open: true }, 7560200: { build: royalPalace }, 4428565: { build: agatha }, 1206458: { build: lieutenantPalace },

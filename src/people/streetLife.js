@@ -228,6 +228,13 @@ class StreetLife {
     }
   }
 
+  /** Those on the sand look out to sea by day; two together talk. */
+  onSand(t){
+    const hour=this.hour(); if(this.rain>.1 || hour<9 || hour>20.5) return;
+    const full=hour<12?(hour-9)/3:hour>18?(20.5-hour)/2.5:1;
+    for(const p of t.sandFolk??[]) if(hash(p.seed*9973|0,31)<.25+full*.6 && this.away(p.x,p.z)<this.reach) this.person(p.x,p.z,p.yaw,p.i?CHAT:SIT,p.seed,p.i?this.time*.12+p.seed:undefined,p.y);
+  }
+
   /* ---- squares and sights ---- */
   onBenches(t){
     const {ox,oz}=t;
@@ -293,7 +300,7 @@ class StreetLife {
       this.atDoors(t);
       if(rain<.2 && hour>7) this.serving(t);
       if(kioskOpen(hour)) this.atKiosks(t);
-      this.onBenches(t); this.chatting(t); this.onRoofs(t);
+      this.onBenches(t); this.onSand(t); this.chatting(t); this.onRoofs(t);
     }
     this.atTables();
     if(rain<.3) this.atSights();

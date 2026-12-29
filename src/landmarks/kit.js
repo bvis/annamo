@@ -95,7 +95,7 @@ export function patch(m, painted = true, rooms = null) {
   m.customProgramCacheKey = () => 'landmarkGlass' + N;
   return m;
 }
-let solidM = null; const solidMat = () => solidM ??= patch(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), 3, .5, .45), false);
+let solidM = null; export const solidMat = () => solidM ??= patch(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), 3, .5, .45), false);
 
 /** The stretch of a wall as seen from the street: x runs to the right along it, z comes out of it. */
 export const front = (x0, z0, x1, z1) => { const w = Math.hypot(x1 - x0, z1 - z0); return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w, yaw: Math.atan2((z1 - z0) / w, -(x1 - x0) / w) }; };
