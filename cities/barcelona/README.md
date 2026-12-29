@@ -161,6 +161,8 @@ The municipal inventory in `public/world/botany.json` still selects each tree. W
 
 ## Surveyed roofs and fixed views
 
+The citywide [roof survey](../../tools/survey.md#roof-shapes-across-barcelona) fits sloping roofs to the street tiles and produces `roofs.json`. Run it again after changing the footprint data.
+
 The six-sheet pilot adjusts 623 building volumes using [LiDAR Territorial v3r1](https://www.icgc.cat/ca/Geoinformacio-i-mapes/Dades-i-productes/Elevacions/Elevacions-territorial/LiDAR-Territorial), Institut Cartogràfic i Geològic de Catalunya, 2021–2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [survey and benchmark instructions](../../tools/survey.md) for the offline pipeline, filters and five fixed neighbourhood cameras.
 
 ## TRAM and bus service

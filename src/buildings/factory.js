@@ -1,3 +1,4 @@
+import { roofStrips } from './roof.js';
 import * as THREE from 'three';
 import { hash, pick } from '../shared/hash.js';
 import { area, inside, clip, toPoints } from '../shared/ring.js';
@@ -46,7 +47,12 @@ class Factory {
     this.col = pick(brick ? BRICK : CLADDING, r(3)); this.kind = brick ? BRICKS : SHEET; this.roof = pick(ROOF, r(4)); this.door = pick(DOORS, r(5));
     // outlines run so that the way out of a wall from p to q is (dz, -dx)
     this.outline = u.rings.map((ring, k) => { const p = toPoints(ring); if (area(ring) > 0 !== (k === 0)) p.reverse(); return p; });
-    this.turn(); this.strips = this.lay();
+    if (u.roof?.[1] > 0) {
+      const { dx, dz, strips } = roofStrips(this.outline[0], u.roof);
+      Object.assign(this, { dx, dz, ex: dz, ez: -dx, strips, rise: Math.max(...strips.map(s => s[3])) });
+    } else {
+      this.turn(); this.strips = this.lay();
+    }
   }
   luck(k) { return hash(this.b, 71, k); }
   /** Finds the longest wall, which runs along e. The roof rises and falls along d, across it. */
