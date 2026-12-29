@@ -1,6 +1,6 @@
 """Turns the land registry's plots and houses (tools/catastro.py) into what tools/build_world.py takes for a survey, for ground past Barcelona's
 city line, which its 1:1000 map does not show.
-usage: python tools/registry_survey.py plan overture_dir OUT "Sant Adrià de Besòs" [another town ...]     before anything new is in public/world
+usage: python tools/registry_survey.py plan overture_dir OUT "Sant Adrià de Besòs" ["Badalona: Gorg, Progrés" ...]     before anything new is in public/world
        python tools/registry_survey.py survey overture_dir registry_dir OUT
 plan writes OUT/plan.json; survey writes OUT/survey.pkl, OUT/spots/level.json for tools/heights.py and OUT/check.png to look at.
 Nobody publishes the kerbs here. A street's space is what the plots leave free, and the roadway takes its share of that by the kind of street:
@@ -13,9 +13,16 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import frame as G, extend as E
 T=G.TILE; name=lambda r:(r.get('names') or {}).get('primary') or ''; polys=E.polygons
 rows=lambda d,n:json.load(open(f'{d}/{n}.json'))['rows']
+def area(R,what):
+    """The land of a town, or of some of its quarters: "Badalona: Gorg, Progrés"."""
+    town,_,quarters=what.partition(':'); land=[G.geom(r).buffer(0) for r in R if name(r)==town and r.get('subtype')=='locality' and r.get('class')=='land']; assert len(land)==1,town+' is missing from division_area'
+    if not quarters: return land[0]
+    want=[q.strip() for q in quarters.split(',')]; got={name(r):g for r in R if r.get('subtype')=='neighborhood' and name(r) in want and land[0].contains((g:=G.geom(r).buffer(0)).representative_point())}; assert set(got)==set(want),set(want)-set(got)
+    return unary_union(list(got.values())).buffer(1).buffer(-1).intersection(land[0])
 def plan(ov,out,towns):
-    os.makedirs(out,exist_ok=True); R=rows(ov,'division_area'); found=[G.geom(r) for r in R if name(r) in towns and r.get('subtype')=='locality' and r.get('class')=='land']; assert len(found)==len(towns),'a town is missing from division_area'
-    town=unary_union(found); old,had=E.built(); missing=town.difference(old); whole=unary_union([old,town.buffer(.5)]).buffer(1).buffer(-1); land=max(polys(whole),key=lambda p:p.area).simplify(.3); x0,y0,x1,y1=missing.bounds; shapely.prepare(missing)
+    os.makedirs(out,exist_ok=True); R=rows(ov,'division_area'); town=unary_union([area(R,t) for t in towns]); old,had=E.built(); missing=town.difference(old); whole=unary_union([old,town.buffer(.5)]).buffer(1).buffer(-1); land,*far=sorted((p for p in polys(whole) if p.area>1e5),key=lambda p:-p.area)
+    for p in far: land=unary_union([land,p,shapely.shortest_line(land,p).buffer(1)])   # a river parts the ground, and the plan holds one outline
+    land=land.simplify(.3); assert land.geom_type=='Polygon'; x0,y0,x1,y1=missing.bounds; shapely.prepare(missing)
     tiles={(i,j) for i in range(int(x0//T),int(x1//T)+1) for j in range(int(y0//T),int(y1//T)+1) if missing.intersection(box(i*T,j*T,i*T+T,j*T+T)).area>400}
     hoods=[]
     for r in R:
