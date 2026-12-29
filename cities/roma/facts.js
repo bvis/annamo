@@ -54,7 +54,7 @@ export const LOOKS = {
 /** Heard in the street besides what everybody says: voices.json has the words, public/audio/ the recordings. */
 /* A third word names the only occasion for a set: the Roman shouts are for a rider who comes too close. */
 export const VOICES = [['it', 24], ['en', 4], ['rom', 12, 'warn']];
-export const SPOKEN = { Jonio: 'Ionio', 'Tiburtina FS': 'Tiburtina', 'EUR Fermi': 'Eur Fermi', 'EUR Palasport': 'Eur Palasport', 'EUR Magliana': 'Eur Magliana', 'Largo Sette Chiese / Circ.Ne XI': 'Largo Sette Chiese', 'Serenissima / Fl2': 'Serenissima, effe elle due', 'Capannelle / Civ. 217': 'Capannelle, civico duecentodiciassette', 'Capannelle / Civ. 200': 'Capannelle, civico duecento', 'Tovaglieri / Civico 237': 'Tovaglieri, civico duecentotrentasette' };
+export const SPOKEN = { Jonio: 'Ionio', 'Tiburtina FS': 'Tiburtina', 'EUR Fermi': 'Eur Fermi', 'EUR Palasport': 'Eur Palasport', 'EUR Magliana': 'Eur Magliana', 'Largo Sette Chiese / Circ.Ne XI': 'Largo Sette Chiese', 'Serenissima / Fl2': 'Serenissima, effe elle due', 'Capannelle / Civ. 217': 'Capannelle, civico duecentodiciassette', 'Capannelle / Civ. 200': 'Capannelle, civico duecento', 'Tovaglieri / Civico 237': 'Tovaglieri, civico duecentotrentasette', 'Val Cannuta / Conforti 1': 'Val Cannuta, Conforti uno' };
 /** Short forms in the names of stops, and what the voice says for them. The timetable's "S." became San everywhere, also for Santa and Santo. */
 export const SHORT = [
   [/ ?-(?=\p{Ll})/gu, ', '], ['Partigiani, staz\\.Ne', 'Partigiani, Stazione'], ['Staz\\.', 'Stazione'], ['Pta', 'Porta'], ['Pze', 'Piazza'], ['Ss\\.', 'Santi'], [/S\.(?=\p{Lu}\p{Ll})/gu, 'San '], ['Cto', 'Ci Ti O'], ['Metro [aA]', 'Metro A'], ["D Italia", "d'Italia"],
@@ -62,7 +62,8 @@ export const SHORT = [
   ['P\\. ?Istruzione', 'Pubblica Istruzione'], ['Ministero G\\. Giustizia', 'Ministero di Grazia e Giustizia'], ['Bernard\\. Da', 'Bernardino da'], ['F\\.Lli', 'Fratelli'], ['L\\. B\\. Alberti', 'Leon Battista Alberti'],
   ['G\\.Da Procida', 'Giovanni da Procida'], ['Salvi N\\.', 'Nicola Salvi'], ['Doria A\\.', 'Andrea Doria'], ['Garibaldi G\\.', 'Giuseppe Garibaldi'], ['Morosini E\\.', 'Emilio Morosini'], ['Ponzio F\\.', 'Flaminio Ponzio'], ['Betti U\\.', 'Ugo Betti'], [/(?<=\p{L}) \p{Lu}\.(?=$| \/)/gu, ''],
   ['M\\.Llo', 'Maresciallo'], ['XVII', 'Diciassettesima'], ...['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette'].map((n, i) => [`Farnesina ${i + 1}`, `Farnesina ${n}`]),
-  ['XXI', 'Ventuno'], ['XX', 'Venti'], ['VIII', 'ottavo'], ['VII', 'settimo'], ['IV', 'quarto'], ['III', 'terzo'], ['X', 'decimo'],
+  ['XXI', 'Ventuno'], ['XX', 'Venti'], ['XIII', 'tredicesimo'], ['XII', 'dodicesimo'], ['XI', 'undicesimo'], ['VIII', 'ottavo'], ['VII', 'settimo'], ['VI', 'sesto'], ['IV', 'quarto'], ['III', 'terzo'], ['II', 'secondo'], ['X', 'decimo'],
+  ['Nasalli Rocca G\\.B\\.', 'Nasalli Rocca'], ['M\\.Vaticane', 'Mura Vaticane'], ['V\\.Lo', 'Vicolo'],
 ];
 export const STOREY = 3.8, PAVING = 'slabs';
 /** What the water is dyed with: the Tiber is green and brown. */
@@ -112,6 +113,8 @@ export const FINDS = [
   ['Cinecittà Studios', 12.5748, 41.8506, 70], ['Basilica of Don Bosco', 12.5649, 41.8592, 70], ['Aqua Claudia', 12.5622, 41.8448, 90], ['Turtle Lake', 12.5618, 41.8476, 50], ['Casale di Roma Vecchia', 12.5611, 41.8475, 45], ['Villa delle Vignacce', 12.5541, 41.8534, 60],
   ['Piazza dei Consoli', 12.5571, 41.8619, 60], ['Parco di Centocelle', 12.5664, 41.8687, 150], ['Torre di Centocelle', 12.5707, 41.8718, 50], ['Church of the Jubilee', 12.5852, 41.8822, 60], ['Aqua Alexandrina at the Alessandrino', 12.5739, 41.8785, 70], ['Torre Spaccata', 12.5867, 41.8555, 50],
   ['Villa of the Sette Bassi', 12.5760, 41.8375, 90], ['Capannelle', 12.5687, 41.8307, 60], ['Parco Palatucci', 12.5850, 41.8844, 100],
+  ['Villa Doria Pamphilj', 12.4424, 41.8852, 250], ['Casino del Bel Respiro', 12.4505, 41.8878, 80], ['Villa Carpegna', 12.4277, 41.8957, 100], ['Piazza Irnerio', 12.4300, 41.8982, 60],
+  ['Forte Boccea', 12.4175, 41.9021, 90], ['Battistini', 12.4152, 41.9061, 60], ['Valle Aurelia station', 12.4425, 41.9027, 60], ['San Gregorio VII', 12.4501, 41.8981, 50], ['Piazza San Giovanni di Dio', 12.4471, 41.8748, 60], ['Valle dei Casali', 12.4338, 41.8594, 200],
 ];
 /** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat. */
 export const TRADES = [
