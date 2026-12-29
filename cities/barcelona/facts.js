@@ -125,7 +125,7 @@ export const STOREY = 3.2;
 /** The share of houses with a painted band round the windows, sgraffito in the plaster, and blinds over the balconies: src/buildings/fronts.js. */
 export const DRESS = { surround: .38, sgraffito: .2, persiana: .4 };
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */
-export const VOICES = [['ca', 40], ['es', 16], ['en', 4]];
+export const VOICES = [['ca', 40], ['es', 16], ['en', 4], ['bcn', 18, 'warn']];
 /** What passers-by say about the weather and about what is around: how many recordings each occasion has (src/sound/remarks.js). */
 export const REMARKS = { drizzle: 4, downpour: 5, shelter: 5, thunder: 3, gust: 3, after: 4, heat: 4, calima: 6, snow: 6, sagrada: 3, batllo: 3, window: 3, lizard: 3 };
 /** Which of those are about one of the SIGHTS. */
