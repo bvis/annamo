@@ -49,6 +49,9 @@ jobs:
       # once more with Vite and leave the Worker out, so the part of `cf` that is Wrangler's is asked itself.
       - if: github.event.action != 'closed'
         run: npx cf-wrangler build
+        env:
+          # `cf previews deploy` takes only what was built as a preview.
+          CLOUDFLARE_PREVIEW_BUILD: ${{ github.event_name == 'pull_request' }}
 
       - name: Launch check
         if: github.event_name == 'push' && !github.event.repository.private
@@ -63,6 +66,8 @@ jobs:
       - name: Preview
         id: preview
         if: github.event_name == 'pull_request' && github.event.action != 'closed' && env.READY == 'true'
+        # bash, so that a preview that fails fails the job: `tee` would hide it
+        shell: bash
         run: |
           npx cf previews deploy --prebuilt --preview-name "$PREVIEW" | tee preview.log
           echo "url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' preview.log | grep -F "/$PREVIEW-" | head -1)" >> "$GITHUB_OUTPUT"
