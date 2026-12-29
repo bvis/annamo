@@ -7,6 +7,7 @@ import { trait as roll, noise } from '../shared/hash.js';
 import { soil, sow, SOWN_ROWS, DECORATIVE } from './greeneryRules.js';
 import { woodsOf } from './forest.js';
 import { carpet } from './blades.js';
+import { sway } from '../sky/breeze.js';
 import { H, TILE } from '../shared/land.js';
 import { river } from '../shared/river.js';
 import { inPark } from '#city/scenery';
@@ -72,7 +73,9 @@ const soft = m => { m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShad
 let kit = null;
 function wares() {
   const leaves = soft(new THREE.MeshStandardMaterial({ map: photo('foliage'), alphaTest: .42, side: THREE.DoubleSide, roughness: .9, vertexColors: true }));
-  const grass = soft(new THREE.MeshStandardMaterial({ map: blades(), alphaTest: .4, side: THREE.DoubleSide, roughness: .95 }));
+  const grass = sway(new THREE.MeshStandardMaterial({ map: blades(), alphaTest: .4, side: THREE.DoubleSide, roughness: .95 }), 'blade', { more: q => {
+    q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+  } });
   const petals = soft(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }));
   const near = bush(MOBILE ? 26 : 34, .44), far = bush(7, .72, .26, 0), tuft = crossed();
   // a wild bush is two to three times as big, so it takes more and relatively smaller leaves
@@ -89,7 +92,7 @@ function wares() {
 export function* dressParks(t, free = () => true) {
   const paved = (x, z) => t.paved(x, z) && !t.bridged(x, z), woods = woodsOf(t.i, t.j);
   // grass grows right up to a trunk and under a bench; nothing else does
-  const turf = soil({ ...t.W, trees: [], things: {} }, paved, free, woods); yield;
+  const turf = soil({ ...t.W, trees: [], things: {} }, paved, free, woods, true); yield;
   if (turf) carpet(t, turf);
   // a park that the city plants by hand keeps to its own shrubs
   const at = turf && soil(t.W, paved, (x, z) => free(x, z) && !inPark(x + t.ox, z + t.oz), woods);
