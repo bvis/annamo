@@ -6,7 +6,7 @@ import {advance,radiusOf} from '../src/traffic/rolling.js';
 for(const count of [46,90]) test('vehicle variety in '+count+' traffic slots',()=>{
   const models=Array.from({length:count},(_,i)=>movingModel(i)[1]);
   for(const name of ['guardia','ambulance']) assert.equal(models.filter(v=>v===name).length,models.map((_,i)=>i).filter(i=>i%(name==='guardia'?40:60)===(name==='guardia'?6:21)).length);
-  for(const name of ['estate','coupe','courier','adventure','roadster','highVan','chiller','shuttle'])
+  for(const name of ['estate','coupe','courier','adventure','roadster','highVan','chiller','shuttle','city','saloon','wagon','mpv'])
     assert.ok(models.includes(name),name);
   assert.ok(models.every(n=>n&&!/parked/i.test(n)));
 });

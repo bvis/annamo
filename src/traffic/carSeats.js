@@ -27,7 +27,8 @@ export function seat(g, forward) {
 /** Height and distance from the middle of the number plates, front and back, read off the models. */
 export const PLATES = {
   alto: [0.5, 2.098, 0.62, 2.021], coupe: [0.5, 2.386, 0.62, 2.385], deux: [0.5, 1.851, 0.62, 1.92], estate: [0.5, 2.087, 0.62, 2.086], fiat5: [.37, 1.585, .55, 1.52],
-  highVan: [.45, 2.985, .55, 2.985], kombi: [0.5, 2.145, 0.62, 2.046], q3: [0.5, 1.815, 0.62, 1.867], quatre: [.4, 1.845, .4, 1.845], sedan: [0.5, 2.455, 0.62, 2.455], tesla: [0.5, 1.821, 0.62, 1.825], van: [.52, 2.55, .52, 2.55] };
+  highVan: [.45, 2.985, .55, 2.985], kombi: [0.5, 2.145, 0.62, 2.046], q3: [0.5, 1.815, 0.62, 1.867], quatre: [.4, 1.845, .4, 1.845], sedan: [0.5, 2.455, 0.62, 2.455], tesla: [0.5, 1.821, 0.62, 1.825], van: [.52, 2.55, .52, 2.55],
+  city: [.5, 2.018, .6, 2.02], saloon: [.5, 2.298, .6, 2.302], wagon: [.5, 2.32, .6, 2.324], mpv: [.5, 2.174, .6, 2.176] };
 export const PLATE = 3;   // its kind of lamp in `mt`
 /** Two plates; their place on the sheet travels in the color. */
 export function plates(name) {
