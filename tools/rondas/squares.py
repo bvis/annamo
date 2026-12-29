@@ -23,6 +23,7 @@ def tang(m):
         d_=shapely.distance(CT.geometries[i],Point(*m))
         if best is None or d_-SH[i]<best[0]: best=(d_-SH[i],i)
     return best and best[1]
+WHITE=[(np.array([5224.,-4685]),np.array([.837,.546]),17.5,112)]   # bridges with parapets of white concrete: middle, square to its length, half its width, half its length. Pont de Cristòfol de Moura
 cnt=collections.Counter()
 for kind,A,B_,n,y,go,z in E:
     m=(A+B_)/2-n*.05; k=tk(*m)
@@ -40,6 +41,7 @@ for kind,A,B_,n,y,go,z in E:
     elif kind==3: kk=3; lo=y-.3; hi=go+.05
     elif kind==4: kk=4; lo=y; hi=np.maximum(go,y+.3)
     else: kk=6; lo=y; hi=go
+    if kk in(1,2,5) and any(np.hypot(*(m-c))<r and abs((m-c)@u)<v for c,u,v,r in WHITE): kk=10 if kk<5 or y.mean()-go.mean()>.15 else 5; lo=np.minimum(lo,go-.4) if kk==10 and y.mean()-go.mean()<2 else lo   # white from end to end, and no crash barrier
     cnt[kk]+=1; R[k]['w'].append([kk,*[cm(v) for v in (*(A-o),*(B_-o),*lo,*hi)]])
 print('edges',cnt,round(time.time()-T1,1))
 # ---- what is painted, and the barrier down the middle
@@ -71,7 +73,7 @@ def runs(kind,P,y,keep,s0):
         i=e
 for j,w in enumerate(X):
     s=np.array(w['s']); p=w['q']; N=w['N']; hw=w['hws']; ref=h[s]; L=w['L']
-    if w['k']=='lead' and not (np.abs(b['rel'][s])>.02).any(): continue
+    if w['k']=='lead' and not (np.abs(b['rel'][s])>.02).any() or w['t'].get('quiet'): continue
     ok0=np.ones(len(s),bool)
     if w['k']=='lead': ok0=np.abs(b['rel'][s])>.02
     def lane_line(off,kind,hide,thick=None):
@@ -153,7 +155,7 @@ print('signs',ns_,round(time.time()-T1,1))
 # ---- the way for traffic
 files={f:json.load(open(f)) for f in sorted(glob.glob(B0+'[-0-9]*_*.json'))}; TILE={tuple(map(int,k.split('_'))):t for d_ in files.values() for k,t in d_.items()}
 def pts(r,o,k=.1): return np.cumsum(np.array(r,float).reshape(-1,2),0)*k+o
-CL=[LineString(w['q']) for w in X]; surf=[j for j in range(len(X)) if not tunnel[j]]; ST2=STRtree([CL[j] for j in surf]); gone=0; ends_=[]
+CL=[LineString(w['q']) for w in X]; surf=[j for j in range(len(X)) if not tunnel[j] and not X[j]['t'].get('quiet')]; ST2=STRtree([CL[j] for j in surf]); gone=0; ends_=[]
 for k,t in TILE.items():
     o=np.array(k)*400.; keep=[]
     for e in t.get('edges',[]):
@@ -174,6 +176,7 @@ join=collections.Counter();
 for w in X: join.update({w['s'][0],w['s'][-1]})
 street_=set(d['street']); new=0
 for j,w in enumerate(X):
+    if w['t'].get('quiet'): continue   # a deck for trams or walkers: no cars
     s=w['s']; cut=[0]+[i for i in range(1,len(s)-1) if s[i] in join or s[i] in street_]+[len(s)-1]; q=[]
     for a,b_ in zip(cut,cut[1:]):
         l=w['L'][b_]-w['L'][a]; n=max(1,int(np.ceil(l/170))); c_=[a+round((b_-a)*f/n) for f in range(n+1)]; q+=list(zip(c_,c_[1:]))
@@ -256,10 +259,18 @@ for k in sorted(set(R)|set(holes)):
                 if z is None: out.append(q)
                 else: lost[nm]+=1; out+= z if nm=='raised' else [[q[0],p] for p in z] if nm=='green' else [[p,q[1]] for p in z]
             if nm in t: t[nm]=out
+        # a crossing that loses a good part to the road goes whole, and so does a splinter of pavement left at its side
+        band=[(LineString(np.array(q[:4]).reshape(2,2)/10+o).buffer(q[4]/20+.3,cap_style=2),q) for q in t.get('zebra',[])]
+        gone=unary_union([b for b,_ in band if b.intersection(U).area>.25*b.area]); lost['zebra']+=len(band)
+        if 'zebra' in t: t['zebra']=[q for b,q in band if b.intersection(U).area<=.25*b.area]; lost['zebra']-=len(t['zebra'])
+        slim=lambda r:(g:=shapely.make_valid(Polygon(pts(r[0],o)))).area<3 and g.buffer(-.35).is_empty and g.distance(U)<6
+        if 'raised' in t: n=len(t['raised']); t['raised']=[r for r in t['raised'] if len(r[0])<6 or not slim(r)]; lost['splinters']+=n-len(t['raised'])
+    else: gone=Polygon()
     for nm in('marks','stop','bars','cycle'):
         out=[]; mp={}
         for n,q in enumerate(t.get(nm,[])):
             P=pts(q[1:] if nm=='marks' else q,o); l=LineString(P) if len(P)>1 else None
+            if nm=='bars' and l is not None and gone.contains(l.centroid): lost[nm]+=1; continue
             if l is None or not l.intersects(U): mp[n]=len(out); out.append(q); continue
             lost[nm]+=1; g_=l.difference(U)
             for z in ([g_] if g_.geom_type=='LineString' else list(getattr(g_,'geoms',[]))):

@@ -7,7 +7,7 @@ CITY=os.environ.get('CITY') or 'barcelona'; _c=json.load(open(os.path.join(os.pa
 lat0,lon0,MERIDIAN=_c['lat'],_c['lon'],_c['zone']*6-183; TILE=400
 kx=111320*math.cos(math.radians(lat0)); ky=111130
 e0,n0=M.utm(lat0,lon0,MERIDIAN); _u=M.utm(lat0,lon0+4000/kx,MERIDIAN); _v=M.utm(lat0-4000/ky,lon0,MERIDIAN); F=np.array([[_u[0]-e0,_v[0]-e0],[_u[1]-n0,_v[1]-n0]])/4000; J=np.linalg.inv(F)
-loc=lambda a:(np.asarray(a,float).reshape(-1,2)-(e0,n0))@J.T
+loc=lambda a:((np.asarray(a,float).reshape(-1,2)-(e0,n0))@J.T).round(6)   # to the micron: on a Mac equal points came out unequal in their last digits, and rings no longer closed
 utm=lambda x,z:tuple(F@np.array([x,z])+(e0,n0))
 def many(lon,lat):   # the same projection for whole arrays
     a=6378137.;f=1/298.257222101;k0=.9996;e2=f*(2-f);ep=e2/(1-e2);p=np.radians(lat);l=np.radians(np.asarray(lon)-MERIDIAN);s,c=np.sin(p),np.cos(p);N=a/np.sqrt(1-e2*s*s);T=np.tan(p)**2;C=ep*c*c;A=c*l

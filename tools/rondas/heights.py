@@ -17,7 +17,7 @@ BIG=('motorway','trunk','motorway_link','trunk_link')
 T_={tuple(map(int,k.split('_'))) for f in glob.glob(R+'[-0-9]*_*.json') for k in json.load(open(f))}
 def inside_(p,m=90): return any((int((x+a)//400),int((z+b)//400)) in T_ for x,z in p for a in(-m,m) for b in(-m,m))
 W=[w for w in W if inside_(w['p'])]
-import os
+import os; LASER=os.path.exists(S+'ground_stays')   # ways_overture.py
 OVER={28822311, 29379316, 37457945, 82321817, 96807516, 96807534, 96807540, 114729916, 463852822, 464736746, 1021882216}   # bridges of ordinary streets over a road that is not sunk: they need a surface of their own
 def under(t): return t.get('tunnel') in('yes','covered') 
 def num(v,d):
@@ -32,7 +32,7 @@ for w in W:
     if h not in CARS or t.get('tunnel')=='building_passage': continue
     if h in BIG and not city(t): w['k']='way'; main.append(w)
     elif under(t) and h!='living_street': w['k']='way'; main.append(w)
-    elif w['id'] in OVER: w['k']='way'; w['over']=True; main.append(w)
+    elif w['id'] in OVER or w.get('over'): w['k']='way'; w['over']=True; main.append(w)
     elif lay(t)<0 and w['g'].length>25: w['k']='way'; main.append(w)
 # short pieces of ordinary tunnel that are only a street under a house or a square stay as they are, unless they join something longer
 at=collections.defaultdict(list)
@@ -54,7 +54,7 @@ main=[w for w in main if w['id'] not in drop]
 # the streets that lead down to a tunnel's mouth
 reach={}
 for w in main:
-    if w['t']['highway'] in BIG and not under(w['t']): continue
+    if w['t']['highway'] in BIG and not under(w['t']) and not (LASER and 'link' in w['t']['highway'] and lay(w['t'])<0): continue   # where a sunk slip road ends the street is still on its way up
     for n in(w['n'][0],w['n'][-1]): reach[n]=0
 q=sorted(reach)
 while q:
@@ -76,6 +76,30 @@ for w in X:
     l,r=(.9,1.6) if fast else (.7,1.3) if link and n==1 else (.6,.8) if link else (.4,.4); 
     if not w['one']: l=r=.8
     w['sl'],w['sr']=l,r; w['hw']=n*lw/2+(l+r)/2
+if LASER:   # the map lets the street along a cutting overlap the roads down in it: it moves over until it lies beside the wall, or beside a slip road until the two come together
+    cuts=[w for w in X if w['k']=='way' and lay(w['t'])<0 and not under(w['t'])]; CT=STRtree([w['g'] for w in cuts]); by={}; ends=collections.defaultdict(set); [ends[n].add(w['id']) for w in X for n in w['n']]
+    for w in lead:
+        if lay(w['t'])<0 or w['t'].get('bridge') not in(None,'no') or not len(CT.query(w['g'].buffer(20),predicate='intersects')): continue
+        n_,p_=[w['n'][0]],[w['p'][0]]
+        for i,(a,b) in enumerate(zip(w['p'],w['p'][1:])):   # a corner every six metres
+            a,b=np.array(a,float),np.array(b,float); c=max(1,int(np.ceil(np.hypot(*(b-a))/6))); p_+=[(a+(b-a)*k/c).tolist() for k in range(1,c)]+[b.tolist()]; n_+=[('by',w['id'],i,k) for k in range(1,c)]+[w['n'][i+1]]
+        w['n'],w['p']=n_,p_; p=np.array(p_)
+        for i,n in enumerate(n_):
+            u=p[min(i+1,len(p)-1)]-p[max(i-1,0)]; u/=np.hypot(*u)+1e-9; z=p[i].copy(); away=None
+            for c in sorted(CT.query(Point(z).buffer(20),predicate='intersects'),key=lambda c:-cuts[c]['hw']):
+                c=cuts[c]; m=c['g'].project(Point(z)); L_=c['g'].length
+                k=min(L_-1,max(1,m)); e,f,o=(np.array(c['g'].interpolate(k+t).coords[0]) for t in(-1,1,0)); v=(f-e)/2; past=max(0,abs(float((z-o)@v))-1)   # it begins to move a little before the mouth
+                if past>16: continue
+                r=np.array([-v[1],v[0]]); d=float((z-o)@r); go=w['hw']+c['hw']+.3-abs(d); fade=min(1,(16-past)/8)
+                for q,far in((c['n'][0],m),(c['n'][-1],L_-m)):
+                    if q in(n_[0],n_[-1]): fade=min(fade,max(0,(far-25)/35))
+                if abs(u@v)<.95: continue
+                if away is None: away=r*np.sign(d)   # outside the widest of them, and so outside the others
+                go=max(0,go+abs(d)-d*np.sign(away@r)) if go>0 or d*np.sign(away@r)<0 else 0; z=z+away*go*fade
+            if np.hypot(*(z-p[i]))>np.hypot(*by.get(n,(0,0))): by[n]=z-p[i]
+    for w in X:
+        if by.keys()&set(w['n']): w['p']=[(np.array(q,float)+by.get(n,0)).tolist() for n,q in zip(w['n'],w['p'])]; w['g']=LineString(w['p'])
+    print('moved off a cutting',len(by),'corners, most',round(max((np.hypot(*v) for v in by.values()),default=0),1))
 print('ways',len(main),len(lead),round(sum(w['g'].length for w in main)),round(sum(w['g'].length for w in lead)),round(time.time()-t0,1))
 # spot heights
 P=[]
@@ -110,6 +134,7 @@ XX,ZZ=np.meshgrid((np.arange(nx)+x0)*16,(np.arange(nz)+z0)*16); near=np.full(XX.
 print("grid",round(time.time()-t0,1));FU=[f for f,w in zip(foot,X)]; PT=shapely.points(XX,ZZ); near=np.full(PT.size,1e9); wf=STRtree([f for f,w in zip(foot,X) if w['k']=='way']); (qi,_),qd=wf.query_nearest(PT.ravel(),max_distance=140,return_distance=True,all_matches=False); near[qi]=qd; near=near.reshape(XX.shape)
 m=near<130; N=np.full(XX.shape,np.nan); N[m]=LinearNDInterpolator(ix,iv)(XX[m],ZZ[m]); dn=np.full(XX.shape,1e9); dn[m]=cKDTree(ix).query(np.stack([XX[m],ZZ[m]],1))[0]
 N=np.where(np.isnan(N)|(dn>45),OLD,N); smooth=gaussian_filter(N,.75); k=np.clip((90-near)/50,0,1); NEW=OLD*(1-k)+smooth*k; NEW=np.where(OLD<=1.2,np.where(NEW<1.2,OLD,NEW),np.maximum(NEW,1.2)); NEW=np.where(OLD<-1,OLD,NEW)
+if os.path.exists(S+'ground_stays'): NEW=OLD.copy()   # ways_overture.py: that ground was measured without the bridges
 d=NEW-OLD; print('ground moved at',int((np.abs(d)>.5).sum()),'of',int(m.sum()),'grid points; most',d.min().round(1),d.max().round(1))
 def H(x,z,A=NEW):
     x=np.asarray(x,float)/16-x0; z=np.asarray(z,float)/16-z0; i=np.clip(np.floor(x).astype(int),0,nx-2); j=np.clip(np.floor(z).astype(int),0,nz-2); a,b=x-i,z-j; p,q,r,t=A[j,i],A[j,i+1],A[j+1,i],A[j+1,i+1]
@@ -133,9 +158,11 @@ for j,w in enumerate(X):
     if under(w['t']) : continue
     c=IT.geometries[j]; q=[i for i in np.array(STRtree(SP).query(c,predicate='contains')) ] if False else None
 SPT=STRtree(SP); a,b=SPT.query(inn,predicate='contains')
+over_tunnel=set(SPT.query([f for f,w in zip(foot,X) if under(w['t'])],predicate='contains')[1].tolist()) if LASER else set()   # the heights of a tunnel are not those of the street on top
 for j,i in zip(a,b):
     w=X[j]
-    if under(w['t']) or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
+    if under(w['t']) and not os.path.exists(S+'ground_stays') or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
+    if w['k']=='lead' and i in over_tunnel: continue
     s=np.array(w['s']); dd=np.hypot(*(px[s]-xy[i]).T); k=dd.argmin(); I_.append(s[k]); V_.append(v[i]); cnt[j]+=1
 I_=np.array(I_); V_=np.array(V_); print('samples',M,'levels on them',len(I_),round(time.time()-t0,1))
 E3=[]; E2=[]
@@ -186,18 +213,50 @@ sg=[(j,w['s'][i],w['s'][i+1]) for j,w in enumerate(X) for i in range(len(w['s'])
 for j,w in enumerate(X):
     for n in w['s']: own[n].add(j)
 smp=np.array([(j,n) for j,w in enumerate(X) for n in w['s'][1:-1]]); qa,qb=sgT.query(shapely.points(px[smp[:,1]]),predicate='dwithin',distance=22)
-sa,sb=px[SG[qb,1]],px[SG[qb,2]]; P_=px[smp[qa,1]]; ab=sb-sa; tt=((P_-sa)*ab).sum(1)/((ab**2).sum(1)+1e-9); tc=tt.clip(0,1); dd=np.hypot(*(P_-sa-ab*tc[:,None]).T); ok=(dd<HW[smp[qa,0]]+HW[SG[qb,0]]-2.2)&(smp[qa,0]!=SG[qb,0]); 
+sa,sb=px[SG[qb,1]],px[SG[qb,2]]; P_=px[smp[qa,1]]; ab=sb-sa; tt=((P_-sa)*ab).sum(1)/((ab**2).sum(1)+1e-9); tc=tt.clip(0,1); dd=np.hypot(*(P_-sa-ab*tc[:,None]).T); ok=(dd<HW[smp[qa,0]]+HW[SG[qb,0]]-2.2)&(smp[qa,0]!=SG[qb,0])
+BRI=lambda w:w['t'].get('bridge') not in(None,'no')
+if LASER:   # a road does not hold on to the one that crosses over it
+    # the carriageways, the tram and the pavements of one bridge lie on one level, with some metres between their middles that ribbons.py closes
+    LV=np.array([lay(w['t']) for w in X]); QU=np.array([bool(w['t'].get('quiet')) for w in X]); BR=np.array([BRI(w) for w in X]); W_=np.array([px[w['s'][-1]]-px[w['s'][0]] for w in X]); W_=W_/(np.hypot(*W_.T)+1e-9)[:,None]; i_,j_=smp[qa,0],SG[qb,0]
+    MV=np.array([np.median(V_[np.isin(I_,w['s'])]) if cnt[j]>2 else np.nan for j,w in enumerate(X)]); apart=np.abs(MV[i_]-MV[j_])>.8   # unless the survey has one of them on a height of its own, as a walkway that rises over the cars
+    for j in {*i_[apart&BR[i_]&BR[j_]&QU[i_]&(LV[i_]==LV[j_])&(np.abs((W_[i_]*W_[j_]).sum(1))>.985)&(dd<HW[i_]+HW[j_]+6)&~QU[j_]].tolist()}: X[j]['apart']=True
+    AP={n for w in X if w.get('apart') for n in(w['n'][0],w['n'][-1])}
+    for w in X:
+        if w['k']=='lead' and w['t'].get('foot') and {w['n'][0],w['n'][-1]}&AP: w['apart']=True   # and so are its ends on land
+    LD=np.array([w['k']=='lead' for w in X]); AX=np.array([bool(w.get('apart')) for w in X]); ok|=~apart&~AX[i_]&~AX[j_]&(BR[i_]&BR[j_]|LD[i_]&LD[j_])&(QU[i_]|QU[j_])&(LV[i_]==LV[j_])&(i_!=j_)&(np.abs((W_[i_]*W_[j_]).sum(1))>.985)&(dd<HW[i_]+HW[j_]+5)
+    def foot_of(i,j):   # a street that passes the very foot of a bridge crosses it on the level
+        if (X[j] if BR[i] else X[i])['k']!='lead': return False
+        g_=X[i if BR[i] else j]['g']; p=X[i]['g'].intersection(X[j]['g']).representative_point(); return min(p.distance(Point(g_.coords[k])) for k in(0,-1))<12
+    far={(i,j) for i,j in {*zip(smp[qa[ok],0].tolist(),SG[qb[ok],0].tolist())} if not set(X[i]['n'])&set(X[j]['n']) and lay(X[i]['t'])!=lay(X[j]['t']) and X[i]['g'].crosses(X[j]['g']) and not foot_of(i,j)}
+    ok&=np.array([(i,j) not in far for i,j in zip(smp[qa,0].tolist(),SG[qb,0].tolist())])
+    # nor does the street along the edge of a cutting go down with the road in it, though the map lets the two overlap
+    CUT=np.array([w['k']=='way' and lay(w['t'])<0 for w in X]); EDGE=np.array([w['k']=='lead' and lay(w['t'])>=0 and not BRI(w) for w in X]); ok&=~(EDGE[i_]&CUT[j_]|CUT[i_]&EDGE[j_])
+
 o=np.lexsort((dd,SG[qb,0],qa)); o=o[ok[o]]; key=qa[o]*10000+SG[qb[o],0]; _,f_=np.unique(key,return_index=True); o=o[f_]; PN,PA,PB,PTT=smp[qa[o],1],SG[qb[o],1],SG[qb[o],2],tc[o]; print('samples beside another road',len(PN))
+TW=np.where(LASER&(dd[o]<HW[smp[qa[o],0]]+HW[SG[qb[o],0]]-3),30.,4.)   # two that lie on top of one another are one
 CP=L2(np.r_[(np.arange(len(PN)),)*3].ravel(),np.r_[PN,PA,PB],np.r_[np.ones(len(PN)),PTT-1,-PTT],len(PN)); wp=np.zeros(len(PN))
+# where one road crosses over another there is room for a lorry between them
+K_=[]; KW=[]
+if LASER:
+    for a,b in zip(*sgT.query(sgT.geometries,predicate='crosses')):
+        i,j=SG[a,0],SG[b,0]
+        if lay(X[i]['t'])<=lay(X[j]['t']) or not BRI(X[i]) or X[j]['k']=='lead' or set(X[i]['n'])&set(X[j]['n']): continue
+        p=sgT.geometries[a].intersection(sgT.geometries[b]); f=[sgT.geometries[k].project(p,normalized=True) for k in(a,b)]; K_.append((SG[a,1],SG[a,2],SG[b,1],SG[b,2],*f)); KW.append((i,j))
+    print('crossings',len(K_))
+KN=np.array(K_).reshape(-1,6); r_=np.arange(len(KN)); CK=L2(np.r_[r_,r_,r_,r_],KN[:,:4].T.ravel().astype(int),np.r_[1-KN[:,4],KN[:,4],KN[:,5]-1,-KN[:,5]],len(KN)); wk=np.zeros(len(KN)); ROOM=5.8; fair=np.ones(len(KN))
+on_foot=np.array([bool(w['t'].get('foot')) for w in X for _ in w['s'][1:]])   # in the order of E2
 for it in range(20):
-    if it>=4: wp=np.where(np.abs(CP@h)<3.2,4.,0.)
+    if it>=4: wp=np.where(np.abs(CP@h)<3.2,TW,0.)
     A=(O.T@sp.diags(w1)@O)+C3.T@C3*60+Id*0; A=A+sp.diags(weak*(~tn)+pins+deepw+pull); rhs=O.T@(w1*V_)+(weak*(~tn)+pins)*g+deepw*(g-CLEAR)+pull*(g-CLEAR-.3)
-    A=A+C2.T@sp.diags(gr)@C2; cap=np.where(ld[a2]|ld[b2]|tn[a2],.08,.065); rhs=rhs+C2.T@(gr*np.sign(C2@h)*cap)
-    A=A+C2.T@C2*1e-3+CP.T@sp.diags(wp)@CP; h=sl.spsolve(A.tocsc(),rhs)
+    A=A+C2.T@sp.diags(gr)@C2; cap=np.where(on_foot,.16,np.where(ld[a2]|ld[b2]|tn[a2],.08,.065)); rhs=rhs+C2.T@(gr*np.sign(C2@h)*cap)
+    A=A+C2.T@C2*1e-3+CP.T@sp.diags(wp)@CP; A=A+CK.T@sp.diags(wk)@CK; rhs=rhs+CK.T@(wk*ROOM); h=sl.spsolve(A.tocsc(),rhs); wk=np.where(CK@h<ROOM+.02,20.,wk*.5)*fair
+    if it==9 and len(KN):   # but not at the price of a ramp that nobody could drive up
+        steep={j for j,w in enumerate(X) if (np.abs(np.diff(h[w['s']]))/np.maximum(2,np.hypot(*np.diff(px[w['s']],axis=0).T))).max()>.13}; near_={j for i in steep for n in(X[i]['s'][0],X[i]['s'][-1]) for j in own[n]}|steep
+        fair=np.array([not {i,j}&near_ for i,j in KW],float); wk*=fair; print('crossings without room for a ramp',int((fair==0).sum()))
     e=V_-h[I_]; w1=1/np.maximum(1,np.abs(e)/.35)**1.5; s2=C2@h; gr=np.where(np.abs(s2)>cap,300.,0)+np.where(gr>0,30,0); deepw=np.where(tn&(h>g-CLEAR+.05),2.,deepw*.6)
-e_=np.abs(CP@h)[np.abs(CP@h)<3.2]; print('roads side by side differ by',np.quantile(e_,[.5,.9,.99]).round(2)); print('levels missed: median',np.median(np.abs(e)).round(2),'p90',np.quantile(np.abs(e),.9).round(2),'steepest',np.quantile(np.abs(s2),[.5,.9,.99,1]).round(3),round(time.time()-t0,1))
+print('room over crossings: least',(CK@h).min().round(1) if len(KN) else '-'); e_=np.abs(CP@h)[np.abs(CP@h)<3.2]; print('roads side by side differ by',np.quantile(e_,[.5,.9,.99]).round(2)); print('levels missed: median',np.median(np.abs(e)).round(2),'p90',np.quantile(np.abs(e),.9).round(2),'steepest',np.quantile(np.abs(s2),[.5,.9,.99,1]).round(3),round(time.time()-t0,1))
 for nm,k in(('tunnel',tn),('open',op),('lead',ld),('bridge',br)): print(nm,int(k.sum()),'deck minus ground',np.quantile((h-g)[k],[0,.05,.25,.5,.75,.95,1]).round(1))
-import pickle; pickle.dump(dict(X=[{k:w.get(k) for k in('id','n','t','k','lanes','lw','sl','sr','hw','one','over','s','p')} for w in X],px=px,h=h,g=g,NEW=NEW,OLD=OLD,street=street,E3=E3,tn=tn,ld=ld,br=br,T=T_,reach=reach,nx=nx,nz=nz,x0=x0,z0=z0,OB=[dict(p=w['p'],t=w['t'],id=w['id'],hw=float(o.area/w['g'].length/2)) for w,o in zip(OB,obuf)]),open(S+'a.pkl','wb')); print(round(time.time()-t0,1))
+import pickle; pickle.dump(dict(X=[{k:w.get(k) for k in('id','n','t','k','apart','lanes','lw','sl','sr','hw','one','over','s','p')} for w in X],px=px,h=h,g=g,NEW=NEW,OLD=OLD,street=street,E3=E3,tn=tn,ld=ld,br=br,T=T_,reach=reach,nx=nx,nz=nz,x0=x0,z0=z0,OB=[dict(p=w['p'],t=w['t'],id=w['id'],hw=float(o.area/w['g'].length/2)) for w,o in zip(OB,obuf)]),open(S+'a.pkl','wb')); print(round(time.time()-t0,1))
 
 # ordinary bridges: over a cutting they lie on the ground's own level; over a road that is not sunk they need a deck of their own
 ST_=STRtree([Point(p) for p in px]); lid=[];up=[]
