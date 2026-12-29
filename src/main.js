@@ -85,15 +85,29 @@ function startAt(ride, tiles) {
   if (!tiles.open(me.x, me.z)) Object.assign(me, START);
   return me;
 }
-/** WebGPU gave up: the same ride again with WebGL. */
-function withoutWebGPU(reason, me = {}, hour) {
-  console.warn('WebGPU failed. Returning to WebGL 2.', reason);
-  crash.report('WebGPU', reason);
-  const url = graphicsURL(location.href, false), { x, z, yaw, gy } = me;
+/** Loads the page at `url` anew and goes on with the same ride. */
+function again(url, me = {}, hour) {
+  const { x, z, yaw, gy } = me;
   keepRide({ me: x == null ? undefined : { x, z, yaw, gy }, hour });
   // Where the address says to start would win over the ride that is kept.
   if (window.__game && !BENCH) for (const k of ['at', 't']) url.searchParams.delete(k);
   location.replace(url);
+}
+/** WebGPU gave up: the same ride again with WebGL. */
+function withoutWebGPU(reason, me, hour) {
+  console.warn('WebGPU failed. Returning to WebGL 2.', reason);
+  crash.report('WebGPU', reason);
+  again(graphicsURL(location.href, false), me, hour);
+}
+/** The browser may take the 3D picture away, as a phone short of memory does, and give it back empty. Much of what was on the
+    graphics card is no longer kept here (later.js), so the page loads anew. Listens ahead of three.js (`true`), which would
+    otherwise draw with what is gone and stop the game on an error. */
+function watchPicture(canvas, ride) {
+  canvas.addEventListener('webglcontextlost', () => crash.report('graphics lost', 'the browser took the 3D picture away'));
+  canvas.addEventListener('webglcontextrestored', e => {
+    e.stopImmediatePropagation();
+    again(new URL(location.href), ...ride());
+  }, true);
 }
 function firstWeather() {
   if (Q.has('storm')) return 'storm';
@@ -115,7 +129,7 @@ async function boot(saved = {}) {
   const { renderer, native, view } = drawing;
   if (!renderer) return failed('This browser can’t draw 3D (WebGL 2 is off or missing).');
   ({ recover } = drawing);
-  $('#view').addEventListener('webglcontextlost', () => crash.report('graphics lost', 'the browser took the 3D picture away'));
+  watchPicture($('#view'), () => [window.__game?.restart ?? saved.me, opt.hour]);
   // All that the first view is made of comes at once, together with the map. later.js brings the rest while the city is being built.
   let n=0;
   const gathered=Promise.all([loadSignFonts(),loadModels(),loadPeople(),loadWater(),loadFar(),
