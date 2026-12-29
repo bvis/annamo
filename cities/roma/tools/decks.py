@@ -8,7 +8,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(
 import frame as G, heights
 from scipy.spatial import cKDTree
 D,OV,W=sys.argv[1:4]; T=G.TILE; land=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in json.load(open(W+'/plan.json'))['tiles']]); gr=heights.Ground(W+'/heights.npz')
-EAST=land.intersection(box(4300,-800,8800,5600)); PLACE=unary_union([EAST,land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
+EAST=land.intersection(box(4300,-800,10800,8800)); PLACE=unary_union([EAST,land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
 x0,z0,x1,z1=PLACE.bounds; c=np.array([G.utm(x,z) for x in(x0-100,x1+100) for z in(z0-100,z1+100)]); BB=(*c.min(0),*c.max(0))
 polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def layer(n):
@@ -36,26 +36,30 @@ for q,r,l in zip(V,VR,lv):
                         o=g.representative_point(); best=max(best or (0,0,0),(g.area,o.x,o.y))
                 if best and at(*best[1:])-float(gr(np.array([best[1]]),np.array([best[2]]))[0])>4.5 and all(math.hypot(best[1]-a[0],best[2]-a[1])>13 for a in pillars): pillars.append([round(best[1],1),round(best[2],1),round(at(*best[1:]),1)])
 # ---- aqueducts: OpenStreetMap's walls, and the regional map's outlines of monuments that are long and thin
-arcades=[]; rows=json.load(open(OV+'/infrastructure.json'))['rows']; lines=[]
+arcades=[]; claudia=[]; rows=json.load(open(OV+'/infrastructure.json'))['rows']; lines=[]; high=[]; tops=[]
 for r in rows:
-    if dict(tuple(x) for x in r.get('source_tags') or []).get('historic')=='aqueduct' and 'Line' in r['geometry']['type']: lines.append(G.geom(r))
-for q in layer('MN_MAU_MN_MAU_SUP')[0]:
+    if dict(tuple(x) for x in r.get('source_tags') or []).get('historic')=='aqueduct':
+        g=G.geom(r)
+        if 'Line' in g.geom_type: lines.append(g)
+        elif 'Claudius' in str((r.get('names') or {}).get('primary')) or g.centroid.x>7200: high.append(g)   # OpenStreetMap outlines the Aqua Claudia, which stands three times as high
+for q,tall in[(q,True) for q in high]+[(q,False) for q in layer('MN_MAU_MN_MAU_SUP')[0]]:
     for p in polys(shapely.make_valid(q)):
+        if not tall and any(p.dwithin(h,3) for h in high): continue
         a=p.minimum_rotated_rectangle.exterior.coords; e=sorted(math.dist(a[i],a[i+1]) for i in(0,1))
-        if p.area<20 or 4*math.pi*p.area/p.length**2>.5 or e[1]<9: continue
+        if not tall and (p.area<20 or 4*math.pi*p.area/p.length**2>.5 or e[1]<9): continue
         o=list(p.simplify(.6).exterior.coords)[:-1]; i,j=max(((i,j) for i in range(len(o)) for j in range(i)),key=lambda t:math.dist(o[t[0]],o[t[1]])); A,B=LineString(o[j:i+1]),LineString((o[i:]+o[:j+1])[::-1]); n=max(1,round(A.length/25))
-        lines.append(LineString([tuple((np.array(A.interpolate(t/n,normalized=True).coords[0])+B.interpolate(t/n,normalized=True).coords[0])/2) for t in range(n+1)]))
-hard=unary_union([shapely.make_valid(q).buffer(1.6) for q,l in zip(V,lv) if l=='0' and q.intersects(EAST) and any(q.dwithin(g,4) for g in lines)])
+        (tops if tall else lines).append(LineString([tuple((np.array(A.interpolate(t/n,normalized=True).coords[0])+B.interpolate(t/n,normalized=True).coords[0])/2) for t in range(n+1)]))
+hard=unary_union([shapely.make_valid(q).buffer(1.6) for q,l in zip(V,lv) if l=='0' and q.intersects(EAST) and any(q.dwithin(g,4) for g in lines+tops)])
 P=W+'/river.json'; o=json.load(open(P)); hard=hard.union(unary_union([LineString(np.reshape(l,(-1,2))).buffer(7) for _,l in o['rampart']]))   # the city's walls are drawn already
-for g in lines:
+for g,out in[(g,arcades) for g in lines]+[(g,claudia) for g in tops]:
     g=g.intersection(EAST).difference(hard)
-    arcades+=[[round(v,1) for q in p.simplify(.7).coords for v in q] for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString' and p.length>7]
+    out+=[[round(v,1) for q in p.simplify(.7).coords for v in q] for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString' and p.length>7]
 # ---- the tracks go on below the station at Tiburtina, which spans them all; survey.py ends them at every house
 hall=[shapely.make_valid(q) for q in layer('UN_VOL')[0] if q.area>250 and q.intersects(LineString([(5340,-170),(5520,-420)]).buffer(18))]; hall=unary_union(hall); under=[]
 for r in json.load(open(OV+'/segment.json'))['rows']:
     if r.get('subtype')=='rail' and r.get('class')=='standard_gauge' and not any({'is_tunnel'}&set(f['values']) for f in r.get('rail_flags') or []):
         g=G.geom(r).intersection(hall.buffer(1)); under+=[[round(v,1) for q in p.simplify(.25).coords for v in q] for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString' and p.length>6]
-o.update(decks=decks,pillars=pillars,arcades=arcades,under=under); json.dump(o,open(P,'w'),separators=(',',':')); shutil.copy(P,os.path.join(HERE,'..','river.json')); print('decks',len(decks),'pillars',len(pillars),'tracks under the station',len(under),round(hall.area),'aqueducts',len(arcades),round(sum(LineString(np.reshape(a,(-1,2))).length for a in arcades)),'m')
+o.update(decks=decks,pillars=pillars,arcades=arcades,claudia=claudia,under=under); json.dump(o,open(P,'w'),separators=(',',':')); shutil.copy(P,os.path.join(HERE,'..','river.json')); print('decks',len(decks),'pillars',len(pillars),'tracks under the station',len(under),round(hall.area),'high arches',len(claudia),'aqueducts',len(arcades),round(sum(LineString(np.reshape(a,(-1,2))).length for a in arcades)),'m')
 if len(sys.argv)>4:
     up=unary_union([Polygon(np.reshape(d[0],(-1,3))[:,:2]).buffer(1) for d in decks]); shapely.prepare(up); gone=0
     ring=lambda a,o:np.cumsum(np.reshape(a,(-1,2)),0)/10+o; of=lambda q:[int(k)*T for k in q.split('_')]

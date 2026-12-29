@@ -7,7 +7,7 @@ from shapely.ops import unary_union,substring
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','tools'))
 import frame as G
 D,OV,REL,OUT=sys.argv[1:5]; os.makedirs(OUT,exist_ok=True)
-T=G.TILE; PARTS=[(-10,-10,12,-2),(-3,-2,12,10),(-2,10,8,16),(8,10,14,18),(14,14,18,22),(12,-2,18,10),(14,10,18,14),(18,4,22,10),(18,2,20,4),(-4,16,8,24),(-4,14,-2,16),(-4,24,4,26),(8,18,14,22)]   # in tiles, from and to: the north from Monte Mario to Villa Ada, the old city with its surroundings, Ostiense, the Appia, Via Appia Pignatelli to its end, the east from Tiburtina to the Tuscolano, Centocelle, the EUR with Magliana, Montagnola, Tre Fontane and the towers south of it, Grotta Perfetta
+T=G.TILE; PARTS=[(-10,-10,12,-2),(-3,-2,12,10),(-2,10,8,16),(8,10,14,18),(14,14,18,22),(12,-2,18,10),(14,10,18,14),(18,4,22,10),(18,2,20,4),(-4,16,8,24),(-4,14,-2,16),(-4,24,4,26),(8,18,14,22),(18,10,27,20),(22,6,27,10),(18,20,22,22)]   # in tiles, from and to: the north from Monte Mario to Villa Ada, the old city with its surroundings, Ostiense, the Appia, Via Appia Pignatelli to its end, the east from Tiburtina to the Tuscolano, Centocelle, the EUR with Magliana, Montagnola, Tre Fontane and the towers south of it, Grotta Perfetta, Cinecittà with the Parco degli Acquedotti, Torre Spaccata, the Appia by the Villa dei Quintili
 TILES=[(i,j) for a,b,c,d in PARTS for i in range(a,c) for j in range(b,d)]; land=unary_union([box(*(v*T for v in p)) for p in PARTS]); X0,Z0,X1,Z1=map(int,land.bounds); wide=land.buffer(420,join_style=2)
 c=np.array([G.utm(x,z) for x in(X0-450,X1+450) for z in(Z0-450,Z1+450)]); BB=(*c.min(0),*c.max(0))
 def layer(n):
@@ -35,20 +35,17 @@ print('river zones',[round(p.area) for p in zone],'bridges',len(polys(bridge)),[
 # ---- roadway and what is none though the map says so: parks, squares, the castle's moat
 S=[(r,G.geom(r)) for r in rows('segment') if r.get('subtype')=='road']; car=[g for r,g in S if r.get('class') in('primary','secondary','tertiary','residential','unclassified','trunk','motorway','living_street','service') and not any('is_tunnel' in (f.get('values') or []) for f in r.get('road_flags') or [])]
 CT=shapely.STRtree(car); calm=unary_union([G.geom(r).buffer(0) for r in rows('land_use') if r.get('class') in('pedestrian','plaza','park','garden','dog_park') and 'Polygon' in r['geometry']['type']])
-street=unary_union([V[i] for i in range(len(V)) if vl[i]=='0']+[V[i] for i in bv+rv])
+street=shapely.STRtree([shapely.make_valid(V[i]) for i in [i for i in range(len(V)) if vl[i]=='0']+bv+rv])
 quiet=[]
 for p in polys(calm.intersection(wide)):   # a square that cars cross keeps their way
     c=[car[i] for i in CT.query(p,predicate='intersects')]; q=p.difference(unary_union([l.buffer(4.2,cap_style=2) for l in c])) if c else p; quiet+=[x for x in polys(q.buffer(-2).buffer(2)) if x.area>120]
-quiet=unary_union(quiet) if quiet else Polygon()
-B=unary_union([shapely.make_valid(u) for u in U]); ROAD=street.difference(quiet).difference(B).difference(ZU); ROAD=ROAD.buffer(-.3,join_style=2).buffer(.3,join_style=2)
+quiet=shapely.STRtree([*quiet,*[shapely.make_valid(u) for u in U],*polys(ZU)])
+def roadway(g):   # what is no house, river or quiet ground, one street at a time: the outline of the whole map's at once takes far too long
+    g=shapely.make_valid(g); k=quiet.query(g,predicate='intersects')
+    if len(k): g=shapely.make_valid(g.difference(unary_union([quiet.geometries[i] for i in k])))
+    return g.buffer(-.3,join_style=2).buffer(.3,join_style=2)
 pieces=[]
-cells={}
-def road_by(g):   # the roadway of the whole map is one great outline: a street is cut out of the part of it that lies around
-    a,b,c,d=g.bounds; k=(a//800,b//800); q=box(k[0]*800-5,k[1]*800-5,k[0]*800+1300,k[1]*800+1300)
-    if c>q.bounds[2]-5 or d>q.bounds[3]-5: return ROAD
-    if k not in cells: cells[k]=ROAD.intersection(q)
-    return cells[k]
-for g in [V[i] for i in range(len(V)) if vl[i]=='0']+[V[i] for i in bv+rv]: pieces+=[p for p in polys(shapely.make_valid(g).intersection(road_by(g))) if p.area>1 and p.intersects(wide)]
+for g in street.geometries: pieces+=[p for p in polys(roadway(g)) if p.area>1 and p.intersects(wide)]
 # ---- trees: the map's, and those people have added since
 at=[tuple(p) for p in shapely.get_coordinates(TR)]; tt=shapely.STRtree(shapely.points(at)); PALM=('Phoenix','Washingtonia','Trachycarpus','Chamaerops'); PINE=('Pinus','Cupressus','Cedrus'); kinds=[]; more=0
 for r in rows('land'):
@@ -91,7 +88,7 @@ houses=[h for h in houses if not any(a.buffer(.1).contains(p) for a,_ in h[3] fo
 jets=unary_union([G.geom(r) for r in rows('infrastructure') if r.get('class')=='fountain'])   # the map counts the rims of fountains among the lawns
 green=[p for g,z in zip(GR,GZ) for p in polys(shapely.make_valid(g).difference(ZU)) if p.area>2 and p.intersects(wide) and not(p.area<260 and p.distance(jets)<3)]
 # parks of which the map only draws the outline, such as the Circus Maximus: lawn wherever it has nothing else
-lawns=unary_union([G.geom(r).buffer(0) for r in rows('land_use') if r.get('class') in('park','cemetery') and 'olygon' in r['geometry']['type']]).intersection(wide); known=unary_union([shapely.make_valid(g) for A in(GR,V,P,U) for g in A if g.intersects(lawns)]+[jets.buffer(3),ZU]+[g.buffer(1.5) for r,g in S if g.intersects(lawns)])
+lawns=unary_union([G.geom(r).buffer(0) for r in rows('land_use') if r.get('class') in('park','cemetery') and 'olygon' in r['geometry']['type']]).intersection(wide); shapely.prepare(lawns); known=unary_union([shapely.make_valid(g) for A in(GR,V,P,U) for g in A if lawns.intersects(g)]+[jets.buffer(3),ZU]+[g.buffer(1.5) for r,g in S if lawns.intersects(g)])
 bare=[p for p in polys(lawns.difference(known.buffer(.2)).buffer(-1.5).buffer(1.5)) if p.area>400]; green+=bare; print('lawns by their parks',len(bare),round(sum(p.area for p in bare)))
 inf=rows('infrastructure'); pt=lambda c:[(q.x,q.y) for r in inf if r.get('class')==c for q in[G.geom(r)] if q.geom_type=='Point' and wide.contains(q)]
 # Along the Appia, on Monte Mario, up the river and in the EUR the map draws no fields: what is wide open there, with no road or house near, is taken for grass.
@@ -122,9 +119,9 @@ walk=[]
 for r,g in S:   # where people cross: OpenStreetMap draws each crossing as a line of its own
     if r.get('subclass')=='crosswalk' and g.geom_type=='LineString' and g.intersects(wide): walk.append(g)
 pickle.dump(dict(houses=houses,plot=[p for p in plots if p.intersects(wide)],green=green,road=pieces,river=ZU,tree=at,kinds=kinds,lamp=pt('street_lamp'),bench=pt('bench'),signal=pt('traffic_signals'),walk=walk),open(OUT+'/survey.pkl','wb'))
-print('volumes',len(mass),'buildings',len(E),'houses',len(houses),'roadway',len(pieces),round(ROAD.intersection(land).area),'trees',len(at),'of them from OpenStreetMap',more,'crossings',len(walk),'lamps',len(pt('street_lamp')),'benches',len(pt('bench')),'signals',len(pt('traffic_signals')))
+print('volumes',len(mass),'buildings',len(E),'houses',len(houses),'roadway',len(pieces),round(sum(p.area for p in pieces if p.intersects(land))),'trees',len(at),'of them from OpenStreetMap',more,'crossings',len(walk),'lamps',len(pt('street_lamp')),'benches',len(pt('bench')),'signals',len(pt('traffic_signals')))
 # ---- the plan
-HOODS=('Prati','Borgo','Della Vittoria','Campo Marzio','Ponte','Flaminio','Trionfale','Aurelio','Civitas Vaticana - Città del Vaticano','Trastevere','Regola','Parione','Colonna','Trevi','Pigna',"Sant'Eustachio","Sant'Angelo",'Campitelli','Ripa','Monti','Esquilino','Celio','Ludovisi','Sallustiano','Castro Pretorio','Pinciano','Salario','San Saba','Gianicolense','Testaccio','Ostiense','Portuense','Ardeatino','Appio-Latino','Appio-Pignatelli','Appio Claudio','Torricola','Tuscolano','Prenestino-Labicano','Tiburtino','Nomentano','Parioli','Tor di Quinto','Primavalle','Trieste','Val Melaina','Monte Sacro','Pietralata','Collatino','Prenestino-Centocelle','Don Bosco','Alessandrino','E.U.R.','Giuliano-Dalmata','Fonte Ostiense','Torrino')
+HOODS=('Prati','Borgo','Della Vittoria','Campo Marzio','Ponte','Flaminio','Trionfale','Aurelio','Civitas Vaticana - Città del Vaticano','Trastevere','Regola','Parione','Colonna','Trevi','Pigna',"Sant'Eustachio","Sant'Angelo",'Campitelli','Ripa','Monti','Esquilino','Celio','Ludovisi','Sallustiano','Castro Pretorio','Pinciano','Salario','San Saba','Gianicolense','Testaccio','Ostiense','Portuense','Ardeatino','Appio-Latino','Appio-Pignatelli','Appio Claudio','Torricola','Tuscolano','Prenestino-Labicano','Tiburtino','Nomentano','Parioli','Tor di Quinto','Primavalle','Trieste','Val Melaina','Monte Sacro','Pietralata','Collatino','Prenestino-Centocelle','Don Bosco','Alessandrino','Torre Spaccata','Torre Maura','Capannelle','E.U.R.','Giuliano-Dalmata','Fonte Ostiense','Torrino')
 hoods=[[name(r),r['subtype'],[[round(v,1) for v in p] for p in max(polys(G.geom(r)),key=lambda q:q.area).simplify(3).exterior.coords]] for r in rows('division_area') if name(r) in HOODS and 'olygon' in r['geometry']['type']]
 for h in hoods:
     if h[0].startswith('Civitas'): h[0],h[1]='Città del Vaticano','neighborhood'
