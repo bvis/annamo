@@ -37,6 +37,9 @@ Its error must improve on the flat fit by at least 45% and 10 cm. Uncertain fits
 leave the existing geometry alone. These are geometric estimates. A stepped
 terrace can resemble a slope and a roof with many dormers may have no clear fit.
 
+A town added with `tools/town.sh` is measured alone: give both tools `--plan WORK/plan.json`, and the rest of the
+catalogue stays. Sant Adrià de Besòs needs 12 sheets, 3 GB, and got 1,246 pitched roofs more that way.
+
 The cache's `survey.csv` gives one row per unit. Tile and zero-based unit index
 locate the exact volume. Plot IDs can repeat. Eave and peak are fitted elevations
 in metres in the scan's vertical datum. Pitch is in degrees. The slope axis runs

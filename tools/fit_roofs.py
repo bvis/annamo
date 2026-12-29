@@ -1,4 +1,5 @@
-"""Fit roof planes from ICGC building returns. See roof_points.py for inputs."""
+"""Fit roof planes from ICGC building returns. See roof_points.py for inputs.
+With --plan (plan.json of tools/town.sh) only its squares are measured, and the rest of the catalogue stays."""
 import argparse
 import csv
 from collections import Counter
@@ -184,7 +185,8 @@ def measure(unit,offset,grids,details,unclassified=()):
     core = poly.buffer(-.55,join_style='mitre')
     if core.area<7:
         return 'narrow',0,None,0
-    p = sh.transform(core,lambda a:a@frame.F.T+(frame.e0,frame.n0))
+    # Column by column: a matrix product may round the first and the last corner of a ring differently.
+    p = sh.transform(core,lambda a:np.column_stack([a[:,0]*f[0]+a[:,1]*f[1]+o for f,o in zip(frame.F,(frame.e0,frame.n0))]))
     fallback = any(k in unclassified for k,_ in cells(p.bounds)) if unclassified else False
     details['source'] = 'unclassified_overlap' if fallback else 'building'
     points = samples(p,grids)
@@ -250,13 +252,15 @@ def survey(tiles,grids,writer,unclassified):
             results.setdefault(key,{})[i] = [check,*record]
     return results,counts
 
-def write(results):
+def write(results,only=()):
     rows = {}
     counts = Counter()
     for roofs,stats in results:
         rows.update(roofs)
         counts.update(stats)
     dest = Path('cities/barcelona/roofs.json')
+    if only:
+        rows = {k:v for k,v in json.loads(dest.read_text()).items() if k not in only} | rows
     dest.write_text(json.dumps(rows,sort_keys=True,separators=(',',':'))+'\n')
     print(counts,'catalogue',sum(map(len,rows.values())))
 
@@ -274,15 +278,20 @@ def process(folder,tiles,keys,writer):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cache',type=Path)
-    folder = parser.parse_args().cache
+    parser.add_argument('--plan',type=Path)
+    args = parser.parse_args()
+    folder = args.cache
+    only = {f'{i}_{j}' for i,j in json.loads(args.plan.read_text())['tiles']} if args.plan else ()
     urls = json.loads((folder/'urls.json').read_text())
     if not urls or any(not (folder/(k+'.npy')).exists() for k in urls):
         raise SystemExit('Finish roof_points.py first')
     def run(writer):
         for path in maps():
             tiles = json.loads(path.read_text())
+            if only:
+                tiles = {k:t for k,t in tiles.items() if k in only}
             yield process(folder,tiles,set(required(tiles)) & urls.keys(),writer)
     with (folder/'survey.csv').open('w',newline='') as f:
         writer = csv.writer(f)
         writer.writerow(FIELDS)
-        write(run(writer))
+        write(run(writer),only)

@@ -23,11 +23,13 @@ def maps():
     return sorted(p for p in Path('public/world').glob('*.json')
                   if re.fullmatch(r'-?\d+_-?\d+', p.stem))
 
-def index():
+def index(only=None):
     # One world file covers four 400 m squares.
     squares = []
     for path in maps():
         a, b = map(int, path.stem.split('_'))
+        if only is not None and (a, b) not in only:
+            continue
         corners = np.array(sh.box(a, b, a+1, b+1).exterior.coords)*800
         squares.append(sh.Polygon(corners @ frame.F.T + (frame.e0, frame.n0)))
     region = sh.union_all(squares)
@@ -85,9 +87,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cache',type=Path)
     parser.add_argument('--jobs',type=int,default=3)
+    parser.add_argument('--plan',type=Path,help='only the sheets under the squares of this plan.json (tools/town.sh)')
     args = parser.parse_args()
     args.cache.mkdir(parents=True,exist_ok=True)
-    urls = index()
+    urls = index({(i//2,j//2) for i,j in json.loads(args.plan.read_text())['tiles']} if args.plan else None)
     (args.cache/'urls.json').write_text(json.dumps(urls))
     with ProcessPoolExecutor(args.jobs) as pool:
         list(pool.map(fetch,[(args.cache,k,*v) for k,v in urls.items()]))
