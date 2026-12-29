@@ -137,6 +137,9 @@ export async function forCity(id) {
       await packModels(out);
       // Chrome and Edge report a tab that died by themselves, to the address named here.
       if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);
+      /* With this page an address that does not exist is answered without running the Worker's code. Without it every probe of a
+         bot for /xmlrpc.php and the like reaches the code, and Workers Issues takes them for trouble and sends an email. */
+      if(city.site.reports) writeFileSync(join(out,'404.html'),`<!doctype html><meta charset="utf-8"><title>Not found</title><p>Nothing here. <a href="/">${city.facts.GAME}</a>\n`);
       await keepApart(id,out);
       // Built by `cf`, the page is not in dist/, where the previews of cities without a Worker were put (tools/previews.mjs).
       if(home && out!==join(ROOT,outDir(id))) for(const g of await (await import('./previews.mjs')).guests()) {
