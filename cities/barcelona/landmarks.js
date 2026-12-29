@@ -34,6 +34,8 @@ import { STORE, PROW, CANOPY } from './drawings/cortePlan.js';
 import { GONE, gone } from './drawings/skylinePlan.js';
 import { turbineHall } from './drawings/xemeneies.js';
 import { parish, firstTownHall, townHall } from './drawings/santadria.js';
+import * as front from './drawings/passeig.js';
+import * as gorg from './drawings/gorg.js';
 import { rocks } from './drawings/seafront.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
@@ -54,6 +56,13 @@ export const LANDMARKS = {
   7695766: { takes: u => u.h > 5, build: casaVicens }, 20000092: { build: cascada, open: true }, 262807: { with: 20000092 },
   6137372: { takes: u => near(-647.9, -3504.8, 9)(u) || near(-665.5, -3488, 8)(u), build: parkGuell },
   1834103: [{ takes: u => u.area > 7000, build: montjuicCastle, open: true }, { takes: u => u.x > 283 && u.z > 1950 && u.z < 2200, build() {}, open: true }], 5609279: [{ takes: u => u.area > 40000, build: olympicStadium }, { build() {} }],
+  // the front of Badalona, from the marina to the pier
+  2916344: { build: front.marinaHotel }, 5644077: { build: front.marinaBlocks }, 8910854: { with: 5644077 }, 4622106: { build: front.westTower }, 5646774: { build: front.eastTower }, 6391123: { build: front.mill },
+  2863331: { build: front.greyRow }, 6779947: { build: front.mauveRow }, 7501405: { build: front.duskRow }, 1952979: { build: front.redHouse }, 6148768: { build: front.banded }, 3420706: { build: front.banded },
+  8409046: { build: front.screens }, 2557499: { build: front.screens }, 4041931: { build: front.screens }, 7510450: { build: front.anisette },
+  // both banks of its canal
+  5453382: { build: gorg.gorgA }, 1437570: { build: gorg.gorgB }, 4394665: { build: gorg.gorgC }, 8530016: { build: gorg.gorgD }, 8245923: { build: gorg.gorgE },
+  7282841: { build: gorg.westA }, 6767392: { build: gorg.westB }, 1401745: { build: gorg.westC }, 565570: { build: gorg.westD }, 2126145: { build: gorg.westE }, 8348894: { build: gorg.westF }, 7185255: { build: gorg.westG },
   7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },

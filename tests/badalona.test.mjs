@@ -3,7 +3,7 @@ import test from 'node:test';
 import { H, land, lower } from '../src/shared/land.js';
 import { walls } from '../cities/barcelona/drawings/riverPlan.js';
 import { BOATS, LINES, ROCKS, jetty } from '../cities/barcelona/drawings/marinaPlan.js';
-import { pier, PIER } from '../cities/barcelona/drawings/petroliPlan.js';
+import { LANDING, MONKEY, pier, PIER, PIER_WALLS } from '../cities/barcelona/drawings/petroliPlan.js';
 import { world } from './support.mjs';
 
 const harbor = world('harbor.json'); land.load(world('heights.json')); for (const b of Object.values(harbor)) land.split(b);
@@ -22,4 +22,10 @@ test('every jetty can be walked, and no boat lies across one', () => {
 });
 test('the pier runs level from the promenade out over the sea', () => {
   assert.equal(pier(7250, -6522.5), PIER.y); assert.equal(pier(7250, -6500), -Infinity);
+});
+test('one walks up to the pier over the landing, and round the bench of the monkey', () => {
+  const ux = .8434, uz = .5373, h = (s, d = 0) => pier(PIER.a[0] + ux * s - uz * d, PIER.a[1] + uz * s + ux * d);
+  for (let s = LANDING.s0 + .2; s < 20; s += .2) { assert.ok(h(s) > 3.8 && h(s) <= PIER.y, `${s}`); assert.ok(Math.abs(h(s) - h(s + .2)) < .05, `${s}`); }
+  assert.ok(pier(MONKEY.x, MONKEY.z) > -Infinity);
+  assert.equal(PIER_WALLS.filter(([a, b, c, d]) => Math.hypot((a + c) / 2 - MONKEY.x, (b + d) / 2 - MONKEY.z) < 1.7).length, 4);
 });

@@ -5,6 +5,7 @@ import { buildMonumental } from './drawings/monumental.js';
 import { ICONS } from './drawings/icons.js';
 import { skyline as towers } from './drawings/skyline.js';
 import { sepulvedaStreet } from './drawings/sepulvedaStreet.js';
+import { monkey } from './drawings/petroli.js';
 import { collserola } from './drawings/collserola.js';
 import { talaia, avio, wheel, coaster } from './drawings/tibidabo.js';
 import { torreBaro } from './drawings/torrebaro.js';
@@ -50,5 +51,6 @@ export function* street(t, stand) {
 /** What can be made out from all over town. */
 export function skyline(scene) {
   towers(scene);
+  monkey(scene);
   collserola(scene);
 }

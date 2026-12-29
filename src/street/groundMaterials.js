@@ -36,6 +36,17 @@ const lay = (m, scale, turn = 0, more) => {
 /** Lays the stains of concrete over a drawn sheet. */
 const weather = (g, n, much) => { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = much; g.drawImage(IMG.concrete, 0, 0, n, n); };
 /** The promenades by the sea: long slabs of grey stone in courses, no two of one shade. */
+/** A walk of weathered boards beside a beach. */
+function boards() {
+  const n = 512, c = canvas(n), g = c.getContext('2d');
+  for (let r = 0; r < 24; r++) {
+    const y = r * n / 24, v = 134 + hash(r, 71) * 34;
+    g.fillStyle = `rgb(${v},${v * .92},${v * .84})`; g.fillRect(0, y, n, n / 24);
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(48,38,30,${hash(r, i, 72) * .22})`; g.fillRect(hash(r, i, 73) * n - 60, y + hash(r, i, 74) * 18, 60 + hash(r, i, 75) * 180, 1.5); }
+    g.fillStyle = 'rgba(32,25,19,.85)'; g.fillRect(0, y, n, 2.4); g.fillRect(hash(r, 76) * n | 0, y, 2, n / 24);
+  }
+  return tex(c);
+}
 function slabs() {
   const n = 1024, k = n / 6, c = canvas(n), g = c.getContext('2d');
   g.fillStyle = '#8d8f8e'; g.fillRect(0, 0, n, n);
@@ -146,6 +157,7 @@ function materials() {
     smooth: lay(std({ map: tex(IMG.concrete), color: '#a9a8a6', roughness: .82, ...po(1) }), 1 / 5, .7854, damped),
     band: lay(std({ map: tex(IMG.concrete), color: '#77787a', roughness: .8, ...po(2) }), 1 / 5, .7854, damped),
     earth: lay(std({ map: tex(IMG.concrete), color: '#d8c4a0', roughness: 1, ...po(1) }), 1 / 3.4, .4, damped),
+    boards: lay(std({ map: boards(), color: '#ffffff', roughness: .9, ...po(1) }), 1 / 3.4, 1.0056, damped),
     bed: lay(std({ map: photo('grass'), color: '#8f8268', roughness: 1, ...po(2) }), 1 / 2),
     shingle: lay(std({ map: photo('sand'), color: '#9b9f98', roughness: 1, ...po(2) }), 1 / 1.4),
     gravel: lay(std({ map: photo('sand'), color: '#d6c3a4', roughness: 1, ...po(2) }), 1 / 2),
