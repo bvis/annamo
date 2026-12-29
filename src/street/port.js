@@ -5,6 +5,8 @@ import { farGround } from '../nature/forestRules.js';
 import { soilAt } from '../buildings/far.js';
 import * as FACTS from '#city/facts';
 import { bySquare } from '../shared/lists.js';
+import { ship, sail } from './portShips.js';
+import { raiseDetail } from './portDetail.js';
 /* The port: container stacks, cranes, ships and tanks from world/port.json (tools/port.py). None of it is reached, so nothing here is
    solid. Everything is instanced, in squares of CHUNK metres; stacks far off are drawn as one box for some twenty of them. */
 const CHUNK = 500, TIER = 2.6;
@@ -59,39 +61,25 @@ function straddler() {
   parts.push(bar(7, 2.4, 3.6, 0, 21.8, 4, '#e8e8e4'), bar(2.4, .5, 12.4, 0, 14, 4, dark), rod([0, 20, -1], [0, 14, -1], .08, dark, .08, 3), rod([0, 20, 9], [0, 14, 9], .08, dark, .08, 3));
   return merge(parts);
 }
-/** A ship lying along +z, its middle on the water at the origin. kind: 0 containers, 1 tanker, 2 ferry or freighter. */
-function ship(L, B, kind) {
-  const half = B / 2, deck = [9, 5.5, 13][kind], paint = [['#2c3f66', '#23272c', '#7a2a24'], ['#8b2e26', '#2b2e33'], ['#e9eae6', '#1f3a68']][kind], c = paint[Math.floor(hash(L, B, kind) * paint.length)];
-  const hull = (y0, y1, color, k) => {
-    const s = new THREE.Shape([[-half * k, -L / 2], [half * k, -L / 2], [half, -L * .38], [half, L * .32], [half * .66, L * .43], [0, L / 2], [-half * .66, L * .43], [-half, L * .32], [-half, -L * .38]].map(([x, z]) => new THREE.Vector2(x, z)));
-    const g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y1, 0); g.deleteAttribute('uv'); return tint(g, color);
-  };
-  const parts = [hull(-.6, 1.6, '#8a3128', .7), hull(1.6, deck, c, .82)];
-  parts.push(tint(new THREE.PlaneGeometry(B * .84, L * .78).rotateX(-Math.PI / 2).translate(0, deck + .06, -L * .03), kind === 1 ? '#8d4438' : '#6d6e6c'));
-  const aft = -L * (kind ? .37 : .3);
-  if (kind === 2) parts.push(bar(B * .9, 9, L * .62, 0, deck + 4.5, -L * .04, '#f1f1ee'), bar(B * .72, 4, L * .42, 0, deck + 11, 0, '#f1f1ee'), bar(B * .92, 1.2, L * .6, 0, deck + 5, -L * .04, '#27313c'), bar(B * .2, 8, L * .05, 0, deck + 16, -L * .1, c));
-  else {
-    for (let k = 0; k < 4; k++) parts.push(bar(B * .82 - k, 3, L * .055, 0, deck + 1.5 + k * 3.2, aft, '#eceae4'), bar(B * .83 - k, .9, L * .056, 0, deck + 2 + k * 3.2, aft, '#2b343c'));
-    parts.push(bar(B * 1.02, .8, 2.4, 0, deck + 13.2, aft + 2, '#eceae4'), bar(B * .18, 8, L * .025, 0, deck + 16, aft - L * .045, paint[0]));
-    if (kind === 1) { for (const x of [-2, 0, 2]) parts.push(rod([x, deck + 1.2, aft + L * .06], [x, deck + 1.2, L * .38], .45, '#c9c4b6', .45, 5)); parts.push(bar(B * .8, 1.5, 3, 0, deck + 1, 0, '#c9c4b6'), rod([0, deck, L * .1], [0, deck + 12, L * .1], .3, '#c9c4b6', .2, 4)); }
-  }
-  parts.push(rod([0, deck, L * .44], [0, deck + 11, L * .44], .25, '#dddddd', .15, 4));
+/** A tank of radius 1 and height 1: the wall with its bands, the stair winding up it, the rail round the top and a low roof, or a
+    dome for the great tanks of liquefied gas. */
+function tank(sides, dome) {
+  const parts = [tint(new THREE.CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, .5, 0), '#ffffff'), tint(new THREE.CylinderGeometry(1.015, 1.015, .06, sides, 1, true).translate(0, .97, 0), '#b9b7b0'),
+    tint(new THREE.CylinderGeometry(1.012, 1.012, .05, sides, 1, true).translate(0, .06, 0), '#8f8c84'), tint(new THREE.CylinderGeometry(1.008, 1.008, .012, sides, 1, true).translate(0, .5, 0), '#c4c2ba')];
+  parts.push(dome ? tint(new THREE.SphereGeometry(1, sides, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .24, 1).translate(0, 1, 0), '#eceae5') : tint(new THREE.ConeGeometry(1, .09, sides, 1, true).translate(0, 1.045, 0), '#e4e3de'));
+  for (let k = 0; k < 14; k++) { const a = k * .1, y = .03 + k * .07, x = Math.cos(a) * 1.035, z = Math.sin(a) * 1.035; parts.push(tint(new THREE.PlaneGeometry(.11, .035).rotateY(Math.PI / 2 - a).translate(x, y, z), '#6f7276')); }
+  parts.push(tint(new THREE.CylinderGeometry(1.012, 1.012, .012, sides, 1, true).translate(0, 1.06, 0), '#75787c'), box(.12, .08, .12, 0, dome ? 1.25 : 1.1, 0, '#9a9d9f'));
   return merge(parts);
-}
-/** A tank of radius 1 and height 1: the wall, its rim and a low roof. */
-function tank(sides) {
-  return merge([tint(new THREE.CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, .5, 0), '#ffffff'), tint(new THREE.CylinderGeometry(1.015, 1.015, .06, sides, 1, true).translate(0, .97, 0), '#b9b7b0'),
-    tint(new THREE.ConeGeometry(1, .09, sides, 1, true).translate(0, 1.045, 0), '#e4e3de')]);
 }
 export function buildPort(scene, city) {
   const none = { step() {} };
   if (!FACTS.PORT) return none;
   const beyond = farGround(city, H), has = new Set(city.tiles.map(t => t.join()));
   const ground = (x, z) => Math.max(.6, has.has(Math.floor(x / 400) + ',' + Math.floor(z / 400)) ? H(x, z) : beyond(x, z));
-  const group = new THREE.Group(), stacks = [], near = MOBILE ? 450 : 800;
+  const group = new THREE.Group(), stacks = [], seen = [], near = MOBILE ? 450 : 800;
   group.name = 'port'; scene.add(group);
-  let data = null, where = [1e9, 1e9];
-  const pick = (x, z) => { for (const s of stacks) { const d = Math.hypot(Math.max(s.x0 - x, 0, x - s.x0 - CHUNK), Math.max(s.z0 - z, 0, z - s.z0 - CHUNK)), close = d < near; if (s.near) s.near.visible = close; if (s.far) s.far.visible = !close; } };
+  let data = null, detail = null, where = [1e9, 1e9];
+  const pick = (x, z) => { for (const s of seen) { const d = Math.hypot(Math.max(s.x0 - x, 0, x - s.x0 - s.side), Math.max(s.z0 - z, 0, z - s.z0 - s.side)); s.mesh.visible = d >= s.from && d < s.far; } for (const s of stacks) { const d = Math.hypot(Math.max(s.x0 - x, 0, x - s.x0 - CHUNK), Math.max(s.z0 - z, 0, z - s.z0 - CHUNK)), close = d < near; if (s.near) s.near.visible = close; if (s.far) s.far.visible = !close; } };
   function raise(d) {
     const solidColor = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), box1 = crate(), one = stackMaterial(false), lot = stackMaterial(true), cells = [], lumps = [];
     for (const [ang, pu, pv, turn, fx, fz, nv, nu, h] of d.yards) {
@@ -119,7 +107,7 @@ export function buildPort(scene, city) {
     }
     // the ships, and what the container ships carry
     const hulls = [];
-    for (const [x, z, yaw, L, B, kind] of d.ships) {
+    for (const [x, z, yaw, L, B, kind] of [...d.ships, ...detail.ships]) {
       const g = ship(L, B, kind); g.rotateY(yaw); g.translate(x, .3, z); hulls.push(g);
       if (kind) continue;
       const s = Math.sin(yaw), c = Math.cos(yaw), rows = Math.floor(B / 2.8);
@@ -130,7 +118,15 @@ export function buildPort(scene, city) {
         lumps.push([x + s * v, 9.3, z + c * v, yaw + Math.PI / 2, 12.6, tall * TIER - 1, rows * 2.7]);
       }
     }
-    const hullMesh = new THREE.Mesh(merge(hulls), solidColor); hullMesh.name = 'port'; hullMesh.receiveShadow = true; hullMesh.matrixAutoUpdate = false; group.add(hullMesh); hullMesh.updateMatrixWorld(true);
+    for (const list of squares(hulls.map(g => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); return [c.x, 0, c.z, g]; })).values()) {
+      const m = new THREE.Mesh(merge(list.map(r => r[3])), solidColor); m.name = 'port'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); m.updateMatrixWorld(true);
+    }
+    sail(group, solidColor);
+    raiseDetail(group, detail, {
+      many, ground,
+      /** Drawn only while its square, `side` metres wide, lies from `from` to `far` metres away. */
+      near(mesh, rows, far, from = 0, side = CHUNK) { const [x, , z] = rows[0]; seen.push({ mesh, x0: Math.floor(x / side) * side, z0: Math.floor(z / side) * side, side, far, from }); }
+    });
     const fine = squares(cells), coarse = squares(lumps);
     for (const k of new Set([...fine.keys(), ...coarse.keys()])) { const [i, j] = k.split(',').map(Number); stacks.push({ x0: i * CHUNK, z0: j * CHUNK, near: fine.has(k) ? many(group, box1, one, fine.get(k)) : null, far: coarse.has(k) ? many(group, box1, lot, coarse.get(k)) : null }); }
     // cranes: the boom is down where a ship lies under it
@@ -142,11 +138,12 @@ export function buildPort(scene, city) {
     if (busy.length) many(group, gantry(false), solidColor, busy);
     if (idle.length) many(group, gantry(true), solidColor, idle);
     many(group, straddler(), solidColor, d.rtg.map(([x, z, yaw, span]) => [x, ground(x, z), z, yaw, 1, 1, span / 30, hash(x, z) < .5 ? '#d9a62a' : '#c4473a']));
-    const round = tank(MOBILE ? 12 : 18), coats = ['#eeece4', '#eeece4', '#e6e2d6', '#d9dbd9', '#c9ccc8'];
-    for (const rows of squares(d.tanks.map(([x, z, r, h]) => [x, ground(x, z) - .5, z, 0, r, h + .5, r, coats[Math.floor(hash(x, z) * coats.length)]])).values()) many(group, round, solidColor, rows);
+    const sides = MOBILE ? 12 : 18, round = tank(sides), domed = tank(sides, true), coats = ['#eeece4', '#eeece4', '#e6e2d6', '#d9dbd9', '#c9ccc8'];
+    for (const great of [false, true]) for (const rows of squares(d.tanks.filter(t => t[2] > 30 === great).map(([x, z, r, h]) => [x, ground(x, z) - .5, z, hash(z, x) * 6.3, r, h + .5, r, coats[Math.floor(hash(x, z) * coats.length)]])).values()) many(group, great ? domed : round, solidColor, rows);
     where = [1e9, 1e9];
   }
-  fetch(FACTS.PORT).then(r => r.ok ? r.json() : Promise.reject(Error('missing port'))).then(d => { data = d; }).catch(e => console.warn(e.message));
+  const get = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(Error('missing ' + url)));
+  Promise.all([get(FACTS.PORT), get(FACTS.PORT_DETAIL)]).then(([d, more]) => { data = d; detail = more; }).catch(e => console.warn(e.message));
   return {
     group,
     /** Built whole at the first call after the file has come; after that only picks which stacks are drawn finely. */

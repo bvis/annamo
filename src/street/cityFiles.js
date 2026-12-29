@@ -2,6 +2,7 @@ import { setSeafront } from '#city/scenery';
 import { setRiver } from '../shared/river.js';
 import { agesSeen, setAges } from '../buildings/ages.js';
 import { loadIndustry } from '../buildings/factories.js';
+import { setPortGround } from './portGround.js';
 import { setPlaces, setUses } from '../buildings/places.js';
 import { setSeen } from '../buildings/quarters.js';
 import { setTrades } from '../buildings/shops.js';
@@ -28,7 +29,7 @@ export async function loadCity() {
     cityFile('metro.json').catch(() => []), cityFile('subway.json').catch(() => []),
     maybe('places.json', setPlaces), maybe('uses.json', setUses), maybe('ages.json', setAges), maybe('platforms.json', setStands),
     maybe('bus_names.json', d => { busNames = d; }), maybe('tours.json', d => { tours = d; }), maybe('seafront.json', d => { front = d; }), maybe('river.json', d => { river = d; }),
-    loadIndustry()
+    maybe('portground.json', setPortGround), loadIndustry()
   ]);
   land.load(heights);
   if (front) { land.split(front); setSeafront(front); }
