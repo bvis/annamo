@@ -6,8 +6,8 @@ import * as entrypoint from './worker/report.js' with { type: 'cf-worker' };
    Without them the folder goes on the command line:
      npx cf deploy ./dist             from main
      npx cf previews deploy ./dist    from other branches
-   With them wrangler.config.ts names the folder, and the upload is put together first:
-     npx cf-wrangler build && npx cf deploy --prebuilt
+   With them it is left out too, and `cf` builds the page and the Worker's code itself (tools/city.mjs):
+     npx cf deploy
    See "More than one city" in the README. */
 export default defineConfig(async () => {
   const { id, site } = await load(chosen());
