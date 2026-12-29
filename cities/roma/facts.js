@@ -176,5 +176,30 @@ export const GLASS = {
   wash: 'self-service · 8–22', meat: 'manzo · abbacchio · pollo', phones: 'riparazione cellulari', toLet: 'AFFITTASI',
 };
 
-/* How worn each part of town is, for src/buildings/grime.js: more so in Pigneto and Torpignattara, known for what is painted on their walls. By eye. */
-export const GRIT = { base: .45, places: [[5050, 2100, 420, .75], [6250, 3000, 480, .65]] };
+/* How worn each part of town is, for src/buildings/grime.js. */
+export const GRIT = { base: .45, places: [
+  [850, 950, 850, .6], // the old city in the bend of the river
+  [500, -2300, 900, .3], // Flaminio and the Foro Italico
+  [2300, -1500, 1100, .12], // Parioli
+  [3300, -1300, 750, .2], // Trieste and Coppedè
+  [-150, 0, 750, .25], // Prati
+  [-900, 650, 480, .1], // the Vatican and Borgo
+  [1350, 2850, 450, .15], // the Aventine
+  [400, 2150, 480, .9], // Trastevere
+  [800, 3300, 480, .75], // Testaccio
+  [3150, 1350, 650, .9], // Termini and the Esquiline
+  [4150, 1250, 520, 1], // San Lorenzo
+  [900, 4250, 700, .85], // Ostiense
+  [5050, 2100, 420, .75], // Pigneto
+  [6250, 3000, 480, .65], // Torpignattara
+] };
+/** Living statues where visitors walk: x, z, the way they look, the pose and the moment of it at which they froze. Spots by eye. */
+export const STATUES = [
+  [597, 1000, 0, 'umbrella', .3], [602, 1096, 3.1, 'talk', .17], [898, 984, 3.1, 'photo', .1], [850, -213, -.6, 'talk', .31], [1342, 292, -1.57, 'photo', .1],
+  [-420, 680, 0, 'talk', .17], [1700, 1690, -.9, 'umbrella', .3], [1850, 1790, 2.2, 'photo', .1], [2110, 1948, 2.4, 'talk', .31],
+];
+/** Where a hang glider can run downhill, over the slopes of the regional map: x, z and the way to run. */
+export const LAUNCHES = [
+  { name: 'Monte Mario', x: -1105, z: -1607, yaw: 1.77 }, { name: 'Villa Madama', x: -1140, z: -2045, yaw: .79 }, { name: 'Madonnina', x: -1612, z: -2813, yaw: 2.75 },
+  { name: 'Gianicolo', x: -413, z: 1840, yaw: 1.18 }, { name: 'Pincio', x: 1043, z: -327, yaw: 4.32 }, { name: 'Villa Glori', x: 1237, z: -2693, yaw: .98 },
+];

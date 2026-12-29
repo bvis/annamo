@@ -3,6 +3,7 @@
    regional map and OpenStreetMap; ruins, fronts and all their detail are by eye. */
 import { THREE, Sheet, drum, box, rod, tint, flat, largest } from '../../src/landmarks/kit.js';
 import { BRONZE, GRANITE, LEAD, MARBLE, PALE, PINK, TILE, TRAVERTINE, all, church, clad, column, facing, figure, fountain, front, gable, obelisk, once, place, plain, street, tower, triumph, archway as arch } from './centro.js';
+import BASINS from './basins.json';
 import RIVER from './river.json';
 import { trait } from '../../src/shared/hash.js';
 import { listAt } from '../../src/shared/lists.js';
@@ -137,7 +138,8 @@ const PIA = facing(3018.6, -86.4, -.85, .52), pia = { build(w, units) {
   w.hang(PIA, archway(), -2.7, 2.7, 0, 9, .2); for (const s of [-1, 1]) for (const x of [10.6]) w.hang(PIA, pane(), s * x - 2.4, s * x + 2.4, 4.4, 10, .15);
 } };
 
-const POOLS = [[3114.5, 1453.2, 5.5], [3513.4, 1922.3, 3.5], [3557.8, 669.2, 4.3], [3851.6, 714, 3.3], [3430.2, 2507.6, 6.8], [3417.7, 2449.8, 6.8], [3768.5, -654.4, 9.4], [3702, 3140.6, 4.4], [3224, 2396, 4.2], [4029.4, 613, 10.9]];
+/** The basins, and the obelisk of the Lateran. */
+const POOLS = [...BASINS.east, ...BASINS.minerva, [3224, 2396, 4.2]];
 export const BARRIERS = [...SPANS.flatMap(({ F, L, arches }) => footings(F, L, arches, 1.2)), ...footings(MAGGIORE, 32, BIG, 3.1), ...footings(GIOVANNI, 67.6, LANES, 1.5), ...sidesOf(BAKER), ...sidesOf(TROPHIES), ...sidesOf([[-8, 0], [8, 0], [8, -5], [-8, -5]].map(p => place(LEO, p))), ...POOLS.flatMap(q => sidesOf(circle(...q)))];
 
 export const EAST = Object.fromEntries([
@@ -154,5 +156,5 @@ export function east(stand) {
   for (const l of grouped(SPANS, s => [s.F.x, s.F.z])) stand(w => aqueduct(w, l), 700);
   stand(maggiore, 1000); stand(w => { const y = street(4095, 1887) - .3; w.cap(BAKER, y + 10, '#c9bb9f'); for (const [a, b, c, d] of sidesOf(BAKER)) { const l = Math.hypot(c - a, d - b); w.hang(facing((a + c) / 2, (b + d) / 2, (d - b) / l, -(c - a) / l), kneaders(), -l / 2, l / 2, y, y + 10, 0); } }, 500); stand(giovanni, 700); stand(leo, 500); stand(trophies, 500);
   stand(w => { triumph(w, 2938.5, 1403, 1.375, 11, 3.6, 9, false, street(2938.5, 1403)); triumph(w, 3576.5, 1141.9, .905, 18, 4, 13, false, street(3576.5, 1141.9)); obelisk(w, 3224, 2396, 32, 11, PINK); }, 900);
-  stand(minerva, 700); stand(w => { for (const [x, z, r] of POOLS.slice(0, -2)) fountain(w, x, z, r, r > 5 ? 'gods' : 'bowl'); }, 600);
+  stand(minerva, 700); stand(w => { for (const q of BASINS.east) fountain(w, ...q); }, 600);
 }

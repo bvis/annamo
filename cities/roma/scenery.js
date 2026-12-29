@@ -20,6 +20,7 @@ export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
 export { DOORS, WINDOWS } from './windows.js';
 export { steps, taken } from './monuments.js';
+export { falls } from './water.js';
 /** Only the city's own buses have a badge; those of private operators are bare. */
 export const BUS_BADGES = { [BUSES.operators.atac.color]: ovalBadge(WORDS.buses) };
 

@@ -74,6 +74,8 @@ A city without a Worker is seen only in Barcelona's previews: when Cloudflare bu
 
 How busy the streets are is in `traffic.json` in the city's `world/`: by street name, rows of x, z and vehicles a day. Without it cars go by the number of lanes. If a city has no counts but every street has an estimate, `*` holds the figures of the streets not listed, by one, two and three or more lanes; quiet quarters then get fewer cars. `cities/roma/tools/traffic.py` makes such a file from the classes of OpenStreetMap's roads. It needs `segment` from the line above and also runs again after a rebuild.
 
+Which ponds are fountains or swimming pools, and the fountains' jets, are in `water.json`. `CITY=roma python cities/roma/tools/fountains.py $R/ov` writes it from the layers `water` and `infrastructure` and also runs again after a rebuild. How the jets look is an estimate from the shape of each basin (`tools/spouts.py`). The fountains drawn by hand get their water in `cities/roma/water.js`.
+
 What shops and public buildings there are comes from `cities/roma/tools/town.py`. `lists` does it in a rebuild; `CITY=roma python cities/roma/tools/town.py places $R/ov cities/roma/public/world` does it again on finished squares, from the layers `place`, `building` and `land_use`.
 
 OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
