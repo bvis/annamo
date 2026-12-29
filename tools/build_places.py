@@ -1,6 +1,7 @@
 """Which houses are schools, hospitals, markets, churches..., from OpenStreetMap (ODbL).
 
-python tools/build_places.py [dump.json]    writes public/world/places.json
+python tools/build_places.py [dump.json | extract.osm.pbf]    writes public/world/places.json
+Without a file it asks Overpass. A .pbf extract of OpenStreetMap (needs osmium) is read with the same filter.
 Run it after build_world.py: a place is tied to a house by the house's number.
 Row numbers of KINDS are those of KINDS in src/buildings/places.js.
 """
@@ -12,7 +13,7 @@ from shapely.ops import polygonize,unary_union
 from shapely.strtree import STRtree
 import frame
 
-AREA='(41.345,2.095,41.455,2.235)'
+AREA='(41.315,2.04,41.475,2.235)'   # the whole city, up to its line
 QUERY=f'''[out:json][timeout:80];
 (nwr["amenity"~"^(university|college|school|hospital|clinic|marketplace|theatre|library|townhall|courthouse|place_of_worship|police|fire_station|arts_centre)$"]{AREA};
 nwr["tourism"~"^(museum|attraction|gallery)$"]{AREA};
@@ -25,6 +26,32 @@ SOLE=(K['market'],K['church'])   # one hall under one roof
 def fetch():
     r=urllib.request.Request('https://overpass-api.de/api/interpreter',urllib.parse.urlencode({'data':QUERY}).encode(),{'User-Agent':'city-builder/1.0'})
     return json.load(urllib.request.urlopen(r,timeout=100))
+
+def extract(path):
+    """The rows the query would give, read from a .pbf extract."""
+    import osmium
+    s0,w0,n0,e0=(float(v) for v in AREA.strip('()').split(','))
+    inside=lambda g:any(s0<=p['lat']<=n0 and w0<=p['lon']<=e0 for p in g)
+    wanted=[(f.split('~')[0].strip('"'),re.compile(f.split('~')[1].strip('"'))) for f in re.findall(r'nwr\[("\w+"~"[^"]+")\]',QUERY)]
+    def want(t): return any(k in t and r.search(t[k]) for k,r in wanted) or 'building' in t and ('historic' in t or 'wikidata' in t)
+    found=[]; relations=[]; needed=set(); ways={}
+    for o in osmium.FileProcessor(path,osmium.osm.RELATION):
+        t=dict(o.tags)
+        if want(t):
+            m=[(x.ref,x.role) for x in o.members if x.type=='w']; relations.append((t,m)); needed|={r for r,_ in m}
+    for o in osmium.FileProcessor(path,osmium.osm.NODE|osmium.osm.WAY).with_locations():
+        t=dict(o.tags)
+        if o.is_node():
+            if want(t) and inside([dict(lat=o.lat,lon=o.lon)]): found.append(dict(type='node',tags=t,lat=o.lat,lon=o.lon))
+            continue
+        if not(want(t) or o.id in needed): continue
+        g=[dict(lat=n.lat,lon=n.lon) for n in o.nodes if n.location.valid()]
+        if o.id in needed: ways[o.id]=g
+        if want(t) and inside(g): found.append(dict(type='way',tags=t,geometry=g))
+    for t,m in relations:
+        members=[dict(role=role,geometry=ways[r]) for r,role in m if ways.get(r)]
+        if any(inside(x['geometry']) for x in members): found.append(dict(type='relation',tags=t,members=members))
+    return dict(elements=found)
 
 def kind_of(t):
     a,b,name=t.get('amenity'),t.get('building'),t.get('name','')
@@ -58,7 +85,7 @@ def outline(e):
     return s if s is not None and s.area>15 else None
 
 T=frame.TILE; units=[]; spot=[]; houses=collections.defaultdict(list); walls=collections.defaultdict(list)
-for f in sorted(glob.glob('public/world/[-0-9]*_*.json')):
+for f in sorted(glob.glob('public/world/[-0-9]*_[-0-9]*.json')):
     for key,t in json.loads(Path(f).read_text()).items():
         ox,oz=(int(v)*T for v in key.split('_'))
         for at,u in enumerate(t.get('units',[])):
@@ -82,7 +109,8 @@ def best(b,p,reach,kind):
     W=[w for w in walls.get(b,()) if LineString([w[:2],w[2:]]).distance(p)<reach]
     return max(W,key=lambda w:min(math.dist(w[:2],w[2:]),26)-.25*LineString([w[:2],w[2:]]).distance(p),default=None)
 
-E=json.loads(Path(sys.argv[1]).read_text())['elements'] if len(sys.argv)>1 else fetch()['elements']
+SRC=sys.argv[1] if len(sys.argv)>1 else None
+E=(extract(SRC) if SRC.endswith('.pbf') else json.loads(Path(SRC).read_text()) if SRC else fetch())['elements']
 found=[]
 for e in E:
     k=kind_of(e['tags']); s=outline(e) if k is not None else None
@@ -121,7 +149,7 @@ for area,k,name,s,built,tags in found:      # a point on the map says only where
     signs[(k,name.lower())]=(k,name,b,w,False,(p.x,p.y))
 out=collections.defaultdict(lambda:[[],[],[],[]]); tile=lambda x,z:f'{math.floor(x/T)}_{math.floor(z/T)}'
 where={}
-for f in glob.glob('public/world/[-0-9]*_*.json'):
+for f in glob.glob('public/world/[-0-9]*_[-0-9]*.json'):
     for key,t in json.loads(Path(f).read_text()).items():
         for u in t.get('units',[]): where[u[2]]=key
 for b,k in sorted(kind.items()): out[where[b]][0].append([b,k])

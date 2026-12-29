@@ -6,7 +6,7 @@ SimBarna is the Barcelona game of [Annamo](../../README.md), which builds browse
 
 A browser game: ride an electric scooter through Barcelona, everything between the Ronda de Dalt and the Ronda Litoral and down to the beaches, made from open data. It starts in the middle of Plaça de Catalunya; the city map (M) takes you anywhere else.
 
-Open the map (**M**, or tap the little one) for five guided tours, among them a Modernisme loop and a climb up Montjuïc. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
+Open the map (**M**, or tap the little one) for seven guided tours, among them a Modernisme loop, a climb up Montjuïc and a ridge ride over Collserola. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
 
 ## Data and how to rebuild it
 
@@ -34,7 +34,7 @@ Rebuild the city (Python with pyarrow, requests, shapely, scipy, opencv):
     python tools/build_trades.py                 # refresh the 2024 street-level census
     python tools/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
     python tools/restand.py                      # each separate building on its own ground
-    python tools/build_places.py $R/places.json  # schools, hospitals, markets, churches: names and kinds, from an Overpass export
+    python tools/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
     python tools/build_uses.py $R/Barcelona.osm.pbf $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
     python tools/small_structures.py $R/bcn/building.json --write && python tools/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/build_tours.py $R/Barcelona.osm.pbf   # guided tours along the streets
@@ -74,6 +74,7 @@ The tools write into the finished squares, so one change can undo another's work
 | ponds, lawns, beaches or heights | `water.py` with `--write` |
 | `heights.json` or the pavements by the sea | `seafront.py` with `--write` |
 | `heights.json` by the Besòs, or `6_-6.json` | `river.py` with `--write` |
+| anything that adds or removes trees | `build_botany.py WORK`, or those trees lose their species |
 | `carriageways.py` | `signs.py`, then `sign_sheet.mjs` (the order of the faces must match) |
 | `clear_lanes.py` | `bus_stops.py`, then `node tools/snap_stops.mjs --write` |
 | `build_far.py` | carry the Rondas' `dry` rings in `heights.json` over, or run `rondas/build.sh` again |

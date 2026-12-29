@@ -1,6 +1,7 @@
 """Match Open Data BCN trees to their MTM trunk positions. Run from repo root."""
 import csv
 import json
+import re
 import sys
 import urllib.request
 from collections import Counter
@@ -52,7 +53,7 @@ index = cKDTree(frame.loc(points))
 world=Path('public/world')
 out={}
 for path in sorted(world.glob('*_*.json')):
-    if path.name.startswith('far'): continue
+    if not re.fullmatch(r'-?\d+_-?\d+\.json',path.name): continue
     for tile,body in json.loads(path.read_text()).items():
         trees = body.get('trees',[])
         if not trees: continue
