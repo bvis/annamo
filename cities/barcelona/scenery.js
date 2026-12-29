@@ -21,6 +21,7 @@ export const steps = flights.steps, taken = (x, z) => flights.taken(x, z) || bar
 export { covered } from './drawings/ridgePlan.js';
 export { plan, setSeafront, seafront, onWall, reef } from './drawings/seafrontPlan.js';
 export { buildSeafront, seaside } from './drawings/seafront.js';
+export { buildRiver } from './drawings/river.js';
 export { gone } from './drawings/skylinePlan.js';
 export { glories as park, inPark, spots } from './drawings/gloriesPark.js';
 

@@ -1,6 +1,10 @@
 /* Where the landmarks of the skyline stand, in metres from the start. They are drawn once for the whole city (skyline.js),
    so the map's own blocks in their place are left out, near and far. */
 import { unseen } from './ridgePlan.js';
+/** The chimneys of the old power station in Sant Adrià, from Barcelona's side. */
+export const XEMENEIES = [[6138, -4943], [6184.5, -4985.5], [6224, -5022]];
+/** The turbine hall beside them. */
+export const TURBINES = [[6166.1, -4889.9], [6144.2, -4914.7], [6271, -5032.4], [6293.5, -5008]];
 /** [x, z, within, taller than, number on the city's map] */
 export const GONE = [
   [2386, -2388, 14, 100, 2001865], [2424, -2403, 9, 100, 2001865], // Torre Glòries, and a lift that the map makes as tall
@@ -9,6 +13,7 @@ export const GONE = [
   [-701, 2072, 30, 0, 8172099], // Palau Sant Jordi
   [-611, 1515, 100, 5, 5115153], // Palau Nacional
   [2243, 986.5, 12, 60, 4493784], // Torre de Sant Sebastià
+  ...[7105820, 7182473, 2294729].map((id, i) => [...XEMENEIES[i], 14, 10, id]), [6222, -4964, 14, 10, 5583304], [6277, -5016, 6, 10, 5583850],
 ];
 export const gone = (x, z, h) => unseen(x, z) || GONE.some(([a, b, r, low]) => h > low && Math.hypot(x - a, z - b) < r);
 export const GLORIES = [2385.5, -2386], ARTS = [2944.7, -539.1], MAPFRE = [3039.1, -637.9], FISH = [3007, -447];

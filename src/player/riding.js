@@ -1,3 +1,4 @@
+import { wading } from '../shared/river.js';
 import { WORDS } from '#city/facts';
 import { H } from '../shared/land.js';
 import { clamp, lerp } from '../shared/numbers.js';
@@ -167,6 +168,7 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, pilot, sho
     if (id === 'aranya') return swing(dt, asked);
     const air = me.h > .01, up = ground.raised(me.x, me.z), v = Math.abs(me.v);
     push(dt, asked, air, up);
+    { const deep = air ? 0 : wading(me.x, me.z, me.gy); if (deep > .15) me.v *= Math.exp(-dt * deep * 2.4); } // water holds back whoever goes through it
     watchTricks(dt, v, air);
     const { x, z, yaw } = me;
     integrateMove(me, dt);

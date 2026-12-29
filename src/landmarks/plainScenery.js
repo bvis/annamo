@@ -12,6 +12,8 @@ export const steps = () => -Infinity, taken = () => false, WALLS = [];
 /** Promenades on two levels by the sea. */
 export const plan = { slabs: {}, tables: [] }, setSeafront = () => {}, seafront = () => -Infinity, onWall = () => false, reef = () => false;
 export const seaside = () => false, buildSeafront = () => {};
+/** The walls of a river that has a bed of its own (tools/river.py). */
+export const buildRiver = () => {};
 /** Far houses that are drawn otherwise, and what stands out over the roofs. */
 export const gone = () => false, skyline = () => {};
 /** A park with lamps of its own. */
