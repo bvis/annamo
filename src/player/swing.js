@@ -25,7 +25,7 @@ export function clear(world, a, b) {
 }
 /** Places on the houses round about where a line would hold: just under the eaves, or on the wall if the house is very tall. */
 function* holds(world, p, dir, far, high) {
-  const list = []; world.near(p[0] + dir[0] * far * .4, p[2] + dir[1] * far * .4, far * .8, b => { if (!b.open && !b.small && b.hi > p[1] + 3) list.push(b); });
+  const list = []; world.near(p[0] + dir[0] * far * .4, p[2] + dir[1] * far * .4, far * .8, b => { if (!b.open && !b.small && !b.floor && b.hi > p[1] + 3) list.push(b); });
   for (const b of list) for (const r of b.rings.slice(0, 1)) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
     const dx = r[i] - r[j], dz = r[i + 1] - r[j + 1], len = Math.hypot(dx, dz); if (len < 1) continue; const n = Math.max(1, Math.round(len / 5));
     for (let k = 0; k < n; k++) { const t = (k + .5) / n; yield [r[j] + dx * t, Math.min(b.hi - .25, p[1] + high), r[j + 1] + dz * t, dx / len, dz / len]; }
@@ -255,6 +255,7 @@ export class Swing {
   }
   bump(h, was, go, hold) {
     const { p, v, world } = this; let hit = null, deep = null; this.go = go; this.ledge = false;
+    world.near(p[0], p[2], .1, b => { const feet = p[1] - MIDDLE; if (b.floor && feet < b.lo && feet + TALL > b.lo && within(b, p[0], p[2])) { p[1] = b.lo - TALL + MIDDLE - .01; v[1] = Math.min(0, v[1]); this.drop(); } }); // the head meets a floor from below, and a line would pull it through
     for (let n = 0; n < 4; n++) {
       let again = false; deep = null;
       world.near(p[0], p[2], WIDE + .1, b => {

@@ -9,7 +9,8 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import frame as G, heights, pieces
 from skyline import skyline
 from paper_buildings import building_spills, paint_spills
-PLAN,HTS,REL,ORT,SQ,OUT=sys.argv[1:7]; plan=json.load(open(PLAN)); RECT=json.load(open(ORT+'.json')); T=G.TILE; PX=1.6
+T=G.TILE; PX=1.6; RECT=None
+if os.path.basename(sys.argv[0])=='build_far.py': PLAN,HTS,REL,ORT,SQ,OUT=sys.argv[1:7]; plan=json.load(open(PLAN)); RECT=json.load(open(ORT+'.json'))   # enlarge.py borrows tile() and brings its own RECT and BASE
 def pts(r): return np.cumsum(np.array(r,float).reshape(-1,2),0)/10
 def polys(g): return [g] if g.geom_type=='Polygon' else [p for p in getattr(g,'geoms',[]) if p.geom_type=='Polygon']
 def tile(a):

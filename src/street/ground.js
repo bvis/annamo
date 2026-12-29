@@ -8,6 +8,7 @@ import { gutterIndex } from './gutters.js';
 import { THREE } from '../shared/util.js';
 import { soilAt, brine } from '../buildings/far.js';
 import { basinsAt, level, panOf } from '../nature/water.js';
+import { levelAt, river } from '../shared/river.js';
 import { H, TILE, Drape } from '../shared/land.js';
 import { area, within } from '../shared/ring.js';
 import { F, SIDE, fill } from './pavement.js';
@@ -67,6 +68,16 @@ function* fillPonds(t, ponds) {
   }
 }
 
+/** A river: gravel along its banks and under it, and the water over that, falling with the river. It knows at every corner how deep it is. */
+function* flow(t, at, gravel) {
+  if (river.bank[at]) { spread(t, draped(t, river.bank[at], .19).geo(), gravel); yield; }
+  const bank = draped(t, river.water[at], .19);
+  const n = bank.p.length / 3, deep = new Float32Array(n), up = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const y = levelAt(bank.p[i * 3] + t.ox, bank.p[i * 3 + 2] + t.oz); deep[i] = y - bank.p[i * 3 + 1]; bank.p[i * 3 + 1] = y; up[i * 3 + 1] = 1; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bank.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(up, 3)); g.setAttribute('deep', new THREE.BufferAttribute(deep, 1)); g.setIndex(bank.i);
+  spread(t, g, panOf('river')); yield;
+}
 /** The bed under a tile that is partly sea, and the harbour's water over it. */
 function* seabed(t, harbour) {
   const bed = draped(t, t.W.cut?.[1], -.3);
@@ -107,7 +118,8 @@ export function* pave(t, high, prepared) {
   t.mask = prepared?.mask ?? new Uint8Array(SIDE * SIDE);
   if (!prepared) for (const p of W.raised) { fill(t.mask, p); yield; }
   const kinds = basinsAt(t.i, t.j).k; // what each pond is, where the city knows it
-  const harbour = W.floor ? W.pond.filter(([p, y], i) => kinds ? kinds[i] === 3 : y < 10 && Math.abs(area(p[0])) > 400) : []; // as against a pond in a park
+  const at = t.i + '_' + t.j, gone = river.ponds[at] ?? []; // the river's own ground takes the place of these
+  const harbour = W.floor ? W.pond.filter(([p, y], i) => !gone.includes(i) && (kinds ? kinds[i] === 3 : y < 10 && Math.abs(area(p[0])) > 400)) : []; // as against a pond in a park
 
   show(draped(t, W.cut?.[0] ?? W.floor, 0), 'street'); yield;
   if (W.floor) yield* seabed(t, harbour);
@@ -115,7 +127,9 @@ export function* pave(t, high, prepared) {
   prepared = null; yield;
   yield* greens(t, show);
   if (W.slabs) { show(draped(t, W.slabs, .143), 'slab'); yield; }
-  yield* fillPonds(t, W.pond.map(([p], i) => [p, kinds?.[i] ?? 0]).filter(([p]) => !harbour.some(q => q[0] === p)));
+  yield* fillPonds(t, W.pond.map(([p], i) => [p, kinds?.[i] ?? 0]).filter(([p], i) => !harbour.some(q => q[0] === p) && !gone.includes(i)));
+  if (river.water[at]) yield* flow(t, at, kit.shingle);
+  if (river.paths[at]) { show(draped(t, river.paths[at], .185), 'smooth'); yield; }
 
   const edges = streetEdges(t, (x, z) => H(x + t.ox, z + t.oz)), gutters = gutterIndex();
   layKerbs(t, edges, gutters); yield;
