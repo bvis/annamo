@@ -24,7 +24,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
   const clock = MOBILE && !benched && !still ? new MobileClock() : null;
   const frame = native ? guardFrame(tick, recover) : tick;
-  let last = performance.now(), before = null, slower = 9;
+  let last = performance.now(), before = null, slower = 9, turns = 0;
   const rides = () => trip.mode === 'ride';
   const next = () => { requestAnimationFrame(frame); };
 
@@ -69,18 +69,26 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   }
 
   /** Builds a little of the city, further ahead the faster one goes. */
-  function build(raw, interval) {
-    const speed = Math.abs(me.v), ahead = (clamp(speed / 6) * 160 + Math.max(0, speed - 13) * 9) * Math.sign(me.v);
-    const working = tiles.step(me.x, me.z, raw > .025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
+  function build(raw, interval, at) {
+    const speed = at === me ? Math.abs(me.v) : 0, ahead = (clamp(speed / 6) * 160 + Math.max(0, speed - 13) * 9) * Math.sign(me.v);
+    const working = tiles.step(at.x, at.z, raw > .025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
     }
-    if (trip.time * 60 % 2 | 0) forest.step(me.x, me.z);
-    else far.step(me.x, me.z, picture.above);
+    // by turns; time stands still in a frozen photograph, so pictures are counted there
+    if ((at === me ? trip.time * 60 : ++turns) % 2 | 0) forest.step(at.x, at.z);
+    else far.step(at.x, at.z, picture.above);
   }
 
-  function showRider(dt) {
+  function showRider(dt, sim) {
+    if (trip.mode === 'photo') {
+      // the rider as seen from outside, standing in the picture
+      player.update(me, sim, onboard.aboard);
+      game.photo.place(dt);
+      climate.fall(sim, viewSize.height, me, false, false, onboard.roofs());
+      return;
+    }
     const car = me.travel === 'car';
     me.carGrade = car && !onboard.aboard && me.h < .02
       ? wheelGrade((x, z) => ground.height(x, z, me.gy), me.x, me.z, -me.yaw, 'fiat5', traffic.kinds.fiat5.w)
@@ -95,7 +103,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   }
 
   /** What need not follow in every picture: how open the street sounds, and what is drawn in detail. */
-  function lookRound() {
+  function lookRound(at) {
     if (++slower <= SLOWER) return;
     slower = 0;
     listen();
@@ -103,7 +111,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       c.ring = false;
       if (rides()) sound.ring(c, me);
     }
-    const { x, z } = cam.position.y > 90 ? me : cam.position;
+    const { x, z } = cam.position.y > 90 ? at : cam.position;
     tiles.update(x, z, cam.position.y);
     skinStep(x, z);
     port.step(x, z);
@@ -116,8 +124,11 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   }
 
   function above(now, dt, raw, interval) {
-    const alive = rides() || trip.mode === 'fly' || trip.mode === 'cover', paused = trip.mode === 'menu' || trip.mode === 'map';
-    if (alive || trip.mode === 'menu') climate.step(dt, viewSize.height, alive, rides() ? Math.abs(me.v) : 0, me);
+    // A photograph stands still, unless one lets the city go on. The rider waits either way.
+    const shooting = trip.mode === 'photo', sim = shooting && !game.photo.moving ? 0 : dt;
+    const alive = rides() || trip.mode === 'fly' || trip.mode === 'cover' || shooting && game.photo.moving;
+    const paused = trip.mode === 'menu' || trip.mode === 'map' || shooting, at = shooting ? game.photo.focus : me;
+    if (alive || paused && trip.mode !== 'map') climate.step(sim, viewSize.height, alive, rides() ? Math.abs(me.v) : 0, me);
     const watch = rides() ? game.bench?.watch : null;
     watch?.begin(game.bench.second);
     watch?.at('logic');
@@ -125,12 +136,12 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     else if (onboard.aboard && paused) advance(-Math.min(1, (now - (before ?? now)) / 1000)); // a paused ride waits
     before = now;
     watch?.at('streets');
-    if (trip.mode !== 'wait') build(raw, interval);
+    if (trip.mode !== 'wait') build(raw, interval, at);
     watch?.at('logic');
     spill(tiles, me, traffic.cars, climate.dark);
     parcelAt.update(game.courier?.goal, ground.height, me, trip.time);
-    showRider(dt);
-    lookRound();
+    showRider(dt, sim);
+    lookRound(at);
     hear(alive);
     if (rides() && !game.bench) {
       hud.ride(dt);
@@ -139,7 +150,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     if (trip.mode !== 'map' && trip.mode !== 'wait') {
       viewSize.settle(); // right before drawing, since it clears the picture
       watch?.at('draw');
-      picture.draw(dt, viewSize.height);
+      picture.draw(dt, viewSize.height, at);
     }
     watch?.end();
   }
