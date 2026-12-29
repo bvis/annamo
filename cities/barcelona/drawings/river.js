@@ -15,13 +15,13 @@ const concrete = once(() => {
   s.stains(46, .06); return s;
 });
 const STONE = '#b9b4a6', GROUND = '#9c988d';
-/** What stands on one tile: `mine(x, z)` says whether a place belongs to it, `deck(x, z)` how high a bridge lies there, or -Infinity. */
-export function buildRiver(group, mine, solid, deck) {
-  const w = new Work([], 0), up = p => H(...p, false) + .15, low = p => H(...p, true);
-  for (const { a, b, nx, nz, s, l } of walls(2)) {
+const up = p => H(...p, false) + .15, low = p => H(...p, true);
+/** A wall between two grounds, with its coping and railing; `gap(m, l)` says where a way goes through. */
+function wall(w, pieces, mine, solid, deck, gap) {
+  for (const { a, b, nx, nz, s, l } of pieces) {
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!mine(...m)) continue;
     const ya = up(a), yb = up(b), la = low(a), lb = low(b), fall = Math.max(ya - la, yb - lb); if (fall < .5) continue;
-    const open = ramps().some(r => near(r, ...m)[0] < RAMP / 2 + .25 || Math.hypot(r[0][0] - m[0], r[0][1] - m[1]) < l), over = Math.max(...[a, m, b].map(p => deck(...p))), off = d => q => [q[0] + nx * d, q[1] + nz * d], [A, B] = [a, b].map(off(.05)), [C, D] = [a, b].map(off(.38));
+    const open = gap(m, l), over = Math.max(...[a, m, b].map(p => deck(...p))), off = d => q => [q[0] + nx * d, q[1] + nz * d], [A, B] = [a, b].map(off(.05)), [C, D] = [a, b].map(off(.38));
     const top = Math.min(ya, yb), foot = Math.min(la, lb), bridged = over > foot + 1.5, block = (p, q, lo, hi) => { if (hi > lo) solid.push(Object.assign([...p, ...q], { lo, hi })); };
     w.tri(concrete(), [[C[0], la - .5, C[1]], [D[0], lb - .5, D[1]], [B[0], yb, B[1]], [A[0], ya, A[1]]], [[s / 12, 0], [(s + l) / 12, 0], [(s + l) / 12, (yb - lb + .5) / 5], [s / 12, (ya - la + .5) / 5]], [nx, .07, nz]);
     if (open) continue; // the ramp fills the gap
@@ -29,6 +29,14 @@ export function buildRiver(group, mine, solid, deck) {
     if (bridged && over < top + 3) continue;
     w.solid.push(beam([a[0], ya + .06, a[1]], [b[0], yb + .06, b[1]], .55, .22, STONE)); railing(w, [[...a, ya + .14], [...b, yb + .14]]);
   }
+}
+/** The walls round the canal and the marina of Badalona (tools/harbor.py). */
+export function buildHarbor(group, basins, mine, solid, deck) {
+  const w = new Work([], 0); for (const b of basins) wall(w, walls(2, b.line), mine, solid, deck, () => false); w.done(group);
+}
+/** What stands on one tile: `mine(x, z)` says whether a place belongs to it, `deck(x, z)` how high a bridge lies there, or -Infinity. */
+export function buildRiver(group, mine, solid, deck) {
+  const w = new Work([], 0); wall(w, walls(2), mine, solid, deck, (m, l) => ramps().some(r => near(r, ...m)[0] < RAMP / 2 + .25 || Math.hypot(r[0][0] - m[0], r[0][1] - m[1]) < l));
   { const [[p, q], [x, z]] = river.axis.slice(-2), l = Math.hypot(x - p, z - q), nx = (z - q) / l * 38, nz = (p - x) / l * 38; if (mine(x, z)) solid.push(Object.assign([x - nx, z - nz, x + nx, z + nz], { lo: -4, hi: 2 })); } // at its mouth it gets deep
   for (const r of ramps()) for (let i = 0; i + 1 < r.length; i++) {
     const [a, b] = [r[i], r[i + 1]]; if (!mine((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;

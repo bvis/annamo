@@ -34,7 +34,7 @@ jobs:
       CITY: ${{ matrix.city }}
       PREVIEW: pr-${{ github.event.pull_request.number }}
       CF_SEND_TELEMETRY: 'false'
-      # Code from a fork never gets near the token, and without one everything up to Cloudflare still runs.
+      # Code from a fork never gets near the token. `cf` builds the city as it publishes it.
       READY: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] != '' }}
     steps:
       - uses: actions/checkout@v7
@@ -43,24 +43,20 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - if: github.event.action != 'closed'
-        run: npx vite build
-
-      - name: Launch check
-        if: github.event_name == 'push' && !github.event.repository.private
-        run: npm run check:start -- --part=full
       - name: Publish
         if: github.event_name == 'push' && env.READY == 'true'
         # What is in this repository counts: --force lets it replace a Worker last changed in the dashboard or by the API.
-        run: npx cf deploy "./dist-$CITY" --force
+        run: npx cf deploy --force
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] }}
 
       - name: Preview
         id: preview
         if: github.event_name == 'pull_request' && github.event.action != 'closed' && env.READY == 'true'
+        # bash, so that a preview that fails fails the job: `tee` would hide it
+        shell: bash
         run: |
-          npx cf previews deploy "./dist-$CITY" --preview-name "$PREVIEW" | tee preview.log
+          npx cf previews deploy --preview-name "$PREVIEW" | tee preview.log
           echo "url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' preview.log | grep -F "/$PREVIEW-" | head -1)" >> "$GITHUB_OUTPUT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets[format('CLOUDFLARE_API_TOKEN_{0}', matrix.city)] }}

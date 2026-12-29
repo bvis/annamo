@@ -19,9 +19,9 @@ import { portGround, portTile } from './portGround.js';
 export { F, SIDE };
 export { grassMaterial, soak } from './groundMaterials.js';
 /* Streets, pavements, parks and water, one tile at a time. Kerbs and paint have files of their own. */
-const KIND = { setts: 'setts', settsup: 'settsup', grass: 'grass', garden: 'grass', park: 'grass', flowerbed: 'grass', meadow: 'grass', forest: 'grass', scrub: 'grass', cemetery: 'grass', grave_yard: 'grass', pitch: 'hard', court: 'court', hard: 'hard', padel: 'padel', turf: 'turf', playground: 'play', beach: 'beach', pavers: 'pavers', smooth: 'smooth', band: 'band', bed: 'bed', earth: 'earth', gravel: 'gravel', rubberred: 'rubberred', rubbergreen: 'rubbergreen' }, LIFT = { setts: .006, settsup: .146, pavers: .145, smooth: .145, band: .149, bed: .16, earth: .147, gravel: .155, rubberred: .186, rubbergreen: .186, beach: .17, sand: .15, grass: .17, court: .18, hard: .18, padel: .18, turf: .18, play: .18, water: .2 };
+const KIND = { setts: 'setts', settsup: 'settsup', grass: 'grass', garden: 'grass', park: 'grass', flowerbed: 'grass', meadow: 'grass', forest: 'grass', scrub: 'grass', cemetery: 'grass', grave_yard: 'grass', pitch: 'hard', court: 'court', hard: 'hard', padel: 'padel', turf: 'turf', playground: 'play', beach: 'beach', pavers: 'pavers', smooth: 'smooth', band: 'band', bed: 'bed', earth: 'earth', boards: 'boards', gravel: 'gravel', rubberred: 'rubberred', rubbergreen: 'rubbergreen' }, LIFT = { setts: .006, settsup: .146, pavers: .145, smooth: .145, band: .149, bed: .16, earth: .147, boards: .15, gravel: .155, rubberred: .186, rubbergreen: .186, beach: .17, sand: .15, grass: .17, court: .18, hard: .18, padel: .18, turf: .18, play: .18, water: .2 };
 /** These lie in the light of the street lamps too. */
-const LIT = new Set(['beach', 'slab', 'pavers', 'smooth', 'band', 'earth', 'setts', 'settsup']);
+const LIT = new Set(['beach', 'slab', 'pavers', 'smooth', 'band', 'earth', 'boards', 'setts', 'settsup']);
 
 function shelterField(tile) {
   const size = 256;

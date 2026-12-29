@@ -40,7 +40,7 @@ const PERIODS = [
   [2002, 'recent', [[4, 'Wtr', 3.6, 'f', 0, COOL], [3, 'Wpr', 3.6, 'f', 0, PALE], [3, 'WpS', 3.7, 'f', 0, CONC], [2, 'wtn', 3.3, 'f', 0, CONC], [2, 'gtn', 3.4, 'f', 0, COOL], [1, 'Wbr', 3.7, 'f', 0, CLAY]]],
 ];
 /** These quarters have colors of their own, and no photographed houses. */
-const OWN = new Set([LOOK.beach, LOOK.mills, LOOK.village, LOOK.old]);
+const OWN = new Set([LOOK.beach, LOOK.mills, LOOK.village, LOOK.old, ...QUARTERS.flatMap(q => (q[2] ?? []).flat().map(k => LOOK[k]))]);
 /** Low houses since the sixties. Older ones follow their quarter. */
 const SMALL = [[3, 'wpn', 3, 'f', 0, PALE], [2, 'wbn', 3, 'f', 0, CLAY], [2, 'wps', 3.2, 'f', 0, PALE], [2, 'Wpr', 3.5, 'f', 0, PALE], [1, 'Wtn', 3.6, 'f', 0, COOL]];
 export const periodOf = y => y ? PERIODS.findLastIndex(p => y >= p[0]) : -1;
@@ -53,14 +53,16 @@ function ofPeriod(year, k, n, m, b) {
   if (n <= 3) return p === 3 ? LOOK.low : SMALL;
   return p === 4 && m[1] === 'up' ? LOOK.up.filter(q => q[1][2] !== 'i') : PERIODS[p][2];
 }
-/** What a quarter was mostly built as, by its name: QUARTERS in the city's facts.js. */
+/** The row of QUARTERS in the city's facts.js that a house goes by: its quarter's name, and for a name found twice, how far east it stands. */
+const rowOf = (hood, x) => QUARTERS.find(([names, , , east = -Infinity]) => x > east && names.some(n => hood.includes(n)));
+/** What a quarter was mostly built as, by its name. */
 export const mix = (hood, quarters = QUARTERS) => quarters.find(([names]) => names.some(n => hood.includes(n)))[1];
 /** [style, known]: style is openings-stuff-balconies, bay, floors, crown, glazed bay, colour */
 export function styleOf(b, x, z, n, hood, year = 0) {
   if (SEEN[b]) return [SEEN[b], true];
   const I = Math.floor(x / 250), J = Math.floor(z / 250), l = []; for (let i = I - 1; i <= I + 1; i++) for (let j = J - 1; j <= J + 1; j++) for (const s of near.get(i + ',' + j) ?? []) { const d = Math.hypot(s[6] - x, s[7] - z); if (d < 230 && Math.abs(s[8] - n) < 3 && akin(built.get(s), year)) l.push([d + Math.abs(s[8] - n) * 60, s]); }
   if (l.length > 4) { l.sort((p, q) => p[0] - q[0]); l.length = 5; const t = pick(l, hash(b, 11))[1], c = pick(l, hash(b, 12))[1]; return [[...t.slice(0, 5), c[0][1] === t[0][1] ? c[5] : t[5]], false]; }
-  const m = mix(hood); let k = m[n <= 3 ? 0 : n <= 8 ? 1 : 2]; if (k === 'mixed') k = hash(b, 41) < .45 ? 'old' : 'mid';
-  const L = year ? ofPeriod(year, k, n, m, b) : LOOK[k]; let r = hash(b, 43) * L.reduce((a, q) => a + q[0], 0), q = L[0]; for (q of L) if ((r -= q[0]) < 0) break;
+  const [, m, eras] = rowOf(hood, x), own = eras?.[periodOf(year)]?.[n <= 3 ? 0 : n <= 8 ? 1 : 2]; let k = m[n <= 3 ? 0 : n <= 8 ? 1 : 2]; if (k === 'mixed') k = hash(b, 41) < .45 ? 'old' : 'mid';
+  const L = own ? LOOK[own] : year ? ofPeriod(year, k, n, m, b) : LOOK[k]; let r = hash(b, 43) * L.reduce((a, q) => a + q[0], 0), q = L[0]; for (q of L) if ((r -= q[0]) < 0) break;
   return [[q[1], q[2] * (.9 + hash(b, 44) * .22), n, pick([...q[3]], hash(b, 45)), hash(b, 46) < q[4] ? 1 : 0, pick(!OWN.has(L) && coatOf(year, q[1][1]) || q[5], hash(b, 47))], false];
 }

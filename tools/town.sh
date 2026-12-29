@@ -4,7 +4,8 @@
 # WORK needs   overture/  Overture's segment building building_part infrastructure land_use land water division_area place of the town and a margin (fetch_overture.py)
 #              coast/  Overture's land, land_use and water of the whole seafront, as for beaches.py, water.py and seafront.py, and the list fountains.json
 #              relief.npz   what fetch_relief.py makes for the grown map
-#              registry/    catastro.py fetch W S E N WORK/registry, in UTM 31N
+#              registry/    catastro.py fetch W S E N WORK/registry, in UTM 31N, or `whole` from the files of the town
+# A few quarters of a town are named "Badalona: Gorg, Progrés". A town past the edge of the photograph needs tools/widen.py on BASE first.
 # BASE is public/world from before. WORK/plan.json is made if it is not there; look at it before going on.
 set -e; P=${PYTHON:-python}; W=$1; O=public/world; R=$W/registry; B=${BASE:?}
 [ -f "$W/plan.json" ] || { $P tools/registry_survey.py plan "$W/overture" "$W" "$2"; echo "look at $W/plan.json, then run this again"; exit; }
@@ -16,7 +17,7 @@ $P tools/cut_city.py "$W/ov" "$W/none" "$W/plan.json" "$W/cut"
 $P -c "import json,sys;print(*sorted({(i//2,j//2) for i,j in json.load(open(sys.argv[1]))['tiles']}),sep='\n')" "$W/plan.json" | tr -d '(),' |
   xargs -P 5 -L 1 sh -c "$P tools/build_world.py \$0 \$1 $W/cut $W/survey.pkl $W/heights.npz $W/plan.json $W/sq"
 $P tools/audit.py "$W/sq" --fix
-cp "$B"/*.json "$B"/paper* $O/
+cp "$B"/*.json "$B"/paper* "$B"/ortho* $O/
 for f in $O/*_*.json; do [ -f "$B/${f##*/}" ] || rm "$f"; done
 $P tools/extend.py merge "$B" "$W/sq" $O
 $P tools/enlarge.py "$B" "$W/plan.json" "$W/heights.npz"
@@ -29,7 +30,10 @@ $P tools/restand.py; $P tools/twins.py --write; $P tools/clear_lanes.py --write
 $P tools/enlarge.py "$B" "$W/plan.json" "$W/heights.npz"
 $P tools/build_lamps.py
 $P tools/beaches.py "$W/coast/land.json" --write; $P tools/water.py "$W/coast/water.json" "$W/coast/fountains.json" --write; $P tools/seafront.py "$W/coast/land_use.json" --write
+[ ! -f "${RIVER:-$W}/river.json" ] || $P tools/river.py "${RIVER:-$W}" --write   # counts the points of the grid, which may have grown: RIVER is the WORK of Sant Adrià
 $P tools/trades_overture.py "$W/overture" "$2" "$B"
+# Badalona's waterfront: its quays, then the traffic and the trees there
+if [ -f "$W/harbor.npz" ]; then $P tools/harbor.py "$W" --write; $P tools/badalona.py; $P tools/quay_roads.py --write; $P tools/restand.py; $P tools/twins.py --write; fi
 # what stands in the parks
 $P tools/catalana.py; $P tools/playgrounds.py "$W/play" --write
 $P tools/enlarge.py keep "$B" "$W/plan.json"

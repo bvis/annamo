@@ -5,6 +5,7 @@ Only doors that a passer-by would see: no offices, no trades run from a home, no
 import collections,json,re,sys
 import numpy as np,shapely
 import frame as G
+from registry_survey import area
 D,TOWN,BASE=sys.argv[1:4]
 KINDS={0:'restaurant bar casual_eatery coffee_shop cafe smoothie_juice_bar pub brewery ice_cream_shop',1:'bakery',2:'books_music_and_video_store library',3:'fashion_and_apparel_store',5:'pharmacy_and_drug_store',8:'personal_or_beauty_service personal_care_and_beauty_store hair_salon beauty_salon',9:'convenience_store grocery_store supermarket',
  10:'bank_or_credit_union',11:'real_estate_service travel_service',12:'dental_clinic outpatient_care_facility physical_medicine_and_rehabilitation animal_or_pet_service eye_care',14:'jewelry_store',15:'hardware_home_and_garden_store sporting_goods_store toys_and_games_store arts_crafts_and_hobby_store',16:'laundry_service',
@@ -15,7 +16,7 @@ SAYS=[(5,r'farm[aà]cia'),(20,r'estanc|tabac'),(1,r'forn\b|fleca|panader|pastiss
  (8,r'perruqu|peluqu|barber'),(14,r'[oò]ptica|joier|joyer|herbol'),(7,r'calçat|calzado|zapat|sabat'),(18,r'florist|flors\b|flores\b'),(16,r'tintorer|bugader|lavander'),(22,r'mobles|muebles'),(15,r'basar|bazar|ferreter'),(12,r'dental|veterin|podol|fisio'),(19,r'taller|garatge|autom[oò]|motor|pneum|neum'),(21,r'escola|escuela|acad[eè]mia|gimn')]
 ST=lambda n:next((k for k,p in SAYS if re.search(p,n.lower())),None)
 rows=json.load(open(D+'/place.json'))['rows']
-land=shapely.union_all([G.geom(r) for r in json.load(open(D+'/division_area.json'))['rows'] if (r.get('names') or {}).get('primary')==TOWN and r['geometry']['type']!='Point']); assert land.area>1e6,TOWN
+land=area(json.load(open(D+'/division_area.json'))['rows'],TOWN)
 base=json.load(open(BASE+'/trades.json')); near=shapely.STRtree([shapely.Point(a[0]/10,a[1]/10) for a in base]); out=[]; seen={}
 for r in sorted(rows,key=lambda r:-r['confidence']):
     n=re.sub(r',?\s+(s\.?l\.?u?|s\.?a|s\.?c\.?p)\.?$','',' '.join(((r.get('names') or {}).get('primary') or '').split()),flags=re.I); c=r.get('basic_category')

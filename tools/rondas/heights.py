@@ -158,7 +158,7 @@ for j,w in enumerate(X):
     if under(w['t']) : continue
     c=IT.geometries[j]; q=[i for i in np.array(STRtree(SP).query(c,predicate='contains')) ] if False else None
 SPT=STRtree(SP); a,b=SPT.query(inn,predicate='contains')
-over_tunnel=set(SPT.query([f for f,w in zip(foot,X) if under(w['t'])],predicate='contains')[1].tolist()) if LASER else set()   # the heights of a tunnel are not those of the street on top
+over_tunnel=set(SPT.query(np.array([f for f,w in zip(foot,X) if under(w['t'])],dtype=object),predicate='contains')[1].tolist()) if LASER else set()   # the heights of a tunnel are not those of the street on top
 for j,i in zip(a,b):
     w=X[j]
     if under(w['t']) and not os.path.exists(S+'ground_stays') or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
@@ -255,7 +255,8 @@ for it in range(20):
         fair=np.array([not {i,j}&near_ for i,j in KW],float); wk*=fair; print('crossings without room for a ramp',int((fair==0).sum()))
     e=V_-h[I_]; w1=1/np.maximum(1,np.abs(e)/.35)**1.5; s2=C2@h; gr=np.where(np.abs(s2)>cap,300.,0)+np.where(gr>0,30,0); deepw=np.where(tn&(h>g-CLEAR+.05),2.,deepw*.6)
 print('room over crossings: least',(CK@h).min().round(1) if len(KN) else '-'); e_=np.abs(CP@h)[np.abs(CP@h)<3.2]; print('roads side by side differ by',np.quantile(e_,[.5,.9,.99]).round(2)); print('levels missed: median',np.median(np.abs(e)).round(2),'p90',np.quantile(np.abs(e),.9).round(2),'steepest',np.quantile(np.abs(s2),[.5,.9,.99,1]).round(3),round(time.time()-t0,1))
-for nm,k in(('tunnel',tn),('open',op),('lead',ld),('bridge',br)): print(nm,int(k.sum()),'deck minus ground',np.quantile((h-g)[k],[0,.05,.25,.5,.75,.95,1]).round(1))
+for nm,k in(('tunnel',tn),('open',op),('lead',ld),('bridge',br)):
+    if k.any(): print(nm,int(k.sum()),'deck minus ground',np.quantile((h-g)[k],[0,.05,.25,.5,.75,.95,1]).round(1))
 import pickle; pickle.dump(dict(X=[{k:w.get(k) for k in('id','n','t','k','apart','lanes','lw','sl','sr','hw','one','over','s','p')} for w in X],px=px,h=h,g=g,NEW=NEW,OLD=OLD,street=street,E3=E3,tn=tn,ld=ld,br=br,T=T_,reach=reach,nx=nx,nz=nz,x0=x0,z0=z0,OB=[dict(p=w['p'],t=w['t'],id=w['id'],hw=float(o.area/w['g'].length/2)) for w,o in zip(OB,obuf)]),open(S+'a.pkl','wb')); print(round(time.time()-t0,1))
 
 # ordinary bridges: over a cutting they lie on the ground's own level; over a road that is not sunk they need a deck of their own

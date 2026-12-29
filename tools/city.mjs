@@ -9,7 +9,7 @@ import {deflate,hasMesh,pack} from './models/pack.mjs';
 export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';
 const CITIES=join(ROOT,'cities'), PUBLIC=join(ROOT,'public');
 /** What in public/ belongs to Barcelona alone. Other cities bring their own in cities/<name>/public. */
-export const OWN=['world','metro','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
+export const OWN=['world','monuments','metro','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
 
 export const cities=()=>readdirSync(CITIES,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name).sort();
 
@@ -97,6 +97,13 @@ const TYPES={'.json':'application/json','.webp':'image/webp','.png':'image/png',
 /** The game asks for facts that not every city has (FACTS.NAME in src/). That such a name is missing is no news. */
 const quiet=(level,log,tell)=>{ if(!(log.code==='IMPORT_IS_UNDEFINED' && /cities\/\w+\/facts\.js/.test(log.message))) tell(level,log); };
 
+/** `cf build` and `cf deploy` set this variable: then Cloudflare's plugin builds the page and the code of the Worker
+    together. A plain `vite build` makes only the page, into the city's own folder. */
+async function publishing(env=process.env) {
+  if(env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT!=='true') return [];
+  return [(await import('@cloudflare/vite-plugin')).cloudflare()];
+}
+
 /** The settings of the build for a city. */
 export async function forCity(id) {
   const city=await load(id), dir=join(CITIES,id), mine=join(dir,'public'), home=id===HOME;
@@ -122,16 +129,23 @@ export async function forCity(id) {
       });
     },
     async writeBundle({dir:out}) {
+      if(this.environment.name!=='client') return; // the code of the Worker is no page
       if(!home) {
         cpSync(PUBLIC,out,{recursive:true,filter:f=>!OWN.includes(relative(PUBLIC,f).split(sep)[0])});
         if(existsSync(mine)) cpSync(mine,out,{recursive:true});
       }
       await packModels(out);
+      // Chrome and Edge report a tab that died by themselves, to the address named here.
+      if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);
+      /* With this page an address that does not exist is answered without running the Worker's code. Without it every probe of a
+         bot for /xmlrpc.php and the like reaches the code, and Workers Issues takes them for trouble and sends an email. */
+      writeFileSync(join(out,'404.html'),`<!doctype html><meta charset="utf-8"><title>Not found</title><p>Nothing here. <a href="/">${city.facts.GAME}</a>\n`);
       await keepApart(id,out);
     }
   };
   return {
-    plugins:[plugin],
+    define:{__REPORTS__:JSON.stringify(city.site.reports)},
+    plugins:[plugin,...await publishing()],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
     build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
   };

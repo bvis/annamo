@@ -22,8 +22,10 @@ def keep(base,planned,world='public/world'):
         if n.startswith('far') or not n[:-5].replace('-','').replace('_','').isdigit(): continue
         a,b=load(f),load(f'{world}/{n}'); o={k:t if k in mine or k not in a else a[k] for k,t in b.items()}
         if o!=b: open(f'{world}/{n}','w').write(open(f).read()) if o==a else dump(o,f'{world}/{n}')
-    a,b=load(base+'/water.json'),load(world+'/water.json'); o={k:v for k,v in b.items() if k in mine}|{k:v for k,v in a.items() if k not in mine}
+    a,b=load(base+'/water.json'),load(world+'/water.json'); own=mine|{'shore'}; o={k:v for k,v in b.items() if k in own}|{k:v for k,v in a.items() if k not in own}   # shore.png is made anew for the grown map
     if o!=b: open(world+'/water.json','w').write(json.dumps(dict(sorted(o.items())),separators=(',',':'))+'\n')
+    a,b=load(base+'/ages.json'),load(world+'/ages.json'); o=b|{k:v for k,v in a.items() if k not in mine and k!='seen'}   # twins.py takes the years of a house with it
+    if o!=b: open(world+'/ages.json','w').write(json.dumps(o,separators=(',',':'))+'\n')
     return mine
 def main(base,planned,hts,world='public/world'):
     mine=keep(base,planned,world)
