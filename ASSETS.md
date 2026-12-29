@@ -61,7 +61,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | --- | --- | --- |
 | `public/fonts/` | Oswald, Pacifico, Playfair Display | SIL Open Font License, next to each font |
 | pictograms on traffic signs | Font Awesome | CC BY 4.0 |
-| street effects and engines, `public/audio/fx-*` and `motor-*` | Freesound recordings, each listed in [docs/sounds.md](docs/sounds.md) | CC0 |
+| sound effects and engines, `public/audio/fx-*` and `motor-*`, and `public/sfx/` | Freesound recordings, each listed in [docs/sounds.md](docs/sounds.md) | CC0 |
 | voices and announcements: the other recordings in `public/audio/`, those in `public/metro/`, `public/stops/` and the same folders under `cities/` | Generated with [ElevenLabs](https://elevenlabs.io/) | Not licensed for reuse here; [ElevenLabs' terms](https://elevenlabs.io/terms-of-use) apply |
 
 ## Names and marks

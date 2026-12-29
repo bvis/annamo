@@ -44,7 +44,7 @@ Players notice none of this. Each step is useful without the next, so we can sto
 | `nature` | Trees, grass, water, beaches | `forest.js`, `greenery.js`, `water.js` |
 | `sky` | Weather, sky, seasons | `weather.js`, `sky.js` |
 | `ui` | Menu, maps, radio panel | `menu.js`, `bigMap.js` |
-| `sound` | Everything one hears | `sound.js`, `synth.js` |
+| `sound` | Everything one hears | `sound.js`, `samples.js` |
 | `render` | Graphics card, post-processing, what is hidden | `post.js`, `gpu.js`, `warm.js` |
 | `shared` | Small helpers used everywhere | `numbers.js`, `ring.js`, `land.js` |
 
