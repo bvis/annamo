@@ -1,15 +1,16 @@
-/* The 1990s look, as in early DOS flight and adventure games: few big dots, a small palette, every surface in flat facets.
+/* The 1990s look, as in early DOS flight and adventure games: plain shapes in flat facets and 256 colors, dithered.
    It is chosen before the city is built, because shaders and textures are made differently for it. */
 import * as THREE from 'three';
 import { STORE } from '#city/facts';
+import { coarsen } from './retroShapes.js';
 
 export function pickRetro(asked, stored) { return asked === null ? stored === true : asked !== '0'; }
 const kept = () => { try { return JSON.parse(localStorage.getItem(STORE + 'retro')); } catch { return null; } };
 export const RETRO = pickRetro(new URLSearchParams(globalThis.location?.search).get('retro'), kept());
 
-const LINES = 240;
-/** How many dots of the screen go into one of the picture's, along the shorter side. */
-export const blockSize = (w, h) => Math.max(1, Math.round(Math.min(w, h) / LINES));
+/* The picture is drawn some 360 dots high (on an upright phone, wide) and each dot is shown as a square of the screen's
+   own, nothing smoothed: edges climb in stairs, as they did then, but in finer ones. */
+export const blockSize = shortSide => Math.max(2, Math.round(shortSide / 360));
 
 /** Before any shader is compiled: light each triangle by its own face, never smoothly across its corners. */
 export function facets() {
@@ -19,71 +20,87 @@ export function facets() {
     .replace('normalize( cross( fdx, fdy ) )', 'normalize( cross( fdx, fdy ) + vec3( 0.0, 0.0, 1e-12 ) )');
 }
 
-/** A photographed surface boiled down to a few broad patches of color. */
-export function patches(image, size = 8) {
+/** A photographed surface boiled down to its one color. */
+export function patches(image, size = 1) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(image, 0, 0, size, size);
   return c;
 }
 
-/* The canvas itself is small and the page stretches it, each dot a square. Grain within a surface is evened out,
-   so that walls and streets read as plain polygons, and the colors are cut to a palette with an ordered dither. */
+/* 256 colors, as the screens of the day had them: sixteen grays and fifteen colors, each in sixteen shades from
+   near black to near white. */
+const HUES = ['a82a35', 'b4532c', 'c9822f', 'a8865a', '8a6a48', 'd8b92c', '7d8a2c', '4f8a34', '2f6b4f', '2f8a8a', '5a8fc4', '2c5a9a', '3a3f7a', '7a4a86', 'd08a78'];
+export function palette() {
+  const out = [];
+  for (let i = 0; i < 16; i++) out.push([i * 17, i * 17, i * 17]);
+  for (const hex of HUES) {
+    const base = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+    for (let i = 0; i < 16; i++) {
+      const t = (i + 1) / 17 * 2; // under one: toward black; over one: toward white
+      out.push(base.map(v => Math.round(t < 1 ? v * (.15 + .85 * t) : v + (255 - v) * (t - 1) * .92)));
+    }
+  }
+  return out;
+}
+
+/** For every color, to 32 steps a channel, the nearest of the palette. The squares of blue lie side by side. */
+export function nearest(colors, n = 32) {
+  const data = new Uint8Array(n * n * n * 4);
+  for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) {
+    const R = r * 255 / (n - 1), G = g * 255 / (n - 1), B = b * 255 / (n - 1);
+    let best = colors[0], near = Infinity;
+    for (const c of colors) { const d = 3 * (c[0] - R) ** 2 + 4 * (c[1] - G) ** 2 + 2 * (c[2] - B) ** 2; if (d < near) { near = d; best = c; } }
+    data.set([...best, 255], ((g * n + b) * n + r) * 4);
+  }
+  return data;
+}
+
+/* The scene, then every dot of it in one of the 256 colors, dithered dot by dot. */
 export function retroPicture(renderer, scene, cam) {
-  const small = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapNearestFilter, magFilter: THREE.NearestFilter });
-  renderer.domElement.style.imageRendering = 'pixelated';
-  const size = new THREE.Vector2();
+  const whole = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapNearestFilter, magFilter: THREE.NearestFilter });
+  const size = new THREE.Vector2(), N = 32;
+  const table = new THREE.DataTexture(nearest(palette(), N), N * N, N);
+  table.needsUpdate = true;
   const material = new THREE.ShaderMaterial({
-    uniforms: { image: { value: small.texture }, texel: { value: new THREE.Vector2() }, night: { value: 0 } },
+    uniforms: { image: { value: whole.texture }, table: { value: table }, night: { value: 0 } },
     depthTest: false, depthWrite: false,
-    vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: `uniform sampler2D image; uniform vec2 texel; uniform float night;
+    // The eye gets used to the light, as in the other look: the middle and the street count most. Three corners ask, not every dot.
+    vertexShader: `uniform sampler2D image; uniform float night; varying float gain;
+      void main(){ float s=0., w=0.; for(int i=0;i<4;i++) for(int j=0;j<3;j++){ vec2 q=(vec2(i,j)+.5)/vec2(4.,3.), d=q-vec2(.5,.42); float k=exp(-dot(d,d)*5.);
+          s+=log2(clamp(dot(textureLod(image,q,6.).rgb,vec3(.2126,.7152,.0722)),.002,4.))*k; w+=k; }
+        gain=clamp((.28-night*night*.195)/exp2(s/w), .7, 2.6+(1.-night)*night*4.)*.8;
+        gl_Position=vec4(position.xy,0.,1.); }`,
+    fragmentShader: `uniform sampler2D image, table; varying float gain;
       float bayer(vec2 p){ vec2 a=mod(floor(p),4.), l=mod(a,2.), h=floor(a*.5);
         return (4.*(2.*l.x+3.*l.y-4.*l.x*l.y)+(2.*h.x+3.*h.y-4.*h.x*h.y))/16.-.47; }
-      float gain;
-      vec3 seen(vec2 p){ vec3 c=textureLod(image,(p+.5)*texel,0.).rgb*gain; return c/(1.+c); }
-      // The eye gets used to the light, as in the other look: the middle and the street count most.
-      float eye(){ float s=0., w=0.; for(int i=0;i<4;i++) for(int j=0;j<3;j++){ vec2 q=(vec2(i,j)+.5)/vec2(4.,3.), d=q-vec2(.5,.42); float k=exp(-dot(d,d)*5.);
-          s+=log2(clamp(dot(textureLod(image,q,5.).rgb,vec3(.2126,.7152,.0722)),.002,4.))*k; w+=k; }
-        return clamp((.28-night*night*.195)/exp2(s/w), .7, 2.6+(1.-night)*night*4.)*.8; }
       void main(){
-        vec2 p=floor(gl_FragCoord.xy);
-        gain=eye();
-        vec3 c=seen(p), sum=c; float n=1.;
-        for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){
-          if(i==0 && j==0) continue;
-          vec3 d=seen(p+vec2(i,j)); float w=1.-smoothstep(.04,.11,length(d-c));
-          sum+=d*w; n+=w;
-        }
-        vec3 flat_=sum/n;
-        gl_FragColor=vec4(flat_/max(vec3(.001),1.-flat_),1.);
+        gl_FragColor=vec4(texelFetch(image,ivec2(gl_FragCoord.xy),0).rgb*gain,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        // Shade would fall into one or two colors of the palette: open it up, leave the lights as they are.
-        vec3 dim=1.-gl_FragColor.rgb; gl_FragColor.rgb+=.8*gl_FragColor.rgb*dim*dim*dim;
-        float l=dot(gl_FragColor.rgb,vec3(.299,.587,.114));
-        gl_FragColor.rgb=clamp(mix(vec3(l),gl_FragColor.rgb,1.18),0.,1.);
-        float steps=10.;
-        gl_FragColor.rgb=floor(gl_FragColor.rgb*steps+.5+bayer(p)*.22)/steps;
+        vec3 c=gl_FragColor.rgb, dim=1.-c; c+=.8*c*dim*dim*dim;
+        float l=dot(c,vec3(.299,.587,.114));
+        c=clamp(mix(vec3(l),c,1.2)+bayer(gl_FragCoord.xy)*.09,0.,1.);
+        vec3 i=floor(c*31.+.5);
+        gl_FragColor=vec4(texelFetch(table,ivec2(i.b*32.+i.r,i.g),0).rgb,1.);
       }`
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), eye = new THREE.Camera();
   quad.frustumCulled = false;
   return {
-    /** For the whole scene, or for one thing. */
-    warm(what = scene) {
-      renderer.setRenderTarget(small);
-      try { return renderer.compileAsync(what, cam, scene); }
+    warm() {
+      renderer.setRenderTarget(whole);
+      try { return renderer.compileAsync(scene, cam); }
       finally { renderer.setRenderTarget(null); }
     },
     cut() {},
     resize() {
       renderer.getDrawingBufferSize(size);
-      small.setSize(size.x, size.y);
-      material.uniforms.texel.value.set(1 / size.x, 1 / size.y);
+      whole.setSize(size.x, size.y);
     },
     draw(me, dt, night) {
+      coarsen(scene);
       material.uniforms.night.value = night;
-      renderer.setRenderTarget(small);
+      renderer.setRenderTarget(whole);
       renderer.render(scene, cam);
       renderer.setRenderTarget(null);
       renderer.render(quad, eye);
