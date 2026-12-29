@@ -1,5 +1,6 @@
-The descriptions of what Barcelona's metro stations are made of (cities/barcelona/platforms.json)
-are shortened from a work under this license:
+The descriptions of what Barcelona's metro stations are made of (cities/barcelona/platforms.json),
+and the shapes in public/monuments/ and cities/barcelona/monuments.json, are taken and changed from
+a work under this license:
 
 MIT License
 
