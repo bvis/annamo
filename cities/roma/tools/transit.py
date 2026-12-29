@@ -39,6 +39,8 @@ SPOTS={'Ottaviano':('A',[(-652,-118),(-628,-140)]),'Lepanto':('A',[(8,-326),(36,
  'Sant\'Agnese | Annibaliano':('B1',[(4120,-1735),(4170,-1700)]),'Libia':('B1',[(4395,-2585),(4450,-2615)]),
  'Tiburtina FS':('B',[(5290,-245),(5325,-215)]),'Quintiliani':('B',[(6010,-770)]),'Arco di Travertino':('A',[(5765,4720),(5815,4680)]),'Porta Furba | Quadraro':('A',[(6795,4935),(6845,4980)]),'Numidio Quadrato':('A',[(7165,5120),(7180,5160)]),
  'Pigneto':('C',[(5140,2195),(5190,2220)]),'Malatesta':('C',[(6140,2320),(6185,2350)]),'Teano':('C',[(7050,2110),(7100,2140)]),'Gardenie':('C',[(7940,2450),(7985,2485)]),'Mirti':('C',[(8325,3010),(8360,3060)]),'Parco di Centocelle':('C',[(8450,3715),(8490,3755)]),
+ 'Lucio Sestio':('A',[(7515,5350),(7560,5385)]),'Giulio Agricola':('A',[(8000,5735),(8050,5790)]),'Subaugusta':('A',[(8385,6040),(8440,6085)]),'Cinecittà':('A',[(8840,6395),(8905,6470)]),'Anagnina':('A',[(9935,7270),(10010,7300)]),
+ 'Alessandrino':('C',[(9310,4100),(9370,4085)]),'Torre Spaccata':('C',[(10020,4385),(10085,4420)]),'Torre Maura':('C',[(10690,4600),(10740,4625)]),
  'Marconi':('B',[(790,6520),(845,6580)]),'EUR Magliana':('B',[(-240,7640),(-160,7655)]),'EUR Palasport':('B',[(75,8740),(40,8700)]),'EUR Fermi':('B',[(395,8865),(440,8850)]),'Laurentina':('B',[(1225,9045),(1290,9060)])}
 def other(line,name):
     """Tracks that belong to somebody else: another line, or the railway to the sea that runs beside line B."""

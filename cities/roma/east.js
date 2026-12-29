@@ -54,8 +54,8 @@ const ARCHED = [
 /** Such lines cut into straight walls with their arches. */
 export const spansOf = l => l.flatMap(([l, h, step]) => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(L / step)); o.push({ F: facing((a + c) / 2, (b + d) / 2, (d - b) / L, -(c - a) / L), L, h, n, arches: Array.from({ length: n }, (_, k) => [(k + .5 - n / 2) * L / n, L / n * .31, h * .72]) }); } return o; });
 const SPANS = spansOf(ARCHED);
-export function aqueduct(w, l) {
-  for (const { F, L, h, n, arches } of l) { const y = Math.min(...[-.5, 0, .5].map(t => street(...place(F, [t * L, 0])))), top = Array.from({ length: n * 2 + 1 }, (_, i) => [L / 2 - i * L / n / 2, h - 2.2 * trait(i, L) ** 3]); w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], ...top], arches, 2.4, -1.2, '#b08163'), box(L, .35, 2.9, 0, h * .5, 0, '#a37256')], y); }
+export function aqueduct(w, l, deep = 2.4) {
+  for (const { F, L, h, n, arches } of l) { const y = Math.min(...[-.5, 0, .5].map(t => street(...place(F, [t * L, 0])))), top = Array.from({ length: n * 2 + 1 }, (_, i) => [L / 2 - i * L / n / 2, h - 2.2 * trait(i, L) ** 3]); w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], ...top], arches, deep, -deep / 2, '#b08163'), box(L, .35, deep + .5, 0, h * .5, 0, '#a37256')], y); }
 }
 
 // ---- Porta Maggiore: two aqueducts crossed two roads here, and the arches became a gate
