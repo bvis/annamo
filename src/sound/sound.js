@@ -17,7 +17,7 @@ const BEDS = {
   surf: [220, .55, 'lowpass', 'street'], wash: [1150, .7, 'bandpass', 'street'], crickets: [4550, 9, 'bandpass', 'street']
 };
 /** Travel without a motor, and without wheels. */
-const SILENT = new Set(['foot', 'bike', 'aranya']), AFOOT = new Set(['foot', 'aranya']);
+const SILENT = new Set(['foot', 'bike', 'aranya', 'lizard']), AFOOT = new Set(['foot', 'aranya', 'lizard']);
 
 /** How loud everything is: muted, in the background, or in front. A hidden page stops the sound altogether. */
 class Master {
@@ -126,7 +126,7 @@ export function makeSound() {
   return {
     start() { if (!s) return begin(); master.apply(true); return s.c.resume(); },
     mute(v) { master.set({ on: !v }, true); }, get level() { return { c: s?.c ?? null }; },
-    thunder: play(calls.thunder), gun: play(calls.gun), bell: play(calls.bell), thud: play(calls.thud), honk: play(calls.honk), click: play(calls.click),
+    thunder: play(calls.thunder), gun: play(calls.gun), bell: play(calls.bell), thud: play(calls.thud), honk: play(calls.honk), stomp: play(calls.stomp), roar: play(calls.roar), click: play(calls.click),
     line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },
     below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, on ? .012 : 0, .5); },

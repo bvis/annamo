@@ -12,7 +12,8 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3
 /** Four walls round a car, so that nobody goes through it. */
 function fence(t, x, z, yaw, l, w) {
   const s = Math.sin(yaw), c = Math.cos(yaw), k = (a, b) => [x + s * a + c * b, z + c * a - s * b], q = [k(-l, -w), k(l, -w), k(l, w), k(-l, w)];
-  q.forEach((p, i) => t.solid.push([...p, ...q[(i + 1) % 4]]));
+  const low = { x, z, yaw, l: l * 2, w: w * 2 };
+  q.forEach((p, i) => t.solid.push(Object.assign([...p, ...q[(i + 1) % 4]], { low })));
 }
 export class Parked {
   #rows = new Map(); #stale = true; #last = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0 };

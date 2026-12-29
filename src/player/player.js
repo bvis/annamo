@@ -1,10 +1,11 @@
-import {SWINGER} from '#city/scenery';
+import {LIZARD,SWINGER} from '#city/scenery';
 import {THREE} from '../shared/util.js';
 import {Fleet} from '../traffic/fleet.js';
 import {rollingGeometry,radiusOf} from '../traffic/rolling.js';
 import {ridingBike,bikeMat} from '../traffic/bike.js';
 import {WalkingPlayer} from './walkingPlayer.js';
 import {Swinger} from './swinger.js';
+import {LizardBody} from './lizardBody.js';
 import {CROWD} from '../people/crowd.js';
 import {mountBike} from '../traffic/cityBike.js';
 import {carCabin,EYE} from '../traffic/carCabin.js';
@@ -23,11 +24,11 @@ export function driverEye(me,out){
   return out;
 }
 
-export function playerModels(scene,traffic,rider,hi,probe,aranya,eye){
+export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,eye){
   const root=new THREE.Group(),pose=new THREE.Matrix4(),rotation=new THREE.Euler(0,0,0,'YXZ');
   scene.add(root);
   root.add(rider.root);
-  let walker,wing,swinger,bike,wheels,car,kind,cabin,cycle,fallback;
+  let walker,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
   function makeBike(){
     const [frame,wheel]=ridingBike();
     fallback=new THREE.Group();
@@ -67,6 +68,8 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,eye){
       if(walker){ walker.g.visible=walking && !first; if(!walker.g.visible) walker.rest(); }
       if(swinger){ swinger.root.visible=id==='aranya'; if(id!=='aranya') swinger.rest(); }
       if(id==='aranya'){ swinger??=new Swinger(root,CROWD,SWINGER); swinger.update(me,dt,aranya.swing,eye,first); return; }
+      if(giant) giant.g.visible=id==='lizard';
+      if(id==='lizard'){ giant??=new LizardBody(root,LIZARD); giant.update(me,lizard.walk,first); return; }
       if(id==='scooter'){
         if(rider.man.holder.parent!==rider.tilt) rider.tilt.add(rider.man.holder);
         rider.pose({...me,yaw:me.yaw+me.slip},dt,first);

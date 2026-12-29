@@ -42,6 +42,15 @@ export function churchBells(s, v) {
 /* ---- the rider's own ---- */
 export function bell(s) { for (const k of [1, 1.26, 2.01]) s.ping(430 * k, .32, .07 / k, 'square', 428 * k); }
 export function thud(s, v) { s.ping(110, .16, .3 * v, 'sine', 45); }
+/** A foot of the giant lizard, `v` from 0 to 1. */
+export function stomp(s, v) { s.ping(62, .34, .34 * v, 'sine', 27); s.puff(150, .7, .22, .5 * v, s.out); s.puff(900, .8, .09, .05 * v, s.out, .02); }
+/** Its roar: rises for a moment, then falls apart into a growl. */
+export function roar(s) {
+  for (const [f, to, v] of [[118, 210, .05], [177, 300, .03], [236, 418, .02]]) s.ping(f, .5, v, 'sawtooth', to);
+  for (const [f, to, v] of [[205, 58, .11], [308, 81, .06], [97, 41, .13]]) s.ping(f, 1.7, v, 'sawtooth', to, s.out, .28);
+  for (let i = 0; i < 9; i++) s.puff(rnd(260, 620) * (1 - i * .05), 1.1, .3, .34 * (1 - i * .08), s.out, .22 + i * .13);
+  s.puff(170, .6, 1.9, .5, s.out, .2);
+}
 export function honk(s) { s.ping(415, .35, .05, 'sawtooth', 410); s.ping(523, .35, .04, 'sawtooth', 518); }
 export function click(s) { s.ping(900, .05, .08, 'triangle'); }
 /** The glider's instrument in rising air. */
