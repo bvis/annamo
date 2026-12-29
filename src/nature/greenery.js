@@ -73,7 +73,8 @@ let kit = null;
 function wares() {
   const leaves = soft(new THREE.MeshStandardMaterial({ map: photo('foliage'), alphaTest: .42, side: THREE.DoubleSide, roughness: .9, vertexColors: true }));
   const grass = soft(new THREE.MeshStandardMaterial({ map: blades(), alphaTest: .4, side: THREE.DoubleSide, roughness: .95 }));
-  const petals = soft(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }));
+  leaves.userData.retro = 'crown'; grass.userData.retro = 'none'; // bushes are blobs there, and tufts are left out
+  const petals = soft(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8, userData: { retro: 'none' } }));
   const near = bush(MOBILE ? 26 : 34, .44), far = bush(7, .72, .26, 0), tuft = crossed();
   // a wild bush is two to three times as big, so it takes more and relatively smaller leaves
   const rough = bush(MOBILE ? 52 : 72, .33, .15), roughFar = bush(12, .6, .24, 0);

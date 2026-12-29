@@ -1,5 +1,5 @@
 import { MOBILE, floorScale, pictureSize } from '../shared/detail.js';
-import { RETRO, blockSize } from './retro.js';
+import { RETRO } from './retro.js';
 
 /** The size of the picture: that of the window, times what the device can draw. `dots()` is a fixed number of dots, for the speed test. */
 export function makeViewSize({ renderer, view, cam, post, pace, opt, dots }) {
@@ -8,10 +8,10 @@ export function makeViewSize({ renderer, view, cam, post, pace, opt, dots }) {
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
     pace.min = MOBILE ? .5 : floorScale(devicePixelRatio);
     const { ratio, scale } = pictureSize(w, h, devicePixelRatio, opt.adapt ? pace.scale : 1, MOBILE, dots());
-    const output = RETRO ? 1 / blockSize(w, h) : post?.resize ? ratio : ratio * scale;
+    const output = RETRO || post?.resize ? ratio : ratio * scale; // the old look has its big dots in the dither alone
     if (renderer.getPixelRatio() !== output) renderer.setPixelRatio(output);
     if (view.width !== Math.floor(w * output) || view.height !== Math.floor(h * output)) renderer.setSize(w, h, false);
-    height = Math.max(1, Math.floor(h * (RETRO ? output : ratio * scale)));
+    height = Math.max(1, Math.floor(h * (RETRO ? ratio : ratio * scale)));
     post?.resize?.(scale);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();

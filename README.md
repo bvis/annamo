@@ -25,7 +25,7 @@ The city is cut into 400 m tiles that are fetched and built round the player (`s
 
 ## The 1990s look
 
-The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/render/retro.js` and works for every city.
+The pause menu, under Picture, offers a second look, after early DOS flight and adventure games: plain house fronts, trees made of a few blobs, people and cars with far fewer faces, and 256 colors with a coarse dither, drawn at the screen's own resolution. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/render/retro.js` and `src/render/retroShapes.js` and works for every city.
 
 ## Start a new city
 

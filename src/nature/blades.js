@@ -1,6 +1,7 @@
 /* Grass blade by blade on every lawn and in every wooded park, near the rider only. The ground is cut into small square patches;
    each square of them is made when the rider comes close and given back when left behind. Further off the flat lawn takes over:
    the blades sink into it, so that none pops up. */
+import { RETRO } from '../render/retro.js';
 import { THREE, REACH } from '../shared/util.js';
 import { trait as roll, noise } from '../shared/hash.js';
 import { TILE } from './forestRules.js';
@@ -56,6 +57,7 @@ function lay(geo, rows, t) {
 }
 /** The blades of a tile that is being built. `at` says where grass may grow (soil() in greeneryRules.js). */
 export function carpet(t, at) {
+  if (RETRO) return; // lawns are flat green there
   kit ??= wares();
   // one patch of no size from the start, so that the shader is made ready along with the tile's others
   const first = new THREE.InstancedMesh(kit.quarter, kit.mat, 1);
