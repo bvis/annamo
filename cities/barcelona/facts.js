@@ -96,6 +96,8 @@ export const QUARTERS = [
 
 /** How high a floor is. LOOKS would be looks of houses beside those in src/buildings/quarters.js, for QUARTERS to name. */
 export const STOREY = 3.2;
+/** The share of houses with a painted band round the windows, sgraffito in the plaster, and blinds over the balconies: src/buildings/fronts.js. */
+export const DRESS = { surround: .38, sgraffito: .2, persiana: .4 };
 /** Languages heard in the street, with how many recordings there are of each in public/audio. */
 export const VOICES = [['ca', 40], ['es', 16], ['en', 4]];
 /** What the pavements are laid with (src/buildings/textures.js). WATER would be the color of a river's water (src/nature/water.js). */
