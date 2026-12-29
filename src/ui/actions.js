@@ -4,7 +4,7 @@ import { KINDS } from '../sky/weather.js';
 import { VIEWS } from './pauseMenu.js';
 
 const ABOVE = ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'back']; // what makes no sense below ground
-const FORECAST = { clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in' };
+const FORECAST = { clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in', snow: 'It is starting to snow' };
 
 /** What the keys, the buttons and the gamepad can do, by name. `game` holds the parts that are made later. */
 export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game) {
@@ -129,7 +129,7 @@ export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilo
       if (riding()) say(game.dayClock.text);
     },
     rain() {
-      game.settings.weather(KINDS[(KINDS.indexOf(weather.kind) + 1) % 3]);
+      game.settings.weather(KINDS[(KINDS.indexOf(weather.kind) + 1) % KINDS.length]);
       if (riding()) say(FORECAST[weather.kind]);
     },
     radio() {

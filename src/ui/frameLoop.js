@@ -1,3 +1,4 @@
+import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
 import { inhabited, moment } from '../buildings/business.js';
 import { skinStep } from '../buildings/skin.js';
@@ -33,6 +34,8 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     sound.rain(0, 0, 0, 0);
     sound.street(false, me, [], opt.hour, heard);
     sound.motor(0, 0, 0, false, 'foot');
+    // no snow in the stations, and no crunch
+    snow[0] = 0; sound.wheelsInSnow(0, 0);
     if (below.on) sound.metro(below.noise);
     viewSize.settle();
     if (trip.mode === 'map' || !below.on) return;
@@ -112,7 +115,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
 
   function above(now, dt, raw, interval) {
     const alive = rides() || trip.mode === 'fly' || trip.mode === 'cover', paused = trip.mode === 'menu' || trip.mode === 'map';
-    if (alive || trip.mode === 'menu') climate.step(dt, viewSize.height, alive, rides() ? Math.abs(me.v) : 0);
+    if (alive || trip.mode === 'menu') climate.step(dt, viewSize.height, alive, rides() ? Math.abs(me.v) : 0, me);
     const watch = rides() ? game.bench?.watch : null;
     watch?.begin(game.bench.second);
     watch?.at('logic');

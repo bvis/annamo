@@ -1,4 +1,5 @@
 // The red shared bikes that stand in the docks.
+import { noSnow } from '../shared/snowCover.js';
 import { RETRO } from '../render/retro.js';
 import { THREE, rod, box, ball, merge, tint } from '../shared/util.js';
 const RED = '#d8232a', DARK = '#2a2c30', ALU = '#b9bdc0', RUB = '#141416', R = .34;
@@ -15,7 +16,7 @@ const plainFrame = () => merge([tube([0, .3, .08], [0, .72, -.41], .04, RED), tu
 const plainFork = () => merge([...[-1, 1].flatMap(s => [tube([s * .055, -.08, -.04], [s * .058, -.46, -.15], .022, RED), tube([s * .02, .26, .03], [s * .3, .27, .1], .018, ALU), tube([s * .24, .282, .055], [s * .345, .262, .135], .026, DARK)]),
   tube([0, .06, .01], [0, .27, .03], .024, ALU), box(.28, .12, .18, 0, .15, -.26, DARK)]);
 let G; const geos = () => G ??= RETRO ? { wheel: plainWheel(), frame: plainFrame(), fork: plainFork() } : { wheel: wheelGeo(), frame: frameGeo(), fork: forkGeo() };
-export const bikeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .15 });
+export const bikeMat = noSnow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .15 }));
 export const parkedBike = () => { const g = geos(); return merge([g.frame, g.fork.clone().translate(0, .8, -.41), g.wheel.clone().translate(0, R, .5), g.wheel.clone().translate(0, R, -.56)]); };
 
 export function ridingBike(){

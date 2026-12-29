@@ -6,17 +6,20 @@ const hash1 = n => noise(n, 1);
    With both at zero every shader skips its wet part, so a dry ride costs what it did before. */
 export const wet = { uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uGust: { value: 0 }, uFlash: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: new THREE.Vector3(0, 1, 0) } };
 const towards = (v, to, step) => v + clamp(to - v, -step, step);
-/** Dry, a shower, or a thunderstorm. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
-export const KINDS = ['clear', 'rain', 'storm'];
+/** Dry, a shower, a thunderstorm, or snow. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
+export const KINDS = ['clear', 'rain', 'storm', 'snow'];
 export class Weather {
   kind = 'clear'; rain = 0; storm = 0; ground = 0; gust = 0; flash = 0; bolt = 0; thunder = 0; calm = false;
+  /** Flakes in the air and snow on the ground, 0 to 1. */
+  fall = 0; cover = 0;
   /** Set from outside: picks where a bolt strikes and draws it. Returns how far away that is, in meters. */
   strike = null;
   _clock = 0; _nextFlash = 15; _flashAge = -1; _flashAmp = 0; _flashCount = 0; _hit = false; _rumbles = [];
-  get on() { return this.kind !== 'clear'; }
+  /** Whether rain falls. */
+  get on() { return this.kind === 'rain' || this.kind === 'storm'; }
   set(kind, atOnce = false) {
     this.kind = kind === true ? 'rain' : KINDS.includes(kind) ? kind : 'clear';
-    if (atOnce) { this.rain = this.ground = this.on ? 1 : 0; this.storm = this.kind === 'storm' ? 1 : 0; }
+    if (atOnce) { this.rain = this.ground = this.on ? 1 : 0; this.storm = this.kind === 'storm' ? 1 : 0; this.fall = this.cover = this.kind === 'snow' ? 1 : 0; }
     if (this.kind === 'storm') this._nextFlash = Math.min(this._nextFlash, 4);
     if (!this.on) { this.flash = this.bolt = this.thunder = 0; this._flashAge = -1; this._rumbles = []; }
     this.share();
@@ -32,7 +35,10 @@ export class Weather {
   consumeThunder() { const v = this.thunder; this.thunder = 0; return v; }
   /** Says whether the light has changed. */
   step(dt) {
-    const was = this.rain, dull = this.storm;
+    const was = this.rain, dull = this.storm, fell = this.fall, snowing = this.kind === 'snow';
+    this.fall = towards(fell, snowing ? 1 : 0, dt / 5);
+    // settles in a minute or so; melts more slowly in the dry than in rain
+    this.cover = towards(this.cover, snowing ? 1 : 0, dt / (snowing ? 60 : this.on ? 20 : 45));
     this.rain = towards(was, this.on ? 1 : 0, dt / 5);
     this.storm = towards(dull, this.kind === 'storm' ? 1 : 0, dt / 7);
     this.ground = towards(this.ground, this.on ? 1 : 0, dt / (this.on ? 9 : 40));
@@ -58,7 +64,7 @@ export class Weather {
     for (const r of this._rumbles) r.wait -= dt;
     while (this._rumbles[0]?.wait <= 0) { const { amp } = this._rumbles.shift(); if (this.rain > .3) this.thunder = Math.max(this.thunder, amp); }
     this.share();
-    return this.rain !== was || this.storm !== dull;
+    return this.rain !== was || this.storm !== dull || this.fall !== fell;
   }
   /** Sheet lightning far off, or in a storm mostly a bolt. */
   spark() {

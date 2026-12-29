@@ -1,3 +1,4 @@
+import { noSnow } from '../shared/snowCover.js';
 import { RETRO } from '../render/retro.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { THREE, canvas, merge, tint, rod, box } from '../shared/util.js';
@@ -88,6 +89,8 @@ export function cockpit(turn) {
     color: '#0d1416', emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 1.65,
     roughness: .15, envMapIntensity: .46
   }));
+  noSnow(dash.children.at(-1).material);
+  noSnow([dark, alloy]);
   let last = '';
   return (v, boost) => {
     const key = v + '|' + boost;
