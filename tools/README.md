@@ -29,4 +29,8 @@ GitHub runs these when a script changes:
     uv run --project tools ruff check .
     uv run --project tools --group lidar pytest -c tools/pyproject.toml tools
 
+`test_passes.py` expects each pass over finished squares to write what it wrote before; its first lines say how to renew what it expects. Before you merge a change to a pass, also compare it on both whole cities (this takes a while):
+
+    uv run --project tools python tools/compare_passes.py
+
 The Node tools are tested with the game, by `npm test`.

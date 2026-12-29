@@ -1,6 +1,6 @@
 # ADR 2: Tidy up `tools/`
 
-- **Status:** accepted on 29 December 2026. Steps 1 and 2 are done
+- **Status:** accepted on 29 December 2026. Steps 1 to 3 are done
 - **Decided by:** Andrea (@akira28)
 
 ## Context
@@ -41,12 +41,13 @@ Small pull requests, in this order. Each is useful alone, so we can stop after a
 
 See `tools/README.md`.
 
-### 3. Add tests before touching code
+### 3. Add tests before touching code (done, but for the `main()` guards)
 
-- Give each script we are about to change a `main()` and a `__main__` guard.
-- Unit tests for the shared math: the frame, the packing of rings into tiles, the geometry helpers.
-- For each pass over finished squares, a characterization test: a small fixture square goes in, and the output must stay the same byte for byte.
-- Before a refactoring pull request is merged, run the passes on a copy of both cities and compare. It must show no difference.
+- `tools/test_shared.py` tests the frame of both cities and the helpers that pack and read the rings of a square. Our UTM series is up to 2 cm from pyproj's in Rome.
+- `tools/test_passes.py` runs nine passes on a 200 m square of Barcelona put out of order, and expects the same bytes and messages as before: `twins`, `restand`, `clear_lanes`, `road_audit`, `open_roads`, `bike_lanes`, `build_lamps`, `mapped_signs` and `playgrounds`.
+- `tools/compare_passes.py` runs the same passes on the whole of both cities, with the tools of `main` and with those on disk. Run it before merging a change to a pass.
+- The other passes are not covered yet: those that need downloads which the fixtures do not stand in for, and the fixes for single places. A test comes with the first change to each.
+- The tests run the scripts as they are, so no script had to be edited. Each gets its `main()` and `__main__` guard when step 4 changes it.
 
 ### 4. Share code, then sort into folders
 

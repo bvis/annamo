@@ -1,0 +1,123 @@
+{
+ "bike_lanes": {
+  "said": [
+   "     1 streets with a lane too close",
+   "     1 streets laid again",
+   "     1 with fewer lanes",
+   "   0.1 km before",
+   "   0.0 km after",
+   "   0.1 km lanes less",
+   "   0.0 km bike lane added",
+   "0 lane lines gone, 0 new"
+  ],
+  "wrote": {
+   "public/world/-1_0.json": "bb35046d4dc2d6093ed44c5d45d862a0116b991e76e410db78fbee0f71a363d1"
+  }
+ },
+ "build_lamps": {
+  "said": [],
+  "wrote": {
+   "public/world/lights.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  }
+ },
+ "clear_lanes": {
+  "said": [
+   "     1 banks of containers moved",
+   "     1 found in a lane: lamp",
+   "     4 found in a lane: table",
+   "     4 found in a lane: tree",
+   "     1 found on the roadway: lamp",
+   "     2 found on the roadway: signal",
+   "     1 found on the roadway: stairs",
+   "     4 found on the roadway: table",
+   "     1 left out: table",
+   "     1 left, no pavement near: stairs",
+   "     1 left, no pavement near: table",
+   "     1 moved: bins",
+   "     2 moved: lamp",
+   "     2 moved: signal",
+   "     6 moved: table",
+   "     4 moved: tree",
+   "signal   moved 2.5 m in the middle, 2.8 at most",
+   "lamp     moved 2.8 m in the middle, 2.8 at most",
+   "tree     moved 0.4 m in the middle, 0.4 at most",
+   "table    moved 2.6 m in the middle, 3.0 at most",
+   "bins     moved 4.5 m in the middle, 4.5 at most",
+   "now run tools/build_lamps.py"
+  ],
+  "wrote": {
+   "public/world/-1_0.json": "2b5388ba68d9be20c3843827e2f6985c2a611cc4b7cc4d8b9914cc73c2f790dc"
+  }
+ },
+ "mapped_signs": {
+  "said": [
+   "     2 give_way",
+   "     2   no room for it",
+   "     1 stop",
+   "     1   on a post"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "bf93bccc6e1317baa84aac7f99d5e43ff83192553e50c6483011ef78e01211df"
+  }
+ },
+ "open_roads": {
+  "said": [
+   "{'stretches opened': 1, 'metres opened': 9}",
+   "48 m2 of paving opened",
+   "{}",
+   "{'bulges cut back': 2, 'metres of lane freed': 6, 'left: an island or a median': 1}",
+   "0 m2 of paving opened",
+   "{}"
+  ],
+  "wrote": {
+   "public/world/-1_0.json": "e69f47941b549d2bf8c6499acf41372966dd149392235185d95809dd2a98ccd3"
+  }
+ },
+ "playgrounds": {
+  "said": [
+   "30 areas the city does not list",
+   "33 placed",
+   "6   toddler",
+   "5   seesaw",
+   "4   basket",
+   "4   rider",
+   "4   bridge",
+   "5   swing",
+   "2   slide",
+   "3   tower",
+   "{'smaller: bridge': 3, 'no room: tower': 5, 'no room: rider': 3, 'no room: bridge': 3, 'no room: swing': 7, 'no room: toddler': 2, 'no room: basket': 2, 'smaller: tower': 2, 'no room: slide': 5}",
+   "of 0 rows; most in a square 33 ; bytes 643"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "5a8adf45f0f1df050d0c6ac25bc3b47044a48ef9a52fa7742ef68e343dfd5bd9"
+  }
+ },
+ "restand": {
+  "said": [
+   "229 volumes in 74 groups; 9 groups moved, 31 volumes in 9 houses",
+   "50 volumes with a gap in their walls",
+   "100 volumes measured again"
+  ],
+  "wrote": {
+   "public/world/-1_0.json": "caf74b786441bda3b34cc1c80230113688183ab2c6be837f2616a2a2338b2902"
+  }
+ },
+ "road_audit": {
+  "said": [
+   "13 lane paths checked, 2 pavement polygons corrected"
+  ],
+  "wrote": {
+   "public/world/-1_0.json": "94e45ade88e9ae8c6cfe73eced219f09a917e49a5a449d3208579efb2f8a97e3"
+  }
+ },
+ "twins": {
+  "said": [
+   "23 of 229 volumes stood twice, 3408 m2; 23 whole houses",
+   "0 of 1080 walls gave way to one in the same place",
+   "-3_0"
+  ],
+  "wrote": {
+   "public/world/-1_0.json": "e69c479c7069943a6b9e410cec82f552416519ad57534c9a64ca4f383f1b8d01"
+  }
+ }
+}

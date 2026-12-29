@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths: &paths
       - 'tools/**'
+      - 'cities/*/frame.json'
+      - 'cities/barcelona/halls.js'
+      - 'cities/barcelona/drawings/**'
+      - 'src/landmarks/**'
       - 'cities/*/tools/**'
       - 'ruff.toml'
       - '.github/workflows/tools.yml'
@@ -26,6 +30,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      UV_PYTHON: '3.13' # as tools/.python-version: the expected bytes of the passes come from it
     steps:
       - uses: actions/checkout@v7
       - run: pipx install uv==0.11.32
