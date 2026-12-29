@@ -1,9 +1,11 @@
 """Plots, buildings and measured heights past Barcelona's city line, where its 1:1000 map ends: from the land registry (Dirección General del
 Catastro, INSPIRE) and from the ICGC's 2021-2023 LiDAR of Catalonia at 1 m (CC BY 4.0).
 usage: python tools/catastro.py fetch W S E N out_dir        a box in UTM 31N; keeps what it has already fetched
+       python tools/catastro.py whole W S E N out_dir A.ES.SDGC.BU.08015.zip A.ES.SDGC.CP.08015.zip    the same from the files of a whole town
+           (https://www.catastro.hacienda.gob.es/webinspire/index.html), much faster; adds to what out_dir has
        python tools/catastro.py heights out_dir plan.json    how high each part stands above the ground, and the ground on a grid; only within the plan's tiles; a few minutes
 Writes parts.json, houses.json and plots.json, then tall.json and level.json. survey_registry.py takes it from there."""
-import sys,os,re,json,time,threading,numpy as np,requests,shapely
+import sys,os,re,json,time,zipfile,threading,numpy as np,requests,shapely
 from concurrent.futures import ThreadPoolExecutor
 from shapely.geometry import Polygon
 BU='https://ovc.catastro.meh.es/INSPIRE/wfs%s.aspx?service=WFS&version=2.0.0&request=GetFeature&typenames=%s&bbox=%d,%d,%d,%d&srsname=EPSG::25831'
@@ -24,6 +26,21 @@ def rings(s):
         r=[np.array(q.split(),float).reshape(-1,2).round(2).tolist() for q in re.findall(r'<gml:posList[^>]*>([^<]*)<',p)]
         if r and len(r[0])>3: o.append(r)
     return o
+def features(tag,t):
+    """What a file holds of one kind, by its reference in the register."""
+    o={}
+    for m in re.finditer(rf'<(?:[\w-]+:)?{tag} gml:id="ES\.SDGC\.\w+\.([^"]+)".*?</(?:[\w-]+:)?{tag}>',t,re.S):
+        ref,s=m[1],m[0]; q=lambda p:(re.search(p,s) or [0,None])[1]; r=rings(s)
+        if r: o[ref]=dict(ref=ref,rings=r,floors=int(q(r'numberOfFloorsAboveGround>(\d+)') or 0),year=int(q(r'beginning>(\d{4})') or 0),use=(q(r'currentUse[^>]*>([^<]*)') or '').split('_',1)[-1])
+    return o
+def whole(w,s,e,n,out,*zips):
+    found={k:{r['ref']:r for r in (json.load(open(f'{out}/{k}.json')) if os.path.exists(f'{out}/{k}.json') else [])} for k in KIND}
+    for z in map(zipfile.ZipFile,zips):
+        for f in z.namelist():
+            for k,(_,_,tag) in KIND.items():
+                if f.endswith(f'.{tag.lower()}.gml'):
+                    got=features(tag,z.read(f).decode('utf-8','replace')); found[k].update({r:d for r,d in got.items() if any(w<x<e and s<y<n for q in d['rings'] for x,y in q[0])})
+    for k,d in found.items(): json.dump(list(d.values()),open(f'{out}/{k}.json','w'),separators=(',',':')); print(k,len(d))
 def fetch(w,s,e,n,out):
     os.makedirs(out+'/raw',exist_ok=True); box=[(k,x,y) for k in KIND for x in range(w,e,STEP) for y in range(s,n,STEP)]
     def one(b):
@@ -37,9 +54,7 @@ def fetch(w,s,e,n,out):
     with ThreadPoolExecutor(4) as ex:
         for i,(k,t) in enumerate(ex.map(one,box)):
             tag=KIND[k][2]
-            for m in re.finditer(rf'<(?:[\w-]+:)?{tag} gml:id="ES\.SDGC\.\w+\.([^"]+)".*?</(?:[\w-]+:)?{tag}>',t,re.S):
-                ref,s=m[1],m[0]; q=lambda p:(re.search(p,s) or [0,None])[1]; r=rings(s)
-                if r: found[k][ref]=dict(ref=ref,rings=r,floors=int(q(r'numberOfFloorsAboveGround>(\d+)') or 0),year=int(q(r'beginning>(\d{4})') or 0),use=(q(r'currentUse[^>]*>([^<]*)') or '').split('_',1)[-1])
+            found[k].update(features(tag,t))
             if i%20==0: print(i,'of',len(box),flush=True)
     for k,d in found.items(): json.dump(list(d.values()),open(f'{out}/{k}.json','w'),separators=(',',':')); print(k,len(d))
 def ask(layer,e,n):
@@ -66,5 +81,6 @@ def heights(out,planned,grid=24):
     print('done',round(time.time()-t0),'s')
 if __name__=='__main__':
     if sys.argv[1]=='fetch': fetch(*map(int,sys.argv[2:6]),sys.argv[6])
+    elif sys.argv[1]=='whole': whole(*map(int,sys.argv[2:6]),*sys.argv[6:])
     elif sys.argv[1]=='heights': heights(*sys.argv[2:4])
     else: sys.exit(__doc__)

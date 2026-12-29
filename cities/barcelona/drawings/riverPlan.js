@@ -25,10 +25,10 @@ export const ramp = (x, z) => on(x, z, RAMP / 2 + .1);
 /** Where the map's trees, lamps and benches have to make room: on the ramps and in the water. */
 export const inRiver = (x, z) => on(x, z, RAMP / 2 + 1) > -Infinity || lower(x, z) && inBed(x, z) && levelAt(x, z) > H(x, z) - .1;
 /** The two walls in pieces of about `step` metres: the ends [x, z] on either side, the way out over the river, and how far along it is. */
-export function* walls(step = 4) {
-  const L = river.line; let way = 0;
+export function* walls(step = 4, L = river.line) {
+  let way = 0;
   for (let i = 0, side = 1; i + 1 < L.length; i++) {
-    if (!L[i + 1]) { i++; side = -1; way = 0; continue; }
+    if (!L[i + 1]) { i++; if (L === river.line) side = -1; way = 0; continue; }
     const [a, b] = L[i], [c, d] = L[i + 1], l = Math.hypot(c - a, d - b), ux = (c - a) / l, uz = (d - b) / l, n = Math.max(1, Math.round(l / step));
     for (let k = 0; k < n; k++) yield { a: [a + ux * l * k / n, b + uz * l * k / n], b: [a + ux * l * (k + 1) / n, b + uz * l * (k + 1) / n], nx: -uz * side, nz: ux * side, s: way + l * k / n, l: l / n };
     way += l;

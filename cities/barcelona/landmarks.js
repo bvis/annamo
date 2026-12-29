@@ -54,6 +54,7 @@ export const LANDMARKS = {
   7695766: { takes: u => u.h > 5, build: casaVicens }, 20000092: { build: cascada, open: true }, 262807: { with: 20000092 },
   6137372: { takes: u => near(-647.9, -3504.8, 9)(u) || near(-665.5, -3488, 8)(u), build: parkGuell },
   1834103: [{ takes: u => u.area > 7000, build: montjuicCastle, open: true }, { takes: u => u.x > 283 && u.z > 1950 && u.z < 2200, build() {}, open: true }], 5609279: [{ takes: u => u.area > 40000, build: olympicStadium }, { build() {} }],
+  7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },
   7898246: { build: cityHall }, 6824102: { build: generalitat }, 4580161: { build: bishopsBridge, open: true }, 7560200: { build: royalPalace }, 4428565: { build: agatha }, 1206458: { build: lieutenantPalace },
