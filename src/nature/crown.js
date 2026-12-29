@@ -50,14 +50,46 @@ export const FORMS = {
   olive: { heart: 4.4, lift: .3, size: .8, clumps: 1,
     limbs: i => [1.3 + i * .12, ring(.75 + .4 * noise(i), i * fair, 2.8 + .25 * i)],
     clump: (k, n) => { const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .55 + .45 * noise(k, 1);
-      return [V(Math.cos(a) * r * 2.6 * R, 4.4 + y * 1.8 * R, Math.sin(a) * r * 2.6 * R), y * .5 + .5, R]; } }
+      return [V(Math.cos(a) * r * 2.6 * R, 4.4 + y * 1.8 * R, Math.sin(a) * r * 2.6 * R), y * .5 + .5, R]; } },
+  // the ginkgo: a narrow, open spire on limbs that reach up
+  ginkgo: { heart: 6.6, lift: .8, size: .95, clumps: 1.1, taper: .35,
+    limbs: i => [2.6 + i * .75, ring(.7 + .4 * noise(i), i * fair, 4.2 + i * .78)],
+    clump: (k, n) => { const t = (k + .5) / n, a = k * fair, w = 2.5 * (1 - .72 * t) * (.55 + .45 * noise(k, 1));
+      return [ring(w, a, 3.9 + 6.4 * t + .5 * (noise(k, 2) - .5)), t, w / 2.5]; } },
+  // the magnolia: closed and glossy from low down
+  magnolia: { heart: 5.2, lift: .25, size: .92, clumps: 1.1, full: true, taper: .3,
+    limbs: i => [1.8 + i * .7, ring(1.1 - .08 * i, i * fair, 2.9 + i * .9)],
+    clump: (k, n) => { const t = (k + .5) / n, a = k * fair, w = 2.9 * Math.sin(Math.PI * (.3 + .66 * t)) * (.7 + .3 * noise(k, 1));
+      return [ring(w, a, 2.8 + 6.4 * t), .2 + .8 * t, w / 2.9]; } },
+  // the mulberry: a broad low dome
+  mulberry: { heart: 4.8, lift: .15, size: 1, clumps: 1.05,
+    limbs: i => [2.1 + i * .22, ring(1.4 + .6 * noise(i), i * fair, 4.3 + .9 * noise(i, 2))],
+    clump: (k, n) => { const R = Math.sqrt((k + .5) / n), a = k * fair, low = k % 3 === 2;
+      return [ring(3.5 * R, a, 7.5 - 2.4 * R * R - (low ? 1.4 : 0) + .5 * (noise(k, 1) - .5)), low ? .2 : 1 - .5 * R, R]; } },
+  // the orange tree: a clipped dark ball, hung with fruit
+  orange: { heart: 4.2, lift: .15, size: .72, clumps: .8, full: true, fruit: 52,
+    limbs: i => [2.2 + i * .14, ring(.8 + .3 * noise(i), i * fair, 3.4 + .2 * i)],
+    clump: (k, n) => { const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .7 + .3 * noise(k, 1);
+      return [V(Math.cos(a) * r * 2 * R, 4.3 + y * 1.7 * R, Math.sin(a) * r * 2 * R), y * .5 + .5, R]; } },
+  // the weeping willow: limbs that arch out, and whips that hang from them nearly to a rider's head
+  willow: { heart: 6.2, lift: -2.9, size: 1.55, clumps: 1.1,
+    limbs: i => [2.9 + i * .3, ring(1.5 + .5 * noise(i), i * fair, 6.8 + 1.2 * noise(i, 2))],
+    // every third tress hangs from low on the rim, so that the curtain comes down to a rider's head
+    clump: (k, n) => { const low = k % 3 === 1, R = low ? .85 + .25 * noise(k, 2) : Math.sqrt((k + .5) / n), a = k * fair;
+      return [ring(3.3 * R, a, (low ? 5.6 : 9.2 - 2.1 * R * R) + .8 * (noise(k, 1) - .5)), low ? .2 : 1 - .5 * R, Math.min(1, R)]; } },
+  // the false pepper: a looser, ragged head on a crooked stem, its sprays drooping
+  pepper: { heart: 5.4, lift: -1.7, size: 1.2, clumps: 1.1,
+    limbs: i => [1.7 + i * .25, ring(1.1 + .8 * noise(i), i * fair, 4.6 + 2 * noise(i, 2))],
+    clump: (k, n) => { const R = Math.sqrt((k + .5) / n) * (.75 + .4 * noise(k, 3)), a = k * fair;
+      return [ring(3 * R, a, 7.9 - 2 * R * R + 1.3 * (noise(k, 1) - .5)), 1 - .5 * Math.min(1, R), Math.min(1, R)]; } }
 };
 function sheet() {
   const P = [], N = [], U = [], C = [], H = [], B = [], I = [];
   return {
     get n() { return P.length / 3; },
-    add(p, n, u, v, shade, hinge, bend) { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push(u, v); C.push(shade, shade, shade); H.push(...hinge); B.push(...bend); return P.length / 3 - 1; },
+    add(p, n, u, v, shade, hinge, bend) { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push(u, v); C.push(...(Array.isArray(shade) ? shade : [shade, shade, shade])); H.push(...hinge); B.push(...bend); return P.length / 3 - 1; },
     quad(a, b, c, d) { I.push(a, b, c, a, c, d); },
+    tri(a, b, c) { I.push(a, b, c); },
     done() { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3], ['aHinge', H, 4], ['aBend', B, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I); return g; }
   };
 }
@@ -134,15 +166,27 @@ export function crown(kind, lobed, hi) {
       for (let v = 0; v < 2; v++) for (let u = 0; u < cols; u++) { const a = start + v * (cols + 1) + u; g.quad(a, a + 1, a + cols + 2, a + cols + 1); }
     }
   });
+  // Oranges: little eight-sided balls among the outer leaves, moving with their branch. They are wood to the shader, so the
+  // tree's tint leaves them alone, and they take their color through the white corner of the picture.
+  const SIDES = [V(1, 0, 0), V(0, 0, 1), V(-1, 0, 0), V(0, 0, -1)];
+  for (let j = 0; j < (form?.fruit ?? 0) * (hi ? 1 : .5); j++) {
+    const e = ends[(j * 7) % ends.length], a = j * fair, y = .9 - 1.7 * noise(j, 11), r = Math.sqrt(1 - y * y);
+    const at = e.at.clone().sub(heart).normalize().multiplyScalar(.55).add(e.at).add(V(Math.cos(a) * r * .5, y * .5, Math.sin(a) * r * .5));
+    const R = (hi ? .18 : .25) * (.85 + .3 * noise(j, 12)), ripe = .7 + .3 * noise(j, 13), bend = [follow(e), e.limb.beat, 1, e.beat];
+    const point = d => g.add(at.clone().addScaledVector(d, R), d, .993, .014, [ripe * (.8 + .2 * d.y), ripe * (.25 + .09 * d.y), .006], [at.x, at.y, at.z, -1], bend);
+    const top = point(V(0, 1, 0)), foot = point(V(0, -1, 0)), mid = SIDES.map(point);
+    mid.forEach((m, i) => g.tri(top, mid[(i + 1) % 4], m));
+    mid.forEach((m, i) => g.tri(foot, m, mid[(i + 1) % 4]));
+  }
   return g.done();
 }
 /** From afar: a few large cards, each a mass of twigs. */
 export function farCrown(kind, lobed) {
   const g = sheet(), form = FORMS[kind], n = form ? 19 : 17, out = OUTLINE[kind], left = lobed ? 0 : .5, q = new THREE.Quaternion(), turn = new THREE.Euler();
-  const heart = form ? V(0, form.heart, 0) : HEART, wide = { umbrella: 1.7, aleppo: 1.5, column: 1.05, cone: 1.55, olive: 1.5, bottle: 1.7 }[kind] ?? 1.62;
+  const heart = form ? V(0, form.heart, 0) : HEART, wide = { umbrella: 1.7, aleppo: 1.5, column: 1.05, cone: 1.55, olive: 1.5, bottle: 1.7, ginkgo: 1.4, orange: 1.25, willow: 1.8, pepper: 1.6, magnolia: 1.55 }[kind] ?? 1.62;
   for (let k = 0; k < n; k++) {
     const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .5 + .32 * noise(k, 1), [at, up] = form ? form.clump(k, n) : [V(Math.cos(a) * r * 2.7 * R, 7 + y * 2.75 * R, Math.sin(a) * r * 2.7 * R), y * .5 + .5];
-    q.setFromEuler(turn.set(noise(k, 2) * 6, noise(k, 3) * 6, noise(k, 4) * 6)); const s = wide * (.85 + .4 * noise(k, 5)), shade = .5 + .3 * up + .24 * R, b = g.n;
+    q.setFromEuler(form?.lift < -1 ? turn.set(0, noise(k, 3) * 6, 0) : turn.set(noise(k, 2) * 6, noise(k, 3) * 6, noise(k, 4) * 6)); const s = wide * (.85 + .4 * noise(k, 5)), shade = .5 + .3 * up + .24 * R, b = g.n;
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = V(i * s, j * s, 0).applyQuaternion(q).add(at); if (!form) out(p); g.add(p, facing(p, heart, heart), left + (i + 1) * .249 + .001, .035 + (j + 1) * .232, shade, [at.x, at.y, at.z, 0], [.8, noise(k, 5) * tau, 1, noise(k, 6) * tau]); }
     g.quad(b, b + 1, b + 2, b + 3);
   }

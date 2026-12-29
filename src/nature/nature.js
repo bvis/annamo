@@ -25,7 +25,8 @@ function seeds(hi) {
   const mat = leafMat('foliage');
   // pines and their like: the same leaves' wind and light, with needles for leaves
   const needled=leafMat('needles');
-  mat.userData.retro=needled.userData.retro='crown';
+  const fanLeaved=leafMat('ginkgo'), hearts=leafMat('mulberry'), whips=leafMat('weeping');
+  for(const m of [mat,needled,fanLeaved,hearts,whips]) m.userData.retro='crown';
   const leafy=(kind,lobed=false,m=mat)=>[crown(kind,lobed,hi),m,{cell:kind==='round'?80:160,far:hi?80:50,lod:{geo:farCrown(kind,lobed)}}];
   const bark=(name)=>new THREE.MeshStandardMaterial({
     map:photo(name),normalMap:relief(name),normalScale:new THREE.Vector2(.82,.82),
@@ -53,6 +54,8 @@ function seeds(hi) {
     round:leafy('round'), lobed:leafy('round',true), wide:leafy('wide'), spire:leafy('spire'), oval:leafy('oval'),
     umbrella:leafy('umbrella',true,needled), aleppo:leafy('aleppo',false,needled), column:leafy('column',false,needled), cone:leafy('cone',false,needled),
     bottle:leafy('bottle'), olive:leafy('olive'),
+    ginkgo:leafy('ginkgo',true,fanLeaved), magnolia:leafy('magnolia',false,fanLeaved), mulberry:leafy('mulberry',true,hearts), orange:leafy('orange',false,hearts),
+    willow:leafy('willow',true,whips), pepper:leafy('pepper',false,whips),
     pineStem:bole('pine','plane',1.5,1.08,.86), bottleStem:bole('bottle','palm',.78,.9,.66),
     oliveStem:bole('olive','plane',1.2,1.18,1.08), ombuStem:bole('ombu','plane',1.35,1.25,1.05),
     trunk:stem(false,'plane'), plane, palmStem:stem(true,'palm'),
@@ -93,13 +96,15 @@ const trees = {
   n:[1.02,1.12,'umbrella','#c2d29a','pineStem'], v:[.95,1.08,'aleppo','#d6dcae','pineStem'],
   z:[.88,1.15,'cone','#a9c4b0'], y:[1,1.05,'column','#8fa982'],
   x:[.86,.98,'oval','#b9d39a'], i:[.86,.84,'olive','#d5ded2','oliveStem'],
-  g:[.98,.98,'wide','#c2dc9c','bottleStem'], f:[1.22,.98,'wide','#8caa78','ombuStem']
+  g:[.98,.98,'wide','#c2dc9c','bottleStem'], f:[1.22,.98,'wide','#8caa78','ombuStem'],
+  G:[.84,1.06,'ginkgo','#e6eeb8'], M:[.94,.98,'magnolia','#cfe0b8'], R:[1.04,.86,'mulberry','#e4efb4'],
+  O:[.64,.62,'orange','#d8ecc0'], W:[1.08,.98,'willow','#eef2c0'], P:[.92,.9,'pepper','#e0e8c4']
 };
 // How high up each shape holds a line that is thrown at it.
-const HOLD={umbrella:7.6,aleppo:7,bottle:6.6,column:8,cone:7,olive:3.8};
+const HOLD={umbrella:7.6,aleppo:7,bottle:6.6,column:8,cone:7,olive:3.8,ginkgo:7,magnolia:6,mulberry:5.5,orange:3.6,willow:7,pepper:5.5};
 export function* plant(t,hi) {
   flora??=seeds(hi);
-  const groups={round:[],lobed:[],wide:[],spire:[],oval:[],umbrella:[],aleppo:[],column:[],cone:[],bottle:[],olive:[],palm:[],fan:[]}, planes=[], trunks=[], pits=[], stems=[], roots=[];
+  const groups={round:[],lobed:[],wide:[],spire:[],oval:[],umbrella:[],aleppo:[],column:[],cone:[],bottle:[],olive:[],ginkgo:[],magnolia:[],mulberry:[],orange:[],willow:[],pepper:[],palm:[],fan:[]}, planes=[], trunks=[], pits=[], stems=[], roots=[];
   const boles={pineStem:[],bottleStem:[],oliveStem:[],ombuStem:[]};
   const data=tileBotany(t.i,t.j), S=t.seed;
   t.limbs=[];
