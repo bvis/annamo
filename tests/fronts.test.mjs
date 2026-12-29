@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {compose,CANVAS,runsOf} from '../src/buildings/fronts.js';
+import {compose,dress,PERSIANAS,CANVAS,runsOf} from '../src/buildings/fronts.js';
 import {calm,setSeen,styleOf} from '../src/buildings/quarters.js';
 import {agesSeen,setAges} from '../src/buildings/ages.js';
 
@@ -61,4 +61,13 @@ test("a city's own rules cover every bay once, step out through doors and stay s
       if(L.balc==='n') { for(const l of o.balconies) assert.deepEqual(l.map(q=>[q[0],q[1]]),l.map(q=>[bays-q[1],bays-q[0]]).reverse()); middle+=o.balconies[0].length; } }
     assert.ok(middle>20);
   }
+});
+
+test('what a house adds to its front is its own, and a photographed house adds nothing',()=>{
+  const rates={surround:.38,sgraffito:.2,persiana:.4}, look={old:true,stuff:0}, seen={surround:0,sgraffito:0,persiana:0};
+  for(let b=1;b<1000;b++) { const o=dress(b,look,1,rates); assert.deepEqual(o,dress(b,look,1,rates)); assert.ok(o.persiana===null||PERSIANAS.includes(o.persiana));
+    for(const k in seen) seen[k]+=o[k]?1:0;
+    assert.deepEqual(dress(b,{...look,known:true},1,rates),{surround:false,sgraffito:false,persiana:null});
+    assert.equal(dress(b,{old:false,stuff:0},5,rates).persiana,null); assert.equal(dress(b,{old:true,stuff:1},1,rates).sgraffito,false); }
+  for(const k in seen) assert.ok(seen[k]>100&&seen[k]<600,k+' '+seen[k]);
 });

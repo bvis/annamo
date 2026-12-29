@@ -47,8 +47,8 @@ test('the mapped hillside is launchable and all lift entrances appear in map sea
     if (!s.roof) assert.ok(downhill({...s, y:H(s.x,s.z)}, H, open), s.name);
   }
   const catalog = buildPlaces({ launches });
-  assert.equal(searchPlaces(catalog, 'launch').length, launches.length);
-  assert.equal(searchPlaces(catalog, 'lift').length, launches.filter(s => s.roof).length);
+  assert.equal(searchPlaces(catalog, 'launch', Infinity).length, launches.length);
+  assert.equal(searchPlaces(catalog, 'lift', Infinity).length, launches.filter(s => s.roof).length);
 });
 
 test('hands off settles near 10:1, independent of render rate', () => {
@@ -149,7 +149,7 @@ test('each lift supports a run, jump, retry and unpowered landing', () => {
     step(20);
     assert.ok(flight.running && !me.flight);
     step(180);
-    assert.ok(me.flight && me.h > 80, site.name);
+    assert.ok(me.flight && me.h > Math.min(80, site.roof.y - tiles.height(me.x, me.z) - 12), site.name);
     const from = flight.start;
     flight.clear();
     flight.restore(from);

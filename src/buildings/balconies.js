@@ -3,13 +3,14 @@ import { LAY } from './facadeSheets.js';
 import { hexOf } from './wall.js';
 /* Balconies and glazed bays on the floors of a front, as compose() in fronts.js has planned them. `f` numbers the floors over the ground floor. */
 const PLANTS = ['#fff9e4', '#e8f4dc', '#e4cda9'];
-export function hangBalconies(w, { base, floors, high }, plan) {
+export function hangBalconies(w, { base, floors, high }, plan, persiana) {
   const { bay, bays, look: { trib } } = w, tall = trib > 1 ? Math.min(trib, floors) : Math.max(1, floors - 1); // t: one glazed bay, over all floors but the last
   for (let f = 0; f < floors; f++) {
     const floor = { f, floors, high, y: base + f * high };
     if (f < tall) for (const j of plan.glazed) glazedBay(w, floor, (j + .5) * bay, f === tall - 1);
     for (const [a, e, kind, deep] of plan.balconies[f]) {
       // a long one keeps clear of the neighbours and of a glazed bay
+      if (persiana && 'icm'.includes(kind) && deep === 1) for (let j = a; j < e; j++) letDown(w, floor, j, kind, persiana);
       if (e - a === 1 && !'cSr'.includes(kind)) balcony(w, floor, (a + .5) * bay, 'su'.includes(kind) ? bay * .84 : Math.min(bay * .8, 2.2), kind, deep, plan.canvas);
       else { const l = a * bay + (a ? .15 : .25), r = e * bay - (e < bays ? .15 : .25); balcony(w, floor, (l + r) / 2, r - l, kind, deep, plan.canvas); }
     }
@@ -54,6 +55,12 @@ function airing(w, { f, y }, { X, Z, s, out }) {
   const { site: { things }, yaw } = w, r = hash(X * 10, y * 10, Z * 10);
   if (r < .055) things.laundry.push([X, y, Z, yaw, [.85 + 3 * r, 1, out], r < .027 ? '#cfddd7' : '#fde2c4']);
   else if (r < .083) things.flag.push([X, y, Z, yaw, [.8 + hash(luckOf(w, s), f) * .36, 1, out]]);
+}
+/** A slatted blind out of the door and over the railing, here and there. */
+function letDown(w, { f, floors, y }, j, kind, color) {
+  if (hash(w.house.b, 90 + f, j, Math.round(w.x1)) >= .34) return;
+  const out = ('ic'.includes(kind) ? lerp(.8, .45, f / floors) : 1.05), s = (j + .5) * w.bay;
+  w.site.things.persiana.push([...w.at(s, 0, y), w.yaw, [Math.min(w.bay * .5, 1.35), 1, out + .05], color]);
 }
 /** Along the front, and on both sides back to the wall. */
 function balusters({ site: { things }, pale, yaw, dx, dz, nx, nz }, y, { X, Z, wide, out }) {

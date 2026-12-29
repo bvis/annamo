@@ -182,6 +182,8 @@ export const CIVIC = {
   hall: { look: 'osn', alt: 'ssn', colors: ['#dccba6', '#e2d6bb', '#d2b98a'] },
   post: { look: 'ssn', alt: 'wsn', colors: ['#e2d6bb', '#dccba6'], mark: ['#f3c613', '#12356f'] },
 };
+/** The stones parish churches are drawn in here, of those in src/landmarks/common.js: mostly travertine with a rounded front, some brick. None of the modern kind: by size alone the old basilicas would get it. */
+export const PARISH = [2, 2, 2, 1, 1, 0];
 export const FLAG = { stripes: ['#1c7f45', '#f2f0e8', '#c22f35'], upright: true };
 /** Before public buildings: Italy, Europe and the city in its dark red and yellow. */
 export const POLES = [FLAG, { stripes: ['#1c3f94'] }, { stripes: ['#8e1f2f', '#f0b323'], upright: true }];

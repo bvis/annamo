@@ -25,7 +25,7 @@ The city is cut into 400 m tiles that are fetched and built round the player (`s
 
 ## The 1990s look
 
-The pause menu, under Picture, offers a second look: large pixels, a small palette and flat facets, as in early DOS flight and adventure games. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/render/retro.js` and works for every city.
+The pause menu, under Picture, offers a second look, after early DOS flight and adventure games: plain house fronts, trees made of a few blobs, people and cars with far fewer faces, and 256 dithered colors. The picture is drawn some 360 dots high and each dot is shown as a sharp square, so edges are jagged as they were then. `?retro` in the address turns it on for one visit and `?retro=0` turns it off. It lives in `src/render/retro.js` and `src/render/retroShapes.js` and works for every city.
 
 ## Start a new city
 
@@ -76,7 +76,7 @@ How busy the streets are is in `traffic.json` in the city's `world/`: by street 
 
 Which ponds are fountains or swimming pools, and the fountains' jets, are in `water.json`. `CITY=roma python cities/roma/tools/fountains.py $R/ov` writes it from the layers `water` and `infrastructure` and also runs again after a rebuild. How the jets look is an estimate from the shape of each basin (`tools/spouts.py`). The fountains drawn by hand get their water in `cities/roma/water.js`.
 
-What shops and public buildings there are comes from `cities/roma/tools/town.py`. `lists` does it in a rebuild; `CITY=roma python cities/roma/tools/town.py places $R/ov cities/roma/public/world` does it again on finished squares, from the layers `place`, `building` and `land_use`.
+What shops and public buildings there are comes from `cities/roma/tools/town.py`. `lists` does it in a rebuild; `CITY=roma python cities/roma/tools/town.py places $R/ov cities/roma/public/world` does it again on finished squares, from the layers `place`, `building` and `land_use`. Put Rome's map of special buildings there as `special.json` and the same step also takes churches, schools and more from it (the top of the tool says where it is from).
 
 OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
 

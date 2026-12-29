@@ -1,3 +1,4 @@
+import { RETRO } from '../render/retro.js';
 import {scooterWheel,radius as R,frontZ as AX,rearZ as BX} from './scooterWheel.js';
 import { cockpit, mirrors } from './cockpit.js';
 import { THREE, rod, merge, tint, lerp } from '../shared/util.js';
@@ -16,7 +17,7 @@ export function makeRider(scene, probe) {
     for (const [o, g] of [[body, body1.clone().translate(0, -.008, 0)], [bars, bar1.clone().translate(0, -R - .008, -AX)]]) { const s = new THREE.Mesh(g, unseen); s.castShadow = true; o.castShadow = false; o.parent.add(s); }
   }
   const silver = mirrors(probe), steel = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: .16 });
-  for (const s of [-1, 1]) { mesh(merge([rod([s * .235, .73, .4], [s * .262, .86, .36], .0045, ALU, .0045, 8), rod([s * .262, .86, .36], [s * .322, 1, .245], .0045, ALU, .0045, 8), tint(new THREE.SphereGeometry(.062, 28, 14, 0, 7, 0, 1.57).rotateX(-Math.PI / 2).scale(1, 1, .4).translate(s * .325, 1.05, .235), ALU), tint(new THREE.TorusGeometry(.0595, .0035, 8, 36).rotateY(s * -.12).translate(s * .325, 1.05, .237), ALU)]), steel, turn); mesh(new THREE.CircleGeometry(.058, 40).rotateY(s * -.12).translate(s * .325, 1.05, .238), silver, turn).castShadow = false; } // they show the street as it was last photographed
+  for (const s of [-1, 1]) { mesh(merge([rod([s * .235, .73, .4], [s * .262, .86, .36], .0045, ALU, .0045, RETRO ? 4 : 8), rod([s * .262, .86, .36], [s * .322, 1, .245], .0045, ALU, .0045, RETRO ? 4 : 8), tint(new THREE.SphereGeometry(.062, RETRO ? 6 : 28, RETRO ? 3 : 14, 0, 7, 0, 1.57).rotateX(-Math.PI / 2).scale(1, 1, .4).translate(s * .325, 1.05, .235), ALU), tint(new THREE.TorusGeometry(.0595, .0035, RETRO ? 3 : 8, RETRO ? 6 : 36).rotateY(s * -.12).translate(s * .325, 1.05, .237), ALU)]), steel, turn); mesh(new THREE.CircleGeometry(.058, RETRO ? 6 : 40).rotateY(s * -.12).translate(s * .325, 1.05, .238), silver, turn).castShadow = false; } // they show the street as it was last photographed
   const beam = new THREE.SpotLight('#ffeccb', 0, 45, .5, .7, 1.3), on = paint.userData.uOn.value; on.set(.35, .4); beam.position.set(0, .8, .12); beam.target.position.set(0, -.6, -12); turn.add(beam, beam.target); beam.visible = false;
   const draw = cockpit(turn);
   const man = new Rider(tilt), V = (x, y, z) => new THREE.Vector3(x, y, z); let hands = 0, tuck = 0, down = 1, dark = 0;
