@@ -15,5 +15,7 @@ export default defineConfig(async () => {
   const address = site.domains?.length ? { workersDev: false, previewUrls: true } : {};
   // Workers Issues groups what worker/report.js writes. No log of each request: nobody needs to know who came.
   const observability = { issues: { enabled: true }, logs: { enabled: true, invocationLogs: false } };
-  return { ...(site.account && { accountId: site.account }), worker: { name: site.worker, compatibilityDate: '2026-12-01', ...address, entrypoint, observability } };
+  // The code runs for /report alone: any other address is a file, or the 404.html that tools/city.mjs writes.
+  const assets = { notFoundHandling: '404-page', runWorkerFirst: ['/report'] };
+  return { ...(site.account && { accountId: site.account }), worker: { name: site.worker, compatibilityDate: '2026-12-01', ...address, entrypoint, assets, observability } };
 });
