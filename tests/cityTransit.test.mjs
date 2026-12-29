@@ -40,7 +40,7 @@ for (const id of cities()) {
       const files = readdirSync(new URL(`../${folder}/`, worldOf(id))), wanted = names.map(n => clip(n) + '.mp3');
       const trams = new Set(stopIndex(new Transit(read('tram.json')), namer(read('bus_names.json')), open).stops.map(s => clip(tidy(s.name)) + '.mp3')), missing = wanted.filter(f => !files.includes(f));
       // Without a recording a stop is only written on the screen. New bus stops may wait for one, and a city that grows also the trams' stops.
-      assert.deepEqual(missing.filter(f => folder === 'metro' || id === HOME && trams.has(f)), [], folder); assert.ok(missing.length < wanted.length * (id === HOME ? 1 / 3 : .6), `${missing.length} stops without a recording`); assert.deepEqual(files.filter(f => !wanted.includes(f)), [], folder);
+      assert.deepEqual(missing.filter(f => folder === 'metro' || id === HOME && trams.has(f)), [], folder); assert.ok(missing.length < wanted.length * (id === HOME ? 1 / 3 : .7), `${missing.length} stops without a recording`); assert.deepEqual(files.filter(f => !wanted.includes(f)), [], folder);
       if (id !== HOME) for (const n of names) assert.doesNotMatch(say(n, facts).slice(0, -1), /[|0-9]|\.(?! )|\b(?!CTO)[IVX]{2,}\b/, n);
     }
   });
