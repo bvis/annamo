@@ -19,7 +19,7 @@ export const STORE = 'bcn.';
 export const FOREST = './world/forest.json';
 /** The port's stacks, cranes, ships and tanks (tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/industry.py),
     drawn by src/buildings/factories.js. A city without these files has neither. */
-export const PORT = './world/port.json', INDUSTRY = './world/industry.json';
+export const PORT = './world/port.json', PORT_DETAIL = './world/portdetail.json', INDUSTRY = './world/industry.json';
 /** Degrees north, for the sun and the moon. */
 export const PINE_SIZE = 1;
 export const LATITUDE = 41.4;

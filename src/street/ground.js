@@ -15,6 +15,7 @@ import { F, SIDE, fill } from './pavement.js';
 import { grounds, spread } from './groundMaterials.js';
 import { layKerbs, layQuays } from './kerbs.js';
 import { RoadPaint } from './roadPaint.js';
+import { portGround, portTile } from './portGround.js';
 export { F, SIDE };
 export { grassMaterial, soak } from './groundMaterials.js';
 /* Streets, pavements, parks and water, one tile at a time. Kerbs and paint have files of their own. */
@@ -85,7 +86,8 @@ function* seabed(t, harbour) {
     const wet = (x, z) => harbour.some(([p]) => within(p, x, z)), near = [0, -17, 17];
     for (let i = 0; i < bed.p.length; i += 3) { const x = bed.p[i], z = bed.p[i + 2]; if (near.some(a => near.some(b => wet(x + a, z + b)))) bed.p[i + 1] = -1; }
     yield;
-    for (const [p] of harbour) spread(t, new THREE.ShapeGeometry(new THREE.Shape(points(p[0], -1)), 1).rotateX(-Math.PI / 2).translate(0, .32, 0), brine);
+    // in the port the wide sea, which lies under it all, shows as it is: a pane over it would stand out in paler patches
+    for (const [p] of portTile(t.i, t.j) ? [] : harbour) spread(t, new THREE.ShapeGeometry(new THREE.Shape(points(p[0], -1)), 1).rotateX(-Math.PI / 2).translate(0, .32, 0), brine);
   }
   spread(t, bed.geo(), soilAt(t.ox + TILE / 2, t.oz + TILE / 2)); yield;
 }
@@ -114,7 +116,8 @@ export function* pave(t, high, prepared) {
   const worn = laneWear(t, high, prepared?.tracks), shelter = shelterField(t); yield;
   /** A material with all that the street does to it. */
   const dressed = k => k === 'street' ? t.lit(shelter(worn(kit[k]))) : k === 'pave' ? t.lit(shelter(kit[k])) : LIT.has(k) ? t.lit(kit[k]) : kit[k];
-  const show = (d, k) => { if (d.i.length) spread(t, d.geo(), dressed(k)); };
+  const port = portGround(t.i, t.j, TILE);
+  const show = (d, k) => { if (d.i.length) spread(t, d.geo(), k === 'pave' && port ? port : dressed(k)); };
   t.mask = prepared?.mask ?? new Uint8Array(SIDE * SIDE);
   if (!prepared) for (const p of W.raised) { fill(t.mask, p); yield; }
   const kinds = basinsAt(t.i, t.j).k; // what each pond is, where the city knows it

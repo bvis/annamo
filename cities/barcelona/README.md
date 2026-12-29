@@ -57,9 +57,14 @@ Rebuild the city (Python with pyarrow, requests, shapely, scipy, opencv):
     python tools/seafront.py $R/bcn/land_use.json --write   # the waterfront on two levels; after beaches.py or anything that moves heights.json; fetch_overture.py needs the layer `land_use`
     python tools/traffic_counts.py $R/counts --write   # how many vehicles a day each street carries; after street names or lines change
     python tools/forest.py $R/bcn            # where the woods' trees may stand (Pillow); needs the Overture layers land, land_use, segment, building, water
+    python tools/port.py $R/bcn              # the port's cranes, container stacks, tanks and ships
+    python tools/port_photo.py               # the finer photograph on the port's ground
+    python tools/port_detail.py $R/bcn       # quays, rails, pipes, parked cars, masts and more ships; needs the two before it
 
 Curbs, houses, floors, heights, trees, lamps, signals, benches, parking, bus stops and the aerial photograph: Ajuntament de Barcelona, Mapa Topogràfic Municipal, orthophoto and Open Data BCN (CC BY 4.0). Street names, directions and the rest of the map: OpenStreetMap contributors, Overture Maps Foundation (ODbL; `public/world/` is offered under the same license). Hills beyond the city: Terrain Tiles on AWS (Mapzen; EU-DEM, produced with Copernicus data, and others).
 Three corrected floor counts come from Dirección General del Catastro, [INSPIRE Buildings, Barcelona 08900](https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/08/08900-BARCELONA/A.ES.SDGC.BU.08900.zip), 21 August 2026. Run `python tools/audit_heights.py path/to/A.ES.SDGC.BU.08900.zip` to flag single-volume footprints with at least 80% intersection over union and a discrepancy of two or more floors. Review candidates against the municipal orthophoto before updating `tools/restore_floors.py`. Heights use the game's standard storey spacing. The corrections affect the street-level tiles only.
+
+In the port, cranes, stacks, car parks and trailer parks are traced by hand from the city's photograph, and which places in the car parks are taken is read off it. The cruise ships, the ferries, the boats under way and the ships at anchor stand where ships usually do; no data says so. Heights of cranes, stacks, masts and walls are estimates.
 
 ## After changing the world
 
@@ -78,6 +83,7 @@ The tools write into the finished squares, so one change can undo another's work
 | anything that adds or removes trees | `build_botany.py WORK`, or those trees lose their species |
 | `carriageways.py` | `signs.py`, then `sign_sheet.mjs` (the order of the faces must match) |
 | `clear_lanes.py` | `bus_stops.py`, then `node tools/snap_stops.mjs --write` |
+| the tiles of the port (ground, houses) | `port_detail.py WORK`, or quays, masts and cars no longer fit |
 | `build_far.py` | carry the Rondas' `dry` rings in `heights.json` over, or run `rondas/build.sh` again |
 
 On a conflict in `public/world`, take the other side's files and run the tools for your own change again.

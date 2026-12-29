@@ -10,6 +10,7 @@ import { gone, reef, skyline } from '#city/scenery';
 import { clip, toPoints } from '../shared/ring.js';
 import { farGround } from '../nature/forestRules.js';
 import { makeLimit } from './limit.js';
+import { portGround, portTile } from '../street/portGround.js';
 /* The town beyond the streets that stand: every house as a plain block under its own roof from the city's aerial photograph, the same
    photograph on the ground, the hills behind and the sea before. */
 const PH = `uniform sampler2D uO,uF; uniform vec4 uR,uA,uB; vec3 seen(vec2 p){ if(p.x<uA.x||p.y<uA.y||p.x>uA.z||p.y>uA.w){ vec2 f=clamp((p-uB.xy)/(uB.zw-uB.xy),0.,1.); return texture2D(uF,vec2(f.x,1.-f.y)).rgb; } vec2 u=clamp((p-uR.xy)/(uR.zw-uR.xy),0.,1.); return texture2D(uO,vec2(u.x,1.-u.y)).rgb; }\n`;
@@ -66,12 +67,24 @@ export function buildFar(scene, city, hi, me) {
     if (!d.photo) return;
     new THREE.TextureLoader().load('./world/beyond.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; country.uF.value = t; edges.splice(0, 4, ...country.uB.value); });
   }, !!MOBILE);
+  /* The port's ground takes the finer photograph once one comes within sight of it, and keeps it. */
+  let dull = [...G.values()].filter(q => portTile(q.i, q.j)), look = 0;
+  function sharpen(x, z) {
+    if (!dull.length || look-- > 0) return;
+    look = 8;
+    dull = dull.filter(q => {
+      if (Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z) > 3200) return true;
+      const m = portGround(q.i, q.j, TILE);
+      if (!m.userData.here()) return true;
+      q.ground.material = m; return false;
+    });
+  }
   const files = new Map(), [street, high] = hi ? [3300, 6000] : [1900, 4500]; let todo = [], clockT = 0;
   function houses(q, list) { const P = [], N = [], I = [], C = new Map(), ox = q.i * TILE, oz = q.j * TILE; for (const [h, run] of list) { const r = []; let x = 0, z = 0, cx = 0, cz = 0; for (let i = 0; i < run.length; i += 2) { x += run[i]; z += run[i + 1]; r.push([x * .5, z * .5]); cx += x * .5; cz += z * .5; } const n = r.length; if (gone(cx / n + ox, cz / n + oz, h * .5) || h < 13 && reef(cx / n + ox, cz / n + oz)) continue; const b = H(cx / n + ox, cz / n + oz), y = b + h * .5, clad = h < 50 && industrial(cx / n + ox, cz / n + oz) ? CLADDING[Math.abs(Math.round(cx * 3 + cz * 7)) % CLADDING.length] : null; const t = THREE.ShapeUtils.triangulateShape(r.map(p => new THREE.Vector2(...p)), []), k = P.length / 3; for (const p of r) { P.push(p[0], y, p[1]); N.push(0, 127, 0, 0); } for (const [a, c, e] of t) I.push(k + a, k + e, k + c); for (let i = 0; i < n; i++) { const a = r[i], c = r[(i + 1) % n], dx = c[0] - a[0], dz = c[1] - a[1], l = 127 / (Math.hypot(dx, dz) || 1), v = P.length / 3; P.push(a[0], b - 4, a[1], c[0], b - 4, c[1], c[0], y, c[1], a[0], y, a[1]); for (let s = 0; s < 4; s++) N.push(dz * l, 0, -dx * l, 0); if (clad) for (let s = 0; s < 4; s++) C.set(v + s, clad); I.push(v, v + 2, v + 1, v, v + 3, v + 2); } }
     const col = new Uint8Array(P.length / 3 * 4); for (let i = 0; i < P.length / 3; i++) { const c = C.get(i); col.set(c ? [c[0] * 255, c[1] * 255, c[2] * 255, 255] : [255, 255, 255, 0], i * 4); } const g = geo(P, N, I); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); const m = new THREE.Mesh(g, masses[pieceAt(pics, ox + TILE / 2, oz + TILE / 2)]); m.position.set(ox, 0, oz); m.visible = !q.off; scene.add(still(m)); if (REACH.hide) hideStill(m); q.houses = m; }
   return { stands, limit, edges /* how far there is something to see */, hide(i, j, off) { const q = G.get(i + ',' + j); if (!q) return; q.off = off; q.ground.visible = !off; if (q.houses) q.houses.visible = !off; },
     /** One block of houses at most a frame. `up`: metres above the ground, for whoever flies. */
-    step(x, z, up = 0) { limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
+    step(x, z, up = 0) { sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
       while (todo.length) { const [, q] = todo[0], k = (q.i >> 2) + '_' + (q.j >> 2); let f = files.get(k); if (!f) { files.set(k, f = {}); fetch(`./world/far-${k}.json`).then(r => r.ok ? r.json() : {}).then(d => f.d = d).catch(() => files.delete(k)); } if (!f.d) { const o = todo.findIndex(([, p]) => files.get((p.i >> 2) + '_' + (p.j >> 2))?.d); if (o < 0) { const [, p] = todo.find(([, p]) => !files.has((p.i >> 2) + '_' + (p.j >> 2))) ?? todo[0]; const e = (p.i >> 2) + '_' + (p.j >> 2); if (!files.has(e)) { const v = {}; files.set(e, v); fetch(`./world/far-${e}.json`).then(r => r.ok ? r.json() : {}).then(d => v.d = d).catch(() => files.delete(e)); } return true; } todo.unshift(todo.splice(o, 1)[0]); continue; } todo.shift(); if (!q.houses) { const l = f.d[q.i + '_' + q.j]; if (l?.length) { houses(q, l); return true; } } } return false; }, get left() { return todo.length; }, G,
     /** The houses within `r` metres of a line, for whoever flies along it. */
     roofs(points, r) {
