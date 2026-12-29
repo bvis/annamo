@@ -1,3 +1,4 @@
+import { inBed, river } from '../shared/river.js';
 import {MOBILE} from '../shared/detail.js';
 import {crossings} from '../shared/streets.js';
 import {pieces} from '../traffic/cycling.js';
@@ -25,7 +26,7 @@ import { strew } from './rubbish.js';
 import { setPlay } from './playgrounds.js';
 import { erect } from '../landmarks/index.js';
 import { playFountains } from '../nature/water.js';
-import { SPOTS, buildSeafront, falls, onWall, park, plan, seaside, steps, street, taken } from '#city/scenery';
+import { SPOTS, buildSeafront, buildRiver, falls, onWall, park, plan, seaside, steps, street, taken } from '#city/scenery';
 import { dressPlaces } from '../landmarks/common.js';
 import { drawTile } from '../ui/ui.js';
 /* The city comes in squares of 400 m. Those round the rider are built a little at a time, a few milliseconds a frame, and taken down again
@@ -56,18 +57,19 @@ class Tile {
     const { traffic, hi, far, scene } = world; this.W = yield* read(raw);
     const sea = seaside(this.ox, this.oz, TILE), masts = sea ? this.W.lamps.map(([x, z]) => [x + this.ox, z + this.oz]).filter(q => onWall(...q)) : []; if (sea) this.W.lamps = this.W.lamps.filter(([x, z]) => !onWall(x + this.ox, z + this.oz));
     this.W.slabs = plan.slabs[this.i + '_' + this.j];
-    { const W = this.W, free = r => !taken(r[0] + this.ox, r[1] + this.oz); W.trees = thin(this.i, this.j, W.trees, free); W.lamps = W.lamps.filter(free); for (const o of [W.things, W.park]) for (const k in o) o[k] = o[k].filter(free);
+    { const W = this.W, free = r => !taken(r[0] + this.ox, r[1] + this.oz); W.trees = thin(this.i, this.j, W.trees, r => free(r) && !inBed(r[0] + this.ox, r[1] + this.oz)); W.walks.push(...river.walks[this.i + '_' + this.j] ?? []); W.lamps = W.lamps.filter(free); for (const o of [W.things, W.park]) for (const k in o) o[k] = o[k].filter(free);
       if (sea) for (const [x, z, ...r] of plan.tables) if (Math.floor(x / TILE) === this.i && Math.floor(z / TILE) === this.j) W.things.table.push([x - this.ox, z - this.oz, ...r]); }
     if (this.W.road) this.deck = new Decks(this.W.road); yield; while(prep?.pending) yield 1;
     yield* pave(this, hi, prep?.data);
     prep=null;
     if (this.deck) yield* layRoads(this, this.W.road, this.deck, lit.bulb);
-    yield; yield* raise(this); yield* plant(this, hi); yield* growForest(this, hi, (x, z) => !taken(x + this.ox, z + this.oz)); yield* dressParks(this, (x, z) => !taken(x + this.ox, z + this.oz)); yield* park(this); yield* furnish(this); yield* playFountains(this, this.W.things.fount, falls); yield* hangRoadSigns(this, hi); yield* hangPlaques(this); yield* setStops(this, hi); yield* setPosts(this); yield* setPlay(this, (x, z) => !taken(x, z)); setKiosks(this); yield* strew(this); metroEntrances(this,world.metro); traffic.add(this); yield;
+    yield; yield* raise(this); yield* plant(this, hi); yield* growForest(this, hi, (x, z) => !taken(x + this.ox, z + this.oz) && !inBed(x + this.ox, z + this.oz)); yield* dressParks(this, (x, z) => !taken(x + this.ox, z + this.oz)); yield* park(this); yield* furnish(this); yield* playFountains(this, this.W.things.fount, falls); yield* hangRoadSigns(this, hi); yield* hangPlaques(this); yield* setStops(this, hi); yield* setPosts(this); yield* setPlay(this, (x, z) => !taken(x, z)); setKiosks(this); yield* strew(this); metroEntrances(this,world.metro); traffic.add(this); yield;
     for (const s of SPOTS) if (Math.floor(s.x / TILE) === this.i && Math.floor(s.z / TILE) === this.j) { const g = new THREE.Group(); s.mapped ? s.build(g, this.W.units.filter(u => u.rings[0].some((v, k) => !(k % 2) && Math.hypot(v + this.ox - s.x, u.rings[0][k + 1] + this.oz - s.z) < 62))) : s.build(g); g.position.set(s.mapped ? 0 : -this.ox, H(s.x, s.z), s.mapped ? 0 : -this.oz); this.group.add(g); this.spots.push(g); g.updateMatrixWorld(true); yield 1; }
     const stand = base => { const g = new THREE.Group(); g.position.set(-this.ox, base, -this.oz); this.group.add(g); return g; }; this.hand = []; yield* erect(this.claims, base => { const g = stand(base); this.hand.push(g); return g; });
     { const g = stand(0); dressPlaces(g, this.places.signs, this.claims, H); g.updateMatrixWorld(true); this.claims = this.places = null; yield; }
     yield* street(this, stand);
     if (sea) { const g = stand(0); buildSeafront(g, (x, z) => Math.floor(x / TILE) === this.i && Math.floor(z / TILE) === this.j, masts, this.solid); g.updateMatrixWorld(true); yield 1; }
+    if (river.water[this.i + '_' + this.j]) { const g = stand(0), over = (x, z) => { let y = -Infinity; this.deck?.each(x - this.ox, z - this.oz, h => { if (h > y) y = h; }); return y; }; buildRiver(g, (x, z) => Math.floor(x / TILE) === this.i && Math.floor(z / TILE) === this.j, this.solid, over); g.updateMatrixWorld(true); yield 1; }
     this.crossings=crossings(this.W.bars,this.W.things.signal); this.rides=pieces(this.W.cycle,this.ox,this.oz,this.W.stop.map(([a,b,c,d])=>[(a+c)/2,(b+d)/2]));
     this.map = drawTile(this.W, this.ox, this.oz, this.deck); for (const u of this.W.units) u.walls = null; this.W.green = this.W.marks = this.W.bars = null; this.W.blocks = this.W.blocks.map(b => b.map((v, k) => v + (k % 2 ? this.oz : this.ox))); yield;
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
@@ -119,7 +121,7 @@ export class Tiles {
     try {
       if(!this.worker){
         const worker=this.worker=new Worker(new URL('./pavement.worker.js',import.meta.url),{type:'module'});
-        worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0,under:land.under,zone:land.zone,ring:land.ring,wall:land.wall}});
+        worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0,under:land.under,zone:land.zone,rings:land.rings,wall:land.wall}});
       }
       // Only one tile builds at a time. Decode the rest of it during triangulation.
       const state={pending:true}, worker=this.worker;

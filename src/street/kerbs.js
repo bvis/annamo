@@ -1,3 +1,4 @@
+import { inBed } from '../shared/river.js';
 import { THREE, lerp } from '../shared/util.js';
 import { grassMaterial, grounds, spread } from './groundMaterials.js';
 import { SEA } from '../nature/beach.js';
@@ -75,7 +76,7 @@ function bank(t) {
     for (let i = 0; i < n; i++) {
       const o = out(i); if (!o) continue;
       const a = at(i), b = at(i + 1), mx = (a[0] + b[0]) / 2 - o[0] * 1.2, mz = (a[1] + b[1]) / 2 - o[1] * 1.2;
-      if (H(mx + ox, mz + oz) > 6 || !lawns.some(p => within(p, mx, mz)) || W.floor.some(p => within(p, mx + o[0] * 5, mz + o[1] * 5))) continue; // not up on a hill, nor where a slit is cut for a road
+      if (inBed(mx + ox, mz + oz) || H(mx + ox, mz + oz) > 6 || !lawns.some(p => within(p, mx, mz)) || W.floor.some(p => within(p, mx + o[0] * 5, mz + o[1] * 5))) continue; // not up on a hill, nor where a slit is cut for a road
       done.add(a.join() + ',' + b.join());
       const m = corner(out(i - 1), o), k = corner(o, out(i + 1)), T = drops(...a, ...b, ox, oz), K = P.length / 3;
       for (const u of T) {
@@ -93,6 +94,7 @@ export function layQuays(t, beach) {
   const { ox, oz, W } = t, rim = new Rim(t, { from: null, to: .5, wide: .45, out: 0 });
   const sunk = W.green.some(([c]) => c === 'beach') ? (a, b) => Math.max(a, b) + beach < SEA : null, soft = bank(t);
   sides(W.floor, (x0, z0, x1, z1, X, Z, l) => {
+    if (inBed((x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz)) return; // a river between walls is open to whoever wades in
     t.solid.push([x0 + ox, z0 + oz, x1 + ox, z1 + oz]);
     if (!soft.has([x0, z0, x1, z1].join())) follow(rim, x0, z0, x1, z1, X, Z, l, drops(x0, z0, x1, z1, ox, oz), sunk);
   });

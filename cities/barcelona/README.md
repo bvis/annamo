@@ -73,6 +73,7 @@ The tools write into the finished squares, so one change can undo another's work
 | anything that changes `units`, or `restand.py` | `twins.py` |
 | ponds, lawns, beaches or heights | `water.py` with `--write` |
 | `heights.json` or the pavements by the sea | `seafront.py` with `--write` |
+| `heights.json` by the Besòs, or `6_-6.json` | `river.py` with `--write` |
 | `carriageways.py` | `signs.py`, then `sign_sheet.mjs` (the order of the faces must match) |
 | `clear_lanes.py` | `bus_stops.py`, then `node tools/snap_stops.mjs --write` |
 | `build_far.py` | carry the Rondas' `dry` rings in `heights.json` over, or run `rondas/build.sh` again |
@@ -82,6 +83,8 @@ On a conflict in `public/world`, take the other side's files and run the tools f
 The map grew from the Rondas to the city line without a rebuild: `tools/extend.py` plans the new ground, fits the heights and merges fresh squares into the old ones (see the note at its top). After a merge run `clear_lanes.py --write`, `twins.py` and `build_lamps.py`.
 
 Beyond the city line there is no municipal map to build from. `tools/town.sh` adds a town from data that covers all of Spain or Catalonia, and Sant Adrià de Besòs is the first. Streets, bridges, parks, trees and lamps come from Overture Maps. Outlines, floors, years and uses of the houses come from the Catastro. The coast and the names of the shops come from Overture Maps too. How high houses, ground and bridges stand comes from the laser survey of the ICGC. `tools/registry_survey.py` puts all that into the form of the municipal survey, and the usual tools take it from there. `tools/enlarge.py keep` puts back whatever they touched outside the plan. Kerbs are drawn from the class and lanes of a street and not measured; no bar or shop there has a name, and stops without a recording stay silent.
+
+The Besòs has a bed of its own, as the waterfront of the Barceloneta has (`river.json`, by `tools/river.py`). Its walls, the meadows between them and the level of the water are read off the ICGC's LiDAR in a section every 12 m, from the Pont del Molinet to the sea. The ramps down and the ways through the park follow OpenStreetMap contributors (ODbL). Nobody surveyed what lies under water: that the river is about a metre deep, over sand and pebbles, is a guess, and so is the sand with its seagrass off the beaches. The reeds, the railings and the width of the ramps are estimates. The footbridge at Passeig d'Antonio Machado is still being built; here it is already open, and its look is made up.
 
 `tools/rondas/build.sh` starts from the squares as they were at commit 078446f, which only the history of the original repository holds. In a repository with a fresh history, put those squares into its `before` folder by hand.
 

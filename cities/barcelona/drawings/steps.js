@@ -6,6 +6,7 @@ import { seafront, cleared } from './seafrontPlan.js';
 import { HALL_WALLS, hallFloor, inTurbines } from './turbinesPlan.js';
 import { YARD_WALLS } from './yardPlan.js';
 import { terrace, onTerrace, onVila, VILA_WALLS } from './santadriaPlan.js';
+import { ramp, inRiver } from './riverPlan.js';
 import { insidePoints as within } from '../../../src/shared/ring.js';
 /** The Cascada in the Ciutadella: a pool between two arms of steps that climb to the terrace round the arch. Heights over the ground. */
 export const FALLS = { x: 2136.5, z: -882, yaw: 0, terrace: 6.8, ring: [[2109.4, -872], [2109.6, -876], [2122.6, -889.6], [2150.4, -889.5], [2163.6, -876.5], [2163.6, -872], [2150, -872], [2142.9, -879.9], [2128.4, -879.9], [2122.3, -872]],
@@ -53,7 +54,7 @@ function square(x, z, y) {
 }
 /** Height of the steps in metres above the sea, or -Infinity beside them. */
 export function steps(x, z, y) {
-  const q = Math.max(square(x, z, y), fort(x, z), seafront(x, z), hallFloor(x, z, y), terrace(x, z)); if (q > -Infinity) return q;
+  const q = Math.max(square(x, z, y), fort(x, z), seafront(x, z), hallFloor(x, z, y), terrace(x, z), ramp(x, z)); if (q > -Infinity) return q;
   for (const f of FLIGHTS) {
     const X = x - f.x, Z = z - f.z; if (Math.abs(X) + Math.abs(Z) > f.l * 1.5 + f.w) continue;
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw), a = X * c - Z * s, d = X * s + Z * c;
@@ -65,7 +66,7 @@ export function steps(x, z, y) {
 /** Where the map's trees, lamps and benches have to make room: on the steps, in the hall and its forecourt, in the pool, on the terrace. */
 export function taken(x, z) {
   if (x > 283 && x < 555 && z > 1955 && z < 2200 && inFort(x, z)) return true;
-  if (cleared(x, z) || inTurbines(x, z) || onTerrace(x, z) || onVila(x, z)) return true;
+  if (cleared(x, z) || inTurbines(x, z) || onTerrace(x, z) || onVila(x, z) || inRiver(x, z)) return true;
   if (within(JAUME_FOOT, x, z) || within(STAIRS, x, z) || within(FALLS.pool, x, z) || within(FALLS.ring, x, z)) return true;
   if (within(SQUARE, x, z)) return H(x, z) < GUELL.top - .6;
   const local = F => { const c = Math.cos(F.yaw), s = Math.sin(F.yaw); return [(x - F.x) * c - (z - F.z) * s, (x - F.x) * s + (z - F.z) * c]; };
