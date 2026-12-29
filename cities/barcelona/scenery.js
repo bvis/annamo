@@ -15,6 +15,7 @@ import { cascade } from './drawings/cascadaWater.js';
 import { marketCover } from './drawings/marketCover.js';
 import { streetPavilion } from './drawings/streetPavilion.js';
 import { SOUTH, gorgSouth } from './drawings/gorgSouthStreet.js';
+import { BEACH, beach } from './drawings/sand.js';
 import { SAGRADA } from './facts.js';
 
 export { LANDMARKS, SPARE } from './landmarks.js';
@@ -47,8 +48,9 @@ export const SWINGER = null;
 /** The Llangardaixot wears broken tiles, after the lizard on the steps of Park Güell. */
 export const LIZARD = { back: '#ffffff', belly: '#f1e6c8', crest: '#e2852b', eye: '#f2c230', tiles: ['#1c7fae', '#2ba39c', '#2ba39c', '#3f9a55', '#1f5f9a', '#e58d2c', '#f0c743', '#f1ead6'], grout: '#d9d2c0', cells: 26, rough: .32 };
 /** Street furniture of single tiles. `stand` gives a group in the city's own metres. */
-export function* street(t, stand) {
+export function* street(t, stand, season) {
   if (SOUTH.has(t.i + '_' + t.j)) { const g = stand(0); gorgSouth(g, t, (x, z) => t.street(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1; }
+  if (BEACH.has(t.i + '_' + t.j)) { const g = stand(0); beach(g, t, (x, z) => t.street(x - t.ox, z - t.oz), season === 'summer'); g.updateMatrixWorld(true); yield 1; }
   if (t.i !== -1 || t.j !== 0) return;
   const g = stand(0); sepulvedaStreet(g, (x, z) => t.height(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1;
 }

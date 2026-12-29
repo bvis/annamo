@@ -83,7 +83,30 @@ export const SIGHTS = [
 export const STATUES = [[1257, 479, 2.7, 'talk', .17], [1268, 498, -.4, 'umbrella', .3], [1279, 519, 2.4, 'photo', .1], [1290, 541, -.6, 'talk', .31]];
 
 /** What a quarter was mostly built as, by height: up to 3 floors, up to 8, above. The first row with a word of the quarter's name counts, the last one for all the rest. */
+/* Badalona: ten ways of building, told apart by year and height. Which houses a town like this has at what time follows the styles of Volta
+   (github.com/jcllobet/volta, MIT, (c) 2026 jcllobet); widths of bays, shares and colors are ours, by eye. Rows as in src/buildings/quarters.js. */
+const LIME = ['#e2d6bc', '#d9c49a', '#cfa684', '#d8b79a', '#c9b48c', '#dcd3c2', '#c48f74', '#b9b7a2'], PLASTER = ['#d9cfb6', '#cfc5ae', '#c9c5b9', '#d2bd94', '#c4a78c', '#ddd4c4'], CLAY = ['#9c5a3e', '#a3664a', '#8d5139', '#b07a58', '#98604a'],
+  MOSAIC = ['#b9b2a0', '#a9b0a4', '#c2b08e', '#a5abaa'], CLEAN = ['#e6e4dd', '#d8d3c6', '#c9c6bd', '#8d9192', '#b7a892'];
+export const LOOKS = {
+  fisher: [[5, 'dpi', 2.35, 'ffb', 0, LIME], [3, 'wpi', 2.3, 'f', 0, LIME], [2, 'wpn', 2.2, 'f', 0, LIME], [1, 'dpc', 2.5, 'b', 0, LIME]], // two floors in a row: a door, a barred window, one balcony
+  worker: [[5, 'dpi', 2.5, 'fb', 0, LIME], [2, 'dpc', 2.55, 'fb', 0, LIME], [2, 'dpm', 2.6, 'f', 0, LIME], [1, 'dsi', 2.7, 'b', 0, LIME]], // houses of rented flats by the mills
+  ornate: [[4, 'dpi', 2.8, 'bgb', .16, LIME], [3, 'dsi', 2.9, 'bg', .2, PLASTER], [2, 'api', 2.9, 'gb', .08, LIME], [1, 'dpc', 2.8, 'b', .1, PLASTER]],
+  thrift: [[4, 'wpn', 2.6, 'f', 0, PLASTER], [3, 'wpi', 2.7, 'f', 0, PLASTER], [2, 'wbn', 2.7, 'f', 0, CLAY], [2, 'wps', 2.9, 'f', 0, PLASTER]], // the forties and fifties: small windows, nothing on the wall
+  selfmade: [[3, 'wpn', 2.7, 'f', 0, PLASTER], [3, 'wbn', 2.7, 'f', 0, CLAY], [2, 'wpr', 2.9, 'f', 0, PLASTER], [2, 'wbs', 2.9, 'f', 0, CLAY]], // low houses of the sixties and after
+  brick60: [[5, 'WbS', 3.3, 'f', 0, CLAY], [3, 'wbs', 3, 'f', 0, CLAY], [3, 'Wbr', 3.3, 'f', 0, CLAY], [2, 'wbr', 2.9, 'f', 0, CLAY]], // face brick, a terrace to every flat
+  render60: [[4, 'WpS', 3.3, 'f', 0, PLASTER], [3, 'wpr', 3, 'f', 0, PLASTER], [3, 'WtS', 3.3, 'f', 0, MOSAIC], [2, 'wps', 3, 'f', 0, PLASTER]], // plaster, or small mosaic
+  estate: [[4, 'Wbs', 3.2, 'f', 0, CLAY], [3, 'WpS', 3.2, 'f', 0, PLASTER], [2, 'wtn', 2.9, 'f', 0, MOSAIC], [2, 'Wtr', 3.2, 'f', 0, MOSAIC]], // tall and alike from floor to floor
+  garden80: [[4, 'WbS', 3.7, 'f', 0, CLAY], [2, 'WpS', 3.7, 'f', 0, CLEAN], [2, 'Wbr', 3.6, 'f', 0, CLAY]],
+  crisp: [[4, 'Wpr', 3.4, 'f', 0, CLEAN], [3, 'Wtr', 3.4, 'f', 0, CLEAN], [2, 'wtn', 3, 'f', 0, CLEAN], [2, 'WpS', 3.6, 'f', 0, CLEAN]],
+};
+/** For houses of up to three floors, up to eight and more, by the seven periods of src/buildings/quarters.js. */
+const BADALONA = [['fisher', 'worker', 'worker'], ['fisher', 'ornate', 'ornate'], ['fisher', 'ornate', 'ornate'], ['fisher', 'thrift', 'thrift'], ['selfmade', 'brick60', 'estate'], ['selfmade', 'garden80', 'garden80'], ['crisp', 'crisp', 'crisp']];
+/* The mill quarters south of the centre got plaster where the centre got brick. */
+const GORG = BADALONA.with(4, ['selfmade', 'render60', 'estate']);
+/* names, looks by height, looks by period and height, and how far east for a name that Barcelona has too. */
 export const QUARTERS = [
+  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval'], ['village', 'mid', 'mid'], BADALONA, 6000],
+  [['Progrés', 'Gorg', 'la Mora', 'Can Claris'], ['low', 'mid', 'mid'], GORG, 5600],
   [['Barceloneta'], ['beach', 'beach', 'mid']],
   [['Gràcia'], ['village', 'old', 'mid']],
   [['Diagonal Mar', 'Vila Olímpica', 'Parc i la Llacuna', 'Provençals', 'Prat Vermell'], ['shed', 'now', 'now']],
@@ -95,7 +118,7 @@ export const QUARTERS = [
   [[''], ['low', 'mid', 'mid']],
 ];
 
-/** How high a floor is. LOOKS would be looks of houses beside those in src/buildings/quarters.js, for QUARTERS to name. */
+/** How high a floor is. */
 export const STOREY = 3.2;
 /** The share of houses with a painted band round the windows, sgraffito in the plaster, and blinds over the balconies: src/buildings/fronts.js. */
 export const DRESS = { surround: .38, sgraffito: .2, persiana: .4 };

@@ -29,3 +29,15 @@ test('one walks up to the pier over the landing, and round the bench of the monk
   assert.ok(pier(MONKEY.x, MONKEY.z) > -Infinity);
   assert.equal(PIER_WALLS.filter(([a, b, c, d]) => Math.hypot((a + c) / 2 - MONKEY.x, (b + d) / 2 - MONKEY.z) < 1.7).length, 4);
 });
+test('a house in Badalona is built like its time and its height', async () => {
+  const { styleOf } = await import('../src/buildings/quarters.js'), { LOOKS, QUARTERS } = await import('../cities/barcelona/facts.js');
+  for (const [, , eras] of QUARTERS) if (eras) { assert.equal(eras.length, 7); for (const k of eras.flat()) assert.ok(LOOKS[k], k); }
+  const share = (hood, x, n, year, on) => { let c = 0; for (let b = 1; b <= 400; b++) if (on(styleOf(b, x, -7400, n, hood, year)[0])) c++; return c / 400; }, brick = s => s[0][1] === 'b';
+  assert.ok(share('Centre', 7200, 6, 1968, brick) > .95); assert.ok(share('Gorg', 6300, 6, 1968, brick) < .05);
+  assert.ok(share('el Raval', 6700, 6, 1968, brick) > .95 && share('el Raval', 100, 6, 1968, brick) < .9);
+  assert.ok(share('Centre', 7200, 2, 1880, s => s[1] < 2.8) > .9);
+});
+test('nobody sits in the sea, under a shower or on a court', async () => {
+  const { CAMPS, COURTS, SHOWERS, near } = await import('../cities/barcelona/drawings/sandPlan.js'); assert.ok(CAMPS.length > 200);
+  const dry = CAMPS.filter(c => H(c.x, c.z) > 1.1 && !near(c.x, c.z, SHOWERS, 5) && !near(c.x, c.z, COURTS, 11)); assert.ok(dry.length > 60, `${dry.length}`); assert.ok(CAMPS.some(c => c.cool));
+});

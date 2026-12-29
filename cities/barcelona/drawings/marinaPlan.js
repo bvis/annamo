@@ -15,7 +15,7 @@ export function jetty(x, z, y) {
 }
 /** What is moored: { x, z, yaw, size, kind }. Stern to the jetty, one every 3.7 m, never across another jetty. */
 export const BOATS = LINES.flatMap((J, n) => { const o = []; for (let s = 5, i = 0; s < J.l - 2; s += 3.7) for (const d of [-1, 1]) { const k = i++; if (hash(k, n, 1) < .12) continue; const size = .8 + hash(k, n, 2) * .42, [x, z] = J.at(s, d * (HALF + .6 + 4 * size));
-  if (LINES.some((q, m) => m !== n && near(x, z, q) < 1.7 + 4 * size)) continue; const r = hash(k, n, 4); o.push({ x, z, yaw: Math.atan2(-J.uz * d, J.ux * d) + (hash(k, n, 3) - .5) * .06, size, kind: r < .3 ? 0 : r < .4 ? 1 : r < .62 ? 2 : r < .75 ? 3 : r < .87 ? 4 : 5 }); } return o; });
+  if (LINES.some((q, m) => m !== n && near(x, z, q) < 1.7 + 4 * size)) continue; const r = hash(k, n, 4); o.push({ x, z, yaw: Math.atan2(-J.uz * d, J.ux * d) + (hash(k, n, 3) - .5) * .06, size, kind: r < .3 ? 0 : r < .4 ? 1 : r < .62 ? 2 : r < .75 ? 3 : r < .84 ? 4 : r < .94 ? 5 : 6 }); } return o; });
 /** The breakwater outside its wall, from the survey: each corner with the metres from its wall to the sea. Every stone is made up. */
 const CREST = [[6860, -5612, 43], [6884, -5700, 34], [6917, -5821, 17], [6952, -5950, 14], [6980, -6050, 13], [6999, -6124, 13]];
 export const ROCKS = CREST.slice(1).flatMap(([X, Z, W], n) => {

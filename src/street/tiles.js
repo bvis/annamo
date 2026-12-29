@@ -28,6 +28,7 @@ import { layPitches, pitchesOf } from './pitches.js';
 import { onPitch } from './pitchPlan.js';
 import { erect } from '../landmarks/index.js';
 import { playFountains } from '../nature/water.js';
+import { season } from '../sky/season.js';
 import { SPOTS, buildSeafront, buildHarbor, buildRiver, falls, onWall, park, plan, seaside, steps, street, taken } from '#city/scenery';
 import { dressPlaces } from '../landmarks/common.js';
 import { drawTile } from '../ui/ui.js';
@@ -71,7 +72,7 @@ class Tile {
     for (const s of SPOTS) if (Math.floor(s.x / TILE) === this.i && Math.floor(s.z / TILE) === this.j) { const g = new THREE.Group(); s.mapped ? s.build(g, this.W.units.filter(u => u.rings[0].some((v, k) => !(k % 2) && Math.hypot(v + this.ox - s.x, u.rings[0][k + 1] + this.oz - s.z) < 62))) : s.build(g); g.position.set(s.mapped ? 0 : -this.ox, H(s.x, s.z), s.mapped ? 0 : -this.oz); this.group.add(g); this.spots.push(g); g.updateMatrixWorld(true); yield 1; }
     const stand = base => { const g = new THREE.Group(); g.position.set(-this.ox, base, -this.oz); this.group.add(g); return g; }; this.hand = []; yield* erect(this.claims, base => { const g = stand(base); this.hand.push(g); return g; });
     { const g = stand(0); dressPlaces(g, this.places.signs, this.claims, H); g.updateMatrixWorld(true); this.claims = this.places = null; yield; }
-    yield* street(this, stand);
+    yield* street(this, stand, season);
     if (sea) { const g = stand(0); buildSeafront(g, (x, z) => Math.floor(x / TILE) === this.i && Math.floor(z / TILE) === this.j, masts, this.solid); g.updateMatrixWorld(true); yield 1; }
     const basins = basinsOn(this.i, this.j), wet = river.water[this.i + '_' + this.j];
     if (wet || basins.length) { const g = stand(0), over = (x, z) => { let y = -Infinity; this.deck?.each(x - this.ox, z - this.oz, h => { if (h > y) y = h; }); return y; }, mine = (x, z) => Math.floor(x / TILE) === this.i && Math.floor(z / TILE) === this.j; if (wet) buildRiver(g, mine, this.solid, over); buildHarbor(g, basins, mine, this.solid, over); g.updateMatrixWorld(true); yield 1; }
