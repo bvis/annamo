@@ -19,8 +19,10 @@ export const footings = (F, L, arches, d) => { let from = -L / 2; return [...arc
 
 // ---- the railway: a ribbon of ballast with sleepers and rails for each track of river.json, following the ground
 const track = once(() => { const s = new Sheet(3.4, 12, 40); s.r(0, 0, 3.4, 12, '#8d857a'); for (let i = 0; i < 700; i++) s.r((i * .618034 % 1) * 3.4, (i * .754878 % 1) * 12, .09, .07, i % 3 ? '#6f675e' : '#aaa296'); for (let y = .2; y < 12; y += .6) s.r(.45, y, 2.5, .24, '#b5afa4').r(.45, y, 2.5, .05, 'rgba(30,24,18,.45)'); for (const x of [.93, 2.4]) s.r(x - .05, 0, .17, 12, '#5b4335').r(x, 0, .07, 12, '#d6d8d8'); s.tall = true; return s; });
-const chunk = (x, z, n = 400) => `${Math.floor(x / n)}_${Math.floor(z / n)}`, grouped = (l, at) => { const m = new Map(); for (const v of l) { const k = chunk(...at(v)); listAt(m, k).push(v); } return [...m.values()]; };
-const LAID = RIVER.tracks.flatMap(l => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.ceil(L / 12); if (L > .3) for (let k = 0; k < n; k++) o.push([a + (c - a) * k / n, b + (d - b) * k / n, a + (c - a) * (k + 1) / n, b + (d - b) * (k + 1) / n, L / n]); } return o; });
+const chunk = (x, z, n = 400) => `${Math.floor(x / n)}_${Math.floor(z / n)}`;
+/** Things of a list by the block of town they stand in. */
+export const grouped = (l, at) => { const m = new Map(); for (const v of l) { const k = chunk(...at(v)); listAt(m, k).push(v); } return [...m.values()]; };
+const LAID = [...RIVER.tracks, ...RIVER.under].flatMap(l => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.ceil(L / 12); if (L > .3) for (let k = 0; k < n; k++) o.push([a + (c - a) * k / n, b + (d - b) * k / n, a + (c - a) * (k + 1) / n, b + (d - b) * (k + 1) / n, L / n]); } return o; });
 function rails(w, l) {
   for (const [a, b, c, d, L] of l) { const nx = -(d - b) / L * 1.7, nz = (c - a) / L * 1.7, P = (x, z, s) => [x + nx * s, street(x + nx * s, z + nz * s) + .24, z + nz * s]; w.tri(track(), [P(a, b, 1), P(c, d, 1), P(c, d, -1), P(a, b, -1)], [[0, 0], [0, L / 12], [1, L / 12], [1, 0]], [0, 1, 0]); }
 }
@@ -49,8 +51,10 @@ const ARCHED = [
   [[3377, 2311.1, 3466.2, 2280.2], 13, 7.4], [[3565.4, 2226.7, 3653.1, 2160.2], 14, 7.4], [[3682.4, 2136.3, 3809, 2038.8], 15, 7.4], [[3846.5, 2002.6, 3894.1, 1968.9, 3922.3, 1966.2, 3973.6, 1934.9, 4000.9, 1930.2, 4055.3, 1940.2], 15, 7.4], // Nero's branch of the Aqua Claudia, to the Palatine
   [[3411.1, 1410.2, 3433.9, 1385.7], 11, 5.6], [[3582.5, 1134.4, 3598.5, 1132.2], 9, 6], [[3607, 1131, 3671, 1205.6], 9, 6],                       // Aqua Julia, Aqua Felice
 ];
-const SPANS = ARCHED.flatMap(([l, h, step]) => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(L / step)); o.push({ F: facing((a + c) / 2, (b + d) / 2, (d - b) / L, -(c - a) / L), L, h, n, arches: Array.from({ length: n }, (_, k) => [(k + .5 - n / 2) * L / n, L / n * .31, h * .72]) }); } return o; });
-function aqueduct(w, l) {
+/** Such lines cut into straight walls with their arches. */
+export const spansOf = l => l.flatMap(([l, h, step]) => { const o = []; for (let i = 0; i + 3 < l.length; i += 2) { const [a, b, c, d] = l.slice(i, i + 4), L = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(L / step)); o.push({ F: facing((a + c) / 2, (b + d) / 2, (d - b) / L, -(c - a) / L), L, h, n, arches: Array.from({ length: n }, (_, k) => [(k + .5 - n / 2) * L / n, L / n * .31, h * .72]) }); } return o; });
+const SPANS = spansOf(ARCHED);
+export function aqueduct(w, l) {
   for (const { F, L, h, n, arches } of l) { const y = Math.min(...[-.5, 0, .5].map(t => street(...place(F, [t * L, 0])))), top = Array.from({ length: n * 2 + 1 }, (_, i) => [L / 2 - i * L / n / 2, h - 2.2 * trait(i, L) ** 3]); w.put(F, [pierced([[-L / 2, -1], [L / 2, -1], ...top], arches, 2.4, -1.2, '#b08163'), box(L, .35, 2.9, 0, h * .5, 0, '#a37256')], y); }
 }
 
