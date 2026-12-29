@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {LizardWalk, FOOT, TAIL, beside} from '../src/player/lizardWalk.js';
+import {LizardWalk, FOOT, SIZE, TAIL, beside} from '../src/player/lizardWalk.js';
 import {LizardBody, shape} from '../src/player/lizardBody.js';
 import {Walls} from '../src/street/walls.js';
 import {land} from '../src/shared/land.js';
@@ -24,8 +24,8 @@ test('a foot that stands does not slide, and one foot is always on the ground at
     walk.feet.forEach((f, i) => { if (!f.from && !was[i].from) assert.deepEqual([f.x, f.z], [was[i].x, was[i].z]); });
     was = walk.feet.map(f => ({...f}));
   });
-  assert.ok(Math.abs(me.v - 3.2) < .01);
-  for (const f of walk.feet) assert.ok(Math.hypot(f.x - me.x, f.z - me.z) < 3.5);
+  assert.ok(Math.abs(me.v - 4.6) < .01);
+  for (const f of walk.feet) assert.ok(Math.hypot(f.x - me.x, f.z - me.z) < 3.5 * SIZE);
 });
 
 test('it runs, turns, and comes to stand with a foot under each hip', () => {
@@ -42,10 +42,10 @@ test('it runs, turns, and comes to stand with a foot under each hip', () => {
 });
 
 test('it ducks before a bridge and stands up after it', () => {
-  const me = beast(), walk = new LizardWalk({height: () => 0, ceiling: (x, z) => z < -20 && z > -30 ? 4.3 : Infinity});
+  const me = beast(), walk = new LizardWalk({height: () => 0, ceiling: (x, z) => z < -30 && z > -40 ? 5.5 : Infinity});
   walk.rest(me);
   let low = 0;
-  go(me, walk, 12, {}, () => { if (me.z < -20 && me.z > -30) low = Math.max(low, walk.duck); });
+  go(me, walk, 14, {}, () => { if (me.z < -30 && me.z > -40) low = Math.max(low, walk.duck); });
   assert.ok(low > .7, `ducked ${low}`);
   assert.ok(walk.duck < .05);
 });
@@ -76,7 +76,7 @@ test('the body is whole, and its soles stay where the feet were put', () => {
   walk.rest(me);
   go(me, walk, 2.3, {}, () => body.update(me, walk, false));
   walk.feet.forEach((f, i) => {
-    const bone = body.bones[[14, 17][i]], at = bone.position.clone().add(body.g.position);
+    const bone = body.bones[[14, 17][i]], at = bone.position.clone().multiplyScalar(SIZE).add(body.g.position);
     if (!f.from) assert.ok(Math.hypot(at.x - f.x, at.z - f.z) < .15, `sole ${i} is ${Math.hypot(at.x - f.x, at.z - f.z)} m off`);
   });
 });

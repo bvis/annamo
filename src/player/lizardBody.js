@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { hash } from '../shared/hash.js';
 import { clamp, lerp, smoothstep, wrap } from '../shared/numbers.js';
 import { bend } from '../people/poses.js';
-import { TAIL } from './lizardWalk.js';
+import { SIZE, SPINE_OF_TAIL as TAIL } from './lizardWalk.js';
 /* The giant lizard, drawn: a skin over rings, moved by bones that follow lizardWalk.js. Each city gives it a coat of its own: LIZARD
    in its scenery.js. Metres in the pose it is modelled in: feet at 0, ahead is -z. All shapes are by eye. */
 const V = (...a) => new THREE.Vector3(...a), X = V(1, 0, 0), Y = V(0, 1, 0);
@@ -11,7 +11,7 @@ const V = (...a) => new THREE.Vector3(...a), X = V(1, 0, 0), Y = V(0, 1, 0);
 const HIPS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, JAW = 5, TAILS = 6, LEG = [12, 15], ARM = [18, 21];
 const TOP = TAIL.length - 1; // the tip of the tail moves nothing
 const JOINTS = [[0, 2.95, .15], [0, 3.7, -.05], [0, 4.6, -.4], [0, 5.35, -.78], [0, 5.92, -1.05], [0, 5.9, -1.25], ...TAIL.slice(0, TOP).map(([back, y]) => [0, y, back]),
-  ...[-1, 1].flatMap(s => [[s * .72, 2.8, .1], [s * .84, 1.6, -.5], [s * .8, .42, .12]]), ...[-1, 1].flatMap(s => [[s * .8, 4.75, -.62], [s * 1.12, 3.95, -.6], [s * 1, 3.55, -1.2]])].map(p => V(...p));
+  ...[-1, 1].flatMap(s => [[s * .85, 2.8, .1], [s * .98, 1.6, -.5], [s * .92, .42, .12]]), ...[-1, 1].flatMap(s => [[s * .8, 4.75, -.62], [s * 1.12, 3.95, -.6], [s * 1, 3.55, -1.2]])].map(p => V(...p));
 const PARENT = [-1, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 10, 0, 12, 13, 0, 15, 16, 2, 18, 19, 2, 21, 22];
 const TIP = V(0, TAIL[TOP][1], TAIL[TOP][0]);
 
@@ -55,54 +55,63 @@ class Hide {
   }
 }
 const T = i => TAILS + i;
-/** From the tip of the tail to the snout. */
+/** From the tip of the tail to the snout: thick all the way, with a small head and a short snout. */
 const TRUNK = [
-  [0, .65, 6.72, .02, .02, [T(5)]], [0, .67, 6.4, .1, .11, [T(5)]], [0, .7, 5.9, .17, .19, [T(5), T(4), .5]], [0, .85, 5, .27, .3, [T(4), T(3), .5]], [0, 1.15, 4.05, .4, .43, [T(3), T(2), .5]],
-  [0, 1.6, 3.1, .56, .58, [T(2), T(1), .5]], [0, 2.1, 2.15, .76, .77, [T(1), T(0), .5]], [0, 2.52, 1.2, .96, .95, [T(0), HIPS, .5]], [0, 2.92, .45, 1.1, 1.1, [HIPS]], [0, 3.45, 0, 1.16, 1.15, [SPINE, HIPS, .4]],
-  [0, 4.05, -.25, 1.12, 1.08, [SPINE, CHEST, .7]], [0, 4.6, -.46, 1.04, .94, [CHEST, SPINE, .7]], [0, 5.02, -.64, .82, .76, [CHEST]], [0, 5.36, -.8, .6, .6, [NECK, CHEST, .6]], [0, 5.66, -.95, .5, .5, [NECK, HEAD, .7]],
-  [0, 5.93, -1.12, .5, .46, [HEAD, NECK, .7]], [0, 6.1, -1.4, .55, .42, [HEAD]], [0, 6.13, -1.75, .52, .37, [HEAD]], [0, 6.06, -2.1, .41, .28, [HEAD]], [0, 5.99, -2.45, .32, .2, [HEAD]], [0, 5.95, -2.72, .21, .13, [HEAD]], [0, 5.94, -2.82, .06, .04, [HEAD]]
+  [0, .42, 8.02, .03, .03, [T(5)]], [0, .43, 7.6, .15, .16, [T(5)]], [0, .45, 7, .26, .27, [T(5), T(4), .5]], [0, .55, 5.9, .44, .46, [T(4), T(3), .5]], [0, .8, 4.7, .62, .66, [T(3), T(2), .5]],
+  [0, 1.2, 3.5, .84, .9, [T(2), T(1), .5]], [0, 1.8, 2.3, 1.06, 1.13, [T(1), T(0), .5]], [0, 2.45, 1.2, 1.28, 1.3, [T(0), HIPS, .5]], [0, 2.92, .45, 1.4, 1.38, [HIPS]], [0, 3.48, 0, 1.36, 1.4, [SPINE, HIPS, .4]],
+  [0, 4.08, -.2, 1.3, 1.32, [SPINE, CHEST, .7]], [0, 4.63, -.4, 1.26, 1.16, [CHEST, SPINE, .7]], [0, 5.08, -.58, 1.06, .96, [CHEST]], [0, 5.44, -.75, .82, .82, [NECK, CHEST, .6]], [0, 5.75, -.92, .66, .68, [NECK, HEAD, .7]],
+  [0, 6.03, -1.08, .56, .56, [HEAD, NECK, .7]], [0, 6.22, -1.3, .56, .48, [HEAD]], [0, 6.25, -1.65, .53, .42, [HEAD]], [0, 6.15, -1.94, .42, .31, [HEAD]], [0, 6.1, -2.2, .36, .27, [HEAD]], [0, 6.07, -2.38, .24, .18, [HEAD]], [0, 6.06, -2.45, .06, .05, [HEAD]]
 ];
-const CHIN = [[0, 5.78, -1.15, .3, .2], [0, 5.72, -1.4, .47, .2], [0, 5.71, -1.8, .43, .16], [0, 5.74, -2.2, .34, .12], [0, 5.77, -2.5, .26, .09], [0, 5.79, -2.68, .15, .06], [0, 5.79, -2.74, .03, .02]].map(r => [...r, [JAW]]);
-const legOf = (s, [thigh, shin, foot]) => [[s * .5, 3.35, .15, .3, .5, [HIPS]], [s * .7, 2.95, .1, .56, .78, [thigh, HIPS, .6]], [s * .82, 2.35, -.12, .55, .74, [thigh]], [s * .86, 1.85, -.4, .43, .53, [thigh]], [s * .84, 1.55, -.46, .38, .42, [thigh, shin, .5]],
-  [s * .82, 1.2, -.25, .32, .37, [shin]], [s * .8, .8, -.02, .27, .29, [shin]], [s * .8, .45, .1, .28, .3, [shin, foot, .5]], [s * .8, .18, .1, .29, .3, [foot]]];
-const soleOf = (s, foot) => [[s * .8, .2, .5, .12, .1], [s * .8, .22, .36, .27, .2], [s * .8, .25, .05, .34, .25], [s * .81, .2, -.4, .42, .2], [s * .82, .14, -.75, .46, .14], [s * .82, .1, -.92, .36, .08]].map(r => [...r, [foot]]);
-const armOf = (s, [upper, fore, hand]) => [[s * .6, 4.9, -.6, .28, .3, [CHEST]], [s * .84, 4.68, -.62, .3, .33, [upper, CHEST, .7]], [s * 1, 4.3, -.62, .24, .27, [upper]], [s * 1.12, 3.98, -.62, .2, .23, [upper, fore, .5]],
-  [s * 1.08, 3.78, -.88, .19, .2, [fore]], [s * 1.01, 3.58, -1.16, .15, .15, [fore, hand, .5]], [s * .99, 3.5, -1.32, .2, .13, [hand]], [s * .98, 3.45, -1.48, .16, .08, [hand]]];
+const CHIN = [[0, 5.86, -1.15, .36, .24], [0, 5.8, -1.4, .5, .26], [0, 5.79, -1.75, .44, .2], [0, 5.83, -2.05, .35, .15], [0, 5.86, -2.25, .26, .11], [0, 5.88, -2.36, .11, .06], [0, 5.88, -2.4, .02, .02]].map(r => [...r, [JAW]]);
+const legOf = (s, [thigh, shin, foot]) => [[s * .6, 3.35, .15, .4, .65, [HIPS]], [s * .85, 2.95, .1, .74, 1, [thigh, HIPS, .6]], [s * .98, 2.35, -.12, .74, .95, [thigh]], [s * 1.02, 1.85, -.4, .57, .68, [thigh]], [s * .98, 1.55, -.46, .5, .54, [thigh, shin, .5]],
+  [s * .96, 1.2, -.25, .43, .49, [shin]], [s * .92, .8, -.02, .38, .41, [shin]], [s * .92, .45, .1, .39, .42, [shin, foot, .5]], [s * .92, .18, .1, .4, .42, [foot]]];
+const soleOf = (s, foot) => [[s * .92, .22, .62, .16, .12], [s * .92, .26, .45, .37, .25], [s * .92, .3, .08, .47, .31], [s * .93, .25, -.4, .58, .26], [s * .94, .18, -.8, .63, .18], [s * .94, .12, -1, .5, .1]].map(r => [...r, [foot]]);
+const armOf = (s, [upper, fore, hand]) => [[s * .65, 4.9, -.6, .36, .4, [CHEST]], [s * .9, 4.68, -.62, .4, .44, [upper, CHEST, .7]], [s * 1.04, 4.3, -.62, .3, .34, [upper]], [s * 1.16, 3.98, -.62, .25, .29, [upper, fore, .5]],
+  [s * 1.12, 3.78, -.88, .24, .25, [fore]], [s * 1.04, 3.58, -1.16, .19, .19, [fore, hand, .5]], [s * 1.01, 3.5, -1.32, .24, .16, [hand]], [s * 1, 3.45, -1.48, .18, .1, [hand]]];
 
 /** Where the back runs, `k` from 0 at the tip of the tail to 1 at the snout. */
 function ridge(k) {
   const at = k * (TRUNK.length - 1), i = Math.min(TRUNK.length - 2, Math.floor(at)), t = at - i, [a, b] = [TRUNK[i], TRUNK[i + 1]], dir = V(0, b[1] - a[1], b[2] - a[2]).normalize(), up = X.clone().cross(dir);
-  return { p: V(0, lerp(a[1], b[1], t), lerp(a[2], b[2], t)).addScaledVector(up, lerp(a[4], b[4], t)), up, dir, bones: (t < .5 ? a : b)[5] };
+  const high = lerp(a[4], b[4], t);
+  return { p: V(0, lerp(a[1], b[1], t), lerp(a[2], b[2], t)).addScaledVector(up, high), up, dir, wide: lerp(a[3], b[3], t), high, bones: (t < .5 ? a : b)[5] };
 }
-/** Plates along the back, highest between the shoulders. */
-function crest(hide, color) {
-  for (let i = 0; i < 27; i++) {
-    const k = .1 + i / 26 * .64, { p, up, dir, bones } = ridge(k), high = .14 + .62 * Math.exp(-(((k - .53) / .17) ** 2)), g = new THREE.ConeGeometry(high * .5, high * 1.25, 4);
-    const turn = new THREE.Matrix4().makeBasis(X, up.clone().addScaledVector(dir, -.35).normalize(), X.clone().cross(up.clone().addScaledVector(dir, -.35).normalize()));
-    g.scale(.24, 1, 1).translate(0, high * .42, 0).applyMatrix4(turn).translate(p.x, p.y, p.z); hide.add(g, i % 2 ? color : new THREE.Color(color).multiplyScalar(.82), bones);
+/** A jagged plate, one long and one high, its points swept to the tail. */
+const LEAF = [[-.45, -.12], [-.62, .3], [-.4, .34], [-.56, .66], [-.24, .6], [-.3, 1.05], [-.02, .7], [.14, .84], [.18, .52], [.4, .52], [.3, .28], [.48, .14], [.45, -.12]];
+/** Three rows of plates down the back, the middle one by far the highest, between the shoulders. */
+function crest(plates, color) {
+  for (let i = 0; i < 16; i++) for (const row of [-1, 0, 1]) {
+    const k = .09 + (i + Math.abs(row) * .5) / 16 * .6, { p, up, dir, wide, high, bones } = ridge(k), tall = (.2 + 1.2 * Math.exp(-(((k - .47) / .16) ** 2))) * (row ? .48 : 1) * (i % 2 ? .82 : 1);
+    const out = up.clone().multiplyScalar(Math.cos(row * .72)).addScaledVector(X, Math.sin(row * .72)), along = dir.clone(), side = along.clone().cross(out).normalize();
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(LEAF.map(q => new THREE.Vector2(...q))), { depth: .16, bevelEnabled: false }).translate(0, 0, -.08);
+    g.scale(tall * .85, tall, 1).applyMatrix4(new THREE.Matrix4().makeBasis(along, out, side)).applyMatrix4(new THREE.Matrix4().makeRotationAxis(out, i % 2 ? .4 : -.4)); // turned in turn, so that they show from behind too
+    g.translate(Math.sin(row * .72) * wide, p.y - up.y * high * (1 - Math.cos(row * .72)), p.z - up.z * high * (1 - Math.cos(row * .72)));
+    plates.add(g, new THREE.Color(color).multiplyScalar(row ? .8 : 1), bones);
   }
 }
 const spike = (r, l, at, turn) => new THREE.ConeGeometry(r, l, 6).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn))).translate(...at);
 const blob = (at, [x, y, z]) => new THREE.SphereGeometry(1, 14, 10).scale(x, y, z).translate(...at);
-/** Eyes, nostrils, teeth and claws. */
-function details(hide, { eye, claws = '#2b2722' }) {
+/** Eyes under heavy brows, nostrils, teeth and claws. */
+function details(hide, { eye, back, claws = '#d8d2bf' }) {
+  const brow = new THREE.Color(back).multiplyScalar(.7);
   for (const s of [-1, 1]) {
-    hide.add(blob([s * .42, 6.3, -1.72], [.15, .16, .17]), eye, [HEAD]); hide.add(blob([s * .535, 6.31, -1.76], [.04, .115, .055]), '#0c0b09', [HEAD]); hide.add(blob([s * .565, 6.36, -1.79], [.018, .022, .02]), '#fff', [HEAD]);
-    hide.add(blob([s * .12, 6.03, -2.72], [.035, .028, .045]), '#1b1613', [HEAD]);
-    for (let i = 0; i < 7; i++) { const t = i / 6, z = lerp(-1.6, -2.66, t), wide = lerp(.44, .17, t ** 1.5); hide.add(spike(.035, .13, [s * wide, 5.81, z], [Math.PI, 0, 0]), '#f3ecd8', [HEAD]); hide.add(spike(.03, .11, [s * (wide - .06), 5.87, z + .07], [0, 0, 0]), '#f3ecd8', [JAW]); }
+    hide.add(blob([s * .44, 6.36, -1.7], [.11, .1, .14]), eye, [HEAD]); hide.add(blob([s * .535, 6.36, -1.75], [.03, .075, .035]), '#0c0b09', [HEAD]); hide.add(blob([s * .56, 6.39, -1.77], [.013, .016, .015]), '#fff', [HEAD]);
+    hide.add(blob([s * .4, 6.5, -1.68], [.2, .09, .3]), brow, [HEAD]);
+    hide.add(spike(.11, .26, [s * .38, 6.56, -1.24], [.7, 0, -s * .4]), brow, [HEAD]);
+    hide.add(blob([s * .13, 6.19, -2.4], [.045, .035, .04]), '#141110', [HEAD]);
+    for (let i = 0; i < 7; i++) { const t = i / 6, z = lerp(-1.55, -2.32, t), wide = lerp(.47, .2, t ** 1.5); hide.add(spike(.045, .17, [s * wide, 5.92, z], [Math.PI, 0, 0]), '#eee6cc', [HEAD]); hide.add(spike(.038, .14, [s * (wide - .06), 5.99, z + .06], [0, 0, 0]), '#eee6cc', [JAW]); }
     const foot = LEG[(s + 1) / 2] + 2, hand = ARM[(s + 1) / 2] + 2;
-    for (const u of [-.3, 0, .3]) hide.add(spike(.085, .34, [s * .82 + u, .1, -1.02 + Math.abs(u) * .35], [-Math.PI / 2 - .12, 0, 0]), claws, [foot]);
-    for (const u of [-.12, 0, .12]) hide.add(spike(.04, .22, [s * .98 + u, 3.41, -1.6 + Math.abs(u) * .4], [-Math.PI / 2 - .35, 0, 0]), claws, [hand]);
+    for (const u of [-.4, 0, .4]) hide.add(spike(.11, .36, [s * .94 + u, .12, -1.1 + Math.abs(u) * .3], [-Math.PI / 2 - .12, 0, 0]), claws, [foot]);
+    for (const u of [-.13, 0, .13]) hide.add(spike(.05, .26, [s + u, 3.4, -1.62 + Math.abs(u) * .4], [-Math.PI / 2 - .35, 0, 0]), claws, [hand]);
   }
 }
-/** The body in two parts: the skin, which carries the picture, and what is plain: crest, eyes, teeth and claws. */
+/** The body in three parts: the skin, which carries the picture, what is plain, and the plates of the back, which light up. */
 export function shape(coat) {
-  const skin = new Hide(), plain = new Hide(), back = new THREE.Color(coat.back), belly = new THREE.Color(coat.belly), mouth = new THREE.Color('#8d3038'), mix = new THREE.Color();
-  const body = up => mix.copy(belly).lerp(back, smoothstep(-.72, -.3, up)), limb = up => mix.copy(back).multiplyScalar(.92 + .08 * up);
+  const skin = new Hide(), plain = new Hide(), plates = new Hide(), back = new THREE.Color(coat.back), belly = new THREE.Color(coat.belly), mouth = new THREE.Color('#8d3038'), mix = new THREE.Color();
+  const body = up => mix.copy(belly).lerp(back, smoothstep(-.82, -.45, up)), limb = up => mix.copy(back).multiplyScalar(.92 + .08 * up);
   skin.loft(TRUNK, body, 28); skin.loft(CHIN, up => up > .45 ? mix.copy(mouth) : mix.copy(belly).lerp(back, smoothstep(-.4, .2, up)), 20);
   [-1, 1].forEach((s, i) => { const leg = [0, 1, 2].map(k => LEG[i] + k), arm = [0, 1, 2].map(k => ARM[i] + k); skin.loft(legOf(s, leg), limb, 18); skin.loft(soleOf(s, leg[2]), limb, 14); skin.loft(armOf(s, arm), limb, 14); });
-  crest(plain, coat.crest); details(plain, coat);
-  return [skin.geometry(), plain.geometry()];
+  crest(plates, coat.crest); details(plain, coat);
+  return [skin.geometry(), plain.geometry(), plates.geometry()];
 }
 
 // ---- the picture on the skin
@@ -135,9 +144,9 @@ export class LizardBody {
     this.g = new THREE.Group(); parent.add(this.g);
     this.bones = JOINTS.map(() => new THREE.Bone()); for (const b of this.bones) this.g.add(b);
     this.places = JOINTS.map(p => p.clone()); this.turns = JOINTS.map(() => new THREE.Quaternion());
-    const [skin, plain] = shape(coat), look = { vertexColors: true, roughness: coat.rough ?? .7 };
+    const [skin, plain, plates] = shape(coat), look = { vertexColors: true, roughness: coat.rough ?? .7 };
     const skeleton = new THREE.Skeleton(this.bones, JOINTS.map(j => new THREE.Matrix4().makeTranslation(-j.x, -j.y, -j.z)));
-    this.meshes = [[skin, { ...look, map: pattern(coat) }], [plain, { ...look, roughness: .45 }]].map(([g, m]) => {
+    this.meshes = [[skin, { ...look, map: pattern(coat) }], [plain, { ...look, roughness: .45 }], [plates, { ...look, roughness: .5, emissive: '#35c4ff', emissiveIntensity: 0 }]].map(([g, m]) => {
       const mesh = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial(m)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.g.add(mesh); mesh.bind(skeleton, new THREE.Matrix4()); return mesh;
     });
   }
@@ -147,11 +156,12 @@ export class LizardBody {
     this.places[j].copy(JOINTS[j]).sub(JOINTS[p]).applyQuaternion(this.turns[p]).add(this.places[p]);
   }
   /** From the city into the space of the body, which stands at `me`. */
-  local(me, x, y, z) { const s = Math.sin(me.yaw), c = Math.cos(me.yaw), dx = x - me.x, dz = z - me.z; return V(dx * c + dz * s, y - me.y, dz * c - dx * s); }
+  local(me, x, y, z) { const s = Math.sin(me.yaw), c = Math.cos(me.yaw), dx = x - me.x, dz = z - me.z; return V(dx * c + dz * s, y - me.y, dz * c - dx * s).divideScalar(this.size); }
   update(me, walk, first) {
+    this.size = SIZE * (1 - .35 * walk.duck); // under a bridge it also squeezes itself smaller
     const { duck, mouth, turn, phase, time } = walk, run = smoothstep(4, 9, Math.abs(walk.pace)), going = clamp(Math.abs(walk.pace) / 2.5), step = Math.sin(phase * 2 * Math.PI), breath = Math.sin(time * 1.6) * .012;
-    const lean = -(.3 * run + 1.05 * duck) + .16 * mouth + breath, q = new THREE.Quaternion(), roll = new THREE.Quaternion();
-    this.places[HIPS].copy(JOINTS[HIPS]).add(V(step * .1 * going, walk.bob - duck * 1.1, 0));
+    const lean = -(.3 * run + 1.3 * duck) + .16 * mouth + breath, q = new THREE.Quaternion(), roll = new THREE.Quaternion();
+    this.places[HIPS].copy(JOINTS[HIPS]).add(V(step * .1 * going, walk.bob / this.size - duck * 1.6, 0));
     this.hang(HIPS, tilt(q, lean * .4).multiply(roll.setFromAxisAngle(V(0, 0, 1), step * .035 * going)));
     this.hang(SPINE, tilt(q, lean * .7).premultiply(roll.setFromAxisAngle(Y, -step * .06 * going - clamp(turn, -1.5, 1.5) * .06)));
     this.hang(CHEST, tilt(q, lean).premultiply(roll.setFromAxisAngle(Y, -step * .1 * going - clamp(turn, -1.5, 1.5) * .13)));
@@ -163,7 +173,8 @@ export class LizardBody {
     this.wag(me, walk.tail); this.stand(me, walk.feet); this.swing({ lean, mouth, duck, step: step * going, run });
     this.bones.forEach((b, i) => { b.position.copy(this.places[i]); b.quaternion.copy(this.turns[i]); });
     for (const j of [HEAD, JAW]) { this.bones[j].scale.setScalar(first ? .001 : 1); if (first) this.bones[j].position.copy(this.places[NECK]); } // nobody sees their own head
-    this.g.position.set(me.x, me.y, me.z); this.g.rotation.set(0, -me.yaw, 0);
+    this.g.position.set(me.x, me.y, me.z); this.g.rotation.set(0, -me.yaw, 0); this.g.scale.setScalar(this.size);
+    this.meshes[2].material.emissiveIntensity = mouth * 1.6; // it roars, and its back shines
   }
   wag(me, tail) {
     const at = tail.map(p => this.local(me, p.x, p.y, p.z)), q = new THREE.Quaternion();

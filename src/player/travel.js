@@ -9,12 +9,12 @@ export const travel = {
   car: { label: 'Compact car', width: 1.46, length: 3.55, radius: .77, max: 120 / 3.6 },
   aranya: { label: WORDS.swinger, width: .54, length: .6, radius: .34, max: 60 }, // moved by swing.js
   glider: { label: 'Hang glider', width: .54, length: .6, radius: .28, max: 5 },
-  lizard: { label: WORDS.lizard, width: 2, length: 2.4, radius: .95, max: 9 }, // its feet and tail: lizardWalk.js
+  lizard: { label: WORDS.lizard, width: 3.4, length: 4, radius: 1.5, max: 13 }, // its feet and tail: lizardWalk.js
 };
 
 /** On legs of one's own: speed walking, running and backwards, how fast it gets there and how fast it turns. */
 const AFOOT = { walk: 1.55, run: 5, back: 1.65, slow: 10, gain: 8, turn: 2.35 };
-const LEGS = { foot: AFOOT, glider: AFOOT, lizard: { walk: 3.2, run: 9, back: 2, slow: 7, gain: 4.5, turn: 1.45 } };
+const LEGS = { foot: AFOOT, glider: AFOOT, lizard: { walk: 4.6, run: 13, back: 2.8, slow: 8, gain: 5, turn: 1.2 } };
 export const walks = id => Object.hasOwn(LEGS, id);
 /** What carries parcels and follows a tour by itself. */
 export const ordinary = id => !['aranya', 'glider', 'lizard'].includes(id);

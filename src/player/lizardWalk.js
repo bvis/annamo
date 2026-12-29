@@ -1,17 +1,20 @@
 import { clamp, lerp, smooth, smoothstep, wrap } from '../shared/numbers.js';
 /* How the giant lizard walks: where its two feet stand, how its tail trails behind and how low it ducks. No drawing here, so it can
-   be tested by itself. Metres, ahead is -z, and the heading `yaw` turns to the right. Sizes are by eye: as tall as a second floor,
+   be tested by itself. Metres, ahead is -z, and the heading `yaw` turns to the right. Sizes are by eye: as tall as a fourth floor,
    and slim enough for a lane. */
-export const HIP = 2.95, FOOT = .78;
-/** The tail at rest: how far behind the middle and how high each joint lies, down to the tip. */
-export const TAIL = [[1.1, 2.5], [2.15, 2.1], [3.1, 1.6], [4.05, 1.15], [5, .85], [5.9, .7], [6.7, .65]];
-const EYE = 6.2, TALL = 7.2, LOW = 3.7; // the eyes, and the whole beast upright and ducked
+/** The body is modelled this many times smaller than it walks the streets. */
+export const SIZE = 1.7;
+export const FOOT = .9 * SIZE;
+/** The tail at rest as modelled: how far behind the middle and how high each joint lies, down to the tip. */
+export const SPINE_OF_TAIL = [[1.1, 2.45], [2.3, 1.8], [3.5, 1.2], [4.7, .8], [5.9, .55], [7, .45], [8, .42]];
+export const TAIL = SPINE_OF_TAIL.map(([back, high]) => [back * SIZE, high * SIZE]);
+const EYE = 6.3 * SIZE, TALL = 7.4 * SIZE, LOW = 3.2 * SIZE; // the eyes, and the whole beast upright and ducked
 const ROAR = 1.9; // seconds
 
 /** How a stride at speed v goes: metres until the same foot is down again, and the share of it that the foot stands. */
 export function strideOf(v) {
   const s = Math.abs(v);
-  return { long: 2.2 + s * .62, down: lerp(.62, .4, smoothstep(3.5, 8, s)) };
+  return { long: 2.2 * SIZE + s * .62, down: lerp(.62, .4, smoothstep(3.5, 8, s)) };
 }
 /** Moves `p` to the nearest place beside a box, `gap` metres off. The box has its middle, its heading, its width w and its length l. */
 export function beside(p, box, gap) {
@@ -69,7 +72,7 @@ export class LizardWalk {
   /** Ducks for tunnels and bridges, before the head gets there. */
   stoop(me, w) {
     let roof = Infinity;
-    for (const ahead of [-1.5, 0, 2.5, 5]) roof = Math.min(roof, this.ceiling(me.x + Math.sin(me.yaw) * ahead, me.z - Math.cos(me.yaw) * ahead));
+    for (const ahead of [-1.5, 0, 2.5, 5]) roof = Math.min(roof, this.ceiling(me.x + Math.sin(me.yaw) * ahead * SIZE, me.z - Math.cos(me.yaw) * ahead * SIZE));
     this.duck += (clamp((TALL + .4 - (roof - me.y)) / (TALL - LOW)) - this.duck) * w;
   }
   hang(me) {
@@ -86,7 +89,7 @@ export class LizardWalk {
     for (const f of this.feet) {
       const at = (this.phase + (f.side > 0 ? .5 : 0)) % 1;
       if (at < down) {
-        if (f.from) { this.plant(f, f.to, me); hit = clamp(.35 + speed / 14); }
+        if (f.from) { this.plant(f, f.to, me); hit = clamp(.45 + speed / 18); }
         continue;
       }
       const t = (at - down) / (1 - down);
@@ -95,7 +98,7 @@ export class LizardWalk {
       this.clear(f.to);
       const k = smooth(t), y = this.height(f.to.x, f.to.z);
       f.x = lerp(f.from.x, f.to.x, k); f.z = lerp(f.from.z, f.to.z, k); f.yaw = f.from.yaw + wrap(me.yaw - f.from.yaw) * k;
-      f.up = Math.sin(Math.PI * t) * (.55 + clamp(speed / 9) * .45);
+      f.up = Math.sin(Math.PI * t) * (.55 + clamp(speed / 13) * .45) * SIZE;
       f.y = lerp(f.from.y, y, k) + f.up;
     }
     return hit;
@@ -111,7 +114,7 @@ export class LizardWalk {
       yaw += wrap(way + sway - yaw) * stiff;
       yaw = way + clamp(wrap(yaw - way), -.7, .7);
       p.x = q.x - Math.sin(yaw) * long; p.z = q.z + Math.cos(yaw) * long;
-      this.wall(p, .3);
+      this.wall(p, .3 * SIZE);
       way = Math.atan2(q.x - p.x, p.z - q.z);
       p.x = q.x - Math.sin(way) * long; p.z = q.z + Math.cos(way) * long;
     }
@@ -125,7 +128,7 @@ export class LizardWalk {
   /** How far the mouth stands open, 0 to 1. */
   get mouth() { const t = ROAR - this.roar; return this.roar > 0 ? smoothstep(0, .25, t) * (1 - smoothstep(1.3, ROAR, t)) : 0; }
   /** Up and down with every step. */
-  get bob() { return Math.cos(this.phase * 4 * Math.PI) * -.09 * clamp(Math.abs(this.pace) / 2.5); }
+  get bob() { return Math.cos(this.phase * 4 * Math.PI) * -.09 * SIZE * clamp(Math.abs(this.pace) / 2.5); }
   /** Where the eyes are: height over the ground, and how far before the middle. */
-  get eye() { return { up: lerp(EYE, 2.75, this.duck) + this.bob, ahead: lerp(1.75, 3.1, this.duck) }; }
+  get eye() { return { up: lerp(EYE, 2.3 * SIZE, this.duck) + this.bob, ahead: lerp(1.6, 3.4, this.duck) * SIZE }; }
 }

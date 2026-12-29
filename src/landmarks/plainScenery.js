@@ -37,6 +37,6 @@ export const WINDOWS = {}, DOORS = {};
 export const SWINGER = null;
 /** The coat of the giant lizard: `back`, `belly`, `crest` and `eye` are colors. Its scales can have dark `spots`; `tiles` makes them
     broken tiles in these colors, set in `grout`. `cells` is how many go into 4 metres and `rough` how dull it is. */
-export const LIZARD = { back: '#5b8f3a', belly: '#dcd8a8', crest: '#7a5a34', eye: '#e6b422', spots: '#4a4a44' };
+export const LIZARD = { back: '#414745', belly: '#77786e', crest: '#918d7f', eye: '#eda21e', spots: '#555a55' };
 /** Street furniture of single tiles. */
 export function* street() {}
