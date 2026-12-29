@@ -128,7 +128,7 @@ export function makeSound() {
     start() { if (!s) return begin(); master.apply(true); return s.c.resume(); },
     mute(v) { master.set({ on: !v }, true); }, get level() { return { c: s?.c ?? null }; },
     thunder: play(calls.thunder), gun: play(calls.gun), bell: play(calls.bell), thud: play(calls.thud), honk: play(calls.honk), stomp: play(calls.stomp), roar: play(calls.roar), click: play(calls.click),
-    line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), ring: play(calls.ring),
+    line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), vanHorn: play(calls.vanHorn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },
     below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, on ? .012 : 0, .5); },
     metro(noise) { hall?.train(noise); },

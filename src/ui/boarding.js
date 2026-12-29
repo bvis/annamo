@@ -23,6 +23,7 @@ export function makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, peop
     /** The clock of the buses has moved on: a delivery pays for it, and a long way ahead is built before it is shown. */
     async onSkip(seconds, moved) {
       game.courier?.tick(seconds);
+      game.hunt?.tick(seconds);
       if (!moved) return;
       trip.mode = 'wait';
       await journeys.shade(true);

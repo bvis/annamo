@@ -50,18 +50,20 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       for (let i = 0; i < n && rides(); i++) riding.step(dt / n);
     }
     game.courier?.tick(dt);
+    game.hunt?.tick(dt);
   }
   /** Time passes: the rider, the traffic and the people move. */
   function live(dt, watch) {
     trip.time += dt;
     moment.value = wind.value = sky.U.t.value = trip.time;
     inhabited.value = traffic.quiet ? 0 : 1;
-    moving(trip.time);
+    moving(trip.time, people.deserted);
     if (rides()) ride(dt);
     if (!watch?.still) {
       traffic.update(dt, me, cam);
       if (rides() && !game.bench && !flight.elevated) onboard.step(dt, steer(), trip.view !== 0);
       people.update(dt, me, cam);
+      if (rides() && !game.bench) game.hunt?.step(onboard.aboard);
     }
     tiles.signals(traffic.phase);
   }

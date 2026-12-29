@@ -183,7 +183,7 @@ async function boot(saved = {}) {
   const cameraLook = { get x() { return look.x + pad.look.x + (pad.ride.rear ? Math.PI : 0); }, get y() { return clamp(look.y + pad.look.y, -.7, .5); } };
   const trail = store.get('trail', []);
   // The parts that need one another. Those that are made later are added once they are all there.
-  const game = { courier: null, bench: null };
+  const game = { courier: null, bench: null, hunt: null };
   const pilot = new Autopilot(solid, (...a) => traffic.light(...a), (...a) => traffic.lane(...a));
   const way = makeWay({ $, me, store, tours, pilot, map: () => big }), { guide } = way;
   const weather = new Weather();
@@ -200,7 +200,7 @@ async function boot(saved = {}) {
   const lift = makeRoofLift({ $, me, trip, flight, way, journeys, say }, game);
   travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'bike'); // the speed check keeps the scooter it was measured with
   city.public = [...listed()];
-  const big = bigMap(city, journeys.jump, { seen, trail, tours, guide, job: () => game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null,
+  const big = bigMap(city, journeys.jump, { seen, trail, tours, guide, job: () => game.hunt?.job ?? (game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null),
     slopeAt: flight.slopeAt,
     onLaunch: journeys.toLaunch, onTour: journeys.tour, open: (x, z) => tiles.open(x, z), pin: way.pin, onTrail: t => store.set('trail', t), onClose: () => act.map(),
     onPin(p) {
@@ -235,9 +235,11 @@ async function boot(saved = {}) {
   dayClock.set(opt.hour);
   people.zombies = Q.has('zombies');
   traffic.setQuiet(people.zombies,me);
-  if (!FACTS.COURIER) $('#courierMode').remove();
-  const modes = makePlayModes({ $, me, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say }, game), { delivery } = modes;
+  if (!FACTS.COURIER) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
+  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say }, game), { delivery } = modes;
+  game.hunt = modes.hunt;
   if (FACTS.COURIER && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
+  else if (FACTS.COURIER && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
   else modes.draw();
   let lastThud = -1;
   people.impact = () => {
@@ -257,7 +259,7 @@ async function boot(saved = {}) {
     hints.ride();
   } });
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
-  const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, pilot, found, seen, trail, liftSite: lift.site,
+  const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips });

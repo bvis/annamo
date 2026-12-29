@@ -13,10 +13,10 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3
 function fence(t, x, z, yaw, l, w) {
   const s = Math.sin(yaw), c = Math.cos(yaw), k = (a, b) => [x + s * a + c * b, z + c * a - s * b], q = [k(-l, -w), k(l, -w), k(l, w), k(-l, w)];
   const low = { x, z, yaw, l: l * 2, w: w * 2 };
-  q.forEach((p, i) => t.solid.push(Object.assign([...p, ...q[(i + 1) % 4]], { low })));
+  q.forEach((p, i) => t.solid.push(Object.assign([...p, ...q[(i + 1) % 4]], { low, car: true })));
 }
 export class Parked {
-  #rows = new Map(); #stale = true; #last = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0 };
+  gone = false; #rows = new Map(); #stale = true; #last = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0 };
   constructor(scene, kinds, reach) { this.kinds = kinds; this.reach = reach; this.shade = contacts(scene, 640); this.fleet = new Fleet(scene, reach); }
   /** `streets` are the tile's own: nobody parks where a bus stops. */
   add(t, streets) {
@@ -25,6 +25,7 @@ export class Parked {
     this.#rows.set(t, rows); this.#stale = true;
   }
   drop(t) { this.#rows.delete(t); this.#stale = true; }
+  stale() { this.#stale = true; }
   #car(t, k, [x, z, yaw]) {
     const X = x + t.ox, Z = z + t.oz, n = model(k, hash(x * 10, z * 10, 5), hilliness(H, X, Z)), car = this.kinds[n];
     fence(t, X, Z, yaw, car.l / 2, car.w / 2);
@@ -44,7 +45,7 @@ export class Parked {
     this.#stale = false; Object.assign(last, { x: at.x, y, z: at.z, fx, fz });
     const everywhere = !cam || Math.abs(F.y) > .75; // looking down there is no ahead
     this.shade.begin(); this.fleet.begin(at.x, at.z);
-    for (const l of this.#rows.values()) for (const p of l) {
+    for (const l of this.gone ? [] : this.#rows.values()) for (const p of l) {
       const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz), k = this.kinds[p.n];
       if (d > this.reach[3] || d > 45 && !everywhere && (dx * fx + dz * fz) / d < .3) continue;
       this.shade.put(p.x, p.surface, p.z, p.yaw, k.w, k.l, d); this.fleet.put(p.n, k, Math.hypot(d, y - p.m[13]), p.m, p.c);
