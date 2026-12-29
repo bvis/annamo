@@ -183,7 +183,7 @@ The Sant Antoni canopies use the individual municipal footprint IDs around the h
 
 ## Paving out of the roads
 
-Run `python tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment`, then `python tools/open_roads.py WORK --write` after anything that moves pavement, lanes or tram platforms, then `tools/clear_lanes.py --write`, `tools/build_lamps.py` and `tools/squares.py WORK --write`. It opens every stretch of a proper street where all lanes lie under paving, and moves or drops lanes that run into a tram platform. `tests/openRoads.test.mjs` fails when a new stretch is closed; `tests/pavedStreets.json` lists those that are paved on purpose.
+Run `python tools/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment`, then `python tools/open_roads.py WORK --write` after anything that moves pavement, lanes or tram platforms, then `tools/clear_lanes.py --write`, `tools/build_lamps.py` and `tools/squares.py WORK --write`. It opens every stretch of a proper street where all lanes lie under paving, cuts back short bulges of paving in single lanes, and moves or drops lanes that lie under paving or run into a tram platform. `tests/openRoads.test.mjs` fails when a new stretch is closed; `tests/pavedStreets.json` lists those that are paved on purpose.
 
 ## Auditing pavement against traffic
 
