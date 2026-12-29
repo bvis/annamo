@@ -37,6 +37,7 @@ The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp
 | `fx-zombie-7.mp3` | [Zombie Growl 02](https://freesound.org/people/Ezcah/sounds/204820/) | Ezcah | CC0 |
 | `fx-zombie-8.mp3` | [zombie growl](https://freesound.org/people/adharca/sounds/323819/) | adharca | CC0 |
 | `motor-bus.mp3` | [Bus engine looped](https://freesound.org/people/yurkobb/sounds/181900/) | yurkobb | CC0 |
+| `motor-drone.mp3` | [Dji Mavic Mini 2 hover above ground](https://freesound.org/people/Sadiquecat/sounds/683298/) | Sadiquecat | CC0 |
 | `motor-car.mp3` | [car_idle_ext_loop.wav](https://freesound.org/people/AndrewAlexander/sounds/369054/) | AndrewAlexander | CC0 |
 | `motor-coast.mp3` | [freewheel.wav](https://freesound.org/people/stib/sounds/494328/) | stib | CC0 |
 | `motor-electric.mp3` | [Electric Scooter](https://freesound.org/people/IENBA/sounds/697379/) | IENBA | CC0 |

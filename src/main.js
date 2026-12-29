@@ -1,5 +1,6 @@
 import { crash } from './shared/crash.js';
 import { makeFlight } from './player/flight.js';
+import { makeDrone } from './player/drone.js';
 import { makeControls } from './player/controls.js';
 import { makeGamepadPlay } from './ui/gamepadPlay.js';
 import { graphicsURL } from './render/graphics.js';
@@ -172,7 +173,8 @@ async function boot(saved = {}) {
   const temple = raiseTemple(scene, solid);
   const aranya = makeAranya({ tiles, limit: far.limit, solid, traffic, sound, stands: () => temple ? [temple.group, ...far.stands] : far.stands, say });
   const lizard = makeLizard({ tiles, solid, traffic, sound, folk: () => people.P });
-  const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, lizard, cam.position);
+  const drone = makeDrone({ me, tiles, blocks: aranya.blocks, solid, limit: far.limit, sound, say });
+  const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, lizard, drone, cam.position);
   await step(.39,'Tracing the skyline');
   for(let i=0;i<400;i++){
     far.step(me.x,me.z);
@@ -213,8 +215,8 @@ async function boot(saved = {}) {
     }
   });
   city.launches = flight.sites;
-  const travelBy = makeTravelChoice({ $, me, trip, tiles, flight, aranya, lizard, way, say, post }, game);
-  const journeys = makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, way, pilot, travel: travelBy, post, sound, say }, game);
+  const travelBy = makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, lizard, way, say, post }, game);
+  const journeys = makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, drone, way, pilot, travel: travelBy, post, sound, say }, game);
   const lift = makeRoofLift({ $, me, trip, flight, way, journeys, say }, game);
   travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'bike'); // the speed check keeps the scooter it was measured with
   city.public = [...listed()];
@@ -232,7 +234,7 @@ async function boot(saved = {}) {
       if (p) say(p.name, 'Waypoint set');
       else say('Waypoint cleared');
     } });
-  const act = makeActions({ me, trip, store, flight, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game);
+  const act = makeActions({ me, trip, store, flight, drone, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game);
   const whereabouts = () => below.on ? below.above() : me;
   const parcelAt = makeDoor(scene);
   const radio = makeRadio({ station: store.get('station', undefined), volume: store.get('radioVolume', .6), changed: (...a) => panel(...a) }), panel = wireRadio(radio, { $, say, store, riding: () => trip.mode === 'ride' }); radio.mute(opt.mute);
@@ -263,21 +265,23 @@ async function boot(saved = {}) {
   people.impact = () => {
     if(trip.time-lastThud>.09) { sound.thud(1); trip.shake=Math.max(trip.shake,.08); lastThud=trip.time; }
   };
+  /** Where the rider is to be found again: not up in the air. */
+  const standing = () => drone.home ?? (flight.elevated ? flight.exit : me);
   const settings = wireSettings({ $, opt, store, native, post, sound, radio, weather, resize: viewSize.later, ride() {
-    const { x, z, yaw, gy } = flight.elevated ? flight.exit : me;
+    const { x, z, yaw, gy } = standing();
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
   const pad = makeGamepadPlay({ $, store, trip, me, act, pages: pause.pages, big, onboard, photo: () => game.photo, here: whereabouts, busy: () => !!game.bench, say, sounds() {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
-  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot: way.showPilot, traffic, tiles, limit: far.limit, solid, ground, weather, sound, say, hour: () => opt.hour });
-  const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, lizard, flight, pilot, solid, ground, far, controls, arrived() {
+  const riding = makeRiding({ trip, me, controls, pad, flight, drone, aranya, lizard, pilot, showPilot: way.showPilot, traffic, tiles, limit: far.limit, solid, ground, weather, sound, say, hour: () => opt.hour });
+  const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, lizard, flight, pilot, solid, ground, far, controls, drone, arrived() {
     document.body.classList.add('riding');
     hints.ride();
   } });
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
-  const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, pilot, found, seen, trail, liftSite: lift.site,
+  const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
@@ -293,7 +297,7 @@ async function boot(saved = {}) {
     behind, settled, onboard, aranya, lizard, below, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
     frame: loop.frame, fit: viewSize.later, picture: dt => picture.draw(dt, viewSize.height),
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
-    get restart() { return flight.elevated ? flight.exit : me; },
+    get restart() { return standing(); },
     get courier() { return game.courier; },
     photo,
     get mode() { return trip.mode; },

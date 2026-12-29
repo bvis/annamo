@@ -11,6 +11,7 @@ import {mountBike} from '../traffic/cityBike.js';
 import {carCabin,EYE} from '../traffic/carCabin.js';
 import {makeWing} from './wing.js';
 import {makeLoad} from './parcel.js';
+import {makeDroneModel} from './droneModel.js';
 
 const RED=[.72,.055,.025];
 const seatTurn=new THREE.Euler(0,0,0,'YXZ');
@@ -24,11 +25,11 @@ export function driverEye(me,out){
   return out;
 }
 
-export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,eye){
+export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,eye){
   const root=new THREE.Group(),pose=new THREE.Matrix4(),rotation=new THREE.Euler(0,0,0,'YXZ');
   scene.add(root);
   root.add(rider.root);
-  let walker,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
+  let quad,walker,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
   function makeBike(){
     const [frame,wheel]=ridingBike();
     fallback=new THREE.Group();
@@ -65,11 +66,22 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,eye){
         if (!wing) root.add(wing = makeWing());
         wing.pose(me, dt);
       }
-      if(walker){ walker.g.visible=walking && !first; if(!walker.g.visible) walker.rest(); }
+      if(quad) quad.root.visible=id==='drone' && !first;
+      if(walker && id!=='drone'){ walker.g.visible=walking && !first; if(!walker.g.visible) walker.rest(); }
       if(swinger){ swinger.root.visible=id==='aranya'; if(id!=='aranya') swinger.rest(); }
       if(id==='aranya'){ swinger??=new Swinger(root,CROWD,SWINGER); swinger.update(me,dt,aranya.swing,eye,first); return; }
       if(giant) giant.g.visible=id==='lizard';
       if(id==='lizard'){ giant??=new LizardBody(root,LIZARD); giant.update(me,lizard.walk,first); return; }
+      if(id==='drone'){
+        // The pilot waits where the drone left, seen also through its lens.
+        walker??=new WalkingPlayer(root);
+        walker.g.visible=true;
+        walker.update(drone.home,dt);
+        if(!quad) root.add((quad=makeDroneModel()).root);
+        quad.root.visible=!first;
+        quad.pose(me,dt);
+        return;
+      }
       if(id==='scooter'){
         if(rider.man.holder.parent!==rider.tilt) rider.tilt.add(rider.man.holder);
         rider.pose({...me,yaw:me.yaw+me.slip},dt,first);

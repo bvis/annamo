@@ -8,7 +8,7 @@ import { R as WHEEL } from './scooter.js';
 import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
 
 /** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
-export function makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot, traffic, tiles, limit, solid, ground, weather, sound, say, hour }) {
+export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, lizard, pilot, showPilot, traffic, tiles, limit, solid, ground, weather, sound, say, hour }) {
   const { key, touch } = controls;
   let trick = { k: '', t: 0 }, honked = 0, grab = 0, edge = -9;
 
@@ -168,6 +168,11 @@ export function makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pi
       return;
     }
     if (id === 'aranya') return swing(dt, asked);
+    if (id === 'drone') {
+      drone.step(dt, controls.drone(pad.ride));
+      sound.motor(Math.abs(me.v), 0, 0, false, 'drone');
+      return;
+    }
     const air = me.h > .01, up = ground.raised(me.x, me.z), v = Math.abs(me.v);
     push(dt, asked, air, up);
     { const deep = air ? 0 : wading(me.x, me.z, me.gy); if (deep > .15) me.v *= Math.exp(-dt * deep * 2.4); } // water holds back whoever goes through it

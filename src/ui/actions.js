@@ -8,7 +8,7 @@ const ABOVE = ['hop', 'zip', 'push', 'bell', 'view', 'pilot', 'time', 'rain', 'b
 const FORECAST = { clear: 'Clearing up', rain: 'Here comes the rain', storm: 'A thunderstorm is rolling in', calima: `${WORDS.dust}: dust from the Sahara is on its way`, snow: 'It is starting to snow' };
 
 /** What the keys, the buttons and the gamepad can do, by name. `game` holds the parts that are made later. */
-export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game) {
+export function makeActions({ me, trip, store, flight, drone, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game) {
   const riding = () => trip.mode === 'ride', swings = () => me.travel === 'aranya';
 
   function hop() {
@@ -19,7 +19,7 @@ export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilo
       if (flight.running) onboard.hide();
       return;
     }
-    if (me.roof || !riding()) return;
+    if (me.roof || !riding() || me.travel === 'drone') return; // Space takes the drone up
     if (me.travel === 'lizard') return lizard.roar(); // too heavy to hop
     if (onboard.aboard) {
       onboard.sit();
@@ -35,6 +35,11 @@ export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilo
   function back() {
     const { onboard } = game;
     if (!riding()) return;
+    if (me.travel === 'drone') {
+      drone.leave();
+      drone.launch();
+      return void say('Drone brought back');
+    }
     if (flight.start && me.travel === 'glider') return void journeys.backToLaunch('Back at launch');
     if (me.roof) return void lift.use();
     if (onboard.aboard) return void onboard.leave(onboard.state.side);
@@ -45,7 +50,7 @@ export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilo
   function stairs() {
     const { onboard, metro } = game;
     if (me.roof || lift.site()) lift.use();
-    else if (flight.elevated) return;
+    else if (flight.elevated || me.travel === 'drone') return;
     else if (onboard.aboard) stepOut(onboard);
     else if (onboard.offer) onboard.board();
     else metro.descend();
@@ -59,6 +64,7 @@ export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilo
 
   /** Why the autopilot cannot drive now, or null. */
   function noPilot() {
+    if (me.travel === 'drone') return ['Autopilot', 'The drone is flown by hand'];
     if (flight.elevated || me.travel === 'glider') return ['Choose street transport for autopilot'];
     if (!ordinary(me.travel)) return ['Autopilot', travel[me.travel].label + ' finds the way alone. Choose another way to travel'];
     return way.guide.on ? null : ['Autopilot', 'Pick a tour on the map first'];
@@ -100,6 +106,7 @@ export function makeActions({ me, trip, store, flight, aranya, lizard, way, pilo
       if (swings()) act.push();
       else if (me.travel === 'lizard') lizard.roar();
       else if (me.travel === 'car') sound.honk();
+      else if (me.travel === 'drone') return;
       else sound.bell();
     },
     view() {

@@ -10,6 +10,7 @@ export const travel = {
   aranya: { label: WORDS.swinger, width: .54, length: .6, radius: .34, max: 60 }, // moved by swing.js
   glider: { label: 'Hang glider', width: .54, length: .6, radius: .28, max: 5 },
   lizard: { label: WORDS.lizard, width: 3.4, length: 4, radius: 1.5, max: 13 }, // its feet and tail: lizardWalk.js
+  drone: { label: 'Camera drone', width: .7, length: .7, radius: .4, max: 16 }, // moved by drone.js
 };
 
 /** On legs of one's own: speed walking, running and backwards, how fast it gets there and how fast it turns. */
@@ -17,7 +18,7 @@ const AFOOT = { walk: 1.55, run: 5, back: 1.65, slow: 10, gain: 8, turn: 2.35 };
 const LEGS = { foot: AFOOT, glider: AFOOT, lizard: { walk: 4.6, run: 13, back: 2.8, slow: 8, gain: 5, turn: 1.2 } };
 export const walks = id => Object.hasOwn(LEGS, id);
 /** What carries parcels and follows a tour by itself. */
-export const ordinary = id => !['aranya', 'glider', 'lizard'].includes(id);
+export const ordinary = id => !['aranya', 'glider', 'lizard', 'drone'].includes(id);
 
 export function switchTravel(me, id) {
   if (!Object.hasOwn(travel, id)) return;

@@ -18,6 +18,10 @@ export function makeHints({ trip, me, pad, say, launches }) {
     const launch = pad.on ? pad.buttonName('hop') : PHONE ? 'Launch' : 'Space';
     say('Hang glider', launch + ' to launch from a roof or steep slope' + (launches() ? ' · Search “launch” on the map' : ''));
   }
+  function drone() {
+    say('Camera drone', pad.on ? 'Left stick to fly · ' + pad.buttonName('hop') + ' up, ' + pad.buttonName('skid') + ' down'
+      : PHONE ? 'Slide a thumb to fly · ▲ and ▼ for height' : 'W A S D to fly · Space up, C down · V for its camera');
+  }
   function gamepad() {
     say(swings() ? 'Hold ' + pad.buttonName('hop') + ' to swing' : 'RT / R2 to move · Left stick to steer',
       pad.buttonName('map') + ' opens the map · ' + pad.buttonName('menu') + ' pauses');
@@ -29,9 +33,10 @@ export function makeHints({ trip, me, pad, say, launches }) {
     list.forEach((line, i) => setTimeout(() => { if (fits()) say(line); }, 700 + i * 4200));
   }
   return {
-    flight,
+    flight, drone,
     ride() {
       if (me.travel === 'glider') flight();
+      else if (me.travel === 'drone') drone();
       else if (pad.on) gamepad();
       else lines();
     }
