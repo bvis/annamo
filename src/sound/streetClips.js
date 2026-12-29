@@ -4,8 +4,8 @@ const series = (prefix, count, start = 1) =>
 
 /** What people say, by occasion. A city's own public/audio/ can hold the same names in its own language. */
 export const sayings = voices => ({
-  chat: [...series('chat', 16), ...voices.flatMap(([l, n]) => series(l, n))],
-  warn: [...series('warn', 4, 17), ...series('alert', 4)],
+  chat: [...series('chat', 16), ...voices.flatMap(([l, n, only]) => only ? [] : series(l, n))],
+  warn: [...series('warn', 4, 17), ...series('alert', 4), ...voices.flatMap(([l, n, only]) => only === 'warn' ? series(l, n) : [])],
   terrace: series('terrace', 8), coast: series('coast', 4), park: series('park', 4),
 });
 export const lines = sayings(VOICES);
