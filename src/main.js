@@ -72,6 +72,7 @@ import { makeRoofLift } from './ui/roofLift.js';
 import { makeMetroTrips } from './ui/metroTrips.js';
 import { makeBoarding } from './ui/boarding.js';
 import { makeSubway } from './subway/index.js';
+import { makePhotoMode } from './ui/photoMode.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const BENCH = Q.has('bench');
 if (BENCH) steady();
@@ -266,7 +267,7 @@ async function boot(saved = {}) {
     const { x, z, yaw, gy } = flight.elevated ? flight.exit : me;
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
-  const pad = makeGamepadPlay({ $, store, trip, me, act, pages: pause.pages, big, onboard, here: whereabouts, busy: () => !!game.bench, say, sounds() {
+  const pad = makeGamepadPlay({ $, store, trip, me, act, pages: pause.pages, big, onboard, photo: () => game.photo, here: whereabouts, busy: () => !!game.bench, say, sounds() {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
@@ -279,8 +280,9 @@ async function boot(saved = {}) {
   const hud = makeHud({ $, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
-  Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips });
-  sky.probe.hide = on => { player.hide(on); climate.hide(on); };
+  const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
+  Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
+  sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
   const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), benched: BENCH, opt, pace, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);
   const cover = makeCover({ $, trip, view, camera, sound, native, quality: opt.q, benched: BENCH, skipFlight: Q.has('nofly') });
@@ -293,6 +295,7 @@ async function boot(saved = {}) {
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
     get restart() { return flight.elevated ? flight.exit : me; },
     get courier() { return game.courier; },
+    photo,
     get mode() { return trip.mode; },
     set mode(m) {
       trip.mode = m;
