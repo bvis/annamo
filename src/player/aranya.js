@@ -4,7 +4,7 @@ import { Swing } from './swing.js';
 import { CityBlocks, within } from '../buildings/blocks.js';
 /* Aranya in the city: hands the player's wishes to the physics (swing.js) and what comes of it back to the game. */
 const WIDE = .34;
-export function makeAranya({ tiles, solid, traffic, sound, stands, say }) {
+export function makeAranya({ tiles, limit, solid, traffic, sound, stands, say }) {
   const blocks = new CityBlocks(tiles, stands), swing = new Swing({ ground: (x, z, y) => tiles.height(x, z, y), near: (...a) => blocks.near(...a), perches: (...a) => blocks.perches(...a) });
   let zip = false, push = false, last = null, quiet = 0, tip = 0;
   const api = {
@@ -16,7 +16,7 @@ export function makeAranya({ tiles, solid, traffic, sound, stands, say }) {
       if (!last || Math.hypot(me.x - last.x, me.z - last.z) > .01 || last.h !== me.h) swing.place(me.x, gy0 + Math.max(0, me.h), me.z, me.yaw); // carried somewhere else
       const was = swing.p.slice(); swing.step(dt, { ...input, hold: input.hold || api.held, zip, push }); zip = push = false;
       const { p, v } = swing; let shake = 0;
-      if (!tiles.tile(p[0], p[2])) { p[0] = was[0]; p[2] = was[2]; v[0] *= -.3; v[2] *= -.3; swing.drop(); if (quiet <= 0) { quiet = 4; say('The edge of the city', WORDS.edge); } }
+      if (!tiles.tile(p[0], p[2]) || limit.leaves(was[0], was[2], p[0], p[2])) { p[0] = was[0]; p[2] = was[2]; v[0] *= -.3; v[2] *= -.3; swing.drop(); if (quiet <= 0) { quiet = 4; say('The city limit', WORDS.edge); } }
       const gy = tiles.height(p[0], p[2], swing.feet); 
       if (swing.feet < gy + 2) { // down in the street: posts, trees and cars
         const q = { x: p[0], z: p[2] }, hit = solid.out(q, WIDE, gy); if (hit && Math.hypot(q.x - p[0], q.z - p[2]) < .5) { const into = v[0] * hit[0] + v[2] * hit[1]; p[0] = q.x; p[2] = q.z; if (into < 0) { v[0] -= hit[0] * into; v[2] -= hit[1] * into; } }
