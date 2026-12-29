@@ -1,6 +1,8 @@
 """Sets each separate building on its own ground, in the shipped tiles.
 
 python tools/restand.py            rewrites public/world/*_*.json (run it after build_world.py)
+python tools/restand.py --since old_heights.json    after the ground changed: every group goes up or down by as much as the
+                                    ground along its walls did, and only what moved and its neighbours are measured again
 
 The municipal map gives one number to a whole plot, and build_world.py stands all of a plot at one height. On a slope a hospital
 of forty pavilions then ends up under the street at one end and in the air at the other. Here the volumes of a plot that touch each
@@ -14,9 +16,13 @@ from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
 T=400; SLACK=1.2   # metres a group may be off before it is moved
+SHIFT=.8    # with --since: metres the ground has to have gone up or down before a group follows
 L=json.loads(Path('public/world/heights.json').read_text()); nx,nz=L['nx'],L['nz']
-D=np.array(L['d'][:nx*nz]).reshape(nz,nx); first=np.cumsum(D[:,0]); D[:,0]=first; G=np.cumsum(D,1)/10
-def ground(x,z):
+def grid(L):
+    D=np.array(L['d'][:nx*nz]).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); return np.cumsum(D,1)/10
+G=grid(L)
+SINCE=grid(json.loads(Path(sys.argv[sys.argv.index('--since')+1]).read_text())) if '--since' in sys.argv else None
+def ground(x,z,G=G):
     """As H() in src/shared/land.js: a 16 m grid of flat triangles."""
     u=x/16-L['x0']; v=z/16-L['z0']; i=np.clip(u.astype(int),0,nx-2); j=np.clip(v.astype(int),0,nz-2); a=np.clip(u-i,0,1); b=np.clip(v-j,0,1); p,q,r,t=G[j,i],G[j,i+1],G[j+1,i],G[j+1,i+1]
     return np.where(a>=b,p+a*(q-p)+b*(t-q),p+b*(r-p)+a*(t-r))
@@ -65,8 +71,13 @@ for g in groups.values():
         for x0,z0,x1,z1,lo,k in old(i):
             if k<2: w=max(1,round(math.hypot(x1-x0,z1-z0)/3)); (P if k==0 else Q).extend([(x0+(x1-x0)*(j+.5)/w,z0+(z1-z0)*(j+.5)/w) for j in range(w)])
     P=P or Q or [p for i in g for p in U[i][3][0]]
-    P=np.array(P); y=round(float(np.median(ground(P[:,0],P[:,1]))),1)
-    if abs(y-base[g[0]])>SLACK: new[g]=y; moved.update(g); n+=1
+    P=np.array(P)
+    if SINCE is None:
+        y=round(float(np.median(ground(P[:,0],P[:,1]))),1)
+        if abs(y-base[g[0]])>SLACK: new[g]=y; moved.update(g); n+=1
+    else:
+        by=round(float(np.median(ground(P[:,0],P[:,1])-ground(P[:,0],P[:,1],SINCE))),1)
+        if abs(by)>=SHIFT: new[g]=np.round(base[g]+by,1); moved.update(g); n+=1
 print(len(U),'volumes in',len(groups),'groups;',n,'groups moved,',len(moved),'volumes in',len({int(house[i]) for i in moved}),'houses')
 near=tree.query([polys[i] for i in sorted(moved)],predicate='dwithin',distance=.6)[1].tolist() if moved else []
 def faulty():
@@ -79,7 +90,7 @@ def faulty():
     a,b=STRtree(shapely.linestrings(E)).query(shapely.points(P-np.c_[D[:,1],-D[:,0]]*.45),predicate='dwithin',distance=.2)
     k=(own[a]==li[b])&((D[a]*d[b]).sum(1)>.5); shut=np.zeros(len(P),bool); shut[a[k]]=True
     return np.flatnonzero(np.bincount(own,share*(~shut&(y<h[own]-.6)),len(U))>1).tolist()
-bad=faulty(); print(len(bad),'volumes with a gap in their walls')
+bad=faulty() if SINCE is None else []; print(len(bad),'volumes with a gap in their walls')
 todo=sorted(set(near)|moved|set(bad))
 dm=lambda v:int(round(v*10)); lost=0
 W=[(i,)+s for i in todo for s in sides(i)]; P=np.concatenate([w[5] for w in W]); own=np.repeat([w[0] for w in W],[w[4] for w in W])
