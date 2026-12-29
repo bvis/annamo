@@ -31,6 +31,8 @@ export class Solid {
 
 /** What the wheel and the eye run into. */
 export class Walls extends Solid {
+  /** While set, parked cars are not there. */
+  noCars = false;
   near(x, z, f) {
     const I = Math.floor(x / CELL), J = Math.floor(z / CELL);
     for (let i = I - 1; i <= I + 1; i++) for (let j = J - 1; j <= J + 1; j++) {
@@ -46,7 +48,7 @@ export class Walls extends Solid {
     const g = H(p.x, p.z);
     y ??= g;
     for (let k = 0; k < 2; k++) this.near(p.x, p.z, s => {
-      if (!this.met(s, y, g) || over && s.low) return;
+      if (!this.met(s, y, g) || over && s.low || this.noCars && s.car) return;
       const [a, b, c, d] = s, dx = c - a, dz = d - b, near = over && s.slim ? Math.min(r, SLIM) : r;
       const t = clamp(((p.x - a) * dx + (p.z - b) * dz) / (dx * dx + dz * dz || 1));
       const ex = p.x - a - dx * t, ez = p.z - b - dz * t, l = Math.hypot(ex, ez);
@@ -64,7 +66,7 @@ export class Walls extends Solid {
     y ??= g;
     const steps = Math.ceil(Math.hypot(rx, rz) / 6), seen = new Set();
     for (let k = 0; k <= steps; k++) this.near(lerp(ax, bx, k / steps), lerp(az, bz, k / steps), s => {
-      if (seen.has(s)) return;
+      if (seen.has(s) || this.noCars && s.car) return;
       seen.add(s);
       if (over && (s.low || s.slim)) return;
       if (!this.met(s, y, g) || y > s.top - .6) return;
