@@ -37,6 +37,7 @@ import { mercat } from './drawings/mercat.js';
 import { parish, firstTownHall, townHall, brickCorner } from './drawings/santadria.js';
 import { firaHall, firaWalk, bellvitge, hermitage } from './drawings/hospitalet.js';
 import { rocks } from './drawings/seafront.js';
+import { TAKEN, takes } from './drawings/placedPlan.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
 const hall = (o, name, style, opt) => ({ whole: true, build: w => ironHall(w, o, name, style, opt) });
@@ -45,6 +46,8 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 /** Breakwaters by their numbers on the map, which calls them houses of one floor. */
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
+  // Houses whose place a finished shape takes, see drawings/placed.js
+  ...Object.fromEntries(Object.entries(TAKEN).map(([b, ring]) => [b, { takes: takes(ring), build() {} }])),
   ...Object.fromEntries(REEFS.map(b => [b, { takes: u => u.h < 5, build: rocks }])),
   ...Object.fromEntries(GONE.map(g => [g[4], { takes: u => gone(u.x, u.z, u.h), build() {}, open: [7105820, 7182473, 2294729].includes(g[4]) }])), 5583304: { takes: u => gone(u.x, u.z, u.h), build: turbineHall, open: true }, 5583850: { takes: u => gone(u.x, u.z, u.h), build() {}, open: true }, 3252461: { build: miesPavilion }, // the first stand in skyline.js
   1137995: { takes: near(235, -525, 88), build: university }, 539049: { takes: () => true, build: clinic }, 6972466: [{ takes: u => u.z > -3500 && Math.abs(u.x - 1120) < 85, build: santpau }, { takes: u => u.z < -3592 && u.h > 4 && u.area > 60, build: hospital }], 3634070: { build: diputacio }, 8338919: { takes: u => u.x < 2240, build: franca },
