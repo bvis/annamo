@@ -215,7 +215,21 @@ export const LAUNCHES = [
   { name: 'Hotel Arts', x: 2914, z: -539, yaw: 3.43, roof: [2944.7, -539.1, 154.7, 18.5] },
   { name: 'Torre Glòries', x: 2358, z: -2386, yaw: 1.1, roof: [2385.5, -2386, 144.8, 8] },
   { name: 'Hotel W', x: 2358, z: 1482, yaw: -.12, roof: [2398, 1502, 100, 8], base: [2430, 1500] },
-  { name: 'Montjuïc', x: 548, z: 2074, yaw: 1.95 }
+  { name: 'Diagonal ZeroZero', x: 4810, z: -3191, yaw: 1.08, roof: [4805.8, -3201.6, 88.2, 12] },
+  { name: 'Edifici Colón', x: 1171, z: 590, yaw: .98, roof: [1186.3, 593.4, 94.1, 16] },
+  { name: 'Torre Urquinaona', x: 1005, z: -871, yaw: 1.47, roof: [1002.5, -859.5, 72, 12] },
+  { name: 'Montjuïc', x: 548, z: 2074, yaw: 1.95 },
+  { name: 'Castell de Montjuïc', x: 430, z: 2160, yaw: 2.95 },
+  { name: 'Carretera de les Aigües', x: -4272, z: -3488, yaw: 2.95 },
+  { name: 'Sant Pere Màrtir', x: -4925, z: -1529, yaw: 1.96 },
+  { name: 'Observatori Fabra', x: -3062, z: -4033, yaw: .98 },
+  { name: 'Tibidabo', x: -3538, z: -4487, yaw: 5.3 },
+  { name: 'Turó del Putxet', x: -1595, z: -2848, yaw: 1.96 },
+  { name: 'Park Güell hill', x: -867, z: -3555, yaw: 2.16 },
+  { name: 'Creueta del Coll', x: -1271, z: -3976, yaw: 2.36 },
+  { name: 'Búnkers del Carmel', x: 79, z: -4141, yaw: 2.16 },
+  { name: 'Turó de la Peira', x: 353, z: -5671, yaw: 5.89 },
+  { name: 'Roquetes hills', x: 755, z: -7552, yaw: 3.73 }
 ];
 
 /* How worn each part of town is, for src/buildings/grime.js: a level for everywhere, and circles of x, z, radius and level.
