@@ -16,6 +16,7 @@ export default defineConfig(async () => {
   // handed over: they were attached once in the Cloudflare account and stay, and setting them would take a stronger token.
   const address = site.domains?.length ? { workersDev: false, previewUrls: true } : {};
   // Workers Issues groups what worker/report.js writes. No log of each request: nobody needs to know who came.
-  const code = site.reports ? { entrypoint, observability: { issues: { enabled: true }, logs: { enabled: true, invocationLogs: false } } } : {};
+  // The code runs for /report alone: any other address is a file, or the 404.html that tools/city.mjs writes.
+  const code = site.reports ? { entrypoint, assets: { notFoundHandling: '404-page', runWorkerFirst: ['/report'] }, observability: { issues: { enabled: true }, logs: { enabled: true, invocationLogs: false } } } : {};
   return { ...(site.account && { accountId: site.account }), worker: { name: site.worker, compatibilityDate: '2026-12-01', ...address, ...code } };
 });
