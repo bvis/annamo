@@ -140,7 +140,7 @@ def solve(cs):   # floors of the volumes that carry no number
         if c[1]=='?' and not c[2]:   # a stair head or a lift shaft on the roof
             nb=[(c[0].buffer(.1).intersection(d[0]).area,d[2]) for d in known if d is not c and d[1]!='open' and d[0].distance(c[0])<.1]
             c[2]=max(nb)[1] if nb else (record(c[0].representative_point())[0] or 1); c.append(1 if nb and 2<c[0].area<40 else 0)
-units=[];uplot=[];bid={}; floors=lambda h:max(1,1+round((h-5.2)/3.7))   # of a house whose height was measured
+units=[];uplot=[];bid={}; FIRST,STOREY=(SV or {}).get('storey',(5.2,3.7)); floors=lambda h:max(1,1+round((h-FIRST)/STOREY))   # of a house whose height was measured: the ground floor and those above it
 HOME={}
 def mint(p):
     c=p.centroid; k=zlib.crc32(f'{round(c.x+CX)}|{round(c.y+CZ)}'.encode())%9000000+1000
@@ -694,7 +694,7 @@ for key,t in tiles.items():
     if dry.area<T_*T_-1: t['floor']=[PG(p,key) for p in polys(dry) if p.area>1]
     for i in (ST_.query(bx) if ST_ else ()): t['raised']+=[PG(p,key) for p in polys(raised[i].intersection(bx).difference(WATER)) if p.area>.5]
     for c,g in LU:
-        if c in('park','garden','grass','playground','flowerbed','dog_park','pitch','forest','meadow','scrub','cemetery','beach','sand','grave_yard') and g.intersects(bx):
+        if c in('park','garden','grass','playground','flowerbed','dog_park','pitch','forest','meadow','scrub','cemetery','beach','sand','earth','grave_yard') and g.intersects(bx):
             for p in polys(g.intersection(bx).difference(ROAD).difference(BB2).difference(RIVER).intersection(LAND)):
                 if p.area>10: t['green'].append([c,PG(p.simplify(.25),key)])
     for g in GREEN:

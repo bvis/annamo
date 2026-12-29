@@ -1,5 +1,5 @@
 """One grid of ground heights for the whole city, 16 m apart, from the municipal map's spot heights; beyond the map, from fetch_relief.py.
-usage: python heights.py mtm_dir relief.npz plan.json out.npz        height(x,z) reads it the way the game does: flat triangles, cut along x-z"""
+usage: python heights.py mtm_dir relief.npz plan.json out.npz [land.json]        height(x,z) reads it the way the game does: flat triangles, cut along x-z"""
 import sys,os,json,glob,math,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import frame as G
@@ -14,7 +14,7 @@ if __name__=='__main__':
     from scipy.spatial import cKDTree
     from scipy.ndimage import gaussian_filter,distance_transform_edt
     import shapely
-    from shapely.geometry import Polygon
+    from shapely.geometry import Polygon,box
     mtm,rel,plan,out=sys.argv[1:5]; P=[]
     for f in glob.glob(mtm+'/*.json'):
         for e,n,t in json.load(open(f))['level']:
@@ -31,5 +31,9 @@ if __name__=='__main__':
     land=Polygon(pl['land']).buffer(48); inland=shapely.contains_xy(land,X,Z); bad=np.isnan(h)|(near>150)
     if (~bad).any():
         idx=distance_transform_edt(bad,return_distances=True,return_indices=True); w=np.clip(idx[0]*STEP/300,0,1); h0=np.where(bad,0,h); h=np.where(bad,h0[idx[1][0],idx[1][1]]*(1-w)+dem*w,h0)
-    h=np.maximum(gaussian_filter(h,.75),1.2); h[~inland&(dem<3)]=-5
+    h=np.maximum(gaussian_filter(h,.75),1.2); sea=~inland&(dem<3)
+    if len(sys.argv)>5:   # Overture's land says where the sea begins; by height alone a low coast would lie under water. From the shore the ground rises gently to 5 m
+        near_=box(X[0,0],Z[0,0],X[-1,-1],Z[-1,-1]); shore=shapely.union_all([G.geom(r).intersection(near_) for r in json.load(open(sys.argv[5]))['rows'] if r.get('subtype')=='land' and r['geometry']['type']!='Point']); assert shore.area>1e6
+        dry=shapely.contains_xy(shore,X,Z); sea=~inland&~dry; h=np.where(~inland&dry,np.maximum(h,np.clip(distance_transform_edt(dry)*STEP/50,1.2,5)),h)
+    h[sea]=-5
     np.savez_compressed(out,h=np.round(h,2),x0=x0,z0=z0); print('spots',len(v),'of',len(P),'grid',h.shape,'from',h.min(),'to',h.max(),'steepest',round(float(np.abs(np.diff(h[ :,:],axis=1))[inland[:,1:]&inland[:,:-1]].max()/STEP),2))

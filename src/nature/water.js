@@ -100,8 +100,14 @@ export function dressSea(mat, L, hi, fan = false) {
         float lace=a.b*.5+${hi ? 'c.b*.32+b.a*.18' : 'a.a*.3+b.a*.2'}; sFoam=smoothstep(1.-cover,1.28-cover,lace+.12)*step(.01,cover);
         vec3 deep=mix(vec3(.006,.018,.036),mix(vec3(.010,.074,.118),vec3(.030,.066,.082),uCloud*.8),uDay), thin=mix(vec3(.012,.035,.05),mix(vec3(.034,.205,.225),vec3(.06,.13,.14),uCloud*.8),uDay);
         // light comes through the thin top of a wave, and over the pale sand by the beach
-        float shoal=S.y*exp(-max(S.x,0.)*.045); deep=mix(deep,mix(vec3(.02,.04,.04),vec3(.028,.062,.05),uDay),(1.-S.z)*.75);
-        vec3 col=mix(deep,thin,clamp(crest*.3+dot(vS,vS)*3.+shoal*.8+(b.a-.5)*.25,0.,1.)); col=mix(col,vec3(.30,.33,.24)*mix(.25,1.,uDay),shoal*shoal*.38);${WATER ? `
+        float shoal=S.y*exp(-max(S.x,0.)*.045), D=max(S.x,0.)*.055; deep=mix(deep,mix(vec3(.02,.04,.04),vec3(.028,.062,.05),uDay),(1.-S.z)*.75); // how deep it is there is a guess: no chart is at hand
+        vec3 col=mix(deep,thin,clamp(crest*.3+dot(vS,vS)*3.+shoal*.8+(b.a-.5)*.25,0.,1.)); 
+        float sand=max(S.y,smoothstep(.45,.8,S.z)); if(sand>.01&&D<4.){ vec3 V=normalize(cameraPosition-vP); float up=max(V.y,.12), slant=sqrt(1.-(1.-up*up)*.565); vec2 f=p-V.xz*.752/slant*D-g*.7*D;
+          // sand in ripples along the shore, darker meadows of seagrass further out, and the net of light over both
+          float rip=sin(S.x*9.+n2(f*.9)*5.+n2(f*.21)*9.), far=1.-smoothstep(12.,45.,away); vec3 bed=vec3(.50,.42,.28)*(.86+.2*n2(f*.35)+.09*rip*far);
+          float weed=smoothstep(.54,.68,n2(f*.055+7.)*.75+n2(f*.4)*.25)*smoothstep(16.,30.,S.x); bed=mix(bed,vec3(.05,.085,.05)*(.7+.6*n2(f*vec2(1.7,4.))),weed);
+          bed*=1.+(a.b*b.b*1.3-.15)*far*(1.-uCloud*.85)*uDay; vec3 T=exp(-vec3(.44,.24,.34)*D*(.6+.55/slant));
+          col=mix(col,bed*mix(.12,1.,uDay),T*sand*(1.-smoothstep(3.,4.,D))*(1.-.45*smoothstep(1.,2.6,uGust))); }${WATER ? `
         col=mix(col,dot(col,vec3(.2,.5,.3))*vec3(${WATER.map(v => (v * 2).toFixed(3))}),.88); // a river has a color of its own` : ''}
         diffuseColor.rgb=mix(col,vec3(.80,.84,.86),sFoam); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.09,.26,sFar)+.1*uRain,.75,sFoam);')
@@ -142,31 +148,34 @@ const LOOK = {
   pond: { water: '#1d2f22', floor: '#4b4a36', deep: 1.1, soak: [2.1, 1.35, 1.7], chop: .5, tiles: 0, glow: 0 },
   fountain: { water: '#2c5f66', floor: '#a9b3a6', deep: .45, soak: [1.5, .62, .55], chop: 1.5, tiles: 0, glow: 1 },
   pool: { water: '#1b86a8', floor: '#9fd8e2', deep: 1.4, soak: [.62, .14, .1], chop: .8, tiles: 1, glow: .55 },
+  river: { water: '#4a4b35', floor: '#a08f6d', deep: 1, soak: [1.1, 1.25, 2], chop: 1.2, tiles: 0, glow: 0 }, // murky, over sand and pebbles; its geometry says how deep it is
 };
-const KIND = ['pond', 'fountain', 'pool']; let pans = null, light = null, fine = false;
+const KIND = ['pond', 'fountain', 'pool', 'river']; let pans = null, light = null, fine = false;
 /** What the sky gives the water: the hour, the sun, the color of the haze. */
 export function lightWater(L, hi) { light = L; fine = hi; }
 function pan(k) {
-  const o = LOOK[k], m = new THREE.MeshStandardMaterial({ roughness: .05, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), own = { uWater: { value: new THREE.Color(o.water) }, uFloor: { value: new THREE.Color(o.floor) }, uSoak: { value: new THREE.Vector3(...o.soak) }, uPan: { value: new THREE.Vector4(o.deep, o.chop, o.tiles, o.glow) } };
+  const o = LOOK[k], flows = k === 'river', /* it runs to the sea */ m = new THREE.MeshStandardMaterial({ color: o.water, roughness: .05, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), own = { uWater: { value: new THREE.Color(o.water) }, uFloor: { value: new THREE.Color(o.floor) }, uSoak: { value: new THREE.Vector3(...o.soak) }, uPan: { value: new THREE.Vector4(o.deep, o.chop, o.tiles, o.glow) } };
   m.onBeforeCompile = q => {
     Object.assign(q.uniforms, own, { uDay: light.day, uCloud: light.cloud, uRain: wet.uRain, uTime: wet.uTime, uGust: wet.uGust, uRip: U.uRip, uLamp: U.uLamp });
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;');
+    q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; ${flows ? 'attribute float deep; varying float vDeep;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz; ${flows ? 'vDeep=deep;' : ''}`);
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+      ${flows ? 'varying float vDeep;' : ''}
       varying vec3 vP; uniform sampler2D uRip; uniform vec3 uWater,uFloor,uSoak; uniform vec4 uPan; uniform float uDay,uCloud,uRain,uTime,uGust,uLamp; vec3 sN; float sNet;
       float cellHash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       vec2 rain(vec2 p){ vec2 c=floor(p); float h=cellHash(c), a=fract(uTime*(.9+.5*h)+h*17.); vec2 o=fract(p)-.5-(vec2(cellHash(c+3.),cellHash(c+8.))-.5)*.4; float d=length(o), r=a*.36; return o/max(d,.01)*sin((d-r)*46.)*(1.-smoothstep(0.,.085,abs(d-r)))*(1.-a)*uRain; }`)
-      .replace('#include <map_fragment>', `{ vec2 p=vP.xz; vec4 a=texture2D(uRip,p*.21+vec2(.03,.02)*uTime), b=texture2D(uRip,mat2(.8,.6,-.6,.8)*p*.083+vec2(-.015,.01)*uTime);
-        vec2 g=((a.xy-.502)*.16+(b.xy-.502)*.14)*uPan.y*(1.+uGust); if(uRain>0.) g+=rain(p*2.3)*.12; sN=normalize(vec3(-g.x,1.,-g.y));
+      .replace('#include <map_fragment>', `{ vec2 p=vP.xz; float D=${flows ? 'max(vDeep,.02)' : 'uPan.x'}; ${flows ? 'p-=vec2(.62,.5)*uTime*.35;' : ''} vec4 a=texture2D(uRip,p*.21+vec2(.03,.02)*uTime), b=texture2D(uRip,mat2(.8,.6,-.6,.8)*p*.083+vec2(-.015,.01)*uTime);
+        vec2 g=((a.xy-.502)*.16+(b.xy-.502)*.14)*uPan.y*(1.+uGust)${flows ? '*smoothstep(0.,.35,vDeep)' : ''}; p=vP.xz; if(uRain>0.) g+=rain(p*2.3)*.12; sN=normalize(vec3(-g.x,1.,-g.y));
         vec3 V=normalize(cameraPosition-vP); float up=max(V.y,.12), slant=sqrt(1.-(1.-up*up)*.565);  // bent on its way down
-        vec2 f=p-V.xz*.752/slant*uPan.x-g*.9*uPan.x; vec4 n=texture2D(uRip,f*.13), net=texture2D(uRip,f*.19+g*.25+vec2(.02,-.015)*uTime);
-        vec3 bed=uFloor*(.72+.5*n.a); if(uPan.z>0.){ vec2 e=abs(fract(f*2.)-.5), fw=fwidth(f)*2.; float line=max(smoothstep(.5-.03-fw.x,.5,e.x),smoothstep(.5-.03-fw.y,.5,e.y))*(1.-smoothstep(.15,.6,max(fw.x,fw.y))); bed*=1.-.22*line; }
+        vec2 f=p-V.xz*.752/slant*D-g*.9*D; vec4 n=texture2D(uRip,f*.13), net=texture2D(uRip,f*.19+g*.25+vec2(.02,-.015)*uTime);
+        vec3 bed=uFloor*(.72+.5*n.a); if(uPan.z>0.){ vec2 e=abs(fract(f*2.)-.5), fw=fwidth(f)*2.; float line=max(smoothstep(.5-.03-fw.x,.5,e.x),smoothstep(.5-.03-fw.y,.5,e.y))*(1.-smoothstep(.15,.6,max(fw.x,fw.y))); bed*=1.-.22*line; }${flows ? `
+        { vec4 s=texture2D(uRip,f*1.1), l=texture2D(uRip,f*.045); float stones=smoothstep(.42,.62,l.a); bed*=mix(vec3(1.),mix(vec3(.62,.62,.6),vec3(1.15,1.12,1.05),smoothstep(.3,.7,s.a)),stones); } // banks of pebbles in the sand` : ''}
         sNet=net.b*texture2D(uRip,mat2(.6,.8,-.8,.6)*f*.27-g*.3+vec2(-.018,.012)*uTime).b; sNet*=sNet*1.6; bed*=1.+(sNet*1.5-.25)*uDay*(1.-uCloud*.85);
-        vec3 T=exp(-uSoak*uPan.x*(.6+.55/slant)); diffuseColor.rgb=mix(uWater*.55,bed,T); }`)
+        vec3 T=exp(-uSoak*D*(.6+.55/slant)); diffuseColor.rgb=mix(uWater*.55,bed,T); }`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(sN,0.)).xyz);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(1.,.86,.62),vec3(.55,.95,1.),uPan.z)*uLamp*uPan.w*(.35+.55*sNet);')
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=0.;');
   };
-  m.customProgramCacheKey = () => 'pan'; return m;
+  m.customProgramCacheKey = () => flows ? 'pan river' : 'pan'; return m;
 }
 export const basinsAt = (i, j) => basins[i + '_' + j] ?? {};
 /** How high the water of a basin stands: level, between its floor and the top of its rim, unless the ground falls too far for that. */
@@ -174,7 +183,7 @@ export function level(ring, h) {
   let lo = 1e9, hi = -1e9; for (let i = 0; i < ring.length; i += 2) { const y = h(ring[i], ring[i + 1]); if (y < lo) lo = y; if (y > hi) hi = y; }
   return hi - lo < .72 ? (lo + hi) / 2 + .1 : null;
 }
-export const panOf = k => (pans ??= Object.fromEntries(KIND.map(n => [n, pan(n)])))[KIND[k] ?? 'pond'];
+export const panOf = k => (pans ??= Object.fromEntries(KIND.map(n => [n, pan(n)])))[k === 'river' ? k : KIND[k] ?? 'pond'];
 
 /* Everything that jumps is one draw a tile: streaks that fly like thrown water, a little mist, foam where it comes down, and veils that fall over a lip. */
 const g9 = 9.81; let spray = null;

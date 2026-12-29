@@ -5,7 +5,7 @@ import mapbox_earcut as ec
 b=pickle.load(open(S+'b.pkl','rb')); parts=b['parts']; T0=time.time()
 GEO=[p[6] for p in parts]; TREE=STRtree(GEO); EV=[None]*len(parts); REF=[p[2] for p in parts]
 def ev(i,P):
-    if EV[i] is None: EV[i]=Cell(parts[i][1])
+    if EV[i] is None: EV[i]=Cell(parts[i][1],parts[i][7])
     return EV[i](P,REF[i])
 def ceil(P,y): gh=H(*np.asarray(P).T); return np.where(gh-y<6.4,np.maximum(gh-.75,y+2.7),y+5.55)
 OPEN=[i for i,p in enumerate(parts) if not p[3]]; OPT=STRtree([GEO[i] for i in OPEN])
@@ -19,7 +19,7 @@ def ring(r):   # a cell's outline with no step longer than 4.1 m
 def work2(rg):
     V=[];S0=[]
     for i in range(*rg):
-        cell,near,ref,cov,br,kind,p=parts[i]; p=shapely.set_precision(p,.01)
+        cell,near,ref,cov,br,kind,p,_=parts[i]; p=shapely.set_precision(p,.01)
         for p in polys(p):
             R=[ring(p.exterior)]+[ring(r) for r in p.interiors]; R=[r for r in R if len(r)>2]
             if not R: continue
@@ -42,6 +42,8 @@ def work2(rg):
     S0=np.array(S0); mid=(S0[:,1:3]+S0[:,3:5])/2+S0[:,5:7]*.12; W_=[]
     hit=collections.defaultdict(list)
     for a,b_ in TREE.query(shapely.points(mid),predicate='intersects').T: hit[a].append(b_)
+    for a,b_ in TREE.query(shapely.points(mid+S0[:,5:7]*.4),predicate='intersects').T:
+        if a not in hit and b_!=S0[a,0]: hit[a].append(b_)   # a slit that a foot would not fit in is no edge
     for k,s in enumerate(S0):
         skip=False
         i=int(s[0]); A,B_=s[1:3],s[3:5]; y=ev(i,[A,B_]); cov=parts[i][3]; br=parts[i][4]; o=hit.get(k,[]); same=None; low=None
