@@ -17,7 +17,7 @@ const BEDS = {
   surf: ['sea', 3.5, 'street'], crickets: ['crickets', 1, 'street']
 };
 /** Travel without a motor, and without wheels. */
-const SILENT = new Set(['foot', 'bike', 'aranya', 'lizard']), AFOOT = new Set(['foot', 'aranya', 'lizard']);
+const SILENT = new Set(['foot', 'bike', 'aranya', 'lizard', 'drone']), AFOOT = new Set(['foot', 'aranya', 'lizard', 'drone']);
 
 /** How loud everything is: muted, in the background, or in front. A hidden page stops the sound altogether. */
 class Master {

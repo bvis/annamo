@@ -1,7 +1,7 @@
 import { bearing } from './samples.js';
 import { carGearRpm } from '../player/travel.js';
 /* What drives: the rider's own motor, and the nearest engines that pass. */
-export const motors = ['car', 'electric', 'bus', 'rail', 'moto', 'pedal', 'coast'];
+export const motors = ['car', 'electric', 'bus', 'rail', 'moto', 'pedal', 'coast', 'drone'];
 const MOST = 6;
 /** The nearest vehicles, as many as are heard at once. */
 export const nearest = (cars, me) => cars.map(o => [Math.hypot(o.x - me.x, o.z - me.z), o]).filter(a => a[0] < 75).sort((a, b) => a[0] - b[0]).slice(0, MOST).map(a => a[1]);
@@ -57,6 +57,11 @@ export function motorClips(ctx, bus) {
         mix(me, 'car', .24 + .3*Math.min(1,speed/9), 0, .75 + .65*rpm + .05*gear);
       }
       if (me.travel === 'scooter' && speed > .4) mix(me, 'electric', .3*Math.min(1,speed/9), 0, .73 + .7*Math.min(1,speed/15));
+      if (me.travel === 'drone') {
+        // Its propellers work harder, and sing higher, the more is asked of them.
+        const effort = Math.min(1, Math.hypot(me.v / 14, (me.vy ?? 0) / 5));
+        mix(me, 'drone', .22 + .2*effort, 0, .93 + .25*effort);
+      }
       for (const o of near) {
         const { dx, dz, d, side } = bearing(o, me), v = o.v || 0;
         // Lower as it goes away, higher as it comes.

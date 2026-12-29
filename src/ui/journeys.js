@@ -4,7 +4,7 @@ import { skinSettle } from '../buildings/skin.js';
 import { nearestRoad } from '../traffic/nearestRoad.js';
 
 /** Being carried somewhere at once: to a place on the map, a tour or a place to launch from. `game` holds the parts that are made later. */
-export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, way, pilot, travel, post, sound, say }, game) {
+export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, drone, way, pilot, travel, post, sound, say }, game) {
   const dim = $('#dim');
 
   /** Darkens the picture, or lets it come back. */
@@ -63,6 +63,7 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     traffic.again();
     people.again();
     land();
+    if (me.travel === 'drone') drone.launch(); // it comes along, and takes off anew
     game.camera.snap();
     game.picture.renew();
     post?.cut();
