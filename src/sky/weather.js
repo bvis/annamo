@@ -2,23 +2,37 @@ import * as THREE from 'three';
 import { clamp } from '../shared/numbers.js';
 import { noise } from '../shared/hash.js';
 const hash1 = n => noise(n, 1);
-/* Rain. One switch moves two slow values: how hard it rains and how wet the ground is. Streets take a while to dry.
-   With both at zero every shader skips its wet part, so a dry ride costs what it did before. */
-export const wet = { uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uGust: { value: 0 }, uFlash: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: new THREE.Vector3(0, 1, 0) } };
+/* One switch moves a few slow values: how hard it rains, how wet the ground is, how much Saharan dust is in the air and how much mud
+   it has left on the cars. Streets take a while to dry, and the mud stays until a real rain washes it off.
+   With all at zero every shader skips those parts, so a clear ride costs what it did before. */
+export const wet = { uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uGust: { value: 0 }, uFlash: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: new THREE.Vector3(0, 1, 0) }, uDust: { value: 0 }, uMud: { value: 0 } };
 const towards = (v, to, step) => v + clamp(to - v, -step, step);
-/** Dry, a shower, or a thunderstorm. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
-export const KINDS = ['clear', 'rain', 'storm'];
+/** Dry, a shower, a thunderstorm, snow, or dust from the Sahara that now and then comes down as mud. Flashes come in pairs at most and seconds apart; `calm` leaves only a soft glow, for people who ask for less motion. */
+export const KINDS = ['clear', 'rain', 'storm', 'calima', 'snow'];
+/** How hard it rains and how wet the ground gets, once settled. */
+const FALLS = { clear: [0, 0], rain: [1, 1], storm: [1, 1], calima: [0, 0], snow: [0, 0] }, MUD = [.4, .35];
+/** In dusty air a mud shower begins after so many seconds, lasts so long and comes back so often. */
+export const SHOWER = { first: 20, lasts: 35, every: 110 };
 /** The kind of weather now, for those who only listen or look. */
 export const today = { kind: 'clear' };
 export class Weather {
-  kind = 'clear'; rain = 0; storm = 0; ground = 0; gust = 0; flash = 0; bolt = 0; thunder = 0; calm = false;
+  kind = 'clear'; rain = 0; storm = 0; ground = 0; gust = 0; flash = 0; bolt = 0; thunder = 0; calm = false; dust = 0; mud = 0; _spell = 0;
+  /** Flakes in the air and snow on the ground, 0 to 1. */
+  fall = 0; cover = 0;
   /** Set from outside: picks where a bolt strikes and draws it. Returns how far away that is, in meters. */
   strike = null;
   _clock = 0; _nextFlash = 15; _flashAge = -1; _flashAmp = 0; _flashCount = 0; _hit = false; _rumbles = [];
   get on() { return this.kind !== 'clear'; }
   set(kind, atOnce = false) {
+    const was = this.kind;
     this.kind = kind === true ? 'rain' : KINDS.includes(kind) ? kind : 'clear';
-    if (atOnce) { this.rain = this.ground = this.on ? 1 : 0; this.storm = this.kind === 'storm' ? 1 : 0; }
+    if (this.kind !== was) this._spell = 0;
+    if (atOnce) {
+      [this.rain, this.ground] = FALLS[this.kind]; this.storm = this.kind === 'storm' ? 1 : 0; this.dust = this.kind === 'calima' ? 1 : 0;
+      this.fall = this.cover = this.kind === 'snow' ? 1 : 0;
+      // Who arrives in the middle of it finds that it has rained mud before.
+      if (this.dust) this.mud = Math.max(this.mud, .7);
+    }
     if (this.kind === 'storm') this._nextFlash = Math.min(this._nextFlash, 4);
     if (!this.on) { this.flash = this.bolt = this.thunder = 0; this._flashAge = -1; this._rumbles = []; }
     this.share();
@@ -30,15 +44,27 @@ export class Weather {
     wet.uGust.value = this.gust;
     wet.uFlash.value = this.flash;
     wet.uStorm.value = this.storm;
+    wet.uDust.value = this.dust;
+    wet.uMud.value = this.mud;
   }
+  /** Whether mud is coming down. */
+  get muddy() { const t = this._spell - SHOWER.first; return this.kind === 'calima' && t >= 0 && t % SHOWER.every < SHOWER.lasts; }
   /** Returns and clears any pending thunder. Above 1 it cracks close by. */
   consumeThunder() { const v = this.thunder; this.thunder = 0; return v; }
   /** Says whether the light has changed. */
   step(dt) {
-    const was = this.rain, dull = this.storm;
-    this.rain = towards(was, this.on ? 1 : 0, dt / 5);
+    const was = this.rain, dull = this.storm, dusty = this.dust, fell = this.fall, snowing = this.kind === 'snow';
+    this.fall = towards(fell, snowing ? 1 : 0, dt / 5);
+    // settles in a minute or so; melts more slowly in the dry than in rain
+    this.cover = towards(this.cover, snowing ? 1 : 0, dt / (snowing ? 60 : this.kind === 'rain' || this.kind === 'storm' ? 20 : 45));
+    if (this.kind === 'calima') this._spell += dt;
+    const muddy = this.muddy, [falls, soaks] = muddy ? MUD : FALLS[this.kind];
+    this.rain = towards(was, falls, dt / 5);
     this.storm = towards(dull, this.kind === 'storm' ? 1 : 0, dt / 7);
-    this.ground = towards(this.ground, this.on ? 1 : 0, dt / (this.on ? 9 : 40));
+    this.ground = towards(this.ground, soaks, dt / (soaks > this.ground ? 9 : 40));
+    this.dust = towards(dusty, this.kind === 'calima' ? 1 : 0, dt / 10);
+    if (muddy) this.mud = Math.min(1, this.mud + this.rain * dt / 10);
+    else if (this.rain > .5) this.mud = Math.max(0, this.mud - this.rain * dt / 30);
     this._clock += dt;
     wet.uTime.value = (wet.uTime.value + dt) % 600;
     // Gentle wind-gust modulation during rain, squalls in a storm.
@@ -47,6 +73,8 @@ export class Weather {
       const wave = .5 + .34 * Math.sin(t * .37) + .24 * Math.sin(t * .83 + 1.4) + .16 * Math.sin(t * 1.9 + 2.7);
       this.gust = this.rain * (clamp(.3 + .7 * wave, 0, 1) + this.storm * clamp(.35 + .4 * wave, 0, .8));
     } else this.gust = 0;
+    // The dust comes on a warm wind from the south.
+    if (this.dust) this.gust = Math.max(this.gust, this.dust * (.25 + .12 * Math.sin(this._clock * .29) + .08 * Math.sin(this._clock * .71 + 2)));
     if (this.rain > .65) {
       if (this._flashAge >= 0) this.glow(this._flashAge += dt);
       else {
@@ -61,7 +89,7 @@ export class Weather {
     for (const r of this._rumbles) r.wait -= dt;
     while (this._rumbles[0]?.wait <= 0) { const { amp } = this._rumbles.shift(); if (this.rain > .3) this.thunder = Math.max(this.thunder, amp); }
     this.share();
-    return this.rain !== was || this.storm !== dull;
+    return this.rain !== was || this.storm !== dull || this.dust !== dusty || this.fall !== fell;
   }
   /** Sheet lightning far off, or in a storm mostly a bolt. */
   spark() {
@@ -123,6 +151,8 @@ export function makeRain(scene, hi) {
     // A rider sees the drops come at them: the streaks lean with the speed.
     U.uGo.value.copy(speed); U.uGo.value.x -= Math.sin(me.yaw) * me.v * .8; U.uGo.value.z += Math.cos(me.yaw) * me.v * .8;
     U.uTone.value.copy(haze).multiplyScalar(1.5).addScalar(.05 + dark * .16 + wet.uFlash.value * .22);
+    // mud falls darker and browner than water
+    const mud = wet.uDust.value; U.uTone.value.r *= 1 - .3 * mud; U.uTone.value.g *= 1 - .46 * mud; U.uTone.value.b *= 1 - .6 * mud;
     U.uPx.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, height);
   } };
 }

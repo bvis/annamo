@@ -1,3 +1,4 @@
+import { noSnow } from '../shared/snowCover.js';
 import { RETRO } from '../render/retro.js';
 import { THREE, rod, box, tint, merge, canvas } from '../shared/util.js';
 import { fetchInflated } from '../shared/packed.js';
@@ -16,7 +17,7 @@ const WHEEL = .335;
 // Paint, bare metal and rubber catch the light differently.
 let finish;
 const finishes = () => finish ??= [[.3,.35],[.34,.8],[.82,0]].map(([roughness,metalness]) =>
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness }));
+  noSnow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness })));
 
 // tools/models/mountain_bike.py writes five parts (frame, wheel, what steers, cranks, pedal),
 // each as three triangle lists (paint, metal, rubber) with 12 bytes per vertex.

@@ -2,10 +2,10 @@ import { MOBILE } from '../shared/detail.js';
 import { TILE } from '../shared/land.js';
 import { THREE, hash, lerp } from '../shared/util.js';
 import { contacts } from '../render/contact.js';
-import { wet } from '../sky/weather.js';
+import { today, wet } from '../sky/weather.js';
 import { hot } from '../sky/season.js';
 import { SIGHTS } from '#city/facts';
-import { hurry, photo, shelter, shelters, skyStop, wipe } from './reactions.js';
+import { hurry, marvel, photo, shelter, shelters, skyStop, wipe } from './reactions.js';
 import { spot as atKiosk } from '../street/kioskPlaces.js';
 import { tramDanger } from '../traffic/solid.js';
 import { dodge, walkingPace } from '../traffic/spacing.js';
@@ -38,7 +38,7 @@ const stand = (q, y) => M.compose(V.set(q.x, y, q.z), Q.setFromAxisAngle(Y, q.ya
 class People {
   P = []; T = 0; zombies = false; deserted = false;
   #first = true; #turn = 0; #mixed = false; #tracks = laid;
-  #sky = { rain: 0, flash: 0 }; #was = this.#sky; #heat = false;
+  #sky = { kind: 'clear', rain: 0, flash: 0 }; #was = this.#sky; #heat = false;
   #things = []; #since = { x: 1e9, z: 0, changed: -1 }; #standing = []; #walking = []; #movers = [];
   constructor(scene, ground, tiles, hi) {
     this.feet = contacts(scene, 1400, true); this.pack = dogs(scene, tiles, ground, hi); this.birds = pigeons(scene, tiles, ground, hi); this.extras = streetLife(scene, ground, tiles, hi);
@@ -80,7 +80,7 @@ class People {
     const at = cam?.position ?? me, now = { dt, me, at, trains: this.tiles.world.traffic?.trams?.bodies ?? [] };
     this.feet.begin(); this.crowd.begin(Math.floor(me.x / TILE) * TILE, Math.floor(me.z / TILE) * TILE); this.pack.begin(me);
     this.#lookAround(me);
-    this.#was = this.#sky; this.#sky = { rain: wet.uRain.value, flash: wet.uFlash.value }; this.#heat = hot(this.tiles.world.hour ?? 17) && this.#sky.rain <= 0;
+    this.#was = this.#sky; this.#sky = { kind: today.kind, rain: wet.uRain.value, flash: wet.uFlash.value }; this.#heat = hot(this.tiles.world.hour ?? 17) && today.kind === 'clear' && this.#sky.rain <= 0;
     for (const q of this.P) this.#step(q, now);
     this.T += dt;
     this.extras(me, this.crowd, this.feet, this.zombies, person => this.pack.parks(dt, me, at, this.feet, person));
@@ -234,7 +234,7 @@ class People {
   /** Goes on along the round, as fast as friend, dog, rider and trams allow. */
   #stride(q, { dt, me, trains }) {
     const m = q.mate, behind = m && m.x !== null && !q.stop ? (q.x - m.x) * -Math.sin(q.yaw) + (q.z - m.z) * -Math.cos(q.yaw) : 0; // wait for the friend
-    q.pace = lerp(q.pace ?? 1, !this.zombies && q.dog?.holds ? 0 : walkingPace(q, me) * hurry(q, this.#sky.rain, this.#heat) * (behind > 1.5 ? .35 : 1), Math.min(1, dt * (m ? 4 : 8)));
+    q.pace = lerp(q.pace ?? 1, !this.zombies && q.dog?.holds ? 0 : walkingPace(q, me) * hurry(q, this.#sky.rain, this.#heat, this.#sky.kind) * (behind > 1.5 ? .35 : 1), Math.min(1, dt * (m ? 4 : 8)));
     const go = !this.zombies && this.#waitsForTram(q, trains) ? 0 : q.v * dt * q.pace;
     q.s = (q.s + go + q.r.L) % q.r.L; q.ph = (q.ph + Math.abs(go) / stride(q)) % 1;
   }
@@ -280,6 +280,8 @@ class People {
   #halt(q, dt, d) {
     if (q.dog || (q.mate && !waits(q.mate.w)) || q.stop || d > 90 || q.yaw === null || !waits(q.w)) return;
     q.rest = (q.rest ?? 3 + Math.random() * 40) - dt; if (q.rest > 0 || wet.uRain.value > .25) return;
+    const wonder = !q.mate && this.restable(q.x, q.z) && marvel(q, this.#sky.kind);
+    if (wonder) { q.stop = wonder; return; }
     if (this.#heat && Math.random() < .02) { q.stop = wipe(q); return; }
     if (!q.mate && q.hope === undefined && Math.random() < .3 && this.restable(q.x, q.z) && (q.stop = photo(q, SIGHTS))) return;
     q.hope ??= Math.random() < .75 ? 16 : 0; q.rest = .3; q.hope -= .3;

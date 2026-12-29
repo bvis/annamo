@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dry, hurry, photo, shelter, shelters, skyStop, wipe } from '../src/people/reactions.js';
+import { dry, hurry, marvel, photo, shelter, shelters, skyStop, wipe } from '../src/people/reactions.js';
 import { fits, placeTopic, remarks, weatherTopic } from '../src/sound/remarks.js';
 
 const crowd = Array.from({ length: 300 }, (_, i) => ({ tone: .82 + i / 1000, x: 0, z: 0, yaw: 0 }));
@@ -58,4 +58,15 @@ test('shelter is against the nearest front one can walk to, facing out', () => {
   assert.equal(shelter({ x: 0, z: 0 }, panes, x => x > -1).x, 5.5, 'not through what is in the way');
   assert.equal(shelter({ x: 0, z: 0 }, panes, () => false), null);
   assert.ok(crowd.filter(shelters).length > crowd.length * .35);
+});
+test('snow and dust make people look, slow down and stop for it', () => {
+  for (const kind of ['snow', 'calima']) {
+    const stops = crowd.map(q => skyStop(q, { kind: 'clear', rain: 0, flash: 0 }, { kind, rain: 0, flash: 0 })).filter(Boolean);
+    assert.ok(stops.length > crowd.length * .7);
+    assert.ok(hurry(crowd[0], 0, false, kind) < 1);
+    assert.equal(marvel(crowd[0], kind, () => .1).kind, kind === 'snow' ? 'flakes' : 'cough');
+    assert.equal(marvel(crowd[0], kind, () => .5).kind, 'photo');
+    assert.equal(marvel(crowd[0], kind, () => .9), null);
+  }
+  assert.equal(marvel(crowd[0], 'clear', () => .1), null);
 });
