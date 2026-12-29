@@ -17,5 +17,6 @@ export default {
   independent: 'Independent prototype with no affiliation to vehicle makers, broadcasters, Roma Capitale, ATAC, Regione Lazio or the Holy See.',
   original: `<div class="row" id="original"><b>Original game</b><p>SimRoma is built on SimBarna, the original game set in Barcelona, and runs on its code, written by theletterf. Play the original at <a href="https://simbarna.com/" target="_blank" rel="noopener">simbarna.com</a>.</p></div>
 `,
+  reports: '/report',
   counter: '',
 };

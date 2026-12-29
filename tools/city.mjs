@@ -127,10 +127,13 @@ export async function forCity(id) {
         if(existsSync(mine)) cpSync(mine,out,{recursive:true});
       }
       await packModels(out);
+      // Chrome and Edge report a tab that died by themselves, to the address named here.
+      if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);
       await keepApart(id,out);
     }
   };
   return {
+    define:{__REPORTS__:JSON.stringify(city.site.reports)},
     plugins:[plugin],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
     build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}

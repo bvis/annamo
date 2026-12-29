@@ -1,3 +1,4 @@
+import { crash } from './shared/crash.js';
 import { makeFlight } from './player/flight.js';
 import { makeControls } from './player/controls.js';
 import { makeGamepadPlay } from './ui/gamepadPlay.js';
@@ -87,6 +88,7 @@ function startAt(ride, tiles) {
 /** WebGPU gave up: the same ride again with WebGL. */
 function withoutWebGPU(reason, me = {}, hour) {
   console.warn('WebGPU failed. Returning to WebGL 2.', reason);
+  crash.report('WebGPU', reason);
   const url = graphicsURL(location.href, false), { x, z, yaw, gy } = me;
   keepRide({ me: x == null ? undefined : { x, z, yaw, gy }, hour });
   // Where the address says to start would win over the ride that is kept.
@@ -113,6 +115,7 @@ async function boot(saved = {}) {
   const { renderer, native, view } = drawing;
   if (!renderer) return failed('This browser can’t draw 3D (WebGL 2 is off or missing).');
   ({ recover } = drawing);
+  $('#view').addEventListener('webglcontextlost', () => crash.report('graphics lost', 'the browser took the 3D picture away'));
   // All that the first view is made of comes at once, together with the map. later.js brings the rest while the city is being built.
   let n=0;
   const gathered=Promise.all([loadSignFonts(),loadModels(),loadPeople(),loadWater(),loadFar(),
@@ -291,12 +294,14 @@ async function boot(saved = {}) {
     }
   };
   loop.start();
+  crash.ride(() => ({ quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
   if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }
 const go = saved => boot(saved).catch(e => {
+  crash.report('start failed', e);
   if (recover) return recover(e);
   console.error(e);
   failed('Something failed while building the city: ' + e.message);
