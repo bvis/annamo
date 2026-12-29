@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
 /** A house front: the house's color, a dark square for a window, a wider one for a shop, some of them lit at night. */
-export function plainFront(q, LAY, night) {
-  q.uniforms.uNight = night;
+export function plainFront(q, LAY, night, sheets) {
+  q.uniforms.uNight = night; q.uniforms.uCol = { value: sheets };
   q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fuv; attribute vec4 fl; varying vec2 vF; flat varying vec2 vL; varying float vWall;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=fuv; vL=vec2(fl.x,fl.z); vWall=1.-abs(normal.y);');
-  q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vF; flat varying vec2 vL; varying float vWall;')
+  q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform mediump sampler2DArray uCol; varying vec2 vF; flat varying vec2 vL; varying float vWall;')
     .replace('#include <color_fragment>', `#include <color_fragment>
       float pane=0.;
       if(vWall>.5 && vL.x<${LAY.plain}.-.5){
@@ -16,7 +16,9 @@ export function plainFront(q, LAY, night) {
         vec2 lo=shop?vec2(.12,.04):vec2(.3,.22), hi=shop?vec2(.88,.66):vec2(.7,.82);
         pane=step(lo.x,c.x)*step(c.x,hi.x)*step(lo.y,c.y)*step(c.y,hi.y);
       }
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.07,.11),pane);`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.07,.11),pane);
+      // A roof takes the one color of its tiles, so that red roofs stay red.
+      if(vWall<=.5) diffuseColor.rgb*=textureLod(uCol,vec3(.5,.5,floor(vL.x+.5)),12.).rgb;`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float own=fract(sin(dot(floor(vF)+vL.y,vec2(12.9898,78.233)))*43758.5453);
       totalEmissiveRadiance+=vec3(.9,.55,.2)*pane*uNight*step(own,.4);`);
