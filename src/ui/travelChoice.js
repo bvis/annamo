@@ -15,7 +15,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, aranya, lizard, w
     else if (me.travel === 'glider') flight.clear();
   }
   function choose(id) {
-    if (!Object.hasOwn(travel, id)) id = 'scooter';
+    if (!Object.hasOwn(travel, id)) id = 'bike';
     if (me.travel === 'aranya' && me.h > .5) Object.assign(me, trip.safe); // from the roofs back to the street
     const staysUp = me.roof && (id === 'foot' || id === 'glider');
     comeDown(staysUp);
