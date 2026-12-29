@@ -18,6 +18,8 @@ import { nearestAlong, pieces } from '../../src/shared/line.js';
 export * from '../../src/landmarks/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
+/** The Lucertolone is the green lizard with dark spots that suns itself on every ruin, only bigger. */
+export const LIZARD = { back: '#5f9a2c', belly: '#e6e0b4', crest: '#5a4526', eye: '#e9a820', spots: '#4c4a3a', cells: 48, rough: .72 };
 export { DOORS, WINDOWS } from './windows.js';
 export { steps, taken } from './monuments.js';
 export { falls } from './water.js';

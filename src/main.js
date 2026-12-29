@@ -9,6 +9,7 @@ import { loadSignFonts } from './buildings/signStyle.js';
 import { bringDisplays } from './buildings/city.js';
 import { begin, ride as calm, settled } from './shared/later.js';
 import { makeAranya } from './player/aranya.js';
+import { makeLizard } from './player/lizard.js';
 import { playerModels } from './player/player.js';
 import { Autopilot } from './player/autopilot.js';
 import { Weather, wet } from './sky/weather.js';
@@ -151,7 +152,8 @@ async function boot(saved = {}) {
   await step(.36, 'Building towers');
   const temple = raiseTemple(scene, solid);
   const aranya = makeAranya({ tiles, solid, traffic, sound, stands: () => temple ? [temple.group, ...far.stands] : far.stands, say });
-  const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, cam.position);
+  const lizard = makeLizard({ tiles, solid, traffic, sound, folk: () => people.P });
+  const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, lizard, cam.position);
   await step(.39,'Tracing the skyline');
   for(let i=0;i<400;i++){
     far.step(me.x,me.z);
@@ -192,7 +194,7 @@ async function boot(saved = {}) {
     }
   });
   city.launches = flight.sites;
-  const travelBy = makeTravelChoice({ $, me, trip, tiles, flight, aranya, way, say, post }, game);
+  const travelBy = makeTravelChoice({ $, me, trip, tiles, flight, aranya, lizard, way, say, post }, game);
   const journeys = makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, way, pilot, travel: travelBy, post, sound, say }, game);
   const lift = makeRoofLift({ $, me, trip, flight, way, journeys, say }, game);
   travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'scooter');
@@ -211,7 +213,7 @@ async function boot(saved = {}) {
       if (p) say(p.name, 'Waypoint set');
       else say('Waypoint cleared');
     } });
-  const act = makeActions({ me, trip, store, flight, aranya, way, pilot, journeys, lift, weather, sound, say }, game);
+  const act = makeActions({ me, trip, store, flight, aranya, lizard, way, pilot, journeys, lift, weather, sound, say }, game);
   const whereabouts = () => below.on ? below.above() : me;
   const parcelAt = makeDoor(scene);
   const radio = makeRadio({ station: store.get('station', undefined), volume: store.get('radioVolume', .6), changed: (...a) => panel(...a) }), panel = wireRadio(radio, { $, say, store, riding: () => trip.mode === 'ride' }); radio.mute(opt.mute);
@@ -248,8 +250,8 @@ async function boot(saved = {}) {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
-  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, pilot, showPilot: way.showPilot, traffic, tiles, solid, ground, weather, sound, say, hour: () => opt.hour });
-  const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, flight, pilot, solid, ground, far, controls, arrived() {
+  const riding = makeRiding({ trip, me, controls, pad, flight, aranya, lizard, pilot, showPilot: way.showPilot, traffic, tiles, solid, ground, weather, sound, say, hour: () => opt.hour });
+  const camera = makeCamera({ cam, trip, me, look: cameraLook, back: () => key.KeyQ, aranya, lizard, flight, pilot, solid, ground, far, controls, arrived() {
     document.body.classList.add('riding');
     hints.ride();
   } });
@@ -266,7 +268,7 @@ async function boot(saved = {}) {
   cover.open();
   // For the tests, the speed test and whoever looks around in the console.
   window.__game = {
-    behind, settled, onboard, aranya, below, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
+    behind, settled, onboard, aranya, lizard, below, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
     frame: loop.frame, fit: viewSize.later, picture: dt => picture.draw(dt, viewSize.height),
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
     get restart() { return flight.elevated ? flight.exit : me; },

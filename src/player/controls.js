@@ -19,7 +19,7 @@ export function makeControls({ $, view, trip, me, act, aranya, busy, changeTrave
     key[e.code] = 1;
     if (mode === 'fly') { trip.fly = 99; return; }
     if (mode === 'cover') return;
-    if (/^Digit[1-6]$/.test(e.code)) { changeTravel(Object.keys(travel)[+e.code.at(-1) - 1]); return; }
+    if (/^Digit[1-7]$/.test(e.code)) { changeTravel(Object.keys(travel)[+e.code.at(-1) - 1]); return; }
     if (mode === 'menu' && !IN_MENU.includes(e.code)) return;
     if (KEYS[e.code]) act[KEYS[e.code]]();
   });

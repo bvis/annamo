@@ -45,6 +45,12 @@ export class Decks {
     });
     return best;
   }
+  /** The same with the roads that cross above, whose undersides are taken to lie a metre below. */
+  overhead(x, z, y) {
+    let best = this.ceiling(x, z, y);
+    this.each(x, z, h => { if (h > y + 2.5) best = Math.min(best, h - 1); });
+    return best;
+  }
   /** Is there a roof over someone at height y? */
   under(x, z, y) { let r = false; this.each(x, z, (h, k) => { if (k === 't' && Math.abs(h - y) < 2.5) r = true; }); return r; }
 }

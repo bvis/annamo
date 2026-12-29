@@ -9,7 +9,15 @@ export const travel = {
   car: { label: 'Compact car', width: 1.46, length: 3.55, radius: .77, max: 120 / 3.6 },
   aranya: { label: WORDS.swinger, width: .54, length: .6, radius: .34, max: 60 }, // moved by swing.js
   glider: { label: 'Hang glider', width: .54, length: .6, radius: .28, max: 5 },
+  lizard: { label: WORDS.lizard, width: 2, length: 2.4, radius: .95, max: 9 }, // its feet and tail: lizardWalk.js
 };
+
+/** On legs of one's own: speed walking, running and backwards, how fast it gets there and how fast it turns. */
+const AFOOT = { walk: 1.55, run: 5, back: 1.65, slow: 10, gain: 8, turn: 2.35 };
+const LEGS = { foot: AFOOT, glider: AFOOT, lizard: { walk: 3.2, run: 9, back: 2, slow: 7, gain: 4.5, turn: 1.45 } };
+export const walks = id => Object.hasOwn(LEGS, id);
+/** What carries parcels and follows a tour by itself. */
+export const ordinary = id => !['aranya', 'glider', 'lizard'].includes(id);
 
 export function switchTravel(me, id) {
   if (!Object.hasOwn(travel, id)) return;
@@ -54,13 +62,13 @@ function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
  * and pavement drag while keeping 6-arg callers fully compatible.
  */
 export function drive(me, dt, go, brake, turn, boost, opts = {}) {
-  const foot = me.travel === 'foot' || me.travel === 'glider', car = me.travel === 'car';
+  const legs = LEGS[me.travel], car = me.travel === 'car';
   const skid = !!opts.skid, wet = clamp(opts.wet ?? 0), up = !!opts.up;
-  if (foot) {
-    const target = brake ? -1.65 * brake : go * (boost ? 5 : 1.55);
-    me.v += Math.max(-10 * dt, Math.min(8 * dt, target - me.v));
+  if (legs) {
+    const target = brake ? -legs.back * brake : go * (boost ? legs.run : legs.walk);
+    me.v += Math.max(-legs.slow * dt, Math.min(legs.gain * dt, target - me.v));
     me.lat = 0; me.yawRate = 0; me.slip = 0; me.dive = 0;
-    me.yaw += turn * 2.35 * dt;
+    me.yaw += turn * legs.turn * dt;
     return;
   }
   if (!car) {
@@ -240,13 +248,13 @@ export function integrateMove(me, dt) {
 
 export function limitSpeed(id, v) {
   if (id === 'scooter') return v;
-  return Math.max(id === 'car' ? -4 : id === 'foot' || id === 'glider' ? -1.65 : 0, Math.min(travel[id].max, v));
+  return Math.max(id === 'car' ? -4 : -(LEGS[id]?.back ?? 0), Math.min(travel[id].max, v));
 }
 
 // Three overlapping discs keep the nose and tail clear of kerbs and walls.
 export function resolveWalls(me, solid) {
   const radius = travel[me.travel].radius;
-  if (me.travel !== 'car') return solid.out(me, radius, me.gy);
+  if (me.travel !== 'car') return solid.out(me, radius, me.gy, me.travel === 'lizard');
   let hit = null;
   for (const d of [0, 1.02, -1.02]) {
     const x = Math.sin(me.yaw) * d, z = -Math.cos(me.yaw) * d;

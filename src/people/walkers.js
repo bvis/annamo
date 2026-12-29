@@ -13,7 +13,7 @@ import { astray, beside as nextTo, company, facing, fade, follow, meeting, oppos
 import { CROWD, Walkers } from './crowd.js';
 import { dogs, leftHand, waits } from './dogs.js';
 import { pigeons } from './pigeons.js';
-import { DODGE, PHONE, TALK, WAIT, variants as BODIES } from './poses.js';
+import { DODGE, PHONE, SNAP, TALK, WAIT, variants as BODIES } from './poses.js';
 import { Rounds } from './rounds.js';
 import { streetLife } from './streetLife.js';
 import { alongRing } from '../shared/line.js';
@@ -166,9 +166,9 @@ class People {
     if (this.zombies) { this.#stride(q, now); pose = this.#walk(q, now); }
     else if (q.lead) pose = this.#along(q, dt, near);
     else {
-      this.#halt(q, dt, near);
+      if (me.travel === 'lizard') this.#film(q, me, dt, near); else this.#halt(q, dt, near);
       if (!q.stop) this.#stride(q, now);
-      pose = q.stop ? this.#stay(q, dt) : this.#walk(q, now);
+      pose = q.stop ? this.#stay(q, dt, me) : this.#walk(q, now);
     }
     this.#draw(q, now, pose);
   }
@@ -254,15 +254,22 @@ class People {
     const stop = reason(q, this.tiles.tile(q.x, q.z)?.panes ?? NONE, this.restable, this.#taken(q)) ?? (q.hope <= 0 && this.restable(q.x, q.z) ? pause(q) : null);
     if (stop) { q.stop = stop; q.hope = undefined; }
   }
+  /** A giant lizard is worth a video, from a safe distance. */
+  #film(q, me, dt, d) {
+    if (q.dog || q.mate || q.stop || q.yaw === null || d < 9 || d > 32 || !waits(q.w) || Math.random() > dt * .3 || !this.restable(q.x, q.z)) return;
+    q.stop = { kind: 'film', x: q.x, z: q.z, yaw: q.yaw, left: 4 + Math.random() * 7 };
+  }
   /** One who has stopped: goes there, stays, and comes back to where the walk was left. Returns the pose. */
-  #stay(q, dt) {
+  #stay(q, dt, me) {
     const s = q.stop, long = stride(q), m = q.mate;
+    if (s.kind === 'film') { s.yaw = facing(me.x - q.x, me.z - q.z); if (me.travel !== 'lizard' || Math.hypot(me.x - q.x, me.z - q.z) < 6) s.left = 0; }
     if (s.back) { this.#comeBack(q, dt, long); return -1; }
     const talks = s.kind === 'chat' && m?.x != null, there = follow(q, s.x, s.z, dt, { most: 1.2, long, yaw: talks ? facing(m.x - q.x, m.z - q.z) : s.yaw });
     if (!there) return -1;
     if (!m || m.stands || s.kind === 'window') s.left -= dt;
     if (s.left < 0 || wet.uRain.value > .35) s.back = true;
     if (s.kind === 'phone') return PHONE;
+    if (s.kind === 'film') return SNAP;
     return m?.stands && (s.kind === 'chat' || q.tone > .97) ? TALK : WAIT;
   }
   #comeBack(q, dt, long) {
