@@ -14,7 +14,7 @@ export const CLOCK = { timeZone: 'Europe/Rome', holidays: '1-1 1-6 4-25 5-1 6-2 
 export const WORDS = {
   towards: 'Direzione', next: 'Prossima fermata', nextStop: 'Prossima fermata', last: 'Capolinea', exit: 'Uscita', bikes: 'Bike sharing', edge: 'The prototype ends here',
   stopCode: 'FERMATA', stopFoot: 'Roma', buses: 'ATAC', police: ['POLIZIA LOCALE', 'ROMA CAPITALE'], ambulance: ['AMBULANZA', 'ARES  118'],
-  swinger: 'Ragno', lizard: 'Lucertolone', tram: 'Tram',
+  dust: 'Scirocco', swinger: 'Ragno', lizard: 'Lucertolone', tram: 'Tram',
   press: 'GIORNALI', flowers: 'FIORI',
   posters: ['FESTA', 'CIRCO', 'AFFITTASI', 'SAGRA', 'QUARTIERE', 'CONCERTO', 'MERCATO', 'TEATRO'],
   short: [['Viale', 'V.le'], ['Piazzale', 'P.le'], ['Piazza', 'P.za'], ['Lungotevere', 'L.tevere'], ['Via', 'V.']],

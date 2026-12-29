@@ -18,7 +18,7 @@ test('A storm brings what a shower has, and more of it',()=>{
 
 test('Settings saved before storms existed still work',()=>{
   const w=new Weather(); for(const [was,is] of [[true,'rain'],[false,'clear'],['storm','storm'],['hail','clear'],[undefined,'clear']]) { w.set(was,true); assert.equal(w.kind,is); assert.equal(w.on,is!=='clear'); }
-  assert.deepEqual(KINDS,['clear','rain','storm']);
+  assert.deepEqual(KINDS,['clear','rain','storm','calima']);
 });
 
 test('Thunder follows its bolt at the speed of sound, louder when near',()=>{

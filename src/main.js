@@ -96,6 +96,7 @@ function withoutWebGPU(reason, me = {}, hour) {
 function firstWeather() {
   if (Q.has('storm')) return 'storm';
   if (Q.has('rain')) return 'rain';
+  if (Q.has('calima')) return 'calima';
   return BENCH ? 'clear' : store.get('weather', store.get('rain', false));
 }
 
