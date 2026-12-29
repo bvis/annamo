@@ -19,6 +19,7 @@ import cv2,numpy as np,shapely
 from shapely.geometry import Point,Polygon,box
 from shapely.ops import unary_union
 import frame
+from spouts import spouts
 W=Path('public/world'); T=frame.TILE; SEA=.3; LIFT=.17
 pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
 org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
@@ -81,34 +82,6 @@ key=lambda x,z:f'{math.floor(x/T)}_{math.floor(z/T)}'
 def jet(x,z,h,dx=0,dz=0,tone=0):
     """Rises h metres over the water and comes down (dx, dz) further on. tone 1 is the Magic Fountain, which changes."""
     k=key(x,z); o=org(k); jets.setdefault(k,[]).append([round((x-o[0])*10),round((z-o[1])*10),round(h*10),round(dx*10),round(dz*10),tone])
-def spouts(g,name):
-    g=max(shapely.get_parts(g),key=lambda q:q.area); A=g.area; c=g.centroid; inner=g.buffer(-.5)
-    if inner.is_empty: return
-    if not inner.contains(c): c=inner.representative_point()
-    q=np.array(g.minimum_rotated_rectangle.exterior.coords); a,b=q[1]-q[0],q[2]-q[1]
-    if np.hypot(*a)<np.hypot(*b): a,b=b,a
-    L,B=np.hypot(*a),np.hypot(*b); u=a/L; v=b/B
-    if 'Màgica' in name:
-        for n,r,h,lean in((1,0,15,0),(6,2.6,11,.3),(16,7,6.5,-2.4),(24,12.5,3.6,3.4),(36,19,2.4,-3.6)):
-            for i in range(n):
-                t=i/n*2*math.pi; d=np.array([math.cos(t),math.sin(t)]); p=np.array([c.x,c.y])+d*r
-                if inner.contains(Point(p)) and inner.contains(Point(p+d*lean)): jet(*p,h,*(d*lean),1)
-        return
-    low=bool(re.search('cascad',name,re.I))
-    if B/L>.55:
-        R=B/2; h=.7 if low else min(6,.9+.42*R)
-        jet(c.x,c.y,h*(1.25 if R>5 else 1))
-        if R>1.7:
-            n=int(min(24,max(6,round(2*math.pi*R/2)))); n-=n%2
-            for i in range(n):
-                t=i/n*2*math.pi; d=np.array([math.cos(t),math.sin(t)]); r=.78*R
-                p=np.array([c.x,c.y])+d*r; e=-d*r*.55
-                if inner.contains(Point(p)) and inner.contains(Point(p+e)): jet(*p,h*.45,*e)
-    else:
-        n=int(min(16,max(2,round(L/(2.6 if L<30 else L/14))))); h=.5 if low else min(2.4,.8+.16*B)
-        for i in range(n):
-            p=np.array([c.x,c.y])+u*((i+.5)/n-.5)*(L-1.2)
-            if inner.contains(Point(p)): jet(*p,h*(1.3 if i%2 else 1))
 raised=[(k,poly(p,org(k))) for k,t in tiles.items() for p in t.get('raised',[])]; paved=shapely.STRtree([g for _,g in raised])
 green=shapely.STRtree(gg:=[poly(p,org(k)) for k,t in tiles.items() for _,p in t.get('green',[])])
 houses=shapely.STRtree(hh:=[poly(u[6],org(k)) for k,t in tiles.items() for u in t.get('units',[])])
@@ -121,7 +94,7 @@ for name,x,z in city:
         if i in taken: continue
         taken.add(i); g,ids=basins[i]
         for q in ids: kind[q]=0 if dry else 1
-        if not dry: spouts(g,name)
+        if not dry: spouts(jet,g,name)
         continue
     # No basin on the map. A bowl goes where there is open pavement or lawn for it.
     if dry or key(x,z) not in tiles: lost.append(name); continue
