@@ -12,6 +12,7 @@ import { bare, RIDE_WALLS } from './drawings/ridgePlan.js';
 import * as flights from './drawings/steps.js';
 import { cascade } from './drawings/cascadaWater.js';
 import { marketCover } from './drawings/marketCover.js';
+import { mercadillo } from './drawings/mercadillo.js';
 import { streetPavilion } from './drawings/streetPavilion.js';
 import { SAGRADA } from './facts.js';
 
@@ -46,6 +47,7 @@ export const SWINGER = null;
 export const LIZARD = { back: '#ffffff', belly: '#f1e6c8', crest: '#e2852b', eye: '#f2c230', tiles: ['#1c7fae', '#2ba39c', '#2ba39c', '#3f9a55', '#1f5f9a', '#e58d2c', '#f0c743', '#f1ead6'], grout: '#d9d2c0', cells: 26, rough: .32 };
 /** Street furniture of single tiles. `stand` gives a group in the city's own metres. */
 export function* street(t, stand) {
+  if (t.i === 14 && t.j === -13) { const g = stand(0); mercadillo(g, (x, z) => t.height(x - t.ox, z - t.oz), t.solid); g.updateMatrixWorld(true); yield 1; }
   if (t.i !== -1 || t.j !== 0) return;
   const g = stand(0); sepulvedaStreet(g, (x, z) => t.height(x - t.ox, z - t.oz)); g.updateMatrixWorld(true); yield 1;
 }
