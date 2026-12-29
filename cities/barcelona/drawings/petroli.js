@@ -1,7 +1,7 @@
 import { Sheet, Work, THREE, box, drum, rod, tint, hash } from '../../../src/landmarks/kit.js';
 import { once } from '../../../src/landmarks/once.js';
 import { Monument } from '../../../src/landmarks/models.js';
-import ROUGH from '../monuments.json';
+import ROUGH from '../monkey.json';
 import { railing } from './seafront.js';
 import { HEAD, LANDING, LONG, MONKEY, MOUTH, PIER, landing, rails, spotAt } from './petroliPlan.js';
 /* The Pont del Petroli, where tankers once unloaded, as its restoration of 2026 leaves it. The supports stand where the aerial photograph shows them,
@@ -37,4 +37,4 @@ export function petroli(w) {
   w.put(HEAD, P); for (const l of rails()) for (let i = 0; i + 1 < l.length; i++) railing(w, [[...l[i], y], [...l[i + 1], y]]);
 }
 /** The monkey with its bottle, that has sat here since 2012: a work by Susana Ruiz Blanch, shaped anew for the game after photographs. */
-export function monkey(scene) { const c = Math.cos(MONKEY.yaw), n = Math.sin(MONKEY.yaw), o = new Monument(ROUGH, './monuments/mono.mesh', 45, MONKEY.x - .15 * c + .17 * n, MONKEY.y, MONKEY.z + .15 * n + .17 * c, 400); scene.add(o); o.updateMatrixWorld(true); }
+export function monkey(scene) { const c = Math.cos(MONKEY.yaw), n = Math.sin(MONKEY.yaw), o = new Monument(ROUGH, './models/mono.mesh', 45, MONKEY.x - .15 * c + .17 * n, MONKEY.y, MONKEY.z + .15 * n + .17 * c, 400); scene.add(o); o.updateMatrixWorld(true); }

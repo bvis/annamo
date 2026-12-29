@@ -19,12 +19,14 @@ import { BEACH, beach } from './drawings/sand.js';
 import { railway, rolling, run } from './drawings/coastRail.js';
 import { RAILS } from './drawings/coastRailPlan.js';
 import { ride } from './drawings/teleferic.js';
+import { placed } from './drawings/placed.js';
+import * as plan from './drawings/placedPlan.js';
 import { SAGRADA } from './facts.js';
 
 export { LANDMARKS, SPARE } from './landmarks.js';
 /** The cabins over the harbor and the trains by the sea. */
 export const moving = (t, gone) => { ride(t, gone); run(t, gone); };
-export const steps = flights.steps, taken = (x, z) => flights.taken(x, z) || bare(x, z), WALLS = [...flights.WALLS, ...RIDE_WALLS];
+export const steps = flights.steps, taken = (x, z) => flights.taken(x, z) || bare(x, z) || plan.taken(x, z), WALLS = [...flights.WALLS, ...RIDE_WALLS, ...plan.WALLS];
 export { covered } from './drawings/ridgePlan.js';
 export { plan, setSeafront, seafront, onWall, reef } from './drawings/seafrontPlan.js';
 export { buildSeafront, seaside } from './drawings/seafront.js';
@@ -65,4 +67,5 @@ export function skyline(scene) {
   monkey(scene);
   rolling(scene);
   collserola(scene);
+  placed(scene);
 }
