@@ -16,6 +16,8 @@ const plainFork = () => merge([...[-1, 1].flatMap(s => [tube([s * .055, -.08, -.
   tube([0, .06, .01], [0, .27, .03], .024, ALU), box(.28, .12, .18, 0, .15, -.26, DARK)]);
 let G; const geos = () => G ??= RETRO ? { wheel: plainWheel(), frame: plainFrame(), fork: plainFork() } : { wheel: wheelGeo(), frame: frameGeo(), fork: forkGeo() };
 export const bikeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .15 });
+/** Of the bikes in the docks alone, so that they can be taken away. */
+export const dockedMat = bikeMat.clone();
 export const parkedBike = () => { const g = geos(); return merge([g.frame, g.fork.clone().translate(0, .8, -.41), g.wheel.clone().translate(0, R, .5), g.wheel.clone().translate(0, R, -.56)]); };
 
 export function ridingBike(){

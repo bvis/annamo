@@ -33,7 +33,7 @@ function onRound({ r, s }) {
 const stand = (q, y) => M.compose(V.set(q.x, y, q.z), Q.setFromAxisAngle(Y, q.yaw), S.setScalar(q.h));
 
 class People {
-  P = []; T = 0; zombies = false;
+  P = []; T = 0; zombies = false; deserted = false;
   #first = true; #turn = 0; #mixed = false; #tracks = laid;
   #things = []; #since = { x: 1e9, z: 0, changed: -1 }; #standing = []; #walking = []; #movers = [];
   constructor(scene, ground, tiles, hi) {
@@ -50,7 +50,22 @@ class People {
   clearExtras() { this.extras(null, null, null, true); }
   again() { this.#first = true; this.P.length = 0; this.pack.reset(); this.birds.reset(); }
 
+  /** Everybody goes, with their dogs, or comes back. */
+  desert(on) {
+    if (this.deserted === on) return;
+    this.deserted = on; this.again(); this.clearExtras();
+  }
+
+  /** Only the pigeons are left. */
+  #alone(dt, me, at) {
+    this.feet.begin(); this.pack.begin(me); this.pack.end();
+    this.birds.update(dt, me, this.#stirring(me), this.feet, at); this.feet.end();
+    this.crowd.begin(Math.floor(me.x / TILE) * TILE, Math.floor(me.z / TILE) * TILE); this.crowd.end();
+    this.extras(me, this.crowd, this.feet, true);
+  }
+
   update(dt, me, cam) {
+    if (this.deserted) return this.#alone(dt, me, cam?.position ?? me);
     if (this.#first) {
       if (!this.tiles.blocks(me.x, me.z).length) return;
       for (let i = 0; i < this.count; i++) this.#join(i, me);

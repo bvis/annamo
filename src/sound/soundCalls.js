@@ -69,6 +69,11 @@ export function horn(s, o, me, mood = 'short') {
   const f = o.voice ??= moto ? rnd(560, 640) : o.k === 'van' ? rnd(330, 370) : rnd(390, 470), v = .07 / (1 + d / 9);
   for (const [at, l] of STROKES[mood] ?? STROKES.short) for (const [k, a] of moto ? [[1, 1]] : [[1, 1], [1.26, .8]]) s.toot(f * k, l, v * a, to, at);
 }
+/** The horn of the last van: loud and hoarse, and heard over several streets. */
+export function vanHorn(s, o, me, mood = 'short') {
+  const { d, to } = s.from(o, me), v = .11 / (1 + d / 90);
+  for (const [at, l] of STROKES[mood] ?? STROKES.short) for (const [f, a] of [[311, 1], [370, .9], [624, .35]]) s.toot(f, l * 1.4, v * a, to, at * 1.4);
+}
 /** Pigeons taking off: a clatter of wings that thins out. */
 export function flutter(s, o, me) {
   const { d, to } = s.from(o, me), v = Math.min(1, o.n / 9) * .3 / (1 + d / 7);

@@ -240,7 +240,7 @@ function prepare(t) {
     at(x, z) { const k = (x > 200 ? 1 : 0) + (z > 200 ? 2 : 0); return cells.get(k) ?? cells.set(k, new Shell()).get(k); },
     /** Lets a wall stop the wheel. */
     stop(w) { t.solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz]); } };
-  site.known = known(site); site.pics = t.pics = RETRO ? { put() {} } : new Skins(t.i, t.j); // no photographs in the old look
+  site.known = known(site); site.pics = t.pics = RETRO ? { ready: true, put() {}, drop() {} } : new Skins(t.i, t.j); // no photographs in the old look
   site.look = dresser(t);
   t.rims = []; t.bays = []; t.lofts = []; // for who walks on the roofs, see blocks.js
   t.roofFolk = []; // who is up there, see people/streetLife.js

@@ -15,7 +15,7 @@ export function makeHearing(me, tiles, people) {
       if (tiles.far(t.i, t.j, me.x, me.z) > 28) continue;
       const x = me.x - t.ox, z = me.z - t.oz;
       for (const q of t.W.trees) if (Math.abs(q[0] - x) < 22 && Math.abs(q[1] - z) < 22) trees++;
-      for (const q of t.tables) {
+      for (const q of people.deserted ? [] : t.tables) {
         const d = Math.hypot(q[0] - x, q[2] - z);
         if (d < nearest) { nearest = d; heard.cafe = { x: t.ox + q[0], z: t.oz + q[2] }; }
         if (d < 28) tables += 1 - d / 28;
