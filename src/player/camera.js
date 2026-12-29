@@ -9,7 +9,7 @@ const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** Where the picture is taken from: the cover, the opening flight and the ride, seen by the rider's eyes, from behind or from above.
     `look` is how far one looks aside, `back()` whether one looks back. */
-export function makeCamera({ cam, trip, me, look, back, aranya, flight, pilot, solid, ground, far, controls, arrived }) {
+export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, pilot, solid, ground, far, controls, arrived }) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const over = { a: new THREE.Vector3(), b: new THREE.Vector3(), to: null, path: null };
   let roll = 0;
@@ -64,6 +64,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, flight, pilot, s
   /** Puts eye `e` and what it looks at `l` where view `m` has them now. */
   function place(m, e, l) {
     if (me.travel === 'aranya' && trip.mode !== 'cover' && trip.mode !== 'fly') return aranya.place(m, me, look, e, l, back());
+    if (me.travel === 'lizard') return lizard.place(m, me, look, e, l, back());
     if (me.travel === 'glider' && flight.elevated) return gliding(m, e, l);
     const drift = m === 1 && me.v > 2 ? (me.slip ?? 0) * (me.travel === 'car' ? .55 : .35) : 0;
     const yaw = me.yaw + drift + turned() + look.x;

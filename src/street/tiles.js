@@ -113,6 +113,8 @@ export class Tiles {
   height(x, z, y) { const t = this.tile(x, z), h = t ? t.height(x - t.ox, z - t.oz, y) : H(x, z), k = rise(x, z); return Math.max(k ? Math.max(h, H(x, z) + k) : h, steps(x, z, y)); }
   ceiling(x, z, y) { const t = this.tile(x, z); return t?.deck ? t.deck.ceiling(x - t.ox, z - t.oz, y) : Infinity; }
   under(x, z, y) { const t = this.tile(x, z); return !!t?.deck?.under(x - t.ox, z - t.oz, y); }
+  /** How high the lowest thing over a street or a tunnel hangs; Infinity under the sky. */
+  overhead(x, z, y) { const t = this.tile(x, z); return t?.deck?.overhead(x - t.ox, z - t.oz, y ?? this.height(x, z)) ?? Infinity; }
   known(x, z) { return !!this.tile(x, z)?.mask; }
   raised(x, z) { const t = this.tile(x, z); return !!t && t.paved(x - t.ox, z - t.oz); }
   open(x, z) { return this.has.has(this.key(x, z)); }

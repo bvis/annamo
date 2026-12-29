@@ -86,7 +86,7 @@ export function* setPlay(t, free) {
   for (const p of all) {
     const key = p.kind + p.tone; if (!rows.has(key)) rows.set(key, [p.kind, p.tone, []]);
     rows.get(key)[2].push([p.x, H(p.x + t.ox, p.z + t.oz) + LIFT, p.z, p.yaw, 1]);
-    for (const [a, b, c, d] of walls(p)) t.solid.push([a + t.ox, b + t.oz, c + t.ox, d + t.oz]);
+    for (const [a, b, c, d] of walls(p)) t.solid.push(Object.assign([a + t.ox, b + t.oz, c + t.ox, d + t.oz], { low: true }));
     t.play.push(...bows(p));
   }
   for (const [kind, tone, l] of rows.values()) { t.many(part(kind, tone), l); yield; }

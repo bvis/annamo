@@ -129,8 +129,8 @@ export function* plant(t,hi) {
     t.limbs.push([a,pos[1]+(color ? HOLD[shape] ?? 6.2 : 7.3)*(color ? height*s : row[4][1]),b,color ? Math.min(1.3,width*s) : 0]); // where a line holds: high in the crown
     if(t.paved(x,z)) pits.push([x,pos[1],z,.785,1]);
     const w=.16;
-    t.solid.push([a-w,b-w,a+w,b+w]);
-    t.solid.push([a-w,b+w,a+w,b-w]);
+    t.solid.push(Object.assign([a-w,b-w,a+w,b+w],{slim:true}));
+    t.solid.push(Object.assign([a-w,b+w,a+w,b-w],{slim:true}));
   });
   for(const [k,rows] of Object.entries(groups)) if(rows.length) { t.many(flora[k],rows); yield; }
   t.many(flora.plane,planes);

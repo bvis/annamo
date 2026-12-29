@@ -109,7 +109,7 @@ export function* growForest(t, hi, free = () => true) {
     if (kind === 2 && !out) { t.scrub.push([x, z, size, q]); continue; }
     trees.push([x, y, z, kind, size, q, r]);
     if (kind === 2) continue;
-    const a = x + t.ox, b = z + t.oz; t.solid.push([a - .16, b - .16, a + .16, b + .16]); t.solid.push([a - .16, b + .16, a + .16, b - .16]);
+    const a = x + t.ox, b = z + t.oz; for (const e of [-.16, .16]) t.solid.push(Object.assign([a - .16, b + e, a + .16, b - e], { slim: true }));
     if (q < .25) t.limbs?.push([a, y + (kind ? 8 : 4.5) * size, b, 2]); // where a line holds
   }
   yield;

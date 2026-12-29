@@ -7,9 +7,13 @@ const SWING = PHONE
   ? ['Hold a thumb to walk, slide it up to run', 'Walls work the same: just keep going up', 'Hold Swing with the other thumb, let go to fly', 'Zip pulls you up to a roof', 'Push gives you a shove in mid-air']
   : ['W to walk, Shift to run, up walls too', 'Walk over a roof edge to climb down', 'Hold Space to swing, let go to fly', 'Keep holding and the next line comes by itself', 'E pulls you to a roof, Shift hauls the line in', 'F pushes you on in mid-air'];
 
+const GIANT = PHONE
+  ? ['Hold a thumb to walk, slide it up to run', 'Tap with a second thumb to roar', 'You step over cars. Houses stop you, bridges make you duck']
+  : ['W to walk, Shift to run, A and D to turn', 'B to roar', 'V to look through its eyes', 'You step over cars. Houses stop you, bridges make you duck'];
+
 /** Says how to play with what one plays with: hands, a gamepad or a glider. `launches()` tells whether the city has places to launch from. */
 export function makeHints({ trip, me, pad, say, launches }) {
-  const swings = () => me.travel === 'aranya';
+  const swings = () => me.travel === 'aranya', fitting = () => swings() ? SWING : me.travel === 'lizard' ? GIANT : RIDE;
   function flight() {
     const launch = pad.on ? pad.buttonName('hop') : PHONE ? 'Launch' : 'Space';
     say('Hang glider', launch + ' to launch from a roof or steep slope' + (launches() ? ' · Search “launch” on the map' : ''));
@@ -20,8 +24,8 @@ export function makeHints({ trip, me, pad, say, launches }) {
   }
   /** One line after the other, as long as they still fit what one does. */
   function lines() {
-    const list = swings() ? SWING : RIDE;
-    const fits = () => trip.mode === 'ride' && !trip.bare && !pad.on && me.travel !== 'glider' && !me.roof && swings() === (list === SWING);
+    const list = fitting();
+    const fits = () => trip.mode === 'ride' && !trip.bare && !pad.on && me.travel !== 'glider' && !me.roof && fitting() === list;
     list.forEach((line, i) => setTimeout(() => { if (fits()) say(line); }, 700 + i * 4200));
   }
   return {
