@@ -100,7 +100,7 @@ export function dressSea(mat, L, hi, fan = false) {
         float lace=a.b*.5+${hi ? 'c.b*.32+b.a*.18' : 'a.a*.3+b.a*.2'}; sFoam=smoothstep(1.-cover,1.28-cover,lace+.12)*step(.01,cover);
         vec3 deep=mix(vec3(.006,.018,.036),mix(vec3(.010,.074,.118),vec3(.030,.066,.082),uCloud*.8),uDay), thin=mix(vec3(.012,.035,.05),mix(vec3(.034,.205,.225),vec3(.06,.13,.14),uCloud*.8),uDay);
         // light comes through the thin top of a wave, and over the pale sand by the beach
-        float shoal=S.y*exp(-max(S.x,0.)*.045), D=max(S.x,0.)*.055; // how deep it is there is a guess: no chart is at hand deep=mix(deep,mix(vec3(.02,.04,.04),vec3(.028,.062,.05),uDay),(1.-S.z)*.75);
+        float shoal=S.y*exp(-max(S.x,0.)*.045), D=max(S.x,0.)*.055; deep=mix(deep,mix(vec3(.02,.04,.04),vec3(.028,.062,.05),uDay),(1.-S.z)*.75); // how deep it is there is a guess: no chart is at hand
         vec3 col=mix(deep,thin,clamp(crest*.3+dot(vS,vS)*3.+shoal*.8+(b.a-.5)*.25,0.,1.)); 
         float sand=max(S.y,smoothstep(.45,.8,S.z)); if(sand>.01&&D<4.){ vec3 V=normalize(cameraPosition-vP); float up=max(V.y,.12), slant=sqrt(1.-(1.-up*up)*.565); vec2 f=p-V.xz*.752/slant*D-g*.7*D;
           // sand in ripples along the shore, darker meadows of seagrass further out, and the net of light over both
