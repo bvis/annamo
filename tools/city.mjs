@@ -97,6 +97,13 @@ const TYPES={'.json':'application/json','.webp':'image/webp','.png':'image/png',
 /** The game asks for facts that not every city has (FACTS.NAME in src/). That such a name is missing is no news. */
 const quiet=(level,log,tell)=>{ if(!(log.code==='IMPORT_IS_UNDEFINED' && /cities\/\w+\/facts\.js/.test(log.message))) tell(level,log); };
 
+/** For a city with code on its Worker (`reports`), Cloudflare's plugin builds that code and the page together, when `cf` asks
+    for it: `cf build` and `cf deploy` set this variable. A plain `vite build` stays as it was, into the city's own folder. */
+async function publishing({site},env=process.env) {
+  if(!site.reports || env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT!=='true') return [];
+  return [(await import('@cloudflare/vite-plugin')).cloudflare()];
+}
+
 /** The settings of the build for a city. */
 export async function forCity(id) {
   const city=await load(id), dir=join(CITIES,id), mine=join(dir,'public'), home=id===HOME;
@@ -122,16 +129,20 @@ export async function forCity(id) {
       });
     },
     async writeBundle({dir:out}) {
+      if(this.environment.name!=='client') return; // the code of the Worker is no page
       if(!home) {
         cpSync(PUBLIC,out,{recursive:true,filter:f=>!OWN.includes(relative(PUBLIC,f).split(sep)[0])});
         if(existsSync(mine)) cpSync(mine,out,{recursive:true});
       }
       await packModels(out);
+      // Chrome and Edge report a tab that died by themselves, to the address named here.
+      if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);
       await keepApart(id,out);
     }
   };
   return {
-    plugins:[plugin],
+    define:{__REPORTS__:JSON.stringify(city.site.reports)},
+    plugins:[plugin,...await publishing(city)],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
     build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
   };

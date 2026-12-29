@@ -1,3 +1,4 @@
+import { crash } from '../shared/crash.js';
 /* A browser may allow fewer textures in a shader than others: 16 is usual, Brave on an Android phone allowed 13. A shader that wants more
    is refused, and what it would paint is missing. Of the houses only the bare shape is left then that shroud.js puts into the depth
    buffer: black blocks. So the houses, whose shader is by far the largest, have simpler paints to fall back on: without graffiti and
@@ -21,6 +22,7 @@ export function watchShaders(renderer, scene, shadows) {
     const level = MARK.exec(gl.getShaderSource(fragment) ?? '')?.[1];
     refused.push((level ? `houses, paint ${level}: ` : '') + (log || 'no reason given'));
     console.error('The graphics card refused a shader. ' + refused.at(-1));
+    crash.report('shader refused', refused.at(-1));
     if (level === undefined) return;
     // Streets that were still waiting may bring the old paint once more. That is no reason to go down another step.
     if (+level === paint.level && paint.level < PAINTS - 1) paint.level++;

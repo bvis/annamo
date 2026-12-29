@@ -21,6 +21,8 @@ export default {
   independent: 'Independent project with no affiliation to vehicle makers, broadcasters, Bicing, the City of Barcelona or the Basilica.',
   /** For a city made from another's game: a row on the About page that says so. The one place where a page may name another city. */
   original: '',
+  /** Where the game sends word when it breaks: '/report' to have this city's Worker take it (worker/report.js), or empty for no reports. */
+  reports: '',
   /** Counts visits. Each city needs its own, or none: leave it empty. */
   counter: `<script data-goatcounter="https://simbarna.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
