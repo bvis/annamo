@@ -4,26 +4,30 @@ import { TILE, raster } from './forestRules.js';
 
 const LAWN = new Set(['park', 'garden', 'grass', 'meadow']), WILD = new Set(['forest', 'scrub']);
 const BEDS = new Set(['flowerbed']);
+/** The other ground that is painted as grass: blades grow there, but no one plants it with shrubs. */
+const ALSO_GRASS = new Set(['cemetery', 'grave_yard']);
 const STEP = 1.4, ROWS = Math.floor(TILE / STEP);
 /** How many kinds of shrub are planted in gardens; the wild has its own. */
 export const DECORATIVE = 5;
 
 /** Where on a tile something may grow: 0 nowhere, else 'lawn', 'bed' or 'wild'. All places are from the tile's corner.
-    `woods(x, z)` says whether the city's woodland map has trees or scrub there. */
-export function soil({ green = [], edges = [], units = [], pond = [], slabs, walks = [], cycle = [], things = {}, trees = [] }, paved, free = () => true, woods = null) {
+    `woods(x, z)` says whether the city's woodland map has trees or scrub there. `turf` is for blades of grass: they grow on all
+    that is painted as grass, right up to its edge, where a bush has to keep its distance. */
+export function soil({ green = [], edges = [], units = [], pond = [], slabs, walks = [], cycle = [], things = {}, trees = [] }, paved, free = () => true, woods = null, turf = false) {
   const lawn = raster(1), bed = raster(1), wild = raster(1), no = raster(1);
   let any = false;
   for (const [c, p] of green) {
-    const into = LAWN.has(c) ? lawn : BEDS.has(c) ? bed : WILD.has(c) ? wild : no;
+    const into = LAWN.has(c) || turf && ALSO_GRASS.has(c) ? lawn : BEDS.has(c) ? bed : WILD.has(c) ? wild : no;
     into.area(p); any ||= into !== no;
   }
   if (!any) return null;
   const run = (l, r) => { for (let i = 2; i < l.length; i += 2) no.line(l[i - 2], l[i - 1], l[i], l[i + 1], r); };
-  for (const e of edges) run(e[5], e[3] / 2 + 1);
-  for (const [half, l] of walks) run(l, half + .6);
-  for (const l of cycle) run(l, 1.8);
-  for (const u of units) { no.area(u.rings); for (const r of u.rings) { run(r, 1); no.line(r.at(-2), r.at(-1), r[0], r[1], 1); } }
-  for (const [p] of pond) { no.area(p); for (const r of p) run(r, 1); }
+  const gap = (wide, tight) => turf ? tight : wide;
+  for (const e of edges) run(e[5], e[3] / 2 + gap(1, .2));
+  for (const [half, l] of walks) run(l, half + gap(.6, 0));
+  for (const l of cycle) run(l, gap(1.8, 1.2));
+  for (const u of units) { no.area(u.rings); for (const r of u.rings) { run(r, gap(1, .4)); no.line(r.at(-2), r.at(-1), r[0], r[1], gap(1, .4)); } }
+  for (const [p] of pond) { no.area(p); for (const r of p) run(r, gap(1, .5)); }
   for (const p of slabs ?? []) no.area(p);
   for (const [kind, list] of Object.entries(things)) for (const [x, z] of list) no.line(x, z, x, z, kind === 'table' || kind === 'kiosk' ? 3 : 1.6);
   for (const [x, z] of trees) no.line(x, z, x, z, .8);
@@ -73,17 +77,19 @@ export const SOWN_ROWS = ROWS;
 
 /** The carpet of blades (blades.js) is laid in patches of this size, SIDE by SIDE of them to a square. */
 export const PATCH = 1.6, SIDE = 12, CELL = PATCH * SIDE;
-/** Where the patches of one square go: [x, z, turn, size of the patch (1 whole, .5 a quarter), wild]. */
+/** Where the patches of one square go: [x, z, turn, wild]. At the edge of the grass a patch breaks into four smaller ones,
+    and those again, so that the narrowest bed and the strip along a street have their blades too. */
 export function patches(at, ti, tj, ci, cj) {
-  const whole = [], quarter = [];
+  const sizes = [[], [], []];
   const fits = (x, z, half) => { const k = half - .05; return at(x, z) && at(x - k, z - k) && at(x + k, z - k) && at(x - k, z + k) && at(x + k, z + k); };
+  const put = (x, z, level, turn) => {
+    const side = PATCH / 2 ** level;
+    if (fits(x, z, side / 2)) sizes[level].push([x, z, turn, at(x, z) === 'wild']);
+    else if (level < 2) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(x + a * side / 4, z + b * side / 4, level + 1, turn);
+  };
   for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
     const x = ci * CELL + (i + .5) * PATCH, z = cj * CELL + (j + .5) * PATCH;
-    if (x >= TILE || z >= TILE) continue;
-    const turn = (noise(ti * TILE + x, tj * TILE + z, 91) * 4 | 0) * Math.PI / 2;
-    if (fits(x, z, PATCH / 2)) { whole.push([x, z, turn, at(x, z) === 'wild']); continue; }
-    // at the edge of a lawn, smaller pieces
-    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const u = x + a * PATCH / 4, v = z + b * PATCH / 4; if (fits(u, v, PATCH / 4)) quarter.push([u, v, turn, at(u, v) === 'wild']); }
+    if (x < TILE && z < TILE) put(x, z, 0, (noise(ti * TILE + x, tj * TILE + z, 91) * 4 | 0) * Math.PI / 2);
   }
-  return { whole, quarter };
+  return sizes;
 }

@@ -99,7 +99,7 @@ To correct balconies that are wrong, look with `tools/skin/balconies.py --look D
 
 ## Sources and what is estimated
 
-The grass blades (`src/nature/blades.js`), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
+The grass blades (`src/nature/blades.js`, on all green ground), tufts and shrubs in parks (`src/nature/greenery.js`) grow on the park, garden and flowerbed outlines of the city's map, and grow wild where the woodland map has trees. Which shrub stands where is made up.
 
 The outlines of the beaches come from [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, ODbL). Their slope into the water is an estimate. `src/nature/beach.js` draws the sand, its wet edge and the waves that run up it.
 

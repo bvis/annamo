@@ -16,6 +16,13 @@ export function foliage(m,{wind,wet,part,DIR,GUST}){
     }
     return setup.call(this,builder);
   };
+  if(part==='blade'){
+    // positionLocal already stands in its place here, so the height is that of the blade itself
+    const p=positionLocal, wave=p.x.mul(DIR[0]).add(p.z.mul(DIR[1])), own=p.x.mul(7.3).add(p.z.mul(11.1));
+    const bend=beat(2.2,wave.mul(-.8)).mul(.7).add(beat(4.7,own).mul(.3)).add(1.1);
+    m.positionNode=positionLocal.add(air.mul(bend).add(side.mul(beat(3.1,own)).mul(.35)).mul(blow()).mul(positionGeometry.y.max(0)));
+    return;
+  }
   const k=blow(), h=(hinge ? hinge.y : part==='palm' ? positionGeometry.y.min(7.6) : positionGeometry.y.max(0)).div(8);
   let go=air.mul(beat(2.1,0).mul(.05).add(.11)).add(side.mul(beat(1.73,1)).mul(.032)).mul(h.mul(h));
   if(hinge){

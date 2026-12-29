@@ -19,6 +19,11 @@ const head = `uniform float uW,uG;
 const start = `#ifdef USE_INSTANCING
   { vec2 root=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz; float k=gustAt(root), own=ownBeat(root);`;
 const parts = {
+  // Grass bends with the wind, more towards the tip, and waves run across a lawn.
+  blade: ['', `
+    vec3 at=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz; float wave=dot(at.xz,AIR.xz), beat=own+position.x*7.3+position.z*11.1;
+    float bend=k*(1.1+.7*sin(uW*2.2-wave*.8)+.3*sin(uW*4.7+beat));
+    transformed+=toLocal(instanceMatrix,(AIR*bend+SIDE*k*.35*sin(uW*3.1+beat))*max(0.,transformed.y)*length(instanceMatrix[1].xyz));`],
   stem: ['', 'transformed+=toLocal(instanceMatrix,stemBend(max(0.,position.y*length(instanceMatrix[1].xyz)),k,own));'],
   crown: ['attribute vec4 aHinge,aBend;', `
     float a=aBend.y+own, b=aBend.w+own*2.;
