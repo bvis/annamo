@@ -40,13 +40,25 @@ function mesh(){
 // Limbs belong to the crown (crown.js), which is as wide as the kind of tree asks.
 // A connected root collar. Ridges widen and descend into the soil between
 // the exposed roots. UVs follow the stem, including bends in the palm.
+// Trunks of their own: [height, radius] from the ground up.
+const STEMS={
+  // the stone pine's bole stays thick up to where the limbs leave it
+  pine:[[-.045,.31],[.05,.3],[.15,.27],[.4,.235],[1.2,.215],[2.6,.2],[4,.18],[5.2,.15],[5.9,.05]],
+  // the bottle tree: a belly over the ground, then a neck
+  bottle:[[-.045,.44],[.06,.43],[.3,.42],[.8,.45],[1.4,.41],[2.2,.29],[3.2,.19],[4.4,.13],[6.2,.04]],
+  // the olive: short, stout and twisted
+  olive:[[-.045,.38],[.05,.35],[.2,.29],[.45,.23],[.75,.25],[1.1,.2],[1.5,.22],[1.9,.15],[2.6,.03]],
+  // the ombu: a swollen foot wider than a man
+  ombu:[[-.045,.72],[.07,.7],[.2,.62],[.45,.46],[.9,.36],[1.6,.29],[2.6,.24],[4.2,.15],[6.2,.04]]
+};
 export function wood(palm, distant=false) {
-  const g=mesh(), sides=distant?6:24;
-  const rings=palm ?
+  const g=mesh(), sides=distant?6:24, stem=typeof palm==='string' ? STEMS[palm] : null;
+  if(stem) palm=false;
+  const rings=stem ?? (palm ?
     [[-.045,.32],[.04,.31],[.12,.294],[.34,.265],[.85,.237],[2,.20],[3.6,.176],[5.4,.15],[6.8,.145],[7.38,.26],[7.72,.24],[8,.095]]:
-    [[-.045,.245],[.045,.24],[.085,.237],[.147,.221],[.265,.207],[.55,.202],[1.27,.194],[2.65,.173],[3.48,.168],[4.36,.126],[6.35,.043]];
+    [[-.045,.245],[.045,.24],[.085,.237],[.147,.221],[.265,.207],[.55,.202],[1.27,.194],[2.65,.173],[3.48,.168],[4.36,.126],[6.35,.043]]);
   let last;
-  for(const [h,r] of distant ? [rings[0],rings[6],rings.at(-2),rings.at(-1)] : rings){
+  for(const [h,r] of distant ? stem ? [0,3,5,7,8].map(i=>rings[i]) : [rings[0],rings[6],rings.at(-2),rings.at(-1)] : rings){
     const t=Math.max(0,h)/8;
     const x=palm ? -.15*Math.sin(t*4.4) : Math.sin(h*1.6)*.039;
     const z=palm ? .83*t**1.25 : h*.019;
