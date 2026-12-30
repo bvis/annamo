@@ -35,7 +35,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     B="2.040 41.305 2.240 41.475"; R=data/raw
     python tools/fetch/fetch_city.py $R/city
     python tools/fetch/fetch_overture.py $R/bcn $B segment building building_part infrastructure land_use land water division_area
-    python tools/world/plan_city.py $R/bcn/segment.json $R/bcn/division_area.json $R/plan.json      # what lies between the Rondas
+    python cities/barcelona/tools/plan.py $R/bcn/segment.json $R/bcn/division_area.json $R/plan.json      # what lies between the Rondas
     python tools/fetch/fetch_mtm.py $R/mtm $R/plan.json                    # the city's 1:1000 map, slowly
     python tools/fetch/fetch_relief.py $R/relief.npz 13 1.93 41.24 2.35 41.56
     python tools/fetch/fetch_ortho.py $R/plan.json $R/ortho.webp 3.4     # for a plan of new ground alone, add public/world/city.json
@@ -45,7 +45,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/world/trim.py squares $R/plan.json $R/bcn/division_area.json $R/bcn/land_use.json trimmed   # off with what lies past the city line
     python tools/world/audit.py trimmed --fix                              # nothing in a lane, on a crossing or inside a house: what is, goes
     python tools/world/build_far.py trimmed/plan.json $R/heights.npz $R/relief.npz $R/ortho.webp trimmed public/world
-    python tools/world/facades.py trimmed public/world/facades.json
+    python cities/barcelona/tools/facades.py trimmed public/world/facades.json
     python cities/barcelona/tools/restore_floors.py               # reviewed Catastro corrections for the shipped tiles
     python tools/passes/build_lamps.py                  # cross-tile light spill
     python tools/world/build_botany.py $R/botany       # register inventory species against the final tiles
@@ -54,7 +54,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/world/build_trades.py                 # refresh the 2024 street-level census (tools/trades.py here)
     python tools/passes/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
     python tools/passes/restand.py                      # each separate building on its own ground
-    python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
+    python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export; tools/places.py here)
     python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/catastro.parquet $R/cert*.json $R/eq-*.json   # what each building is for (tools/uses.py here); last, as it reads places.json
     python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/world/build_tours.py $R/bcn     # guided tours along the streets, to the stops of cities/barcelona/tours.json
@@ -73,7 +73,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/passes/bus_stops.py $R/bcn/infrastructure.json --write   # which bus stops have a shelter and which only a post; last
     python tools/passes/beaches.py $R/bcn/land.json --write   # sand on the beaches and their slope into the sea; fetch_overture.py needs the layer `land` for it
     curl -o $R/fountains.json 'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id=e395404f-371f-4908-bea1-a5383f6eebc5&limit=1000'
-    python tools/passes/water.py $R/bcn/water.json $R/fountains.json --write   # kinds of water, jets and the shoreline; last of all
+    python tools/world/build_water.py $R/bcn/water.json $R/fountains.json --write   # kinds of water, jets and the shoreline (tools/water.py here); last of all
     python tools/passes/seafront.py $R/bcn/land_use.json --write   # the waterfront on two levels; after beaches.py or anything that moves heights.json; fetch_overture.py needs the layer `land_use`
     python tools/world/build_traffic.py $R/counts     # by the city's counts (tools/traffic.py here): how many vehicles a day each street carries; after street names or lines change
     python tools/world/forest.py $R/bcn            # where the woods' trees may stand (Pillow); needs the Overture layers land, land_use, segment, building, water
@@ -96,7 +96,7 @@ The tools write into the finished squares, so one change can undo another's work
 | pavements, houses, lanes or street furniture | `terraces.py WORK --write`, `clear_lanes.py --write`, `build_lamps.py` |
 | `street_posts.py` | `clear_lanes.py --write`, `build_lamps.py`, `squares.py` |
 | anything that changes `units`, or `restand.py` | `twins.py` |
-| ponds, lawns, beaches or heights | `water.py` with `--write` |
+| ponds, lawns, beaches or heights | `build_water.py` with `--write` |
 | `heights.json` or the pavements by the sea | `seafront.py` with `--write` |
 | `heights.json` by the Besòs, or `6_-6.json` | `river.py` with `--write` |
 | `heights.json` by the canal or the marina of Badalona | `harbor.py WORK --write`, `badalona.py`, `quay_roads.py --write`, `restand.py`, `twins.py --write` |

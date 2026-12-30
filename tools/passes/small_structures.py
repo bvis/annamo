@@ -37,7 +37,8 @@ def poly(R,o):
 U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=[poly(u[6],org(k)) for k,_,u in U]
 places=json.loads((W/'places.json').read_text()); uses=json.loads((W/'uses.json').read_text()); ages=json.loads((W/'ages.json').read_text()); lights=json.loads((W/'lights.json').read_text())
 # houses that are drawn by hand or go by a name
-KEEP={int(n) for f in ['cities/barcelona/halls.js',*glob.glob('src/landmarks/*.js'),*glob.glob('cities/barcelona/*.js'),*glob.glob('cities/barcelona/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
+CITY=Path('cities')/frame.CITY   # houses that its drawings and halls name stay
+KEEP={int(n) for f in [*glob.glob('src/landmarks/*.js'),*glob.glob(f'{CITY}/*.js'),*glob.glob(f'{CITY}/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
 KEEP|={h[0] for v in places.values() for h in v[0]+v[2]}
 KEEP.discard(47446)   # Vall d'Hebron: its drawing only dresses walls, so loose boxes on its grounds may go
 NAMED={n for v in places.values() for *_,n,_ in v[1] if isinstance(n,int)}   # a campus keeps its houses, not the loose boxes round them
@@ -103,7 +104,7 @@ def close(green,m,q,o):
         if h.contains(q.representative_point()) and h.area<1.6*q.area+5: del rings[n]; return
     e=shapely.simplify(q.buffer(.45,join_style=2),.1); e=max(getattr(e,'geoms',[e]),key=lambda g:g.area)
     r=np.round((np.array(e.exterior.coords[:-1])-o)*10).astype(int); green.append([green[m][0],[[int(v) for v in np.diff(r,axis=0,prepend=0).ravel()]]])
-roofed=Path('cities/barcelona/roofs.json'); measured=json.loads(roofed.read_text())
+roofed=CITY/'roofs.json'; measured=json.loads(roofed.read_text()) if roofed.exists() else {}
 def posts(rows,o,s):
     for r in rows:
         if len(r)>3 and r[3] and r[3]!=3:

@@ -20,13 +20,7 @@ about = "the city's own map in the game's frame"
 
 [[step]]
 name = "plan"
-about = "what lies between the Rondas"
-data = true
-run = """
-mkdir -p build
-python tools/world/plan_city.py {ov}/segment.json {ov}/division_area.json build/plan.json
-"""
-outputs = ["build/plan.json"]
+about = "what the city covers, and its squares"
 
 [[step]]
 name = "cut"
@@ -82,9 +76,6 @@ name = "floors"
 [[step]]
 name = "facades"
 about = "house fronts seen from afar"
-data = true
-run = "python tools/world/facades.py {squares} {world}/facades.json"
-outputs = ["{world}/facades.json"]
 
 [[step]]
 name = "port"
@@ -186,6 +177,13 @@ name = "traffic"
 about = "how busy each street is"
 data = true
 run = "python tools/world/build_traffic.py {counts}"
+
+[[step]]
+name = "water"
+about = "which ponds are fountains or pools, and the jets"
+data = true
+run = "python tools/world/build_water.py {ov}"
+outputs = ["{world}/water.json"]
 
 [[step]]
 name = "life"

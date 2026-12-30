@@ -9,21 +9,14 @@ Writes three lists into the squares of public/world and may be run again. src/st
 What would stand in a lane that cars drive in, or inside a house, is left out.
 Another city (CITY=<city>) has no such inventories: WORK then holds infrastructure.json and land_use.json from tools/fetch/fetch_overture.py, and bollards
 and dog areas are those that OpenStreetMap has. Separators are not mapped there."""
-from repo import ROOT,world
+from repo import own as override,world
 import collections as C,glob,json,math,os,re,sys,urllib.request
 import numpy as np,shapely
 from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString,Point,Polygon
 import frame as G
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; HOME=G.CITY=='barcelona'; WORLD=os.path.join(world(),''); API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
-def table(name):
-    p=os.path.join(WORK,name+'.json')
-    if not os.path.exists(p):
-        get=lambda u:json.load(urllib.request.urlopen(API+u,timeout=90))['result']; i=[r for r in get('package_show?id='+name)['resources'] if r.get('datastore_active')][-1]['id']; r=[]; n=1
-        while len(r)<n: d=get(f'datastore_search?resource_id={i}&limit=32000&offset={len(r)}&sort=_id'); n=d['total']; r+=d['records']
-        json.dump(r,open(p,'w'),ensure_ascii=False)
-    return json.load(open(p))
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),'')
 # the city's model codes, by the shape that stands for them
 BOLLARD=[('Barcelona 92',r'BCN92|HA$|B\?'),('stainless steel',r'INOX|P592|P609M|RBC|H55'),('Passeig de Gràcia',r'PG|OR|VO|BVI'),('Via Júlia',r'VJ|BS|FT|HO'),('ball',r'BH|BF'),('stone',''),('Barcelona, large',r'BCN$|VA$')]
 SEPARATOR=[('baguette',r'BCN2|BCN4|BCN6|BCN3|BCN5|SC'),('skate',r'Bcn7|Zipper'),('disc',r'BCN1'),('drop',r'BCN-8')]
@@ -39,10 +32,6 @@ def mapped():
         elif g.geom_type=='LineString': n=max(1,round(g.length/1.5)); P+=[(*g.interpolate(i/n,normalized=True).coords[0],k) for i in range(n+1)]
     P.sort(); near=cKDTree([p[:2] for p in P]).query_pairs(.6); drop={b for a,b in near}
     return [p for i,p in enumerate(P) if i not in drop],[G.geom(r) for r in read('land_use') if r.get('class')=='dog_park']
-def kind(rows,code,plain):
-    for i,(_,r) in reversed(list(enumerate(rows))):
-        if r and re.match(r,code): return i
-    return plain
 stat=C.Counter()
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
 run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
@@ -61,10 +50,6 @@ def clear(xy,room):
     """Which of these points stand neither in a lane, `room` metres to its middle, nor in a house."""
     p=shapely.points(xy); bad=np.zeros(len(p),bool); lane=LT.query(p,predicate='dwithin',distance=room)[0]; bad[lane]=True; stat['in a lane']+=len(set(lane))
     inside=HT.query(p,predicate='within')[0]; stat['in a house']+=len(set(inside)-set(lane)); bad[inside]=True; return ~bad
-def spots(name):
-    r=[q for q in table(name) if (q.get('data_baixa') or '9999')[:4]=='9999' and q['x_etrs89']]; xy=G.loc([(float(q['x_etrs89']),float(q['y_etrs89'])) for q in r])
-    _,one=np.unique(np.round(xy/.3),axis=0,return_index=True); stat[name+', twice at one spot']+=len(r)-len(one); one=np.sort(one)
-    return [r[i]['codi'] or '' for i in one],xy[one]
 out=C.defaultdict(list); TILE=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'
 def lay(name,rows):
     """Rows of (tile, kind, whole numbers); the first two numbers are places and counted from the row before."""
@@ -75,27 +60,27 @@ def lay(name,rows):
         for x,z,*more in l: r+=[x-a,z-b,*more]; a,b=x,z
         out[k,name].append(r)
 def place(x,z): k=TILE(x,z); i,j=map(int,k.split('_')); return k,round((x-i*400)*10),round((z-j*400)*10)
-if HOME: code,xy=spots('infraestructures-inventari-pilones'); like=[kind(BOLLARD,c,5) for c in code]
-else: B,DOGS=mapped(); xy=np.array([p[:2] for p in B]); like=[p[2] for p in B]
+city=override(G.CITY,'street_posts')
+if city: (xy,like),(sxy,shapes),DOGS=city.records(WORK,stat)
+else: B,DOGS=mapped(); xy=np.array([p[:2] for p in B]); like=[p[2] for p in B]; sxy,shapes=np.zeros((0,2)),[]
 ok=clear(xy,1.15); rows=[]
 for n,(x,z),good in zip(like,xy,ok):
     k,a,b=place(x,z)
     if not good or k not in W: stat['bollards left out']+=1; continue
     rows.append((k,n,a,b)); stat['bollard: '+BOLLARD[n][0]]+=1
 lay('posts',rows)
-code,xy=spots('infraestructures-inventari-separa-carrils-bici') if HOME else ([],np.zeros((0,2))); rows=[]
-if HOME: ok=clear(xy,.95); T=cKDTree(xy); D,I=T.query(xy,k=5,distance_upper_bound=14)
+xy=sxy; rows=[]
+if len(xy): ok=clear(xy,.95); T=cKDTree(xy); D,I=T.query(xy,k=5,distance_upper_bound=14)
 else: ok=[]
-for n,(c,(x,z),good) in enumerate(zip(code,xy,ok)):
+for n,((x,z),good) in enumerate(zip(xy,ok)):
     k,a,b=place(x,z)
     if not good or k not in W: stat['separators left out']+=1; continue
     near=[xy[i] for d,i in zip(D[n],I[n]) if d<14]
     if len(near)<2: stat['separators on their own']+=1; continue
-    q=np.array(near)-np.mean(near,0); d=np.linalg.svd(q)[2][0]; s=kind(SEPARATOR,c,0)
+    q=np.array(near)-np.mean(near,0); d=np.linalg.svd(q)[2][0]; s=shapes[n]
     rows.append((k,s,a,b,round(math.atan2(d[0],d[1])%math.pi*100))); stat['separator: '+SEPARATOR[s][0]]+=1
 lay('seps',rows)
 big=lambda g:max(getattr(g,'geoms',[g]),key=lambda p:p.area)
-if HOME: DOGS=[shapely.transform(big(shapely.from_wkt(r['geom'])),G.loc) for r in table('arees-esbarjo-gossos-bcn')]
 for p in DOGS:
     p=big(p).buffer(0)
     p=big(p).simplify(.4); c=p.representative_point(); k=TILE(c.x,c.y)

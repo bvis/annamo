@@ -2,7 +2,7 @@
 # The steps and their order are in tools/rebuild.toml. Run it from a clean branch: they write into cities/roma/
 # (with --build NEW_DIRECTORY, into a copy there). About an hour on four cores.
 # `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
-data = ["tours", "furniture", "stops", "traffic"]
+data = ["tours", "furniture", "stops", "traffic", "water"]
 
 [vars]
 work = "data/raw/roma"                  # downloads, and what is built on the way
@@ -94,9 +94,8 @@ node tools/transit/bus_names.mjs {work}/ovw/stops.json --write
 """
 
 [step.life]
-about = "fountains, pitches, the courier's ways, the city limit"
+about = "pitches, the courier's ways, the city limit"
 run = """
-python cities/roma/tools/fountains.py {ov}
 python tools/world/pitches.py {work}/pitches
 node tools/world/courier.mjs --write
 python tools/world/horizon.py edge

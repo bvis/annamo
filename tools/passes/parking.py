@@ -2,7 +2,7 @@
 TRAMS.json is the city's list of regulated bays (Open Data BCN, trams-aparcament-superficie, CC BY 4.0); it is fetched through the portal's data API if the file is missing.
 A car stays if it stands in one of those bays, up to the number of places the city gives, and OpenStreetMap does not forbid parking on that side of the street.
 Loading bays keep a few vans. Motorbikes stand only in motorcycle parking mapped in OpenStreetMap. Works on the finished squares in public/world, and may be run again."""
-from repo import ROOT
+from repo import ROOT,known
 import collections as C,glob,json,math,os,sys,urllib.request
 import numpy as np,osmium,shapely
 from scipy.spatial import cKDTree
@@ -15,7 +15,7 @@ if not os.path.exists(FILE):
     r=[]; n=1
     while len(r)<n: d=json.load(urllib.request.urlopen(API+str(len(r)),timeout=60))['result']; n=d['total']; r+=d['records']
     json.dump(r,open(FILE,'w'))
-SURE=(-48,55,19)   # this stretch of Sepúlveda was set by hand after photographs (cities/barcelona/tools/sepulveda_street.py)
+SURE=known('by_hand',(0,0,0))   # this stretch of Sepúlveda was set by hand after photographs (cities/barcelona/tools/sepulveda_street.py)
 rnd=lambda *a:(math.sin(sum(v*k for v,k in zip(a,(12.9898,78.233,37.719))))*43758.5453)%1
 # the city's bays, each stretch once
 bays=[]; seen=set()

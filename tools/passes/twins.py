@@ -11,7 +11,7 @@ A volume of the same tile goes if it is hidden in others that are at least as ta
 Then the walls: where two walls that face the same way still lie within a hand's breadth of each other, the lower one gives way.
 restand.py measures walls anew and may bring some of these back, so this comes last. Running it twice changes nothing.
 """
-import collections,glob,json,math,re,sys
+import collections,glob,json,math,os,re,sys
 from pathlib import Path
 import numpy as np,shapely
 from shapely.geometry import Polygon
@@ -25,7 +25,8 @@ def poly(R,k):
     return shapely.make_valid(Polygon(R[0],R[1:])) if R else Polygon()
 U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=np.array([poly(u[6],k) for k,_,u in U],object); area=shapely.area(P)
 places,uses,ages=(json.loads((W/f'{n}.json').read_text()) for n in('places','uses','ages'))
-DRAWN={int(n) for f in ['cities/barcelona/halls.js',*glob.glob('src/landmarks/*.js'),*glob.glob('cities/barcelona/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
+CITY=Path('cities')/(os.environ.get('CITY') or 'barcelona')   # houses that its drawings and halls name stay
+DRAWN={int(n) for f in [*glob.glob('src/landmarks/*.js'),*glob.glob(f'{CITY}/halls.js'),*glob.glob(f'{CITY}/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
 NAMED={(k,h[0]) for k,v in places.items() for h in v[0]+v[2]}
 size=collections.Counter()
 for (k,_,u),a in zip(U,area): size[k,u[2]]+=a

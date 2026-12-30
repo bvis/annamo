@@ -10,6 +10,12 @@ def own(city,name):
     spec=importlib.util.spec_from_file_location(f'{name}_{city}',path); found=importlib.util.module_from_spec(spec); spec.loader.exec_module(found)
     return found
 
+def known(name,otherwise=()):
+    """What is known by hand of the city in CITY, from cities/<city>/known.json, or `otherwise`."""
+    import json,os
+    path=Path(ROOT)/'cities'/(os.environ.get('CITY') or 'barcelona')/'known.json'
+    return json.loads(path.read_text()).get(name,otherwise) if path.exists() else otherwise
+
 def world(city=None):
     """The folder of a city's squares, of `city` or of the one in CITY: Barcelona's is public/world."""
     import os
