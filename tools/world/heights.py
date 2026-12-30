@@ -3,6 +3,7 @@ usage: python heights.py mtm_dir relief.npz plan.json out.npz [land.json]       
 import sys,os,json,glob,math,numpy as np
 import frame as G
 STEP=16
+TOP=float(os.environ.get('TOP') or 530)   # nothing in Barcelona stands higher; inland towns do
 class Ground:
     def __init__(s,f): z=np.load(f); s.h,s.x0,s.z0=z['h'],int(z['x0']),int(z['z0'])
     def __call__(s,x,z):
@@ -19,7 +20,7 @@ if __name__=='__main__':
         for e,n,t in json.load(open(f))['level']:
             try: v=float(t.replace(',','.'))
             except ValueError: continue
-            if -6<v<530: P.append((e,n,v))
+            if -6<v<TOP: P.append((e,n,v))
     P=np.unique(np.array(P),axis=0); xy=G.loc(P[:,:2]); v=P[:,2]
     for k in range(2):   # a bridge, a stair, a slip of the pen: far from what all its neighbours say
         d,i=cKDTree(xy).query(xy,k=min(13,len(xy))); m=np.median(v[i],1); r=np.median(np.abs(v[i]-m[:,None]),1); ok=np.abs(v-m)<np.maximum(2.2,4*r); xy,v=xy[ok],v[ok]
