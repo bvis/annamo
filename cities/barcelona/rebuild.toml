@@ -71,14 +71,14 @@ python tools/world/build_trades.py
 name = "houses"
 about = "missing buildings, places, uses, tours"
 # Barcelona.osm.pbf: download.bbbike.org/osm/bbbike/Barcelona. footprints/: the files of Microsoft's GlobalMLBuildingFootprints over the
-# city. cert*.json (analisi.transparenciacatalunya.cat, j6ii-t3w2) and eq-*.json (facilities, Open Data BCN) go into work too: see
-# build_uses.py.
-needs = ["{work}/Barcelona.osm.pbf", "{work}/footprints"]
+# city. catastro.parquet (the land registry's uses and years, from EUBUCCO), cert*.json (energy certificates) and eq-*.json (facilities) go
+# into work too: build_uses.py says where each comes from.
+needs = ["{work}/Barcelona.osm.pbf", "{work}/footprints", "{work}/catastro.parquet"]
 run = """
 python tools/passes/fill_gaps.py {work}/Barcelona.osm.pbf {work}/footprints/*.csv.gz
 python tools/passes/restand.py
 python tools/world/build_places.py {work}/Barcelona.osm.pbf
-python tools/world/build_uses.py {work}/Barcelona.osm.pbf {work}/cert*.json {work}/eq-*.json
+python tools/world/build_uses.py {work}/Barcelona.osm.pbf {work}/catastro.parquet {work}/cert*.json {work}/eq-*.json
 python tools/passes/small_structures.py {work}/bcn/building.json --write
 python tools/passes/restand.py
 python tools/world/build_tours.py {work}/Barcelona.osm.pbf
@@ -102,8 +102,8 @@ run = "tools/world/rondas/build.sh"
 [[step]]
 name = "street"
 about = "parking and the roadway the pavement swallowed"
-# Before the signs. kerbs/: the kerb lines of the municipal map, see carriageways.py.
-needs = ["{work}/Barcelona.osm.pbf", "{work}/kerbs"]
+# Before the signs. carriageways.py fetches the kerb lines of the municipal map into kerbs/ itself.
+needs = ["{work}/Barcelona.osm.pbf"]
 run = """
 python tools/passes/parking.py {work}/trams.json {work}/Barcelona.osm.pbf --write
 python tools/passes/carriageways.py {work}/kerbs {work}/Barcelona.osm.pbf --write
