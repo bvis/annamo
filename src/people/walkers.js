@@ -102,6 +102,7 @@ class People {
   #adjustPopulation(me) {
     const target = this.#population(me), p = this.P;
     for (let i = 0; i < 3 && p.length < target; i++) this.#join(p.length, me, target);
+    if (p.at(-1)?.mate === true) this.#join(p.length, me, target);
     if (p.length > target) {
       // Retire one household at a time, keeping walking companions linked.
       const last = p.at(-1), lead = last.lead;
