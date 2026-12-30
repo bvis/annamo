@@ -2,6 +2,14 @@
 from pathlib import Path
 ROOT=str(Path(__file__).resolve().parents[2])
 
+def own(city,name):
+    """The city's own way of doing what tools/world/build_<name>.py does: its cities/<city>/tools/<name>.py, or None."""
+    import importlib.util,os
+    path=os.path.join(ROOT,'cities',city,'tools',f'{name}.py')
+    if not os.path.exists(path): return None
+    spec=importlib.util.spec_from_file_location(f'{name}_{city}',path); found=importlib.util.module_from_spec(spec); spec.loader.exec_module(found)
+    return found
+
 def world(city=None):
     """The folder of a city's squares, of `city` or of the one in CITY: Barcelona's is public/world."""
     import os

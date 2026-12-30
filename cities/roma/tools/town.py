@@ -8,7 +8,7 @@ srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overtur
 import pickle,sys,os,json,math,re,collections as C,shutil,numpy as np,shapely
 from shapely.geometry import Polygon,Point,LineString
 HERE=os.path.dirname(os.path.abspath(__file__))
-import frame as G, build_trades as trades
+import frame as G, build_trades as trades, build_uses as uses
 from fronts import survey,fronts
 T=G.TILE; polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def picture(D,W):   # there is no aerial photograph with a clear licence: roofs, streets and lawns in their usual colors, for what is seen from afar
@@ -42,19 +42,19 @@ def places(OV,OUT):
     tree=shapely.STRtree([g for *_,g in units]); front,FT,box=fronts(walls,OUT)
     shops,busy,post=trades.from_places(OV,OUT); trades.write(OUT,shops)
     # public buildings, by their kind and name on the map
-    KIND={'school':0,'kindergarten':0,'hospital':1,'clinic':2,'market':3,'university':4,'college':4,'church':5,'cathedral':5,'chapel':5,'basilica':5,'library':6,'theatre':7,'museum':8,'police':9,'fire_station':10,'government':11,'civic':11,'public':11,'courthouse':11,'train_station':12,'barracks':11,'palace':11,'castle':8,'post_office':18}; USE={'office':14,'hotel':15,'industrial':16,'retail':17}
-    kind={}; use={}; signs={}
+    KIND={'school':0,'kindergarten':0,'hospital':1,'clinic':2,'market':3,'university':4,'college':4,'church':5,'cathedral':5,'chapel':5,'basilica':5,'library':6,'theatre':7,'museum':8,'police':9,'fire_station':10,'government':11,'civic':11,'public':11,'courthouse':11,'train_station':12,'barracks':11,'palace':11,'castle':8,'post_office':18}
+    kind={}; use=uses.from_buildings(OV,units,box); signs={}
     def sign(n,b,w,at,k,own,key=None): L=math.dist(w[:2],w[2:]); signs[key or n.lower()]=[round(at[0],1),round(at[1],1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),k,n,b,own]
     for r in rows('building'):
         c=r.get('class') or ''; 
-        if c not in KIND and c not in USE: continue
+        if c not in KIND: continue
         s=G.geom(r).buffer(0); hit=C.Counter()
         if s.area<60 or not box(s.centroid): continue
         for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
         for b,a in hit.items():
-            if a>.5*size[b] and size[b]>40: (kind if c in KIND else use)[b]=KIND.get(c,USE.get(c))
+            if a>.5*size[b] and size[b]>40: kind[b]=KIND[c]
         n=name(r); main=max((b for b in hit if walls.get(b) and hit[b]>.3*size[b]),key=lambda b:hit[b],default=None)
-        if c in KIND and n and len(n)<=52 and main is not None:
+        if n and len(n)<=52 and main is not None:
             w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])-.25*LineString([w[:2],w[2:]]).distance(s.centroid)); L=math.dist(w[:2],w[2:])
             if L>6: signs[n.lower()]=[round((w[0]+w[2])/2,1),round((w[1]+w[3])/2,1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),KIND[c],n,main,int(main in kind)]
     # a house with a telling name is what the name says, unless its class says so already or something more special
@@ -100,7 +100,7 @@ def places(OV,OUT):
     for n,i,q in post:
         b,w=front[i]
         if (b in kind and kind[b]!=18 or use.get(b,17)!=17) and FT.geometries[i].length>4 and len(n)<=52: sign(n,b,w,(q.x,q.y),18,0,f'{n} {q}')
-    P=C.defaultdict(lambda:[[],[],[],[]]); U=C.defaultdict(list)
+    P=C.defaultdict(lambda:[[],[],[],[]])
     for b,k in sorted(kind.items()): P[where[b]][0].append([b,k])
     for s in signs.values(): P[where[s[6]]][1].append(s)
     # a market stands under one roof: its middle, the way it faces, length, width, how much of that it fills, whether a street is there; as in tools/world/build_places.py
@@ -108,9 +108,9 @@ def places(OV,OUT):
         g=shapely.union_all([g for c,_,g in units if c==b]); m=g.minimum_rotated_rectangle; q=list(m.exterior.coords); e=sorted(((math.dist(q[i],q[i+1]),i) for i in(0,1))); wd,ln=e[0][0],e[1][0]; i=e[1][1]; d=((q[i+1][0]-q[i][0])/ln,(q[i+1][1]-q[i][1])/ln); o=m.centroid
         room=lambda s:min((h.distance(Point(o.x+d[0]*s*(ln/2+3),o.y+d[1]*s*(ln/2+3))) for h in (units[j][2] for j in tree.query(m.buffer(20))) if h.distance(g)>.5),default=20); sg=1 if room(1)>=room(-1) else -1
         P[where[b]][2].append([b,3,round(o.x,1),round(o.y,1),round(d[0]*sg,4),round(d[1]*sg,4),round(ln,1),round(wd,1),round(g.area/m.area,2),int(room(sg)>4)])
-    for b,k in sorted(use.items()): b in kind or U[where[b]].append([b,k])
+    U=uses.by_tile(use,where,kind)
     dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
-    dump('places',P); dump('uses',U); print('public buildings',len(kind),C.Counter(kind.values()),'names',len(signs),'others',len(use))
+    dump('places',P); uses.write(OUT,U); print('public buildings',len(kind),C.Counter(kind.values()),'names',len(signs),'others',len(use))
     if os.path.exists(f'{OV}/special.json'): special(f'{OV}/special.json',OUT)
 # What the city's own map of special buildings calls a footprint, to the kinds of src/buildings/places.js. Farmhouses, villas and palazzi are lived in, and stay houses.
 DOS=str.maketrans('…—Š‚•ø','àùèéò°')   # accents in its names were read with the wrong code page
