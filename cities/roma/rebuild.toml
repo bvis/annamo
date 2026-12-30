@@ -84,6 +84,7 @@ about = "shops, public buildings, tours, sampietrini and trees"
 run = """
 python cities/roma/tools/town.py lists {work}/ov {work}/b cities/roma/public/world
 python cities/roma/tools/dress.py {work}/ov
+python tools/world/build_tours.py {work}/ov
 python tools/passes/build_lamps.py
 """
 

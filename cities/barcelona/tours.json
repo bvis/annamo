@@ -1,0 +1,66 @@
+{
+ "shut": [[2.179279, 41.385219], [2.17947, 41.385165], [2.179662, 41.385705], [2.182607, 41.384058], [2.182858, 41.3835], [2.182535, 41.383941], [2.182738, 41.383842], [2.119151, 41.421392]],
+ "tours": [
+  {"id": "modernisme", "name": "Modernisme Loop", "about": "Gaudí, Domènech i Montaner and their rivals, round the Eixample", "stops": [
+   ["Casa Batlló", 2.164899, 41.391696, "Gaudí’s dragon-backed house, next door to Casa Amatller"],
+   ["La Pedrera", 2.162002, 41.395304, "Stone waves and warrior chimneys"],
+   ["Casa de les Punxes", 2.166205, 41.398301, "Puig i Cadafalch’s castle with six pointed towers"],
+   ["Sagrada Família", 2.174397, 41.403602, "Under construction since 1882"],
+   ["Sant Pau", 2.174399, 41.411602, "A hospital laid out as a garden city"],
+   ["Plaça Monumental", 2.181103, 41.400102, "The bullring with blue and white eggs on top"],
+   ["Arc de Triomf", 2.180597, 41.391104, "The gateway to the 1888 World’s Fair"],
+   ["Palau de la Música", 2.175196, 41.387603, "A concert hall under a stained-glass sun"],
+   ["Casa Batlló again", 2.164899, 41.391696, "Back where the loop began"]
+  ]},
+  {"id": "oldtown", "name": "Old Town to Barceloneta", "about": "Down the Rambla, through the Gothic quarter and out to the beach", "stops": [
+   ["Plaça de Catalunya", 2.170096, 41.387, "Where the old town meets the Eixample"],
+   ["Gran Teatre del Liceu", 2.173758, 41.380323, "The opera house on the Rambla"],
+   ["Columbus Monument", 2.177696, 41.375797, "Pointing out to sea, though not to America"],
+   ["Cathedral of Barcelona", 2.176106, 41.384301, "Thirteen white geese live in the cloister"],
+   ["Mercat de Santa Caterina", 2.178273, 41.385903, "A market under a roof of colored tiles"],
+   ["El Born", 2.183553, 41.385651, "An iron market hall over the ruins of 1714"],
+   ["Santa Maria del Mar", 2.181996, 41.383896, "Built by the dockers of the Ribera"],
+   ["Barceloneta market", 2.188915, 41.380306, "The heart of the fishermen’s quarter"],
+   ["Barceloneta beach", 2.192506, 41.379001, "Time for a swim"]
+  ]},
+  {"id": "montjuic", "name": "Montjuïc Climb", "about": "From Plaça d’Espanya to the castle above the harbor", "stops": [
+   ["Plaça d’Espanya", 2.148905, 41.375099, "Two Venetian towers open the way up"],
+   ["Magic Fountain", 2.151695, 41.371204, "Water and light since 1929"],
+   ["Palau Nacional", 2.153204, 41.368999, "A thousand years of Catalan art"],
+   ["Olympic Stadium", 2.156172, 41.365842, "The 1992 Games opened here with an arrow of fire"],
+   ["Fundació Joan Miró", 2.159811, 41.368308, "White walls, bright colors"],
+   ["Montjuïc Castle", 2.166095, 41.363396, "The whole city at your feet"]
+  ]},
+  {"id": "heights", "name": "Gràcia and the Heights", "about": "Casa Vicens, Park Güell and the best view in town", "stops": [
+   ["Mercat de la Llibertat", 2.153295, 41.399747, "The iron market of Gràcia"],
+   ["Casa Vicens", 2.150696, 41.403499, "Gaudí’s first house"],
+   ["Plaça de Lesseps", 2.150001, 41.406504, "The way up starts here"],
+   ["Park Güell", 2.153102, 41.4132, "A garden suburb that never sold"],
+   ["Bunkers del Carmel", 2.161702, 41.419204, "An old battery with the whole city below"]
+  ]},
+  {"id": "seafront", "name": "Seafront to the Fòrum", "about": "Along the water and back through Poblenou’s towers", "stops": [
+   ["Estació de França", 2.185001, 41.384499, "The grand station of 1929"],
+   ["Barceloneta beach", 2.192506, 41.379001, "Sand since the Olympics, sea since forever"],
+   ["Port Olímpic", 2.198496, 41.387, "Two towers and a copper fish"],
+   ["Rambla del Poblenou", 2.202995, 41.401001, "The quarter’s own Rambla"],
+   ["Diagonal Mar", 2.217002, 41.408997, "Where the Diagonal meets the sea"],
+   ["Fòrum", 2.22025, 41.411642, "A blue triangle and a giant solar panel"]
+  ]},
+  {"id": "collserola", "name": "Collserola Ridge", "about": "Woods, a reservoir and the summit of the hills behind the city", "stops": [
+   ["Vil·la Joana", 2.099854, 41.419732, "The poet Verdaguer spent his last days in this farmhouse"],
+   ["Pantà de Vallvidrera", 2.097559, 41.414484, "A small reservoir hidden among the pines"],
+   ["Vallvidrera", 2.10574, 41.414166, "A hill village where the funicular arrives"],
+   ["Torre de Collserola", 2.114266, 41.417258, "Built for the 1992 Games"],
+   ["Tibidabo", 2.118839, 41.422039, "A church and a funfair on the highest hill"],
+   ["Observatori Fabra", 2.124136, 41.418398, "Watching the sky since 1904"]
+  ]},
+  {"id": "noubarris", "name": "Horta and Nou Barris", "about": "A maze, big parks and the castle that watches the north of the city", "stops": [
+   ["Laberint d’Horta", 2.145741, 41.44021, "A garden maze from the 1790s"],
+   ["Parc Central de Nou Barris", 2.167717, 41.4373, "The big green heart of the district"],
+   ["Can Dragó", 2.182887, 41.436303, "A sports park where the railway yards were"],
+   ["Parc de la Trinitat", 2.195116, 41.449161, "A park inside a highway junction"],
+   ["Casa de l’Aigua", 2.189257, 41.454516, "The old waterworks of the Montcada main"],
+   ["Castell de Torre Baró", 2.1763, 41.451357, "A castle that was never finished"]
+  ]}
+ ]
+}
