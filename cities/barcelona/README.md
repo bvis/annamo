@@ -16,6 +16,10 @@ From the repository root, use the [pinned Python environment](../../tools/README
     python cities/barcelona/tools/rebuild.py core
     python cities/barcelona/tools/rebuild.py core --raw data/raw --check
 
+What the municipal fetchers below do not bring (the OpenStreetMap extract, building outlines, the land registry, energy certificates and facility lists, some 250 MB to keep) comes with one command:
+
+    uv run --project tools python tools/fetch/fetch_barcelona.py data/raw
+
 Once you have the source data, choose a **new directory** for each build. Use a smaller target such as `map` for the base map alone.
 
     python cities/barcelona/tools/rebuild.py core --raw data/raw --build /tmp/barna-core
