@@ -9,7 +9,7 @@
 set -e; P=${PYTHON:-python}; W=$(cd "$1" && pwd); ID=$2; TOWN=$3; BU=$4; CP=$5; R=$W/registry
 export TOP=2000   # inland ground stands higher than anything in Barcelona
 mkdir -p "$R"
-[ -f "cities/barcelona/fixes/cleared-$ID.json" ] && export CLEARED="$PWD/cities/barcelona/fixes/cleared-$ID.json"
+[ -f "cities/barcelona/towns/cleared-$ID.json" ] && export CLEARED="$PWD/cities/barcelona/towns/cleared-$ID.json"
 $P tools/fetch/catastro.py whole $BOX "$R" "$BU" "$CP"
 $P tools/fetch/outlines.py level "$R" "$W/plan.json"
 $P tools/fetch/outlines.py tall $BOX "$R"
@@ -25,7 +25,7 @@ S=$W/stage; rm -rf "$S"; mkdir -p "$S/public/world"; cp -r cities data src packa
 cp -r "$W/world/." "$S/public/world/"; cp public/world/skins.json "$S/public/world/"
 # Places, shops and uses the way every other city gets them, not from Barcelona's own lists
 rm "$S"/cities/barcelona/tools/places.py "$S"/cities/barcelona/tools/trades.py "$S"/cities/barcelona/tools/uses.py
-cp "$S/cities/barcelona/fixes/places-ca.json" "$S/cities/barcelona/places.json"
+cp "$S/cities/barcelona/towns/places-ca.json" "$S/cities/barcelona/places.json"
 ( cd "$S"; export PYTHONPATH="$S/tools/lib:$S/tools/world:$S/tools/passes"
   $P tools/world/faraway.py ready "$W"
   $P tools/passes/restand.py
