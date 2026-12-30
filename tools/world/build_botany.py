@@ -48,6 +48,7 @@ codes = {g:k for k,names in groups.items() for g in names.split()}
 def code(name):
     # Only the stone pine spreads into an umbrella; the other pines that are named are drawn like the Aleppo pine.
     if name[0]=='Pinus' and len(name)>1 and name[1] not in ('pinea','sp.','spp.'): return 'v'
+    if name[:2]==['Brachychiton','rupestris']: return 'B' # the one kind that swells like a bottle
     if name[:2]==['Salix','babylonica']: return 'W' # only the weeping one of the willows hangs
     return codes.get(name[0],'a')
 points,kind = [],[]

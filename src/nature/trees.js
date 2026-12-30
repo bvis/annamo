@@ -44,7 +44,9 @@ function mesh(){
 const STEMS={
   // the stone pine's bole stays thick up to where the limbs leave it
   pine:[[-.045,.31],[.05,.3],[.15,.27],[.4,.235],[1.2,.215],[2.6,.2],[4,.18],[5.2,.15],[5.9,.05]],
-  // the bottle tree: a belly over the ground, then a neck
+  // the kurrajong, the bottle tree of most streets: only a little stouter at the foot
+  kurrajong:[[-.045,.3],[.06,.285],[.3,.26],[.8,.245],[1.4,.23],[2.2,.205],[3.2,.17],[4.4,.12],[6.2,.04]],
+  // the swollen ones, ceiba and Queensland bottle tree: a belly over the ground, then a neck
   bottle:[[-.045,.44],[.06,.43],[.3,.42],[.8,.45],[1.4,.41],[2.2,.29],[3.2,.19],[4.4,.13],[6.2,.04]],
   // the olive: short, stout and twisted
   olive:[[-.045,.38],[.05,.35],[.2,.29],[.45,.23],[.75,.25],[1.1,.2],[1.5,.22],[1.9,.15],[2.6,.03]],

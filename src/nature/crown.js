@@ -66,11 +66,11 @@ export const FORMS = {
     limbs: i => [2.1 + i * .22, ring(1.4 + .6 * noise(i), i * fair, 4.3 + .9 * noise(i, 2))],
     clump: (k, n) => { const R = Math.sqrt((k + .5) / n), a = k * fair, low = k % 3 === 2;
       return [ring(3.5 * R, a, 7.5 - 2.4 * R * R - (low ? 1.4 : 0) + .5 * (noise(k, 1) - .5)), low ? .2 : 1 - .5 * R, R]; } },
-  // the orange tree: a clipped dark ball, hung with fruit
-  orange: { heart: 4.2, lift: .15, size: .76, clumps: .74, full: true, fruit: 130,
-    limbs: i => [2.2 + i * .14, ring(.8 + .3 * noise(i), i * fair, 3.4 + .2 * i)],
-    clump: (k, n) => { const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .7 + .3 * noise(k, 1);
-      return [V(Math.cos(a) * r * 2 * R, 4.3 + y * 1.7 * R, Math.sin(a) * r * 2 * R), y * .5 + .5, R]; } },
+  // the bitter orange of the streets: a clean, slender stem and a dense, upright oval of dark leaves, hung with fruit
+  orange: { heart: 6, lift: .45, size: .82, clumps: 1.1, full: true, fruit: 80,
+    limbs: i => [3.4 + i * .36, ring(.55 + .2 * noise(i), i * fair, 4.6 + i * .5)],
+    clump: (k, n) => { const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .72 + .28 * noise(k, 1);
+      return [V(Math.cos(a) * r * 1.75 * R, 6.2 + y * 2.3 * R, Math.sin(a) * r * 1.75 * R), y * .5 + .5, R]; } },
   // the weeping willow: limbs that arch out, and whips that hang from them nearly to a rider's head
   willow: { heart: 6.2, lift: -2.9, size: 1.55, clumps: 1.1,
     limbs: i => [2.9 + i * .3, ring(1.5 + .5 * noise(i), i * fair, 6.8 + 1.2 * noise(i, 2))],
@@ -173,9 +173,9 @@ export function crown(kind, lobed, hi) {
   // tree's tint leaves them alone, and they take their color through the white corner of the picture.
   for (let j = 0; j < (form?.fruit ?? 0) * (hi ? 1 : .5); j++) {
     const e = ends[(j * 7) % ends.length], a = j * fair, y = .9 - 1.8 * noise(j, 11), r = Math.sqrt(1 - y * y), out = .35 + .4 * noise(j, 14);
-    const at = e.at.clone().sub(heart).normalize().multiplyScalar(.5).add(e.at).add(V(Math.cos(a) * r * out, y * out, Math.sin(a) * r * out));
-    // about ten centimetres across in the street: an orange, and a little more so that it still shows from the saddle
-    const R = (hi ? .08 : .12) * (.85 + .3 * noise(j, 12)), ripe = .7 + .3 * noise(j, 13), bend = [follow(e), e.limb.beat, 1, e.beat];
+    const at = e.at.clone().sub(heart).normalize().multiplyScalar(.6).add(e.at).add(V(Math.cos(a) * r * out, y * out, Math.sin(a) * r * out));
+    // seven or eight centimetres across in the street, as an orange is; larger far off, where there are half as many
+    const R = (hi ? .068 : .1) * (.85 + .3 * noise(j, 12)), ripe = .7 + .3 * noise(j, 13), bend = [follow(e), e.limb.beat, 1, e.beat];
     const first = g.n;
     for (const d of BALL[0]) g.add(at.clone().addScaledVector(d, R), d, .993, .014, [ripe * (.8 + .2 * d.y), ripe * (.25 + .09 * d.y), .006], [at.x, at.y, at.z, -1], bend);
     for (const [p, q, s] of BALL[1]) g.tri(first + p, first + q, first + s);
@@ -185,7 +185,7 @@ export function crown(kind, lobed, hi) {
 /** From afar: a few large cards, each a mass of twigs. */
 export function farCrown(kind, lobed) {
   const g = sheet(), form = FORMS[kind], n = form ? 19 : 17, out = OUTLINE[kind], left = lobed ? 0 : .5, q = new THREE.Quaternion(), turn = new THREE.Euler();
-  const heart = form ? V(0, form.heart, 0) : HEART, wide = { umbrella: 1.7, aleppo: 1.5, column: 1.05, cone: 1.55, olive: 1.5, bottle: 1.7, ginkgo: 1.4, orange: 1.25, willow: 1.8, pepper: 1.6, magnolia: 1.55 }[kind] ?? 1.62;
+  const heart = form ? V(0, form.heart, 0) : HEART, wide = { umbrella: 1.7, aleppo: 1.5, column: 1.05, cone: 1.55, olive: 1.5, bottle: 1.7, ginkgo: 1.4, orange: 1.2, willow: 1.8, pepper: 1.6, magnolia: 1.55 }[kind] ?? 1.62;
   for (let k = 0; k < n; k++) {
     const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * fair, R = .5 + .32 * noise(k, 1), [at, up] = form ? form.clump(k, n) : [V(Math.cos(a) * r * 2.7 * R, 7 + y * 2.75 * R, Math.sin(a) * r * 2.7 * R), y * .5 + .5];
     q.setFromEuler(form?.lift < -1 ? turn.set(0, noise(k, 3) * 6, 0) : turn.set(noise(k, 2) * 6, noise(k, 3) * 6, noise(k, 4) * 6)); const s = wide * (.85 + .4 * noise(k, 5)), shade = .5 + .3 * up + .24 * R, b = g.n;
