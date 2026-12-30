@@ -18,7 +18,7 @@ export function guests([x, , z, yaw, , g = 0], ox, oz, hour, rain = 0, activity 
   const r = hash((ox + x) * 10, (oz + z) * 10, 7), n = r < .16 ? 1 : r < .68 ? 2 : 3, first = r * 97 % 3 | 0, out = [];
   for (let i = 0; i < n; i++) {
     const a = (first + i) % 3 * 2.1 - yaw, seed = (r * 13.7 + i * .37 + k) % 1;
-    out.push({ x: ox + x + CHAIR * Math.cos(a), z: oz + z + CHAIR * Math.sin(a), yaw: Math.PI / 2 - a, seed, talks: n > 1 && seed < .72, turn: i / n });
+    out.push({ x: ox + x + CHAIR * Math.cos(a), z: oz + z + CHAIR * Math.sin(a), yaw: Math.PI / 2 - a, seed, talks: n > 1 && seed < .72, turn: i / n, party: n, tableSeed: r });
   }
   return out;
 }

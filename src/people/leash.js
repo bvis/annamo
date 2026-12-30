@@ -28,7 +28,9 @@ export class Walked extends Dog {
       if (this.shift > 0) this.shift -= dt; else if (!free(...put(this.side)) && free(...put(-this.side))) { this.side *= -1; this.shift = 3; } [x, z] = put(this.side); near = Math.hypot(x - this.x, z - this.z);
     }
     const v = near < .04 ? 0 : Math.min(3.4, near * 2.6), k = near || 1; this.pull ??= [0, 0]; const s = 1 - Math.exp(-dt * 7); this.pull[0] += ((x - this.x) / k * v - this.pull[0]) * s; this.pull[1] += ((z - this.z) / k * v - this.pull[1]) * s;
-    this.move(...this.pull, dt, .62 * this.size + .22 * this.v);
+    const [vx, vz] = this.pull;
+    if (free(this.x + vx * dt, this.z + vz * dt) || !free(this.x, this.z)) this.move(vx, vz, dt, .62 * this.size + .22 * this.v);
+    else { this.pull[0] = this.pull[1] = 0; this.move(0, 0, dt, .62 * this.size); }
     const a = this.x - o.x, b = this.z - o.z, d = Math.hypot(a, b); if (d > LEASH) { this.x = o.x + a / d * LEASH; this.z = o.z + b / d * LEASH; } else if (d < .34 && d > 0) { this.x = o.x + a / d * .34; this.z = o.z + b / d * .34; }
     const down = this.spot && near < .2 ? 1 : 0; this.sniff += (down - this.sniff) * Math.min(1, dt * 4); this.wag += ((down ? .75 : .32) - this.wag) * Math.min(1, dt * 2);
   }
