@@ -16,6 +16,10 @@ From the repository root, use the [pinned Python environment](../../tools/README
     python cities/barcelona/tools/rebuild.py core
     python cities/barcelona/tools/rebuild.py core --raw data/raw --check
 
+What the municipal fetchers below do not bring (the OpenStreetMap extract, building outlines, the land registry, energy certificates and facility lists, some 250 MB to keep) comes with one command:
+
+    uv run --project tools python tools/fetch/fetch_barcelona.py data/raw
+
 Once you have the source data, choose a **new directory** for each build. Use a smaller target such as `map` for the base map alone.
 
     python cities/barcelona/tools/rebuild.py core --raw data/raw --build /tmp/barna-core
@@ -168,7 +172,7 @@ Timetables are a snapshot. `tools/transit/freeze_timetable.py` keeps one typical
 
 `src/buildings/shops.js` matches nearby street-level premises to individual façade bays. Photographed shopfronts take priority. Names come from the [2024 census of ground-floor premises](https://opendata-ajuntament.barcelona.cat/data/en/dataset/cens-locals-planta-baixa-act-economica) by Ajuntament de Barcelona, Open Data BCN ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The build script filters for street access, sorts the 78 activities into 26 kinds of business and projects coordinates into the game. `src/buildings/trades.js` gives each kind its own shopfront, sign colors and room; premises to let have papered windows. Locations are approximate and businesses may have changed. Unmatched displays have no business names and do not suggest a trade. Posters and prices are invented.
 
-The rounded street structure on Comte d’Urgell uses its mapped footprint and an estimated low roof based on the municipal orthophoto. Check it with `python tools/checks/check_view.py urgell.png --at 55 250 -1.57 --hour 14` against `npm run preview`.
+The rounded street structure on Comte d’Urgell uses its mapped footprint and an estimated low roof based on the municipal orthophoto. Check it with `node tools/checks/check_view.mjs urgell.png --at 55 250 -1.57 --hour 14` against `npm run preview`.
 
 Time stays fixed while riding. Press **N** or tap the moon or sun beside Pause to switch between day and night. The initial presets are 16:48 and 22:00. Adjust either with the time slider in Pause. The game remembers both settings. Lights fade in from about 20:13 to 21:04, with sunset at 20:45.
 

@@ -25,5 +25,5 @@ for area,street,x,z,yaw,sheet in json.loads((tools/'views.json').read_text()):
             raise ValueError(f'No orthophoto for {street}')
         photo.write_bytes(data)
     if '--photos-only' not in sys.argv:
-        subprocess.run([sys.executable,str(tools/'check_view.py'),str(out/f'{sheet}.png'),
+        subprocess.run(['node',str(tools/'check_view.mjs'),str(out/f'{sheet}.png'),
                         '--benchmark','--at',str(x),str(z),str(yaw),*sys.argv[2:]],check=True)

@@ -12,6 +12,7 @@ on:
       - 'cities/barcelona/drawings/**'
       - 'src/landmarks/**'
       - 'cities/*/tools/**'
+      - 'cities/*/rebuild.toml'
       - 'ruff.toml'
       - '.github/workflows/tools.yml'
   pull_request:
