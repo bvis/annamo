@@ -53,6 +53,7 @@ const frame=(along,hinge)=>{ const y=along.clone().normalize(), x=hinge.clone().
 const SOLES=[-1,1].map(side=>{ const z=V(side*.4,.4,-.82).normalize().negate(), x=V(0,1,0).cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,z.clone().cross(x),z)); });
 /** A palm flat on the wall in front, fingers up. At rest the arms hang out to the sides and the palms look down and in. */
 const PALMS=[-1,1].map(side=>frame(V(side*.2,.98,0),V(0,0,-1)).multiply(frame(V(side*.71,-.63,-.4),V(-side*.5,-.85,0)).invert()));
+const MANTLE=.6;
 const STRAIGHT=new THREE.Quaternion(), POINTED=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-.45), ANKLE=.85;
 export class Swinger {
   /** crowd: the people and how they move, see crowd.js. look: who swings, if not Aranya in the suit above. */
@@ -63,7 +64,7 @@ export class Swinger {
     this.mesh=new THREE.SkinnedMesh(...look ? [look.geometry(person),look.material(crowd.map)] : [person.lods[0],suit()]); this.mesh.castShadow=this.mesh.receiveShadow=true; this.mesh.frustumCulled=false; this.body.add(this.mesh);
     this.mesh.bind(new THREE.Skeleton(this.bones,this.gait.joints.map(j=>new THREE.Matrix4().makeTranslation(-j.x,-j.y,-j.z))),new THREE.Matrix4());
     this.bands=[0,1].map(()=>new Band(this.root,12,'#f3efe2',.014)); this.loose=[0,1].map(()=>new Band(this.root,12,'#f3efe2',.014)); this.fallen=[]; this.was=[];
-    this.turn=new THREE.Quaternion(); this.air=0; this.hang=0; this.climb=0; this.reach=0; this.phase=0; this.crouch=0; this.sink=0; this.last=null;
+    this.turn=new THREE.Quaternion(); this.air=0; this.hang=0; this.climb=0; this.reach=0; this.phase=0; this.mantle=0; this.time=0; this.crouch=0; this.sink=0; this.last=null;
   }
   rest() { this.last=null; this.was=[]; this.fallen=[]; }
   /** Bends an arm or a leg so that its end comes to `end`, both in the body's own space. Bones only ever turn: every place follows from
@@ -110,7 +111,20 @@ export class Swinger {
     const back=this.turn.clone().invert(), local=p=>p.sub(this.g.position).applyQuaternion(back), {places}=gait, base=1-this.climb;
     const thrust=clamp(s.thrust/.3)*this.air;
     const tuck=clamp(.5+vy/12), kick=clamp(vy/9,-1), fall=clamp(-vy/18);
+    // Over the top of a wall: it was there a moment ago and the body goes on into where it was.
+    if(this.was.wall && !wall && !s.ground && vx*this.was.wall[0]+vz*this.was.wall[1]<0) this.mantle=MANTLE;
+    this.was.wall=s.wall; this.mantle=Math.max(0,this.mantle-dt); this.time+=dt;
+    const over=Math.sin(Math.PI*this.mantle/MANTLE);
     const crawl=this.climb*(1-this.sprint), step=lerp(.13,.22,clamp(pace/3)), way=V(vx,vy,vz).applyQuaternion(back); way.z=0; way.normalize(); if(crawl>.01) this.phase+=Math.min(pace,3.5)*dt/(4*step); // two steps of 2 × step each
+    // On a wall the weight goes from one side to the other with every hold, and the eyes go where the body is going.
+    const at=places.map(p=>p.clone()), moving=clamp(pace/.6);
+    if(crawl>.01) {
+      const sway=Math.sin(this.phase*2*Math.PI)*.055*moving, rise=(Math.abs(Math.cos(this.phase*2*Math.PI))-.6)*.05*moving+Math.sin(this.time*1.9)*.008*(1-moving);
+      for(const p of places) { p.x+=sway*crawl; p.y+=rise*crawl; }
+      const look=new THREE.Quaternion().setFromEuler(new THREE.Euler((.2+way.y*.45*moving)*crawl,(-way.x*.7*moving+Math.sin(this.time*.55)*.8*(1-moving))*crawl,0,'YXZ'));
+      gait.turns[5].premultiply(look); gait.turns[4].premultiply(new THREE.Quaternion().slerp(look,.5));
+      places[5].copy(gait.joints[5]).sub(gait.joints[4]).applyQuaternion(gait.turns[4]).add(places[4]);
+    }
     [-1,1].forEach((side,i)=>{
       const shoulder=places[ARM[i]].clone(), hip=places[LEG[i]].clone();
       // In the air: arms out, and closer to the body the faster it drops; legs drawn up when rising.
@@ -126,8 +140,13 @@ export class Swinger {
       if(crawl>.01) {
         const wave=q=>{ q-=Math.floor(q); return q<.5 ? [1-4*q,0] : [-Math.cos((q-.5)*2*Math.PI),Math.sin((q-.5)*2*Math.PI)]; };
         const [h,a]=wave(this.phase+(i ? .5 : 0)), [f,b]=wave(this.phase+(i ? 0 : .5));
-        this.limb(ARM[i],shoulder.clone().add(V(side*.12+way.x*step*h,.27+way.y*step*h,-.37+a*.09)),V(side*.7,-.8,.45),crawl,PALMS[i]);
-        this.limb(LEG[i],hip.clone().add(V(side*.13+way.x*step*f,-.56+way.y*step*f,-.2+b*.08)),V(side*.8,.25,.3),crawl,SOLES[i]);
+        this.limb(ARM[i],at[ARM[i]].clone().add(V(side*.12+way.x*step*h,.27+way.y*step*h,-.37+a*.09)),V(side*.7,-.8,.45),crawl,PALMS[i]);
+        this.limb(LEG[i],at[LEG[i]].clone().add(V(side*.13+way.x*step*f,-.56+way.y*step*f,-.2+b*.08)),V(side*.8,.25,.3),crawl,SOLES[i]);
+      }
+      // Topping out: both hands press down by the hips and one knee comes over the edge.
+      if(over>.01) {
+        this.limb(ARM[i],shoulder.clone().add(V(side*.2,-.47,-.2)),V(side*.8,.2,.7),over);
+        this.limb(LEG[i],hip.clone().add(i ? V(side*.18,-.5,-.34) : V(side*.1,-.8,.12)),V(side*(i ? .5 : .1),.3,-1),over*.8);
       }
     });
     const m=leaning(gait,this.body.matrix); if(this.crouch>.02 && !up) { // the hips sink, the feet stay as they are

@@ -7,6 +7,9 @@ import {bend,UMBRELLA_ARM as ARM} from '../people/poses.js';
    mixed by speed, and the stride grows with the mix, which keeps the feet from sliding. */
 const PARENT=[-1,0,1,2,3,4,3,6,7,8,0,10,11,12,3,14,15,16,0,18,19,20];
 const NAMES=['idle','walk','run','sprint'];
+const X=new Vector3(1,0,0), Z=new Vector3(0,0,1);
+/** The spine, neck, head and both arms: everything above the hips. */
+const UPPER=[1,2,3,4,5,6,7,8,9,14,15,16,17];
 /** Knees up, both feet off the ground: the moment of the run held during a hop. */
 const FLIGHT=.17;
 /** Where one foot passes the other. A walk starts from here. */
@@ -42,10 +45,11 @@ export class Gait {
   reset() {
     this.phase=PASSING; this.time=0; this.weights=[1,0,0,0];
     this.air=0; this.lean=0; this.tip=0; this.raised=0; this.pace=0; this.turning=0;
+    this.rising=0; this.falling=0; this.sink=0; this.crouch=0; this.drive=0;
     this.sum=new Float32Array(22*4); this.hip=new Vector3();
   }
-  /** v: speed, forwards or back; rate: how fast the body turns to the right, in radians a second. */
-  step(dt,{v=0,rate=0,air=false,umbrella=false}) {
+  /** v: speed, forwards or back; rate: how fast the body turns to the right, in radians a second; vy: how fast it goes up. */
+  step(dt,{v=0,rate=0,air=false,vy=0,umbrella=false}) {
     if(dt<=0) return;
     const follow=k=>1-Math.exp(-dt*k), speed=Math.abs(v), before=this.pace;
     this.time+=dt;
@@ -59,6 +63,12 @@ export class Gait {
     for(let i=0;i<4;i++) this.weights[i]+=(wanted[i]-this.weights[i])*follow(11);
     if(speed<.05 && 1-this.weights[0]<.01) this.weights=[1,0,0,0];
     this.air+=((air?1:0)-this.air)*follow(air?14:11);
+    // A jump goes up with a knee and both arms leading, draws the legs up at the top, reaches for the ground and gives on landing.
+    if(air) { this.rising=vy; this.falling=Math.max(0,-vy); }
+    else { if(this.falling>0) this.sink=clamp(this.falling/4.5,0,1); this.falling=0; }
+    this.sink*=1-follow(7);
+    this.crouch+=(this.sink-this.crouch)*follow(20);
+    this.drive+=(ease(2.4,5,v)*(air?.5:1)-this.drive)*follow(6);
     if(!air) {
       const stride=this.weights.reduce((sum,w,i)=>sum+w*this.strides[i],0);
       this.phase+=v*dt/Math.max(.55,stride)+Math.abs(rate)*this.turning*dt*.34;
@@ -92,12 +102,44 @@ export class Gait {
     this.add(list[0],this.time/list[0].time,idle*(1-step)*(1-air));
     rest.forEach((w,i)=>this.add(list[i+1],this.phase,(w+(i===0?idle*step:0))*(1-air)));
     this.add(list[2],FLIGHT,air);
-    for(let j=0;j<22;j++) {
-      turns[j].fromArray(this.sum,j*4).normalize();
-      if(j) places[j].copy(offsets[j]).applyQuaternion(turns[PARENT[j]]).add(places[PARENT[j]]);
-      else places[0].copy(this.hip);
-    }
+    for(let j=0;j<22;j++) turns[j].fromArray(this.sum,j*4).normalize();
+    // Running, the back leans into it.
+    if(this.drive>.01) for(const j of UPPER) this.bend(j,-.12*this.drive*(j===4 || j===5 ? .3 : 1));
+    const leap=clamp(this.air,0,1);
+    if(leap>.01) this.leap(leap);
+    this.spread();
+    if(this.crouch>.01) this.give(this.crouch*(1-leap));
     if(grip && this.raised>.01) this.hold(grip);
+  }
+  /** Turns one bone further about the body's own axis from side to side: up swings a hanging limb ahead. */
+  bend(j,angle,axis=X) { this.turns[j].premultiply(new Quaternion().setFromAxisAngle(axis,angle)); }
+  spread() {
+    const {turns,places,offsets}=this;
+    places[0].copy(this.hip);
+    for(let j=1;j<22;j++) places[j].copy(offsets[j]).applyQuaternion(turns[PARENT[j]]).add(places[PARENT[j]]);
+  }
+  leap(w) {
+    const up=clamp(this.rising/3,0,1), top=clamp(1-Math.abs(this.rising)/2.6,0,1), down=clamp(-this.rising/3,0,1);
+    for(const [leg,lead] of [[10,0],[18,1]]) {
+      const thigh=w*(up*(lead ? .65 : -.3)+top*.45+down*(lead ? .25 : .1)), knee=w*(up*(lead ? .9 : .35)+top*.85+down*.1);
+      this.bend(leg,thigh); this.bend(leg+1,thigh-knee);
+      this.bend(leg+2,thigh-knee*.6); this.bend(leg+3,thigh-knee*.6);
+    }
+    for(const [arm,side,lead] of [[7,-1,1],[15,1,0]]) {
+      const ahead=w*(up*(lead ? 1.25 : .5)+top*.4), out=w*(top*.3+down*.6)*side;
+      for(let j=arm;j<arm+3;j++) { this.bend(j,ahead+(j>arm ? w*up*.5 : 0)); this.bend(j,out,Z); }
+    }
+  }
+  /** Knees and hips give as far as the landing was hard, and the feet stay where they are. */
+  give(c) {
+    if(c<=.01) return;
+    const {places}=this, low=Math.min(places[12].y,places[20].y);
+    for(const leg of [10,18]) { this.bend(leg,c*.85); this.bend(leg+1,-c*.75); }
+    for(const j of UPPER) this.bend(j,-c*(j===4 || j===5 ? .15 : .45));
+    for(const arm of [7,15]) for(let j=arm;j<arm+3;j++) this.bend(j,c*.7);
+    this.spread();
+    this.hip.y+=low-Math.min(places[12].y,places[20].y);
+    this.spread();
   }
   /** The right hand goes up to the umbrella. */
   hold(grip) {

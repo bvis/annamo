@@ -19,7 +19,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
       if (flight.running) onboard.hide();
       return;
     }
-    if (me.roof || !riding() || me.travel === 'drone') return; // Space takes the drone up
+    if (me.roof || !riding() || me.spill || me.travel === 'drone') return; // Space takes the drone up
     if (me.travel === 'lizard') return lizard.roar(); // too heavy to hop
     if (onboard.aboard) {
       onboard.sit();

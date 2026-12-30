@@ -76,6 +76,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   }
   /** Puts eye `e` and what it looks at `l` where view `m` has them now. */
   function place(m, e, l) {
+    if (m === 0 && me.spill) m = 1; // thrown off: seen from outside until up again
     if (me.travel === 'aranya' && trip.mode !== 'cover' && trip.mode !== 'fly') return aranya.place(m, me, look, e, l, back());
     if (me.travel === 'drone') return drone.eye(m, look, e, l, back());
     if (me.travel === 'lizard') return lizard.place(m, me, look, e, l, back());
