@@ -85,7 +85,6 @@ class Surroundings {
   /** What is heard once in a while. */
   sometimes(t, at, me, day, quiet) {
     const { s, shower } = this;
-    if (at.tables > .1 && shower < .5) this.every('clink', 1, 5, t, () => calls.clink(s));
     if (!quiet) this.every('siren', 90, 240, t, () => calls.siren(s));
     if (day > .1) this.every('bells', 100, 220, t, () => calls.churchBells(s, at.bells(me)));
   }

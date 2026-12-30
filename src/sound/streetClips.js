@@ -15,7 +15,6 @@ export const undead = {
   groan: Array.from({length: 4}, (_,i) => 'fx-zombie-' + (i+1)),
   growl: Array.from({length: 4}, (_,i) => 'fx-zombie-' + (i+5)),
 };
-const terraceSounds = ['cups', 'chairs'];
 
 export function surroundings(at, hour, near) {
   const day = hour >= 7 && hour < 22;
@@ -35,10 +34,7 @@ export function surroundings(at, hour, near) {
     if (day) effects.push('shutter', 'skate', 'bell');
   }
   if (near) effects.push('steps');
-  if (at.cafe && hour >= 7) {
-    effects.push(...terraceSounds);
-    if (near && Math.hypot(near.x - at.cafe.x, near.z - at.cafe.z) < 6) topic = 'terrace';
-  }
+  if (at.cafe && hour >= 7 && near && Math.hypot(near.x - at.cafe.x, near.z - at.cafe.z) < 6) topic = 'terrace';
   return { effects, topic };
 }
 
@@ -188,8 +184,7 @@ export function streetClips(ctx, bus) {
       previous = options[Math.floor(Math.random() * options.length)];
       const a = Math.random() * Math.PI * 2;
       // A bark and the cooing come from a dog and a flock in view, if there are any.
-      const point = previous === 'steps' ? near : previous === 'dog' && at.dog ? at.dog : previous === 'pigeons' && at.flock ? at.flock : terraceSounds.includes(previous) ? at.cafe :
-        { x: me.x + 7 * Math.cos(a), z: me.z + 7 * Math.sin(a) };
+      const point = previous === 'steps' ? near : previous === 'dog' && at.dog ? at.dog : previous === 'pigeons' && at.flock ? at.flock : { x: me.x + 7 * Math.cos(a), z: me.z + 7 * Math.sin(a) };
       play('fx', 'fx-' + previous, point, .32);
     }
   };

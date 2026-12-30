@@ -9,9 +9,7 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 | `fx-blackbird.mp3` | [Blackbird (isolated)](https://freesound.org/people/richwise/sounds/811988/) | richwise | CC0 |
 | `fx-boules.mp3` | [250710_20h42 Espéraza Terrain de pétanque de la gare - Grasshoppers- MKE600](https://freesound.org/people/Sadiquecat/sounds/816268/) | Sadiquecat | CC0 |
 | `fx-brake.mp3` | [bus_arrive_braking1](https://freesound.org/people/limiik/sounds/769568/) | limiik | CC0 |
-| `fx-chairs.mp3` | [Chair.wav](https://freesound.org/people/LukeUPF/sounds/233050/) | LukeUPF | CC0 |
 | `fx-cricket.mp3` | [A single cricket at night](https://freesound.org/people/LukaCafuka/sounds/750840/) | LukaCafuka | CC0 |
-| `fx-cups.mp3` | [coffee_serve01.flac](https://freesound.org/people/Aiyumi/sounds/421927/) | Aiyumi | CC0 |
 | `fx-dog.mp3` | [Dogs - Two Small Dogs Barking, Distant](https://freesound.org/people/TheKingOfGeeks360/sounds/846342/) | TheKingOfGeeks360 | CC0 |
 | `fx-gulls.mp3` | [seagull 2 fx.wav](https://freesound.org/people/Snapper4298/sounds/166710/) | Snapper4298 | CC0 |
 | `fx-horn.mp3` | [Car Horn Honk.wav](https://freesound.org/people/DeVern/sounds/349922/) | DeVern | CC0 |
@@ -46,7 +44,9 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 
 ## Loops and single sounds (`public/sfx/`)
 
-Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and leveled; the `-loop` files were crossfaded end to start. `spray-loop` and `scrub-loop` also had their swells evened out. `murmur-loop` is three turns of its recording laid over each other and muffled, so no single voice or laugh stands out. The game fetches a loop only when it is first to be heard.
+Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and leveled; the `-loop` files were crossfaded end to start. `spray-loop` and `scrub-loop` also had their swells evened out. The game fetches a loop only when it is first to be heard.
+
+`murmur-loop`, the talk at café tables, is no Freesound recording: it is the city's own spoken lines (see [ASSETS.md](../ASSETS.md)) laid over each other, without the exclamations, so that it holds only talk. Rome's is in `cities/roma/public/sfx/`.
 
 | File | Recording | Author | License |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `roll-loop.mp3` | [Interior Car Drive Night Shelby Rd East Nashville - 2015 Mazda Cx-5 T5](https://freesound.org/people/tickle_feet_frida/sounds/847763/) | tickle_feet_frida | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
 | `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
-| `murmur-loop.mp3` | [Medium Crowd Walla](https://freesound.org/people/IENBA/sounds/867051/) | IENBA | CC0 |
+| `murmur-loop.mp3` | the city's own spoken lines, mixed (below) | generated speech | see ASSETS.md |
 | `leaves-loop.mp3` | the same recording as `fx-leaves` | Valerie-Vivegnis | CC0 |
 | `leafrain-loop.mp3` | [Tropical Rain - light in a forest with drop hitting the leaves](https://freesound.org/people/nyoz/sounds/615747/) | nyoz | CC0 |
 | `sea-loop.mp3` | [Ambiance_Ocean_Ribeira_Grande_Loop_Stereo_02](https://freesound.org/people/Nox_Sound/sounds/829629/) | Nox_Sound | CC0 |
@@ -66,7 +66,6 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `thunder.mp3` | [thunder.rumble.ogg](https://freesound.org/people/xUMR/sounds/486557/) | xUMR | CC0 |
 | `thunder-close.mp3` | [Thunderclap](https://freesound.org/people/Fission9/sounds/534023/) | Fission9 | CC0 |
 | `cannon.mp3` | [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) | qubodup | CC0 |
-| `clink.mp3` | [GLASS CLINK.wav](https://freesound.org/people/trexlasso/sounds/629997/) | trexlasso | CC0 |
 | `siren-far.mp3` | [Siren Milan.wav](https://freesound.org/people/achats57/sounds/348350/) | achats57 | CC0 |
 | `ambulance.mp3` | [Ambulance Sirene Italy Rome](https://freesound.org/people/Lommacat/sounds/724015/) | Lommacat | CC0 |
 | `church-bells.mp3` | [bells_SMP_distant.flac](https://freesound.org/people/RCA/sounds/14464/) | RCA | CC0 |
