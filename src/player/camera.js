@@ -1,6 +1,6 @@
 import { PEAKS } from '#city/facts';
 import { THREE } from '../shared/util.js';
-import { clamp, lerp } from '../shared/numbers.js';
+import { clamp, lerp, wrap } from '../shared/numbers.js';
 import { H } from '../shared/land.js';
 import { arrival } from './arrival.js';
 import { driverEye } from './player.js';
@@ -12,7 +12,16 @@ const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, pilot, solid, ground, far, controls, drone, arrived }) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const over = { a: new THREE.Vector3(), b: new THREE.Vector3(), to: null, path: null };
-  let roll = 0;
+  let roll = 0, trail = null, surge = 0, last = 0;
+  const trailing = () => ['bike', 'scooter', 'car'].includes(me.travel);
+  /** On wheels the view from behind swings after the vehicle, and drops back as it pulls away. */
+  function chase(dt) {
+    if (!trailing()) { trail = null; surge = 0; return; }
+    const speed = Math.abs(me.v), off = trail === null ? 0 : wrap(me.yaw - trail);
+    trail = me.yaw - clamp(off * Math.exp(-dt * (speed < 1 ? 1.2 : 3.4 + Math.min(1.6, speed * .08))), -.7, .7);
+    surge = lerp(surge, clamp((speed - last) / Math.max(dt, 1e-3) * .09, -.45, .6), 1 - Math.exp(-dt * 3));
+    last = speed;
+  }
   const turned = () => back() ? Math.PI : 0;
 
   function gliding(m, e, l) {
@@ -44,12 +53,14 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
     const foot = me.travel === 'foot' || me.travel === 'glider', car = me.travel === 'car';
     const bob = foot ? Math.sin(me.stride * 4 * Math.PI) * Math.min(.038, Math.abs(me.v) * .012) : 0;
     const slope = (car ? me.carGrade?.pitch : null) ?? me.tilt ?? 0;
-    const pitch = (me.travel === 'bike' ? -.27 : -.12) + slope * .8 + (car ? (me.dive ?? 0) * .6 : 0) - look.y;
+    const pitch = (me.travel === 'bike' ? -.27 : -.12) + slope * .8 + (car || me.travel === 'bike' ? (me.dive ?? 0) * .6 : 0) - look.y;
     eyes(e, l, yaw, foot ? 0 : -.28, me.y + (foot ? 1.64 : 1.57) + bob, pitch);
   }
   function outside(m, e, l, yaw) {
-    const speed = Math.abs(me.v), car = me.travel === 'car', s = Math.sin(yaw), c = Math.cos(yaw);
-    const [behind, high] = m !== 1 ? [13, 10] : car ? [5.3 + Math.min(1.3, speed * .04), 2.3] : [4.2 + Math.min(.6, speed * .025), 2.05];
+    const speed = Math.abs(me.v), car = me.travel === 'car';
+    const heading = trailing() && trail !== null ? yaw + wrap(trail - me.yaw) : yaw, s = Math.sin(heading), c = Math.cos(heading);
+    let [behind, high] = m !== 1 ? [13, 10] : car ? [5.3 + Math.min(1.3, speed * .04), 2.3] : [4.2 + Math.min(.6, speed * .025), 2.05];
+    if (m === 1 && trailing()) behind += surge;
     const h = high + look.y * behind * .7;
     let x = me.x - s * behind, z = me.z + c * behind;
     // In front of a wall rather than behind it.
@@ -59,10 +70,13 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
     const roof = ground.under(me.x, me.z, me.y) || ground.under(x, z, me.y);
     const up = Math.min(roof ? 2.6 : 99, lerp(1.7, Math.max(.4, h), t));
     e.set(x, Math.max(me.y + up, ground.height(x, z, me.y) + .5), z);
-    l.set(me.x + s * 2.8, me.y + (car ? 1.25 : 1.35), me.z - c * 2.8);
+    // Looking partly where the vehicle points, so that its turn shows before the view has come round.
+    const to = lerp(heading, yaw, .35);
+    l.set(me.x + Math.sin(to) * 2.8, me.y + (car ? 1.25 : 1.35), me.z - Math.cos(to) * 2.8);
   }
   /** Puts eye `e` and what it looks at `l` where view `m` has them now. */
   function place(m, e, l) {
+    if (m === 0 && me.spill) m = 1; // thrown off: seen from outside until up again
     if (me.travel === 'aranya' && trip.mode !== 'cover' && trip.mode !== 'fly') return aranya.place(m, me, look, e, l, back());
     if (me.travel === 'drone') return drone.eye(m, look, e, l, back());
     if (me.travel === 'lizard') return lizard.place(m, me, look, e, l, back());
@@ -120,7 +134,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
       const [x, y, z] = aranya.swing.v;
       for (const q of [eye, aim]) { q.x += x * dt; q.y += y * dt; q.z += z * dt; }
     }
-    const haste = me.travel === 'car' ? 8.5 : me.travel === 'aranya' ? 5 : 7;
+    const haste = trailing() ? 12 : me.travel === 'car' ? 8.5 : me.travel === 'aranya' ? 5 : 7;
     eye.lerp(A, 1 - Math.exp(-dt * haste));
     aim.lerp(B, 1 - Math.exp(-dt * 12));
   }
@@ -132,6 +146,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
     held.y = lerp(held.y, trip.view === 2 ? 0 : -.2, w);
   }
   function ride(dt) {
+    chase(dt);
     place(trip.view, A, B);
     follow(dt);
     if (trip.shake > 0) {
@@ -139,7 +154,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
       eye.y += Math.sin(trip.time * 70) * trip.shake * .06;
     }
     cam.fov = lerp(cam.fov, (trip.view ? 58 : 66) + Math.min(11, Math.abs(me.v) * .33), 1 - Math.exp(-dt * 3));
-    const leaning = trip.view === 0 ? me.lean * (me.travel === 'car' ? .45 : .31) : 0;
+    const leaning = trip.view === 0 ? me.lean * (me.travel === 'car' ? .45 : .31) : trip.view === 1 && trailing() ? me.lean * (me.travel === 'car' ? .3 : .12) : 0;
     roll = lerp(roll, leaning, 1 - Math.exp(-dt * 8));
     show();
     cam.rotateZ(-roll);
@@ -155,7 +170,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
       cam.updateProjectionMatrix();
     },
     /** There at once, without following. */
-    snap() { place(trip.view, eye, aim); },
+    snap() { trail = null; surge = 0; last = Math.abs(me.v); place(trip.view, eye, aim); },
     /** From the cover down to the rider. */
     leaveCover() {
       eye.copy(cam.position);

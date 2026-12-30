@@ -3,6 +3,11 @@
 // what is left of the view inside is tinted. The reflection is the street probe that
 // every material samples already, so stronger glass costs nothing extra.
 export const SHINE='.22';
+// Vehicles wear privacy glass: it mirrors less than a building's and lets little
+// of the cabin through, so windows read as dark from the street.
+export const VEHICLE_SHINE='.11';
+// What is left of the pane's own color under the sun.
+export const VEHICLE_TINT='.35';
 // Shop windows by day mirror the street more and show less of the room, which
 // is dim against the daylight outside. After dark the lit shop shows through.
 export const SHOP_SHINE={day:'.17',night:'.085'};

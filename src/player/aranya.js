@@ -28,10 +28,11 @@ export function makeAranya({ tiles, limit, solid, traffic, sound, stands, say })
         }
       }
       quiet -= dt; tiles.aloft(swing.feet > gy + 5);
+      api.landed = 0;
       const events = swing.events.splice(0), pushed = events.some(e => e[0] === 'push');
       for (const [what, how] of events) {
         if (what === 'line') sound.line(how); else if (what === 'drop') sound.line(0); else if (what === 'push') { sound.line(2); shake = Math.max(shake, .06); }
-        else if (what === 'land' && how > 4) { sound.thud(clamp(how / 18, .2, 1)); shake = Math.max(shake, clamp(how / 60, 0, .3)); }
+        else if (what === 'land' && how > 4) { api.landed = how; sound.thud(clamp(how / 18, .2, 1)); shake = Math.max(shake, clamp(how / 60, 0, .3)); }
         else if (what === 'bump') { sound.thud(clamp(how / 14, .2, .9)); shake = Math.max(shake, clamp(how / 60, 0, .25)); }
         else if (what === 'nothing' && !pushed && quiet <= 0 && swing.feet < gy + 6) { quiet = 5; say('Nothing to hold on to here', 'Lines need houses, trees or lampposts close by'); }
       }

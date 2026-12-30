@@ -30,7 +30,7 @@ export class WalkingPlayer {
       // Measured on the ground: whoever pushes against a wall does not walk.
       const covered=Math.hypot(me.x-last.x,me.z-last.z)/dt, turned=wrap(me.yaw-last.yaw);
       const speed=Math.min(covered,Math.abs(me.v)), rain=wet.uRain.value>.46 && !(me.travel==='glider' && (me.roof || me.runUp));
-      gait.step(dt,{v:speed*Math.sign(me.v),rate:turned/dt,air:me.h>.03 && !me.roof,umbrella:rain && speed<2.6});
+      gait.step(dt,{v:speed*Math.sign(me.v),rate:turned/dt,air:me.h>.03 && !me.roof,vy:me.vy,umbrella:rain && speed<2.6});
       last.x=me.x; last.z=me.z; last.yaw=me.yaw;
     }
     gait.pose(this.grip);

@@ -6,6 +6,7 @@ import { cloth } from './patina.js';
 import { LAY } from './facadeSheets.js';
 import { WHITE } from './wall.js';
 import { planRoof } from './roofPlan.js';
+import { shed } from './roofShed.js';
 /* The azoteas: penthouses with their glass doors, stair houses, tables and parasols, pergolas, pots and palms, washing, panels and
    chimneys. roofPlan.js says what goes where; here it is drawn, and stock() of city.js takes the shapes from rooftopKit(). */
 export const ROOF_THINGS = ['r_deck', 'r_door', 'r_canopy', 'r_table', 'r_parasol', 'r_lounger', 'r_pergola', 'r_vine', 'r_bulbs', 'r_line', 'r_panel', 'r_chimney', 'r_cooler', 'r_dish',
@@ -19,7 +20,7 @@ export function rooftop(site, house) {
   const plan = planRoof({ rings, walls: u.walls, setback, seed: k => hash(b, ui, k) });
   for (const s of plan.sheds) {
     const color = PLASTER[Math.floor(hash(b, ui, 91) * PLASTER.length)];
-    shed(shell, s.ring, h, h + s.high, color);
+    shed(shell, s.ring, h, h + s.high, color, LAY.plain, WHITE);
     t.lofts.push([s.ring, u.base + h - 1, u.base + h + s.high]);
     if (s.kind === 'loft' && hash(b, ui, 92) < .7) { // a mast or the air machine on top
       const x = (s.ring[0] + s.ring[4]) / 2, z = (s.ring[1] + s.ring[5]) / 2;
@@ -34,17 +35,6 @@ export function rooftop(site, house) {
   }
   for (const p of plan.folk) t.roofFolk.push({ x: p.x + ox, y: u.base + h + p.y, z: p.z + oz, yaw: p.yaw, pose: p.pose, seed: p.seed });
 }
-/** Four plastered walls and a flat lid with a lip. */
-function shed(shell, ring, lo, hi, color) {
-  const turn = (ring[2] - ring[0]) * (ring[5] - ring[1]) - (ring[3] - ring[1]) * (ring[4] - ring[0]) > 0 ? 1 : -1;
-  for (let i = 0; i < 8; i += 2) {
-    const j = (i + 2) % 8, a = ring[i], b = ring[i + 1], c = ring[j], d = ring[j + 1], len = Math.hypot(c - a, d - b), n = [(d - b) / len * turn, 0, (a - c) / len * turn];
-    shell.quad([a, lo, b], [c, lo, d], [c, hi, d], [a, hi, b], n, 0, 0, len / 3, (hi - lo) / 3, LAY.plain, 1, 0, color);
-    shell.quad([a + n[0] * .12, hi - .06, b + n[2] * .12], [c + n[0] * .12, hi - .06, d + n[2] * .12], [c + n[0] * .12, hi + .12, d + n[2] * .12], [a + n[0] * .12, hi + .12, b + n[2] * .12], n, 0, 0, len / 3, .1, LAY.plain, 1, 0, WHITE);
-  }
-  shell.poly([ring], hi + .1, .625, LAY.plain, color);
-}
-
 /** Lamps behind glass and on wires come on at night. `test`: which colors of the shape are lit. */
 function glows(mat, key, test, light, share = 1) {
   mat.onBeforeCompile = q => {
