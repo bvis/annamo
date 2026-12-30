@@ -1,9 +1,10 @@
 import {cityHour} from '../buildings/business.js';
 import { shopGLSL } from '../buildings/shopRooms.js';
-import { showRooms, hasDisplays } from '../buildings/displays.js';
+import { showRooms, showHomes, hasDisplays, hasHomes } from '../buildings/displays.js';
+import { homeGLSL } from '../buildings/homeRooms.js';
 import { near } from '../render/shroud.js';
 import { POLES } from '#city/facts';
-import { THREE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
+import { THREE, SPARE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
 import { grain } from '../buildings/textures.js';
 import { night } from '../render/night.js';
 import { noiseGLSL, wet } from '../sky/weather.js';
@@ -36,7 +37,7 @@ export class Sheet {
   win(x, y, w, h, { top = 'flat', edge = '#d9c6a2', rim = .16, glass = GLASS, bar = '#4a3b2e', cols = 2, rows = 3, sill = 1, deep = .14 } = {}) {
     if (edge) { this.fill(x - rim, y, w + rim * 2, h + rim, top, edge); if (sill) this.r(x - rim * 1.6, y - .14, w + rim * 3.2, .16, edge).r(x - rim * 1.6, y - .22, w + rim * 3.2, .08, 'rgba(30,18,8,.4)'); }
     this.fill(x, y, w, h, top, '#2a221b'); const g = this.g; g.save(); this.path(x, y, w, h, top); g.clip();
-    this.r(x + deep * .6, y, w, h - deep, glass); if (bar) { for (let i = 0; i <= cols; i++) this.r(x + deep * .5 + i * (w - deep * .5) / cols - .035, y, .07, h, bar); for (let j = 1; j < rows; j++) this.r(x, y + j * h / rows, w, .06, bar); }
+    this.r(x + deep * .6, y, w, h - deep, glass); if (this.lived) this.home(x + deep * .6, y, w - deep * .6, h - deep, this.lived); if (bar) { for (let i = 0; i <= cols; i++) this.r(x + deep * .5 + i * (w - deep * .5) / cols - .035, y, .07, h, bar); for (let j = 1; j < rows; j++) this.r(x, y + j * h / rows, w, .06, bar); }
     g.restore(); return this;
   }
   /** Two lights under one arch with a round eye above, as on the University. */
@@ -50,24 +51,36 @@ export class Sheet {
   /** A ledge with its shadow, on small brackets if there are any. */
   band(y, h, c, brackets = 0) { this.r(0, y - h * .75, this.W, h * .75, 'rgba(35,20,8,.33)'); if (brackets) for (let x = brackets / 2; x < this.W; x += brackets) this.r(x - brackets * .22, y - h * .9, brackets * .44, h * .9, c); return this.r(0, y, this.W, h, c).r(0, y + h * .75, this.W, h * .25, 'rgba(255,250,235,.3)'); }
   text(s, x, y, size, c, font = '600 1px Georgia, serif', wide = 1e9) { const g = this.g; g.save(); g.translate(x, y); g.scale(1, -1); g.font = font.replace('1px', '100px'); const k = Math.min(size / 100, wide / g.measureText(s).width); g.scale(k, k); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(s, 0, 0); g.restore(); return this; }
+  /** Behind the glass painted here one looks into a room: `kind` is 'home', 'office', 'tinted' for offices behind colored glass,
+      or 'shop' for a ground floor with no name over it.
+      With `lived` set to one of these, every window painted after it has its room. */
+  home(x, y, w, h, kind = 'home') { (this.homes ??= []).push([x, y, w, h, ['home', 'office', 'tinted', 'shop'].indexOf(kind)]); return this; }
   /** Behind the glass painted here one looks into a shop: a picture of shopRooms.webp, given real depth. */
   room(x, y, w, h, tile) { (this.rooms ??= []).push([x, y, w, h, tile, this.W, this.H]); return this; }
   mat(o = {}) { if (!this.m) { const t = new THREE.CanvasTexture(this.c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; if (this.tall) t.wrapT = THREE.RepeatWrapping; // `tall`: its floors repeat upwards and down a slope
-    t.anisotropy = 8; this.m = patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.6, roughness: .86, side: THREE.DoubleSide, ...o }), true, this.rooms); } return this.m; }
+    t.anisotropy = 8; this.m = patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.6, roughness: .86, side: THREE.DoubleSide, ...o }), true, this.rooms, this.homes, this.W, this.H); } return this.m; }
 }
 /** Masonry uses scene lighting alone. Only painted glass can emit room light. */
-export function patch(m, painted = true, rooms = null) {
-  const N = hasDisplays() && rooms?.length || 0;
+export const WINDOWS = 24; // rooms upstairs that one sheet can have; all such sheets share one shader
+export function patch(m, painted = true, rooms = null, homes = null, W = 1, H = 1) {
+  const N = hasDisplays() && rooms?.length || 0, lived = !!(hasHomes() && homes?.length);
   if (!painted) return m;
   const was = m.onBeforeCompile;
   m.onBeforeCompile = (q, r) => {
     was?.call(m, q, r);
     q.uniforms.uCityHour=cityHour; q.uniforms.uNight = night; if (N) { showRooms(q); q.uniforms.uShop = { value: rooms.map(([x, y, w, h, , W, H]) => new THREE.Vector4(x / W, y / H, W / w, H / h)) }; q.uniforms.uShopIs = { value: rooms.map(([, , w, h, tile]) => new THREE.Vector3(w, h, tile)) }; }
+    if (lived) {
+      showRooms(q); showHomes(q);
+      const all = Array.from({ length: WINDOWS }, (_, i) => homes[i] ?? [0, 0, 0, 0, 0]);
+      q.uniforms.uHome = { value: all.map(([x, y, w, h]) => new THREE.Vector4(x / W, y / H, w / W, h / H)) };
+      q.uniforms.uHomeIs = { value: all.map(([, , w, h, kind]) => new THREE.Vector3(w, h, kind)) };
+    }
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vAt;
       uniform float uNight;
-      ${homeLightGLSL}
+      ${lived ? `${homeGLSL} uniform vec4 uHome[${WINDOWS}]; uniform vec3 uHomeIs[${WINDOWS}];` : homeLightGLSL}
+      ${lived && !N ? shopGLSL : ''}
       ${N ? `uniform vec4 uShop[${N}]; uniform vec3 uShopIs[${N}];${shopGLSL}` : ''}
       ${through}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -77,7 +90,7 @@ export function patch(m, painted = true, rooms = null) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (!(dot(normal,normal)>.25)) normal=nonPerturbedNormal;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float shine=.22;
+        float shine=.22, seen=0.;
         ${N ? `if (pane>0.) for (int i=0;i<${N};i++) {
           vec2 st=(vMapUv-uShop[i].xy)*uShop[i].zw; if (any(lessThan(st,vec2(0.))) || any(greaterThan(st,vec2(1.)))) continue;
           vec3 ray=(vec4(-vViewPosition,0.)*viewMatrix).xyz, n=normalize((vec4(normal,0.)*viewMatrix).xyz); n=normalize(vec3(n.x,0.,n.z));
@@ -85,14 +98,41 @@ export function patch(m, painted = true, rooms = null) {
           totalEmissiveRadiance+=pane*.95*shopShows(uNight)*displayInterior(st,ray,n,uShopIs[i].xy,uShopIs[i].z,fract(float(i)*.27+.21),uNight,picturedOpening(uShopIs[i].z))*letThrough(normal,normalize(vViewPosition));
           break;
         }` : ''}
-        if (pane*uNight>0. && shine>.1) {
+        ${lived ? `if (shine>.1) {
+          vec2 tile=floor(vMapUv), at=vMapUv-tile;
+          for (int i=0;i<${WINDOWS};i++) {
+            if (uHome[i].z<=0.) break;
+            vec2 st=(at-uHome[i].xy)/uHome[i].zw; if (any(lessThan(st,vec2(0.))) || any(greaterThan(st,vec2(1.)))) continue;
+            float tinted=step(1.5,uHomeIs[i].z)*step(uHomeIs[i].z,2.5), glass=max(pane,tinted);
+            if (glass<=0.) break;
+            vec3 ray=(vec4(-vViewPosition,0.)*viewMatrix).xyz, n=normalize((vec4(normal,0.)*viewMatrix).xyz); n=normalize(vec3(n.x,0.,n.z));
+            float wall=floor(abs(dot(vAt,n))*.5+.5), seed=fract(sin(dot(vec4(tile,float(i),wall),vec4(12.98,78.23,37.7,4.11)))*4375.5);
+            if (uHomeIs[i].z>2.5) {
+              const float kinds[8]=float[8](0.,2.,3.,4.,7.,12.,14.,22.);
+              float stock=kinds[int(seed*7.99)];
+              diffuseColor.rgb*=1.-.95*pane; shine=shopShine(uNight); seen=1.;
+              totalEmissiveRadiance+=pane*.95*shopShows(uNight)*displayInterior(st,ray,n,uHomeIs[i].xy,stock,fract(seed*7.3),uNight,picturedOpening(stock))*letThrough(normal,normalize(vViewPosition));
+              break;
+            }
+            float detail=1.-smoothstep(70.,150.,length(ray));
+            vec3 room=vec3(.22,.17,.12)*(1.-uNight)+homeLight(seed)*.25*uNight*step(seed,.4);
+            if (detail>0.) room=mix(room,homeInterior((st-.5)*uHomeIs[i].xy,st,ray,n,uHomeIs[i].z>.5,seed,.2,uNight,${SPARE ? '.7' : '1.'}),detail);
+            float weight=glass*mix(mix(.62,.4,tinted),.75,uNight);
+            room*=mix(vec3(1.),diffuseColor.rgb*2.4,tinted);
+            diffuseColor.rgb*=1.-weight; shine=.3;
+            totalEmissiveRadiance+=weight*room*letThrough(normal,normalize(vViewPosition));
+            pane=max(pane,.001); seen=1.;
+            break;
+          }
+        }` : ''}
+        if (pane*uNight>0. && shine>.1 && seen<.5) {
           vec3 room=floor(vAt/vec3(3.1,3.4,3.1));
           float seed=fract(sin(dot(room,vec3(12.98,78.23,37.7)))*4375.5);
           totalEmissiveRadiance+=pane*uNight*homeLight(seed)*.29*letThrough(normal,normalize(vViewPosition));
         }`)
       .replace('#include <lights_physical_fragment>', reflects('pane', 'shine'));
   };
-  m.customProgramCacheKey = () => 'landmarkGlass' + N;
+  m.customProgramCacheKey = () => 'landmarkGlass' + N + (lived ? 'h' : '');
   return m;
 }
 let solidM = null; export const solidMat = () => solidM ??= patch(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), 3, .5, .45), false);
