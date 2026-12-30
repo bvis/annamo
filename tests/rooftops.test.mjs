@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planRoof } from '../src/buildings/roofPlan.js';
+import { shed } from '../src/buildings/roofShed.js';
 import { within } from '../src/shared/ring.js';
 import { hash } from '../src/shared/hash.js';
 
@@ -29,5 +30,19 @@ test('a penthouse the survey knows gets its doors and nothing inside it', () => 
     assert.equal(sheds.length, 0);
     assert.ok(items.some(i => i.kind === 'door'));
     for (const i of items) if (i.kind !== 'door' && i.kind !== 'canopy') assert.ok(!within([setback], i.x, i.z), i.kind);
+  }
+});
+
+test('the walls of a stair house or penthouse face outwards, so none of them is left out of the picture', () => {
+  const ring = plans.flatMap(p => p.sheds)[0].ring, faces = [];
+  shed({ quad: (a, b, c, d, n) => faces.push({ a, b, c, n }), poly() {} }, ring, 10, 13, null, 0, null);
+  assert.equal(faces.length, 8);
+  for (const { a, b, c, n } of faces) {
+    const u = b.map((v, i) => v - a[i]), v = c.map((w, i) => w - a[i]);
+    // The side of a triangle that is drawn is the one its corners go round anticlockwise on.
+    const front = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    assert.ok(front[0] * n[0] + front[2] * n[2] > 0);
+    const middle = [0, 1].map(i => (ring[i] + ring[i + 4]) / 2);
+    assert.ok((a[0] - middle[0]) * n[0] + (a[2] - middle[1]) * n[2] > 0);
   }
 });
