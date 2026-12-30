@@ -1,11 +1,11 @@
-"""What the game wants of Rome besides the squares: the picture from above, shop names, what buildings are for, tours, and empty lists for what nobody has surveyed.
+"""What the game wants of Rome besides the squares: the picture from above, shop names, what buildings are for, and empty lists for what nobody has surveyed.
 usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        before tools/world/build_far.py: WORK/ortho.webp, drawn from the regional map
-       CITY=roma python cities/roma/tools/town.py lists overture_dir WORK OUT  after it: trades.json, places.json, uses.json, tours.json ... beside the squares
+       CITY=roma python cities/roma/tools/town.py lists overture_dir WORK OUT  after it: trades.json, places.json, uses.json ... beside the squares
        CITY=roma python cities/roma/tools/town.py places overture_dir OUT      only the first three of these, on finished squares
        CITY=roma python cities/roma/tools/town.py special special.json OUT     after either: churches, schools and more where the city's own map has them.
 The last takes the layer DIPPU:CartaPerLaQualita_Edifici_Edilizia_Speciale of https://geoportale.comune.roma.it/geoserver/ows (WFS GetFeature, outputFormat=application/json,
 srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overture_dir as special.json."""
-import pickle,sys,os,json,glob,math,re,collections as C,heapq,shutil,numpy as np,shapely
+import pickle,sys,os,json,glob,math,re,collections as C,shutil,numpy as np,shapely
 from shapely.geometry import Polygon,Point,LineString
 HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G
@@ -185,52 +185,7 @@ def special(FILE,OUT):
     dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     dump('places',P); dump('uses',{k:l for k,l in U.items() if l}); print('from the city map: buildings',len(found),'newly',dict(new),'church roofs',halls)
 def lists(OV,W,OUT):
-    edges=places(OV,OUT)[3]; dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
-    # one tour along the streets that cars may take
-    ways=C.defaultdict(list); at=C.defaultdict(list)
-    for a,b,one,l in edges:
-        d=sum(math.dist(p,q) for p,q in zip(l,l[1:])); ways[a].append((b,d,l)); at[a].append(l[0]); at[b].append(l[-1])
-        if not one: ways[b].append((a,d,l[::-1]))
-    # what cannot be left again, or reached, is no place for a stop
-    def reach(E,s):
-        o={s}; q=[s]
-        while q:
-            for v in E[q.pop()]:
-                if v not in o: o.add(v); q.append(v)
-        return o
-    fw={k:[w[0] for w in v] for k,v in ways.items()}; bw=C.defaultdict(list); [bw[v].append(k) for k,l in fw.items() for v in l]; fw=C.defaultdict(list,fw); core=max((reach(fw,s)&reach(bw,s) for s in list(ways)[::40]),key=len)
-    def way(s,e):
-        best={s:0}; pre={}; h=[(0,s)]
-        while h:
-            d,k=heapq.heappop(h)
-            if k==e: break
-            if d>best[k]: continue
-            for v,l,g in ways[k]:
-                if d+l<best.get(v,1e18): best[v]=d+l; pre[v]=(k,g); heapq.heappush(h,(d+l,v))
-        o=[]; k=e
-        while k!=s: k,g=pre[k]; o=g+o
-        return o,best[e]
-    TOURS=[('prati','Round Prati','From Via Cola di Rienzo to St Peter’s, the castle and Piazza Mazzini',[('Piazza Cola di Rienzo',12.4659,41.9084,'The middle of the shopping street'),('Piazza del Risorgimento',12.4581,41.9067,'Under the walls of the Vatican'),('St Peter’s Square',12.4597,41.9022,'Bernini’s two arms of columns'),('Castel Sant’Angelo',12.4668,41.9022,'Hadrian’s tomb, then a fortress of the popes'),('Palazzo di Giustizia',12.4706,41.9031,'Romans call it the Palazzaccio'),('Piazza Cavour',12.4697,41.9056,'Palms before the courthouse'),('Piazza della Libertà',12.4722,41.9105,'Gardens at the bridge to Piazza del Popolo'),('Piazza Mazzini',12.4625,41.9155,'The star of streets of the early 1900s')]),
-     ('centro','Across the old city','From Piazza del Popolo to the Trevi Fountain, the Pantheon and Piazza Navona',[('Piazza del Popolo',12.4763,41.9107,'The gate through which travelers from the north came in'),('Spanish Steps',12.4823,41.9057,'138 steps up to Trinità dei Monti'),('Piazza Barberini',12.4886,41.9038,'Bernini’s Triton blows his shell'),('Trevi Fountain',12.4833,41.9009,'Throw a coin over your shoulder'),('Piazza Colonna',12.4800,41.9009,'The column of Marcus Aurelius'),('Pantheon',12.4768,41.8992,'A dome of concrete, whole after 1,900 years'),('Piazza Navona',12.4731,41.8990,'As long as the stadium that lies beneath'),('Campo de’ Fiori',12.4722,41.8956,'Market in the morning, crowds at night')]),
-     ('antica','Ancient Rome','From Piazza Venezia past the forums and the Colosseum to Trastevere',[('Piazza Venezia',12.4825,41.8962,'All roads meet before the Vittoriano'),('Trajan’s Column',12.4843,41.8955,'A war told on a spiral 200 m long'),('Imperial Forums',12.4870,41.8935,'The avenue between the forums'),('Colosseum',12.4922,41.8912,'Seats for some 50,000'),('Santa Maria Maggiore',12.4984,41.8973,'The tallest bell tower in Rome'),('Teatro di Marcello',12.4797,41.8922,'A theater with homes on top'),('Isola Tiberina',12.4778,41.8910,'An island shaped like a ship'),('Trastevere',12.4705,41.8896,'Lanes and trattorias across the river')]),
-     ('aventino','Aventine and Testaccio','From the Circus Maximus over the Aventine to the Pyramid and the Baths of Caracalla',[('Circus Maximus',12.4837,41.8868,'Chariots raced here before 150,000 people'),('Orange Garden',12.4797,41.8850,'A terrace above the river'),('Aventine Keyhole',12.4785,41.8830,'The dome of St Peter’s, framed by a hedge'),('Piazza Testaccio',12.4771,41.8796,'The fountain of the amphorae'),('Monte Testaccio',12.4762,41.8767,'A hill made of 50 million broken jars'),('Pyramid of Cestius',12.4813,41.8765,'A tomb from about 12 BC'),('San Saba',12.4857,41.8785,'A garden suburb of 1907'),('Baths of Caracalla',12.4915,41.8812,'Room for 1,600 bathers at a time')]),
-     ('laterano','Termini to the Lateran','From the station through San Lorenzo to Porta Maggiore, Santa Croce and San Giovanni',[('Termini',12.5000,41.9012,'A concrete wave from 1950 over the busiest station in Italy'),('Castro Pretorio',12.5060,41.9063,'The barracks of the emperor’s guard'),('Sapienza',12.5144,41.9025,'A university town built in three years'),('San Lorenzo outside the Walls',12.5199,41.9026,'Two churches joined into one'),('Porta Maggiore',12.5147,41.8915,'Two aqueducts crossed two roads here'),('Santa Croce',12.5152,41.8884,'Relics from Jerusalem behind a front like a wave'),('San Giovanni in Laterano',12.5069,41.8861,'The cathedral of Rome, not St Peter’s'),('Piazza Vittorio',12.5044,41.8947,'The largest square in Rome, with arcades like Turin’s')]),
-     ('ostiense','Ostiense and Garbatella','From the Pyramid past the gasometers to San Paolo and the courtyards of the Garbatella',[('Pyramid of Cestius',12.4809,41.8764,'The end of the old city'),('Gazometro',12.4762,41.8688,'The tallest of four iron cages held 200,000 cubic meters of gas'),('Centrale Montemartini',12.4789,41.8668,'Roman statues between diesel engines'),('San Paolo outside the Walls',12.4768,41.8594,'The largest church in Rome after St Peter’s'),('Regina degli Apostoli',12.4831,41.8539,'A dome from 1954 that looks much older'),('Piazza Benedetto Brin',12.4822,41.8622,'Where the garden suburb began in 1920'),('Teatro Palladium',12.4853,41.8628,'The theater of the Garbatella'),('Albergo Rosso',12.491,41.8667,'A hotel for people whose homes were torn down')]),
-     ('appia','Along the Appia','From Porta San Sebastiano past catacombs and tombs, then down Via Appia Pignatelli to its end',[('Porta San Sebastiano',12.5015,41.8734,'The largest gate in the walls'),('Domine Quo Vadis',12.5037,41.8666,'Where Peter is said to have turned back'),('Fosse Ardeatine',12.5097,41.8577,'In memory of the 335 people shot here in 1944'),('San Sebastiano',12.5162,41.8555,'The first place to be called catacombs'),('Tomb of Cecilia Metella',12.5207,41.8524,'It stands since about 25 BC'),('Via Appia Pignatelli',12.5287,41.8513,'A pope’s short cut between the old Appia and the new'),('Quarto Miglio',12.5486,41.8387,'Four miles from the gate of Servius Tullius')]),
-     ('monte-mario','Monte Mario and the Foro Italico','Over the highest hill in Rome and down to the stadiums and Ponte Milvio',[('Piazza Mazzini',12.4635,41.9159,'The heart of Della Vittoria'),('Zodiaco belvedere',12.4528,41.9234,'The whole city from the highest hill in Rome'),('Policlinico Gemelli',12.4331,41.93,'The hospital where popes are treated'),('San Francesco a Monte Mario',12.4371,41.9364,'The church of the old village on the hill'),('Foro Italico',12.4582,41.9322,'Mosaics and marble from the 1930s'),('Stadio dei Marmi',12.4587,41.9335,'Ringed by marble athletes'),('Ponte Milvio',12.467,41.9354,'Constantine won his battle here in 312')]),
-     ('parioli','From Flaminio to the Coppedè','New halls for music, art and sport, then Parioli, the Mosque and fairy palaces',[('Ponte della Musica',12.4607,41.9268,'Two leaning arches from 2011'),('MAXXI',12.4666,41.9278,'The museum by Zaha Hadid'),('Palazzetto dello Sport',12.471,41.9291,'A concrete shell for the Games of 1960'),('Auditorium Parco della Musica',12.475,41.9292,'Three halls like beetles'),('Piazza Euclide',12.4813,41.9268,'The church with the unfinished dome'),('Mosque of Rome',12.4947,41.9343,'One of the largest in Europe'),('Coppedè',12.5022,41.9187,'Fairy palaces around a fountain with frogs'),('Sant’Agnese fuori le Mura',12.519,41.9226,'A church over catacombs, beside a round mausoleum')]),
-     ('pigneto','Pigneto and the eastern aqueducts','From Tiburtina station past a lake no one planned, imperial tombs and the arches of two aqueducts',[('Tiburtina Station',12.5296,41.9105,'A hall of glass across all the tracks'),('Piazza Santa Maria Consolatrice',12.5358,41.898,'The heart of Casal Bertone'),('Lago Bullicante',12.5385,41.8951,'Diggers struck water here, and the lake stayed'),('Torrione Prenestino',12.529,41.8919,'A round tomb as wide as that of Cecilia Metella'),('Pigneto',12.5269,41.8903,'Low houses, bars and painted walls'),('Mausoleum of Helena',12.5488,41.8789,'The mother of Constantine was buried here'),('Aqua Alexandrina',12.5434,41.8759,'The last great aqueduct of ancient Rome'),('Porta Furba',12.5422,41.8666,'An arch of the Aqua Felice, with a fountain beside it')]),
-     ('cinecitta','Cinecittà and its aqueducts','Film studios, arches in the fields and a white church with three sails',[('Quadraro',12.5482,41.8638,'A quarter that hid whole families in the war'),('Aqueduct park',12.5580,41.8525,'The fields where La Dolce Vita begins'),('Aqua Claudia',12.5622,41.8456,'Arches of the year 52, up to 28 meters high'),('Cinecittà Studios',12.5748,41.8508,'Ben-Hur, Cleopatra and all of Fellini'),('Piazza San Giovanni Bosco',12.5647,41.8594,'White arcades around a dome'),('Torre di Centocelle',12.5707,41.8718,'A watchtower beside an old airfield'),('Aqua Alexandrina',12.5739,41.8785,'The last of the ancient aqueducts'),('Church of the Jubilee',12.5852,41.8822,'Three sails of white concrete by Richard Meier')]),
-     ('eur','The EUR','White halls of a world’s fair that war called off, a lake, a cloud and an amusement park',[('Salone delle Fontane',12.4691,41.8373,'Mosaics and fountains at the gate of a fair that never opened'),('Square Colosseum',12.4659,41.8365,'Fifty-four arches on every side'),('Saints Peter and Paul',12.4599,41.8335,'One of the largest domes in Rome'),('Palazzo dello Sport',12.4666,41.8259,'Nervi’s dome for the Games of 1960'),('Garden of the Waterfalls',12.4676,41.8274,'Water runs down to the lake'),('The Cloud',12.4718,41.8306,'A cocoon of cloth in a box of glass'),('Obelisk of Marconi',12.4708,41.8338,'For the man who gave the world radio'),('Palace of Congresses',12.4738,41.8343,'A white cube behind gray columns'),('LunEur',12.4755,41.8364,'The oldest amusement park in Italy'),('Abbey of Tre Fontane',12.4830,41.8347,'Three springs where Saint Paul lost his head')])]
-    out=[]
-    for ident,title,about,STOPS in TOURS:
-        S=[]; near=[]
-        for n,lo,la,txt in STOPS:
-            x,z=G.ll(lo,la); k=min(core,key=lambda k:math.dist(at[k][0],(x,z))); near.append(k); S.append([n,round(at[k][0][0]),round(at[k][0][1]),txt,round(x),round(z)])
-        legs=[]; km=0
-        for a,b in zip(near,near[1:]): l,d=way(a,b); km+=d; legs.append([round(v) for p in l for v in p])
-        out.append(dict(id=ident,name=title,about=about,km=round(km/1000,1),stops=S,legs=legs)); print('tour',title,round(km/1000,1),'km; metres from each sight to its stop',[round(math.dist(s[1:3],s[4:6])) for s in S])
-    dump('tours',out)
+    places(OV,OUT); dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     for n,d in dict(facades={},skins={'at':[],'tiles':{}},ages={},botany={},water={}).items(): dump(n,d)
     for n,d in dict(metro=[],subway=[],platforms=[],buses=dict(paths=[],patterns=[],times=[],trips=[]),tram=dict(paths=[],patterns=[],times=[],trips=[])).items():   # transit.py fills these; what it wrote stays
         if not os.path.exists(f'{OUT}/{n}.json'): dump(n,d)

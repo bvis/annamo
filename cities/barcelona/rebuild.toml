@@ -100,8 +100,8 @@ outputs = ["public/world/port.json"]
 name = "tours"
 about = "guided tours"
 after = ["map"]
-needs = ["{work}/Barcelona.osm.pbf"]
-run = "python tools/world/build_tours.py {work}/Barcelona.osm.pbf"
+needs = ["{work}/bcn/segment.json"]
+run = "python tools/world/build_tours.py {work}/bcn"
 outputs = ["public/world/tours.json"]
 
 [[step]]

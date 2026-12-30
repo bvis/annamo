@@ -57,7 +57,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
     python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/catastro.parquet $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
     python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
-    python tools/world/build_tours.py $R/Barcelona.osm.pbf   # guided tours along the streets
+    python tools/world/build_tours.py $R/bcn     # guided tours along the streets, to the stops of cities/barcelona/tours.json
     python tools/assets/skin/panes.py                   # after rebuilding skin sheets (Pillow, NumPy, SciPy)
     python tools/assets/skin/balconies.py               # likewise: the balconies in the photographs
     PYTHON=python tools/world/rondas/build.sh          # requires a matching pre-Rondas snapshot, as described below
