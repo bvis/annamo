@@ -5,7 +5,7 @@ const THUMBS = [['Hold', 'Throttle'], ['Slide left, right', 'Steer'], ['Slide up
 
 /** The settings in the menu. `opt` holds what was chosen, `resize()` is for a picture of another size, and `ride()` gives
     what to go on with when the city has to be built again. */
-export function wireSettings({ $, opt, store, native, post, sound, radio, weather, resize, ride }, game) {
+export function wireSettings({ $, me, opt, store, native, post, sound, radio, weather, resize, ride }, game) {
   const sky = $('#weather'), adapt = $('#adapt'), edges = $('#edges'), mute = $('#mute');
   function chooseWeather(kind) {
     weather.set(kind);
@@ -14,6 +14,13 @@ export function wireSettings({ $, opt, store, native, post, sound, radio, weathe
   }
   sky.value = weather.kind;
   sky.onchange = e => chooseWeather(e.target.value);
+
+  const handling = $('#handling');
+  handling.value = me.modern ? 'new' : 'classic';
+  handling.onchange = () => {
+    me.modern = handling.value === 'new';
+    store.set('handling', handling.value);
+  };
 
   wirePictureSettings({ $, store, native, ride });
   adapt.checked = opt.adapt;

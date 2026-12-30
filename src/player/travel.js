@@ -25,7 +25,9 @@ export function switchTravel(me, id) {
   Object.assign(me, {
     travel: id, v: 0, lat: 0, yawRate: 0, steer: 0, lean: 0, slip: 0,
     pitch: 0, dive: 0, hold: 0, gear: 1, h: 0, vy: 0, spin: 0,
-    roll: 0, stride: 0, braking: false, stand: false, hands: false, foot: true
+    roll: 0, stride: 0, braking: false, stand: false, hands: false, foot: true,
+    // of the new handling (handling.js): eased steering, pedals, springs, grip and what is left of a hit
+    stick: 0, pedal: 0, throttle: 0, load: 0, loose: 0, bank: 0, bankSpeed: 0, leanSpeed: 0, diveSpeed: 0, bob: 0, bobSpeed: 0, wobble: 0, shaking: 0
   });
 }
 
@@ -42,7 +44,7 @@ export function carGearRpm(speed) {
 }
 
 /** Brakes down to a stop, stands for `hold` seconds, and only then rolls backwards, at `most` m/s. Below `slow` it counts as standing. */
-function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
+export function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
   if (me.v > slow) {
     if (brake) me.v = Math.max(0, me.v - force * brake * dt);
     me.hold = hold;
