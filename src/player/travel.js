@@ -25,7 +25,9 @@ export function switchTravel(me, id) {
   Object.assign(me, {
     travel: id, v: 0, lat: 0, yawRate: 0, steer: 0, lean: 0, slip: 0,
     pitch: 0, dive: 0, hold: 0, gear: 1, h: 0, vy: 0, spin: 0,
-    roll: 0, stride: 0, braking: false, stand: false, hands: false, foot: true
+    roll: 0, stride: 0, braking: false, stand: false, hands: false, foot: true,
+    // of the wheels (handling.js): eased steering, pedals, springs, grip and what is left of a hit
+    stick: 0, pedal: 0, throttle: 0, load: 0, loose: 0, bank: 0, bankSpeed: 0, leanSpeed: 0, diveSpeed: 0, bob: 0, bobSpeed: 0, wobble: 0, shaking: 0
   });
 }
 
@@ -41,203 +43,13 @@ export function carGearRpm(speed) {
   return { gear, rpm };
 }
 
-/** Brakes down to a stop, stands for `hold` seconds, and only then rolls backwards, at `most` m/s. Below `slow` it counts as standing. */
-function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
-  if (me.v > slow) {
-    if (brake) me.v = Math.max(0, me.v - force * brake * dt);
-    me.hold = hold;
-  } else if (!brake) {
-    if (me.v === 0) me.hold = 0;
-  } else if (me.v >= -.05 && me.hold > 0) {
-    me.v = 0;
-    me.hold = Math.max(0, me.hold - dt);
-  } else {
-    me.hold = 0;
-    me.v = Math.max(-most, me.v - back * brake * dt);
-  }
-}
-
-/**
- * Compact car, bicycle, and foot dynamics.
- * Optional 7th arg `{ skid, wet, up }` enables handbrake drift, wet-road grip loss,
- * and pavement drag while keeping 6-arg callers fully compatible.
- */
-export function drive(me, dt, go, brake, turn, boost, opts = {}) {
-  const legs = LEGS[me.travel], car = me.travel === 'car';
-  const skid = !!opts.skid, wet = clamp(opts.wet ?? 0), up = !!opts.up;
-  if (legs) {
-    const target = brake ? -legs.back * brake : go * (boost ? legs.run : legs.walk);
-    me.v += Math.max(-legs.slow * dt, Math.min(legs.gain * dt, target - me.v));
-    me.lat = 0; me.yawRate = 0; me.slip = 0; me.dive = 0;
-    me.yaw += turn * legs.turn * dt;
-    return;
-  }
-  if (!car) {
-    // Bicycle: light, nimble, coasts freely, leans into turns, no reverse under braking.
-    const cap = boost ? travel.bike.max : 7.5;
-    if (brake) {
-      if (me.v > 0) me.v = Math.max(0, me.v - brake * (5.8 - 1.1 * wet) * dt);
-    } else if (go && me.v < cap) {
-      const force = boost ? 3.3 : 2.1;
-      me.v = Math.min(cap, me.v + dt * go * force * (1 - .62 * me.v / cap));
-    } else if (!go || me.v > cap) {
-      const drag = me.v < 0 ? 3 : .43 + .007 * me.v ** 2;
-      me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), drag * dt);
-    }
-    const base = 1.06, v2 = Math.max(1, me.v ** 2);
-    const limit = Math.min(.72, Math.atan((9.5 - 2 * wet) * base / v2) + .02);
-    const centering = Math.abs(turn) < .05 || Math.sign(turn) !== Math.sign(me.steer);
-    me.steer += (turn * limit - me.steer) * (1 - Math.exp(-dt * (centering ? 12 : 8.5)));
-    const yawRate = me.v * Math.tan(me.steer) / base;
-    me.yaw += yawRate * dt;
-    me.lat = 0; me.slip = 0; me.dive = 0; me.yawRate = yawRate;
-    me.lean += (clamp(Math.atan(me.v * yawRate / 9.81), -.65, .65) - me.lean) * (1 - Math.exp(-dt * 8));
-    return;
-  }
-
-  // Compact car (Fiat 500): responsive city torque, speed-sensitive steering,
-  // 2D tire-grip & controllable handbrake drift, wet-road grip loss, body roll & pitch.
-  const prevV = me.v, cap = travel.car.max, speed = Math.abs(me.v);
-  const gripEnv = 1 - .24 * wet;
-  me.lat ??= 0; me.yawRate ??= 0; me.hold ??= 0; me.dive ??= 0;
-
-  brakeOrHold(me, dt, brake, { slow: .08, force: 13.5 * gripEnv, hold: .24, back: 3.6, most: 4 });
-  if (!brake) {
-    if (go && me.v < cap) {
-      // If reversing and pressing throttle, brake smoothly back to forward first.
-      if (me.v < 0) me.v = Math.min(0, me.v + 12 * go * dt);
-      else {
-        const force = (boost ? 9.6 : 7.4) * (1 - .1 * wet);
-        const drag = .48 + .0017 * me.v * me.v + (up ? 1.3 : 0);
-        const driveA = go * force * (1 - .54 * me.v / cap) - drag;
-        me.v = Math.min(cap, Math.max(0, me.v + driveA * dt));
-      }
-    } else if (!go || me.v > cap) {
-      const drag = me.v < 0 ? 3.8 : .68 + .0021 * me.v * me.v + (up ? 1.3 : 0);
-      me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), drag * dt);
-    }
-  }
-
-  // Handbrake (`C` / skid): slows rear wheels gently and loosens tail grip for tight city corners.
-  if (skid && speed > .2) {
-    me.v -= Math.sign(me.v) * Math.min(speed, (5.8 * gripEnv) * dt);
-  }
-
-  // Speed-sensitive steering with tight urban lock (0.64 rad) and comfortable highway authority.
-  const base = 2.3;
-  const aLatMax = (11.5 * gripEnv) * (skid ? 1.18 : 1);
-  const steerLimit = Math.min(.64, Math.atan(aLatMax * base / Math.max(8, speed * speed)) + .042);
-  const shapedTurn = Math.sign(turn) * Math.pow(Math.abs(turn), 1.12);
-  const targetSteer = shapedTurn * steerLimit;
-  const centering = Math.abs(turn) < .05 || (me.steer !== 0 && Math.sign(turn) !== Math.sign(me.steer));
-  const steerRate = centering ? 13 : clamp(8.2 - speed * .1, 4.8, 8.2);
-  me.steer += (targetSteer - me.steer) * (1 - Math.exp(-dt * steerRate));
-
-  // Target yaw rate from steering geometry + handbrake oversteer bite.
-  const revDamp = me.v < 0 ? .82 : 1;
-  const handbrakeTurn = skid && me.v > 3.5 && Math.abs(turn) > .08 ? 1.38 : 1;
-  const targetYaw = (me.v * Math.tan(me.steer) / base) * revDamp * handbrakeTurn;
-  const yawResp = skid ? 7.5 : (11.5 * gripEnv + 2);
-  me.yawRate += (targetYaw - me.yawRate) * (1 - Math.exp(-dt * yawResp));
-  me.yaw += me.yawRate * dt;
-
-  // 2D lateral tire slip: cornering pushes velocity sideways; tire grip pulls lateral velocity back to 0.
-  const aLat = me.v * me.yawRate;
-  const loadRatio = Math.abs(aLat) / Math.max(1, aLatMax);
-  const slipBuild = skid && speed > 3 ? .92 : clamp(.22 + Math.max(0, loadRatio - .65) * .65 + .18 * wet, .2, .75);
-  me.lat -= aLat * dt * slipBuild;
-  const latGrip = (skid && speed > 2.5 ? 2.5 : (10.5 - Math.min(4.2, Math.max(0, loadRatio - .75) * 6))) * gripEnv;
-  me.lat *= Math.exp(-Math.max(1.2, latGrip) * dt);
-  if (Math.abs(me.lat) < .002) me.lat = 0;
-
-  // Tire scrub bleeds a little forward speed during hard slides (not during straight-line accel).
-  if (Math.abs(me.lat) > .35 && speed > 2) {
-    const scrub = Math.min(Math.abs(me.lat) * .48, 3.2) * dt;
-    me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), scrub);
-  }
-
-  // Slip angle, outward chassis body roll (negative lean on right turn), and brake dive / accel squat.
-  const rawSlip = speed > 1.5 ? clamp(Math.atan2(me.lat, speed), -.55, .55) : 0;
-  me.slip += (rawSlip - me.slip) * (1 - Math.exp(-dt * 12));
-  if (Math.abs(me.slip) < .002) me.slip = 0;
-
-  const targetRoll = clamp(-aLat / 9.81 * .078, -.09, .09);
-  me.lean += (targetRoll - me.lean) * (1 - Math.exp(-dt * 9));
-
-  const aLong = dt > 1e-5 ? (me.v - prevV) / dt : 0;
-  const targetDive = clamp(aLong * .0045, -.058, .042);
-  me.dive += (targetDive - me.dive) * (1 - Math.exp(-dt * 10));
-  me.gear = carGearRpm(me.v).gear;
-}
-
-/**
- * Classic scooter physics: nimble high-speed lean cornering, caster self-centering,
- * real powerslide on `skid`, wet-road grip/braking scaling, brake-hold before paddle reverse,
- * and full stunt support (wheelie, stoppie, no-hands, air spin).
- */
-export function driveScooter(me, dt, input, env = {}) {
-  const { go = 0, brake = 0, turn = 0, boost = false, skid = false, wheel = false, hands = false } = input;
-  const air = !!env.air, up = !!env.up, wet = clamp(env.wet ?? 0);
-  const v = Math.abs(me.v), prevV = me.v, gripEnv = 1 - .22 * wet;
-  me.lat ??= 0; me.hold ??= 0; me.dive ??= 0; me.yawRate ??= 0;
-
-  me.stand = boost && go > .3;
-  me.braking = brake > .1;
-  me.hands = !!hands && v > 3;
-  const max = me.stand ? 25 : 12.5, top = me.stand ? 27.4 : 14.4; // 90 and 45 km/h
-
-  if (!air) {
-    if (go && me.v < max) {
-      if (me.v < 0) me.v = Math.min(0, me.v + 9 * go * dt);
-      else me.v = Math.min(max, me.v + (me.stand ? 7.2 : 3.6) * go * (1 - me.v / top) ** .6 * dt * 1.2);
-    }
-    brakeOrHold(me, dt, brake, { slow: .12, force: 8.4 * gripEnv, hold: .22, back: 1.8, most: 1.4 });
-    if (skid && v > .1) me.v -= Math.sign(me.v) * Math.min(v, (3.4 * gripEnv) * dt);
-    if (!go && !brake && me.v > .3) me.v -= Math.min(me.v, 1.05 * dt); // regenerative engine braking
-    me.v -= me.v * (.028 + v * .0035 + (up ? .025 : 0)) * dt * (go ? .5 : 1);
-    if (!go && !brake && Math.abs(me.v) < .12) me.v = 0;
-    if (me.v < 0 && !brake) me.v = Math.min(0, me.v + 3.2 * dt);
-  }
-
-  // Lean-limited cornering envelope: nimble 13-14 m turns at 45 km/h, smooth sweeping carves at 80+ km/h.
-  const aLatMax = 10.8 * gripEnv;
-  const lim = Math.min(.64, Math.atan(aLatMax * 1.3 / Math.max(4, v * v)) + .025);
-  const centering = Math.abs(turn) < .05 || (me.steer !== 0 && Math.sign(turn) !== Math.sign(me.steer));
-  const rate = me.hands ? (centering ? 3.6 : 2.2) : (centering ? 13.5 : 8.5);
-  me.steer += (turn * lim - me.steer) * (1 - Math.exp(-dt * rate));
-
-  const sliding = skid && !air && v > 2.2;
-  const w = (me.v * Math.tan(me.steer) / 1.3) * (sliding ? 1.25 : 1);
-  me.yawRate = w;
-
-  if (!air) {
-    me.yaw += w * dt;
-    // Real rear-wheel powerslide lateral velocity during skid, snapping smoothly back on release.
-    const slipBuild = sliding ? .85 : .14 + .15 * wet;
-    me.lat -= me.v * w * dt * slipBuild;
-    const latGrip = (sliding ? 2.6 : 12.5) * gripEnv;
-    me.lat *= Math.exp(-latGrip * dt);
-    if (Math.abs(me.lat) < .002) me.lat = 0;
-  } else if (skid) {
-    me.spin += turn * 7.5 * dt;
-    me.yaw += turn * 7.5 * dt;
-  }
-
-  // Blend real slide angle with expressive counter-tail visual slip when holding C.
-  const dynSlip = !air && v > 2 ? clamp(Math.atan2(me.lat, v), -.55, .55) : 0;
-  const targetSlip = sliding ? clamp(turn * .58 - dynSlip * .55, -.75, .75) : -dynSlip * .35;
-  me.slip += (targetSlip - me.slip) * (1 - Math.exp(-dt * 6));
-  if (Math.abs(me.slip) < .002) me.slip = 0;
-
-  me.lean += (clamp(Math.atan(me.v * w / 9.8), -.72, .72) - me.slip * .18 - me.lean) * (1 - Math.exp(-dt * 9));
-
-  const goal = wheel && !air ? (brake && v > 2 ? -.62 : .72) : 0;
-  me.pitch += (goal - me.pitch) * (1 - Math.exp(-dt * (goal ? 3.4 : 7)));
-  if (Math.abs(me.pitch) < .003) me.pitch = 0;
-
-  const aLong = !air && dt > 1e-5 ? (me.v - prevV) / dt : 0;
-  const targetDive = goal ? 0 : clamp(aLong * .0055, -.07, .055);
-  me.dive += (targetDive - me.dive) * (1 - Math.exp(-dt * 10));
+/** Walking and running: feet, a glider's run-up and the lizard's paws. Wheels are in handling.js. */
+export function drive(me, dt, go, brake, turn, boost) {
+  const legs = LEGS[me.travel];
+  const target = brake ? -legs.back * brake : go * (boost ? legs.run : legs.walk);
+  me.v += Math.max(-legs.slow * dt, Math.min(legs.gain * dt, target - me.v));
+  me.lat = 0; me.yawRate = 0; me.slip = 0; me.dive = 0;
+  me.yaw += turn * legs.turn * dt;
 }
 
 /** Integrates both forward (`me.v`) and lateral slip (`me.lat`) velocity into world (x, z). */

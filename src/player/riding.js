@@ -5,7 +5,8 @@ import { clamp, lerp } from '../shared/numbers.js';
 import { hinge } from '../traffic/articulation.js';
 import { strideAt } from './gait.js';
 import { R as WHEEL } from './scooter.js';
-import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
+import { bounce, driveScooter, driveWheels, kick, upset } from './handling.js';
+import { drive, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
 
 /** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
 export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, lizard, pilot, showPilot, traffic, tiles, limit, solid, ground, weather, sound, say, hour }) {
@@ -45,11 +46,12 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const { go, brake, turn, boost } = asked, p = pad.ride, id = me.travel, skid = p.skid || key.KeyC;
     if (pilot.on && !air) takeOver(dt, asked);
     if (pilot.on) {
+      me.bank = me.lean; // so that taking over starts from the lean at hand
       if (!air) letPilot(dt, travel[id], boost || p.go > .5 || key.KeyW || key.ArrowUp);
       if (!pilot.on) showPilot();
     } else if (id !== 'scooter') {
       me.braking = brake > .1;
-      if (!air) drive(me, dt, go, brake, turn, boost, { skid, wet: weather.ground, up });
+      if (!air) (walks(id) ? drive : driveWheels)(me, dt, go, brake, turn, boost, { skid, wet: weather.ground, up });
     } else {
       driveScooter(me, dt, { go, brake, turn, boost, skid, wheel: p.wheel || key.KeyX, hands: !!(p.hands || key.KeyZ) }, { air, up, wet: weather.ground });
     }
@@ -80,6 +82,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const hit = resolveWalls(me, solid);
     if (!hit) return false;
     const force = resolveWallImpact(me, hit, dt);
+    upset(me, force);
     if (force > 3) jolt(force / 14, clamp(force / 8, .35, 1), clamp(force / 28, .12, .3), 150);
     return true;
   }
@@ -98,6 +101,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     me.x += wx;
     me.z += wz;
     const force = resolveCarBump(me, wx / l, wz / l);
+    upset(me, force);
     if (force > 2.2) jolt(force / 14, clamp(force / 8, .4, 1), clamp(force / 26, .14, .32), 150);
   }
   function meetTraffic(yaw) {
@@ -140,15 +144,31 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     me.tilt = lerp(me.tilt ?? 0, air ? 0 : slope, 1 - Math.exp(-dt * 10));
     if (air || walks(me.travel)) return;
     const rolls = Math.abs(me.v) > .3 || Math.abs(slope) > .06 && !brake && v > .05;
-    if (rolls) me.v -= Math.sin(clamp(slope, -.25, .25)) * (go ? 1.6 : 4.2) * dt;
+    // A climb is felt in the legs.
+    const uphill = slope > 0 ? { bike: 5.2, scooter: 3.2, car: 2.6 }[me.travel] : 1.6;
+    if (rolls) me.v -= Math.sin(clamp(slope, -.25, .25)) * (go ? uphill : 4.2) * dt;
   }
-  function stand(dt, asked, v, air) {
+  /** A kerb or a step under the wheels: more of a rise than the slope explains. */
+  function jar(dt, gy, way, air) {
+    if (walks(me.travel)) return 0;
+    const rise = gy - (me.gy ?? gy) - Math.tan(me.tilt ?? 0) * way;
+    if (!air && Math.abs(rise) > .05 && Math.abs(rise) < .4) {
+      const strong = kick(me, rise);
+      if (strong > .35) {
+        sound.thud(strong * .25);
+        pad.rumble(strong * .4, 60);
+      }
+    }
+    return bounce(me, dt);
+  }
+  function stand(dt, asked, v, air, way) {
     const gy = ground.height(me.x, me.z, me.gy);
     if (air || me.vy) fall(dt, gy);
+    const bob = jar(dt, gy, way, air);
     lean(dt, gy, asked, v, air);
     me.gy = gy;
     me.deck = Math.abs(gy - H(me.x, me.z)) > 1.2;
-    me.y = gy + Math.max(0, me.h);
+    me.y = gy + Math.max(0, me.h) + bob;
   }
   /** Wheels, pedals and legs turn with the way that was made. */
   function turnWheels(way, { go, brake }, v) {
@@ -183,8 +203,8 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     hearHorns();
     if (!pilot.ghost) meetTraffic(yaw);
     stayInside(x, z, yaw);
-    stand(dt, asked, v, air);
     const way = Math.hypot(me.x - x, me.z - z) * Math.sign(me.v);
+    stand(dt, asked, v, air, way);
     me.v = limitSpeed(id, me.v);
     turnWheels(way, asked, v);
     if (id === 'lizard') trip.shake = Math.max(trip.shake, lizard.step(me, dt));
