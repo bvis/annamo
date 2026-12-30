@@ -1,5 +1,6 @@
 import { THREE, hash, box, ball, rod, merge, tint, lerp, canvas } from '../../../src/shared/util.js';
 import { tex, grain } from '../../../src/buildings/textures.js';
+import { weathered } from '../../../src/landmarks/weathering.js';
 /* The basilica, built by hand from the towers' places and heights. In its own space x runs along the nave to the Glory front,
    -z looks to the Nativity front, z to the Passion front; the crossing is the origin. */
 const louvre = (base, dark) => { const c = canvas(512, 512), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 8; x++) { g.fillStyle = 'rgba(255,245,220,.35)'; g.fillRect(x * 64, 0, 9, 512); g.fillStyle = 'rgba(60,40,20,.35)'; g.fillRect(x * 64 + 9, 0, 5, 512); for (let y = 0; y < 8; y++) { g.fillStyle = dark; g.beginPath(); g.moveTo(x * 64 + 23, y * 64 + 60); g.lineTo(x * 64 + 23, y * 64 + 22); g.quadraticCurveTo(x * 64 + 37, y * 64 - 2, x * 64 + 51, y * 64 + 22); g.lineTo(x * 64 + 51, y * 64 + 60); g.fill(); g.fillStyle = base; for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(x * 64 + 20, y * 64 + 26 + k * 16); g.lineTo(x * 64 + 54, y * 64 + 34 + k * 16); g.lineTo(x * 64 + 54, y * 64 + 41 + k * 16); g.lineTo(x * 64 + 20, y * 64 + 33 + k * 16); g.fill(); } } } for (let i = 0; i < 3500; i++) { g.fillStyle = `rgba(${hash(i) < .5 ? '255,240,210' : '50,35,20'},.12)`; g.fillRect(hash(i, 1) * 512, hash(i, 2) * 512, 5, 3); } return c; };
@@ -8,7 +9,10 @@ export function buildBasilica(scene, solid) {
   const G = new THREE.Group(); G.position.set(-4, 0, 1); G.rotation.y = -Math.PI / 4; scene.add(G);
   const std = o => new THREE.MeshStandardMaterial({ roughness: .86, ...o }), add = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
   const carved = (c, bumpScale) => { const t = tex(c); return std({ map: t, bumpMap: t, bumpScale }); }; // openings are dark in the drawing, and so lie deep
-  const old = grain(carved(louvre('#a48a66', '#1f1810'), 3), 6), warm = grain(carved(louvre('#c9b18a', '#2a2118'), 3), 6), pale = grain(carved(louvre('#dccdb0', '#5b5548'), 3), 7), stone = grain(std({ vertexColors: true }), 5), glaze = std({ vertexColors: true, roughness: .28 }), wall = grain(carved(traceries(), 3), 5);
+  const aged = (m, amount, courses = 0) => weathered(m, { amount, courses });
+  // The Nativity's towers have stood for a century, the middle ones for a few years.
+  const old = aged(grain(carved(louvre('#a48a66', '#1f1810'), 3), 6), 1.2), warm = aged(grain(carved(louvre('#c9b18a', '#2a2118'), 3), 6), .9), pale = aged(grain(carved(louvre('#dccdb0', '#5b5548'), 3), 7), .5);
+  const stone = aged(grain(std({ vertexColors: true }), 5), 1, .8), glaze = std({ vertexColors: true, roughness: .28 }), wall = aged(grain(carved(traceries(), 3), 5), .9);
   const S = [], M = []; // plain stone, glazed mosaic
   // towers are parabolas on end
   const spindle = (x, z, y0, y1, r, tip, mat, seg = 24, pow = 2.1) => { const p = []; for (let i = 0; i <= 26; i++) { const t = i / 26; p.push(new THREE.Vector2(lerp(r, tip, Math.pow(t, pow)), lerp(y0, y1, t))); } const g = new THREE.LatheGeometry(p, seg), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * (y1 - y0) / 34); g.translate(x, 0, z); add(g, mat); };
