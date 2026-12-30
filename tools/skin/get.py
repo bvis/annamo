@@ -1,4 +1,4 @@
-import os,json,urllib.request,os,time,concurrent.futures as F
+import os,json,urllib.request,time,concurrent.futures as F
 os.chdir(os.environ['SKIN_WORK']); os.makedirs('img',exist_ok=True); P=json.load(open('panos.json')); W=set(json.load(open('want.json'))) if os.path.exists('want.json') else {p['id'] for p in P}; N=[p['id'] for p in P if p['id'] in W and not os.path.exists(f"img/{p['id']}.jpg")]; t0=time.time()
 def g(i):
     for k in range(3):

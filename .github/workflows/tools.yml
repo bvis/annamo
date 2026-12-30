@@ -1,0 +1,43 @@
+# Lints and tests the Python scripts that make the cities (tools/, cities/*/tools/). It runs only when they change,
+# and holds up neither the game's checks nor its release.
+name: Tools
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'tools/**'
+      - 'cities/*/frame.json'
+      - 'cities/barcelona/halls.js'
+      - 'cities/barcelona/drawings/**'
+      - 'src/landmarks/**'
+      - 'cities/*/tools/**'
+      - 'ruff.toml'
+      - '.github/workflows/tools.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UV_PYTHON: '3.13' # as tools/.python-version: the expected bytes of the passes come from it
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install uv==0.11.32
+      # Fails if pyproject.toml and uv.lock disagree. The large packages stay out; no test needs them.
+      - run: uv sync --project tools --locked --group lidar
+      - name: Lint
+        run: uv run --project tools --no-sync ruff check .
+      - name: Tests
+        run: uv run --project tools --no-sync pytest -c tools/pyproject.toml tools

@@ -18,7 +18,7 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 | `src/` | The game all cities share, in a folder for each part of it: `traffic`, `people`, `street` and so on ([which holds what](docs/adr/0001-folders-and-typescript.md#1-folders-by-feature)) |
 | `cities/<city>/` | What makes one city itself |
 | `public/` | Shared models, pictures and sounds, and Barcelona's data |
-| `tools/` | Scripts that turn open data into a city, and checks |
+| `tools/` | Scripts that turn open data into a city, and checks ([how to run them](tools/README.md)) |
 | `tests/` | Unit tests |
 
 The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). A faint curtain of light marks the limit of what is built, and past it stand the towns to come, a block for each patch of houses (`src/buildings/limit.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).

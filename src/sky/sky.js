@@ -27,6 +27,7 @@ export function buildSky(scene, renderer, hi) {
     void main(){ vec3 v=normalize(d); float y=max(v.y,0.),m=max(dot(v,sun),0.),e=clamp(asin(clamp(y,0.,1.))*.63662,.002,.998),u=.5+(atan(v.x,-v.z)-wrap.x)*.1591549+t*.00002; vec3 c=vec3(0.);
       if(eve<1.) c+=sky(tDay,u,e,wrap.y)*(1.-eve)*wrap.w; if(eve>0.) c+=sky(tEve,u,e,wrap.z)*eve*wrap.w*mix(vec3(1.04,1.,.95),vec3(1.5,.92,.6),gold*(.25+.75*pow(m*.5+.5,2.))*(1.-.6*y)); c=mix(vec3(.004,.007,.017)+haze*.55*exp(-y*5.),c,day);
       c=mix(c,haze,(1.-smoothstep(-.01,.075,v.y))*.8); c+=vec3(1.,.5,.2)*gold*pow(m,6.)*(1.-y)*.9*disc; c+=vec3(1.,.93,.8)*smoothstep(.99985,.99994,dot(v,sun))*50.*day*disc;
+      float high=smoothstep(.35,.8,sun.y); c+=mix(vec3(1.,.72,.42),vec3(1.,.94,.84),high)*(pow(m,900.)*(1.1+3.*high)+pow(m,90.)*(.16+.3*high))*day*disc*(1.-cloud)*(1.-dust);
       // Warm marine haze low on the horizon, strongest towards the sunset.
       float belt=gold*(1.-cloud)*exp(-9.*abs(v.y-.045));
       c+=belt*mix(vec3(.12,.038,.045),vec3(.65,.21,.062),pow(m,4.));

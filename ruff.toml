@@ -1,0 +1,5 @@
+# Python of tools/ and cities/*/tools/. Only the rules that find mistakes (docs/adr/0002-tools.md).
+[lint]
+select = ["F"]
+# Left for when the scripts have tests: unused imports and variables, and `from paths import *` with what follows from it.
+ignore = ["F401", "F403", "F405", "F841"]

@@ -150,7 +150,7 @@ export function applySeats(q, reach) {
     float away=length(vCarRay);
     if(glazed>.5 && vCab.x>1. && vP.y>vCab.z/80.-.04 && away<${reach.toFixed(1)}) {
       float clear=letThrough(normal,normalize(vViewPosition));
-      outgoingLight+=carInside(vP,vCarRay/away)*clear*mix(.42,.035,uDusk)*(1.-smoothstep(${(reach * .6).toFixed(1)},${reach.toFixed(1)},away));
+      outgoingLight+=carInside(vP,vCarRay/away)*clear*mix(.05,.012,uDusk)*(1.-smoothstep(${(reach * .6).toFixed(1)},${reach.toFixed(1)},away));
     }
     #include <opaque_fragment>`);
 }

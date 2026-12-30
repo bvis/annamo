@@ -6,7 +6,7 @@ import { TAXI } from '#city/facts';
 import {spinShader,rollingDepth,flexDepth} from './rolling.js';
 import { applyCabin } from '../transit/cabin.js';
 import { applySeats } from './carSeats.js';
-import { reflects } from '../render/glass.js';
+import { reflects, VEHICLE_SHINE, VEHICLE_TINT } from '../render/glass.js';
 import { THREE, REACH, aside, canvas } from '../shared/util.js';
 import { flash } from './signals.js';
 import { wet } from '../sky/weather.js';
@@ -106,7 +106,7 @@ if(uMud>0. && vM.w<.001){
   mud*=.6;
 #endif
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.18,.09)*(.85+.3*mud),mud);
-}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(clamp(vM.y,.05,1.),.92,mud);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z; float glazed=step(abs(vM.y-10./255.),.003)*step(vM.x+vM.z+vM.w,.02);'+finish+' metalnessFactor*=1.-mud;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); if(dot(normal,normalize(vViewPosition))<-.12) normal=-normal; vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'float lamp=floor(vM.w*255.+.5), lit=1.; if(lamp>3.5){ lamp-=3.; lit=optic.w; } if(lamp>.5&&lamp<1.5) totalEmissiveRadiance+=vec3(1.,.93,.8)*uOn.x*lit; else if(lamp>1.5&&lamp<2.5) totalEmissiveRadiance+=lit*vec3(1.,.02,.012)*(uOn.y*.8+mod(vSays,2.)*(1.7-uOn.y*.4)); if(lamp>.5&&lamp<2.5&&mod(vSays,8.)>1.5&&(mod(vSays,8.)>=6.||vP.x*(mod(vSays,8.)>3.5?1.:-1.)>.5)) totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(3.4,1.05,.04),uFlash);').replace('#include <lights_physical_fragment>', reflects('glazed')+'\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vM.x*(1.-mud);\n#endif');
+}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(clamp(vM.y,.05,1.),.92,mud);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z; float glazed=step(abs(vM.y-10./255.),.003)*step(vM.x+vM.z+vM.w,.02);'+finish+' metalnessFactor*=1.-mud;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); if(dot(normal,normalize(vViewPosition))<-.12) normal=-normal; vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'float lamp=floor(vM.w*255.+.5), lit=1.; if(lamp>3.5){ lamp-=3.; lit=optic.w; } if(lamp>.5&&lamp<1.5) totalEmissiveRadiance+=vec3(1.,.93,.8)*uOn.x*lit; else if(lamp>1.5&&lamp<2.5) totalEmissiveRadiance+=lit*vec3(1.,.02,.012)*(uOn.y*.8+mod(vSays,2.)*(1.7-uOn.y*.4)); if(lamp>.5&&lamp<2.5&&mod(vSays,8.)>1.5&&(mod(vSays,8.)>=6.||vP.x*(mod(vSays,8.)>3.5?1.:-1.)>.5)) totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(3.4,1.05,.04),uFlash);').replace('#include <lights_physical_fragment>', 'diffuseColor.rgb*=mix(1.,'+VEHICLE_TINT+',glazed*(1.-mud));\n'+reflects('glazed',VEHICLE_SHINE)+'\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vM.x*(1.-mud);\n#endif');
     if (!bus) applySeats(q, hi ? 45 : 24);
     if (bus) {
       q.uniforms.uOperator={value:badgeAtlas()};
