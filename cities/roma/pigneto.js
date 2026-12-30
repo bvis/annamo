@@ -111,3 +111,5 @@ export function pigneto(stand) {
   for (const l of grouped(ARCADES, s => [s.F.x, s.F.z])) stand(w => aqueduct(w, l), 700);
   stand(tombs, 800); stand(furba, 600); stand(lake, 900);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: PIGNETO, stands: pigneto };

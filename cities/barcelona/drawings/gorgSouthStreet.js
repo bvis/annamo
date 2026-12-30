@@ -33,3 +33,5 @@ export function gorgSouth(g, t, ground) {
 }
 /** The tiles that have any of it. */
 export const SOUTH = new Set(['15_-14', '15_-15', '16_-15']);
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { tiles: SOUTH, street: (g, t, at) => gorgSouth(g, t, at.street) };

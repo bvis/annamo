@@ -56,3 +56,5 @@ export function beach(g, t, ground, summer) {
 }
 /** The tiles with a beach of Badalona. */
 export const BEACH = new Set(['17_-17', '18_-17', '18_-18', '18_-19', '19_-19']);
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { tiles: BEACH, street: (g, t, at) => beach(g, t, at.street, at.season === 'summer') };

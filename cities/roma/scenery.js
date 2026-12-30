@@ -3,27 +3,28 @@
 import { THREE, Sheet, Work, drum, cap, box, ball, rod, tint, flat } from '../../src/landmarks/kit.js';
 import { H } from '../../src/shared/land.js';
 import { BUSES, SQUARE, WORDS } from './facts.js';
-import { BARRIERS, CENTRO, centro, domed } from './centro.js';
-import { BARRIERS as SOUTHERN, SOUTH, south } from './south.js';
-import { BARRIERS as EASTERN, EAST, east } from './east.js';
-import { APPIA, BARRIERS as FURTHER, appia } from './appia.js';
-import { BARRIERS as NORTHERN, NORTH, north } from './north.js';
-import { BARRIERS as OUTER, PIGNETO, pigneto } from './pigneto.js';
-import { BARRIERS as OUTERMOST, EUR, enclosed, eur } from './eur.js';
-import { BARRIERS as FILMS, TUSCOLANA, tuscolana } from './tuscolana.js';
-import { BARRIERS as RAILINGS, HOUSES, SIDES, monuments, replaced, settings } from './monuments.js';
+import { PIECE as centro } from './centro.js';
+import { PIECE as south } from './south.js';
+import { PIECE as east } from './east.js';
+import { PIECE as appia } from './appia.js';
+import { PIECE as north } from './north.js';
+import { PIECE as pigneto } from './pigneto.js';
+import { PIECE as eur } from './eur.js';
+import { PIECE as tuscolana } from './tuscolana.js';
+import { PIECE as monuments } from './monuments.js';
+import { SIDES } from './monuments.js';
 import RIVER from './river.json';
 import { ovalBadge } from '../../src/landmarks/busBadge.js';
 import { once } from '../../src/landmarks/once.js';
 import { insidePoints as inRing, areaOf, sidesOf } from '../../src/shared/ring.js';
 import { nearestAlong, pieces } from '../../src/shared/line.js';
+import { assemble } from '../../src/landmarks/pieces.js';
 export * from '../../src/landmarks/plainScenery.js';
 export { PROPS } from './props.js';
 export { SWINGER } from './ragno.js';
 /** The Lucertolone is charcoal with a shade of the ruin lizard's green, rough as old basalt, with plates the color of old travertine. */
 export const LIZARD = { back: '#3d4a3c', belly: '#77776a', crest: '#8e8979', eye: '#f0951c', spots: '#555a55', cells: 56, rough: .85 };
 export { DOORS, WINDOWS } from './windows.js';
-export { steps, taken } from './monuments.js';
 export { falls } from './water.js';
 /** Only the city's own buses have a badge; those of private operators are bare. */
 export const BUS_BADGES = { [BUSES.operators.atac.color]: ovalBadge(WORDS.buses) };
@@ -33,8 +34,6 @@ const street = (x, z) => H(x, z, 0); // the ground above the walls
 const standing = l => l.flatMap(({ lo, hi, ...s }) => pieces(Object.values(s)).map(p => Object.assign(p, { lo, hi })));
 const round = (x, z, r, n = 8) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 6.2832), z + r * Math.sin(i / n * 6.2832)]);
 const BASIN = 59.8; // from the obelisk to the middle of each fountain, as mapped
-export const WALLS = [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5))), ...BARRIERS, ...RAILINGS, ...SOUTHERN, ...EASTERN, ...FURTHER, ...NORTHERN, ...OUTER, ...OUTERMOST, ...FILMS].flatMap(s => pieces(s)).concat(standing(SIDES));
-
 // ---- the river
 const embankment = once(() => { const s = new Sheet(12, 14, 40); s.stone('#d2c7ae', 1.3, .6).r(0, 12.7, 12, .5, '#e0d6be').stains(40, .12); s.r(0, 0, 12, 2.2, 'rgba(60,62,42,.38)'); return s; });
 const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i + 1) % r.length], dx = c - a, dz = d - b, t = nearestAlong(x, z, a, b, dx, dz); return Math.hypot(x - a - dx * t, z - b - dz * t); }));
@@ -106,18 +105,15 @@ function court(w, units) { const top = u => u.h; w.clad(units, justice(), top); 
   w.put(F, [box(10, 1, 9, 0, y + .5, 1, PALE), ...[-3, -1, 1, 3].flatMap(horse), box(2.8, 1.7, 2.2, 0, y + 2.6, -.8, B), drum(1, 1, .3, -1.6, y + 1.7, -.8, B, 10), ...statue(0, y + 2.4, -1, 1.5, B)]); } // the bronze chariot looks out over the river
 const near = a => u => u.area > a;
 /** Numbers of the houses that tools/world/build_world.py gives: they follow from where the middle of a building lies. */
-export const LANDMARKS = {
-  8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court }, ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...PIGNETO, ...EUR, ...TUSCOLANA, ...HOUSES,
+const river = {
+  walls: [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5)))],
+  houses: { 8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court } },
+  stands: stand => { stand(banks); stand(slopes); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); },
 };
-/** Far blocks that would stand inside something drawn here. */
-export const gone = (x, z, h) => domed(x, z, h) || replaced(x, z) || enclosed(x, z, h);
-/** Low things are drawn only for who is within `reach` metres: from further off, houses hide them. */
-function within(mesh, reach) { const c = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()), l = new THREE.LOD(); mesh.geometry.translate(-c.x, -c.y, -c.z); l.position.copy(c); l.addLevel(mesh, 0); l.addLevel(new THREE.Object3D(), reach); return l; }
-/** For good: what stands whichever squares are up. */
-export function skyline(scene) {
-  const stand = (draw, y = 0, loose = true, reach = 0) => { const g = new THREE.Group(), w = new Work([], 0); g.position.y = y; draw(w); w.done(g); if (reach) for (const m of [...g.children]) g.add(within(m, reach)); g.userData.loose = loose; scene.add(g); g.updateMatrixWorld(true); };
-  stand(banks); stand(slopes); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); monuments(scene); for (const part of [centro, south, east, appia, north, pigneto, eur, tuscolana, settings]) part((draw, reach) => stand(draw, 0, true, reach));
-}
+/** The river and St Peter's, here, and then each quarter, which says in its own file what it has. */
+const drawn = assemble([river, centro, south, east, appia, north, pigneto, eur, tuscolana, monuments]);
+export const WALLS = drawn.WALLS.flatMap(s => pieces(s)).concat(standing(SIDES));
+export const { LANDMARKS, steps, taken, gone, skyline } = drawn;
 /** Ten angels on the bridge before the castle. */
 function angels(w) {
   const at = [42, 703]; let r = null, b = 1e9; for (const q of RIVER.bridges) { const d = away(q, ...at); if (inRing(q, ...at) || d < b) { b = inRing(q, ...at) ? -1 : d; r = q; } } if (!r) return;

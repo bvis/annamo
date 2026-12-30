@@ -106,3 +106,5 @@ export function appia(stand) {
   for (const h of HOLDERS) stand(w => holder(w, h), h[3] > 60 ? 2600 : 1200); stand(industria, 900); stand(settimia, 1400); stand(quadriporticus, 700); stand(metella, 1000); stand(circus, 800);
   const at = new Map(); for (const s of STUBS) { const k = `${Math.floor(s.p[0] / 400)}_${Math.floor(s.p[1] / 400)}`; listAt(at, k).push(s); } for (const l of at.values()) stand(w => stubs(w, l), 600);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: APPIA, stands: appia };
