@@ -20,6 +20,7 @@ class BigMap {
     this.stations = city.docks; this.g = this.cv.getContext('2d'); this.usual = this.hint.textContent;
     this.view = new MapView(this.cv, city.rect); this.sheets = new MapSheets(city, this.view, this.g, () => this.draw(), () => this.on); this.painter = new MapPainter(this);
     this.chips = tours.map(t => this.chip(t)); $('#mapTours').append(...this.chips); if (city.launches?.length) this.launchChip();
+    for (const p of opts.places ?? []) { const b = button(p.label); b.addEventListener('click', p.go); $('#mapTours').prepend(b); }
     this.wireSearch(); this.wireCard(); this.wirePointer();
     let ratio = 1; this.fit = () => { const was = ratio; ratio = this.view.fit(); return ratio / was; };
     addEventListener('resize', () => { if (this.on) { this.view.k *= this.fit(); this.view.limit(); this.draw(); } });

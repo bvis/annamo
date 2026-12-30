@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { THREE, hash, clamp } from '../shared/util.js';
 import { H } from '../shared/land.js';
 import { night } from '../render/night.js';
@@ -44,7 +45,7 @@ export function makeLimit(scene, ground, loaded, thin = false) {
   const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
   const still = m => { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); m.updateMatrixWorld(true); return m; };
   const group = (map, key, v) => { let q = map.get(key); if (!q) map.set(key, q = []); q.push(v); };
-  fetch('./world/edge.json').then(r => r.ok ? r.json() : null).then(d => {
+  fetch(WORLD + 'edge.json').then(r => r.ok ? r.json() : null).then(d => {
     if (!d) return;
     line = limitOf(d.line); for (const s of line.segs) group(chunks, Math.floor((s[0] + s[2] / 2) / CHUNK) + ',' + Math.floor((s[1] + s[3] / 2) / CHUNK), s);
     const towns = new Map(); for (let i = 0; i < d.blocks.length; i += thin ? 8 : 4) { const b = d.blocks.slice(i, i + 4); group(towns, Math.floor(b[0] / TOWN) + ',' + Math.floor(b[1] / TOWN), b); }

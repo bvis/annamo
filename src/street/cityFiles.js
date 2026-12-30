@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { setSeafront } from '#city/scenery';
 import { setBasins, setRiver } from '../shared/river.js';
 import { agesSeen, setAges } from '../buildings/ages.js';
@@ -14,7 +15,7 @@ import { setBorders } from './lamps.js';
 
 /** One of the city's own files. */
 export async function cityFile(name) {
-  const answer = await fetch('./world/' + name);
+  const answer = await fetch(WORLD + name);
   if (!answer.ok) throw Error('missing ' + name);
   return answer.json();
 }

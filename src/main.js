@@ -18,7 +18,8 @@ import { Autopilot } from './player/autopilot.js';
 import { Weather, wet } from './sky/weather.js';
 import { THREE, clamp, loadImages, NIMG } from './shared/util.js';
 import { listed } from './buildings/places.js';
-import { CLOCK, START } from '#city/facts';
+import { CITY, CLOCK, START as CITY_START } from '#city/facts';
+import { PLACE } from './shared/place.js';
 import * as FACTS from '#city/facts';
 import { H, TILE } from './shared/land.js';
 import { Tiles } from './street/tiles.js';
@@ -81,6 +82,7 @@ if (BENCH) steady();
 let recover;
 
 /** Where the ride begins: at the city's own start, where one last was, or where the address says. */
+const START = PLACE?.start ?? CITY_START;
 function startAt(ride, tiles) {
   const me = { x: START.x, y: 0, z: START.z, yaw: START.yaw, v: 0, steer: 0, lean: 0, pitch: 0, roll: 0, vy: 0, air: 0, h: 0, hands: 0, stand: 0, foot: 1, slip: 0, spin: 0, ...ride };
   if (Q.has('at')) [me.x, me.z, me.yaw = 0] = Q.get('at').split(',').map(Number);
@@ -221,7 +223,16 @@ async function boot(saved = {}) {
   const lift = makeRoofLift({ $, me, trip, flight, way, journeys, say }, game);
   travelBy.choose(BENCH ? 'scooter' : Q.get('travel') ?? 'bike'); // the speed check keeps the scooter it was measured with
   city.public = [...listed()];
-  const big = bigMap(city, journeys.jump, { seen, trail, tours, guide, job: () => game.hunt?.job ?? (game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null),
+  // Towns far off have a world of their own: the page loads anew for them, and again on the way back.
+  const travelTo = id => {
+    if (game.courier?.on || game.hunt?.job) return say('Finish the job first');
+    const url = new URL(location.href);
+    if (id) url.searchParams.set('place', id); else url.searchParams.delete('place');
+    again(url, {}, opt.hour);
+  };
+  const places = PLACE ? [{ label: `← Back to ${CITY}`, go: () => travelTo() }]
+    : Object.entries(FACTS.TOWNS ?? {}).map(([id, t]) => ({ label: `Go to ${t.name} →`, go: () => travelTo(id) }));
+  const big = bigMap(city, journeys.jump, { places, seen, trail, tours, guide, job: () => game.hunt?.job ?? (game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null),
     slopeAt: flight.slopeAt,
     onLaunch: journeys.toLaunch, onTour: journeys.tour, open: (x, z) => tiles.open(x, z), pin: way.pin, onTrail: t => store.set('trail', t), onClose: () => act.map(),
     onPin(p) {
@@ -261,11 +272,12 @@ async function boot(saved = {}) {
   dayClock.set(opt.hour);
   people.zombies = Q.has('zombies');
   traffic.setQuiet(people.zombies,me);
-  if (!FACTS.COURIER) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
+  const jobs = !!FACTS.COURIER && !PLACE; // the doors of the courier are in the city alone
+  if (!jobs) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
   const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say }, game), { delivery } = modes;
   game.hunt = modes.hunt;
-  if (FACTS.COURIER && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
-  else if (FACTS.COURIER && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
+  if (jobs && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
+  else if (jobs && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
   else modes.draw();
   let lastThud = -1;
   people.impact = () => {

@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { basinsOn, inBed, river } from '../shared/river.js';
 import {MOBILE} from '../shared/detail.js';
 import {crossings} from '../shared/streets.js';
@@ -122,7 +123,7 @@ export class Tiles {
   raised(x, z) { const t = this.tile(x, z); return !!t && t.paved(x - t.ox, z - t.oz); }
   open(x, z) { return this.has.has(this.key(x, z)); }
   far(i, j, x, z) { return Math.hypot(Math.max(i * TILE - x, 0, x - (i + 1) * TILE), Math.max(j * TILE - z, 0, z - (j + 1) * TILE)); }
-  file(i, j) { const k = (i >> 1) + '_' + (j >> 1); if (!this.files.has(k)) this.files.set(k, { t: 0, p: fetch(`./world/${k}.json`).then(r => { if (!r.ok) throw Error('missing ' + k); return r.json(); }).then(d => this.files.get(k).d = d).catch(e => { console.warn(e.message); setTimeout(() => this.files.delete(k), 4000); }) }); return this.files.get(k); }
+  file(i, j) { const k = (i >> 1) + '_' + (j >> 1); if (!this.files.has(k)) this.files.set(k, { t: 0, p: fetch(`${WORLD}${k}.json`).then(r => { if (!r.ok) throw Error('missing ' + k); return r.json(); }).then(d => this.files.get(k).d = d).catch(e => { console.warn(e.message); setTimeout(() => this.files.delete(k), 4000); }) }); return this.files.get(k); }
   /** Which tiles should stand, nearest first. */
   wanted(x, z, r = this.near) { const o = [], a = Math.floor((x - r) / TILE), b = Math.floor((x + r) / TILE), c = Math.floor((z - r) / TILE), d = Math.floor((z + r) / TILE); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const q = this.far(i, j, x, z); if (q < r && this.has.has(i + ',' + j)) o.push([q, i, j]); } return o.sort((p, q) => p[0] - q[0]); }
   prepare(raw,i,j) {
