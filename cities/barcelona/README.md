@@ -10,56 +10,12 @@ Open the map (**M**, or tap the little one) for seven guided tours, among them a
 
 ## Data and how to rebuild it
 
-Rebuild the city (Python with pyarrow, requests, shapely, scipy, opencv):
+Rebuild the city from the top of the repository, on a branch of its own, as the steps write into `public/world`:
 
-    B="2.040 41.305 2.240 41.475"; R=data/raw
-    python tools/fetch/fetch_city.py $R/city
-    python tools/fetch/fetch_overture.py $R/bcn $B segment building building_part infrastructure land_use water division_area
-    python tools/world/plan_city.py $R/bcn/segment.json $R/bcn/division_area.json $R/plan.json      # what lies between the Rondas
-    python tools/fetch/fetch_mtm.py $R/mtm $R/plan.json                    # the city's 1:1000 map, slowly
-    python tools/fetch/fetch_relief.py $R/relief.npz 13 1.93 41.24 2.35 41.56
-    python tools/fetch/fetch_ortho.py $R/plan.json $R/ortho.webp 3.4     # for a plan of new ground alone, add public/world/city.json
-    python tools/world/heights.py $R/mtm $R/relief.npz $R/plan.json $R/heights.npz
-    python tools/world/cut_city.py $R/bcn $R/city $R/plan.json $R/cut
-    tools/world/build_all.sh python $R squares                             # some 130 squares, four at a time
-    python tools/world/trim.py squares $R/plan.json $R/bcn/division_area.json $R/bcn/land_use.json trimmed   # off with what lies past the city line
-    python tools/world/audit.py trimmed --fix                              # nothing in a lane, on a crossing or inside a house: what is, goes
-    python tools/world/build_far.py trimmed/plan.json $R/heights.npz $R/relief.npz $R/ortho.webp trimmed public/world
-    python tools/world/facades.py trimmed public/world/facades.json
-    python cities/barcelona/tools/restore_floors.py               # reviewed Catastro corrections for the shipped tiles
-    python tools/passes/build_lamps.py                  # cross-tile light spill
-    python tools/world/build_botany.py $R/botany       # register inventory species against the final tiles
-    python tools/transit/build_transit.py $R/transit     # GTFS archives, metro entrances and route timetables
-    node --test tests/transit.test.mjs
-    python tools/world/build_trades.py                 # refresh the 2024 street-level census
-    python tools/passes/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
-    python tools/passes/restand.py                      # each separate building on its own ground
-    python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
-    python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
-    python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
-    python tools/world/build_tours.py $R/Barcelona.osm.pbf   # guided tours along the streets
-    python tools/assets/skin/panes.py                   # after rebuilding skin sheets (Pillow, NumPy, SciPy)
-    python tools/assets/skin/balconies.py               # likewise: the balconies in the photographs
-    PYTHON=python tools/world/rondas/build.sh          # the Rondas and the tunnels, into the finished squares; read the note at its top first
-    python tools/passes/parking.py $R/trams.json $R/Barcelona.osm.pbf --write   # parked cars only in the city's bays, motorbikes only in mapped parking
-    # When room pictures change, build both base sets before packing the alternatives.
-    python tools/assets/shop_rooms.py sheet.webp $R/rooms   # 32 original shops
-    python tools/assets/home_rooms.py $R/homes   # 12 homes and 8 offices from panoramas
-    python tools/assets/room_variants.py $R/rooms public tools/assets/room_sources/{shops,homes}.png
-    python tools/assets/shop_scale.py   # update ROOMS in src/buildings/shopRooms.js and FLATS in src/buildings/homeRooms.js
-    python tools/passes/carriageways.py $R/kerbs Barcelona.osm.pbf --write   # reopens streets the pavement swallowed; before the signs
-    python tools/fetch/signs_seen.py $R/signs && python tools/passes/signs.py $R/signs --write   # traffic signs; after everything that moves lamps, trees or houses
-    node tools/assets/sign_sheet.mjs   # their faces; always after signs.py
-    python tools/passes/bus_stops.py $R/bcn/infrastructure.json --write   # which bus stops have a shelter and which only a post; last
-    python tools/passes/beaches.py $R/bcn/land.json --write   # sand on the beaches and their slope into the sea; fetch_overture.py needs the layer `land` for it
-    curl -o $R/fountains.json 'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id=e395404f-371f-4908-bea1-a5383f6eebc5&limit=1000'
-    python tools/passes/water.py $R/bcn/water.json $R/fountains.json --write   # kinds of water, jets and the shoreline; last of all
-    python tools/passes/seafront.py $R/bcn/land_use.json --write   # the waterfront on two levels; after beaches.py or anything that moves heights.json; fetch_overture.py needs the layer `land_use`
-    python tools/passes/traffic_counts.py $R/counts --write   # how many vehicles a day each street carries; after street names or lines change
-    python tools/world/forest.py $R/bcn            # where the woods' trees may stand (Pillow); needs the Overture layers land, land_use, segment, building, water
-    python cities/barcelona/tools/port.py $R/bcn              # the port's cranes, container stacks, tanks and ships
-    python cities/barcelona/tools/port_photo.py               # the finer photograph on the port's ground
-    python cities/barcelona/tools/port_detail.py $R/bcn       # quays, rails, pipes, parked cars, masts and more ships; needs the two before it
+    uv run --project tools --group lidar python tools/rebuild.py barcelona --list
+    uv run --project tools --group lidar python tools/rebuild.py barcelona
+
+[`rebuild.toml`](rebuild.toml) lists the steps in order, what each does, and what you have to fetch by hand first. A run stops at the first step that fails and goes on from there when you run it again; `--from STEP`, `--only STEP` and `--with STEP` choose otherwise.
 
 Curbs, houses, floors, heights, trees, lamps, signals, benches, parking, bus stops and the aerial photograph: Ajuntament de Barcelona, Mapa Topogràfic Municipal, orthophoto and Open Data BCN (CC BY 4.0). Street names, directions and the rest of the map: OpenStreetMap contributors, Overture Maps Foundation (ODbL; `public/world/` is offered under the same license). Hills beyond the city: Terrain Tiles on AWS (Mapzen; EU-DEM, produced with Copernicus data, and others).
 Three corrected floor counts come from Dirección General del Catastro, [INSPIRE Buildings, Barcelona 08900](https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/08/08900-BARCELONA/A.ES.SDGC.BU.08900.zip), 21 August 2026. Run `python tools/world/audit_heights.py path/to/A.ES.SDGC.BU.08900.zip` to flag single-volume footprints with at least 80% intersection over union and a discrepancy of two or more floors. Review candidates against the municipal orthophoto before updating `cities/barcelona/tools/restore_floors.py`. Heights use the game's standard storey spacing. The corrections affect the street-level tiles only.
@@ -152,7 +108,7 @@ Timetables are a snapshot. `tools/transit/freeze_timetable.py` keeps one typical
 
 `src/buildings/shops.js` matches nearby street-level premises to individual façade bays. Photographed shopfronts take priority. Names come from the [2024 census of ground-floor premises](https://opendata-ajuntament.barcelona.cat/data/en/dataset/cens-locals-planta-baixa-act-economica) by Ajuntament de Barcelona, Open Data BCN ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The build script filters for street access, sorts the 78 activities into 26 kinds of business and projects coordinates into the game. `src/buildings/trades.js` gives each kind its own shopfront, sign colors and room; premises to let have papered windows. Locations are approximate and businesses may have changed. Unmatched displays have no business names and do not suggest a trade. Posters and prices are invented.
 
-The rounded street structure on Comte d’Urgell uses its mapped footprint and an estimated low roof based on the municipal orthophoto. Check it with `python tools/checks/check_view.py urgell.png --at 55 250 -1.57 --hour 14` against `npm run preview`.
+The rounded street structure on Comte d’Urgell uses its mapped footprint and an estimated low roof based on the municipal orthophoto. Check it with `node tools/checks/check_view.mjs urgell.png --at 55 250 -1.57 --hour 14` against `npm run preview`.
 
 Time stays fixed while riding. Press **N** or tap the moon or sun beside Pause to switch between day and night. The initial presets are 16:48 and 22:00. Adjust either with the time slider in Pause. The game remembers both settings. Lights fade in from about 20:13 to 21:04, with sunset at 20:45.
 

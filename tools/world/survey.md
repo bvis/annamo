@@ -79,10 +79,10 @@ A volume can rise by 0.7–4.7 m. Lowering a roof can expose a neighbour whose h
 
 ## Fixed camera checks
 
-Start the production preview and use Playwright with Chromium.
+Start the production preview.
 
 ```bash
-python tools/checks/compare_views.py /tmp/bcn-views --quality low --software --chromium /usr/bin/chromium
+uv run --project tools python tools/checks/compare_views.py /tmp/bcn-views --quality low --software --chromium /usr/bin/chromium
 ```
 
 The five street positions, view bearings and survey IDs live in `views.json`. Each image pair has the same centre. The municipal orthophoto covers 100 × 100 m with north up. Check street alignment, presence of medians, tree cover and massing. Use street photographs separately for colours, windows and signage. Orthophotos are from Ajuntament de Barcelona, CC BY 4.0. Pass a new output directory when changing positions.
