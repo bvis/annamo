@@ -1,6 +1,7 @@
 import { THREE, patch } from './kit.js';
 import { grain } from '../buildings/textures.js';
 import { bytes, fetchModel } from '../shared/packed.js';
+import { H } from '../shared/land.js';
 /* Monuments that are not drawn here but come from open models, made light by tools/assets/models/monuments.mjs. Each has two shapes, fetched as
    files and not part of the script: a rough one as soon as it could be seen, and the fine one when somebody comes near, shown only that near. */
 
@@ -57,5 +58,14 @@ export class Monument extends THREE.LOD {
       this.addLevel(shape, 0); shape.updateMatrixWorld(true); this.files.shift();
     } catch (err) { console.warn('No shape of a monument yet', err); this.wait = performance.now() + 15e3; }
     this.busy = false;
+  }
+}
+
+/** A city places its models by their data alone: {name: {x, z, reach, y?, gone?}}, `name` that of the files; without `y` each stands on the ground at its
+    own middle. `loose` ones are left to stand however far away one is (src/buildings/far.js). */
+export function placeModels(scene, models, { loose = false } = {}) {
+  for (const [name, { x, z, y = H(x, z), reach, gone }] of Object.entries(models)) {
+    const o = new Monument(name, reach, x, y, z, gone);
+    if (loose) o.userData.loose = true; scene.add(o); o.updateMatrixWorld(true);
   }
 }

@@ -1,8 +1,9 @@
-import { Sheet, GLASS, THREE, flat, front, box, rod, tint, hash } from '../../../../src/landmarks/kit.js';
-import { sides, walls, cut, outward } from '../../../../src/landmarks/shapes.js';
-import { areaOf } from '../../../../src/shared/ring.js';
-/* A market is described, not coded: its walls (a painted bay that repeats), its roof (a profile that repeats across the hall), its
-   entrances and its name. What a description cannot say, a market draws itself in `extra`. Heights are in metres over the pavement. */
+import { Sheet, GLASS, THREE, flat, front, box, rod, tint, hash } from './kit.js';
+import { sides, walls, cut, outward } from './shapes.js';
+import { areaOf } from '../shared/ring.js';
+/* A kind: the market hall. A market is described, not coded: its walls (a painted bay that repeats), its roof (a profile that repeats across the hall), its
+   entrances and its name. What a description cannot say, a market draws itself in `extra`. Heights are in metres over the pavement.
+   `halls` takes the descriptions by house number and gives the entries for LANDMARKS. */
 export { Sheet, GLASS, THREE, flat, front, box, rod, tint, hash, sides, walls };
 
 const sheets = new Map(), kept = (key, make) => { let s = sheets.get(key); if (!s) sheets.set(key, s = make()); return s; };
@@ -86,3 +87,5 @@ export function market(w, units, { axes, eave = 8, wall = {}, roof = {}, doors =
   for (const d of doors) entrance(w, rings, d);
   if (extra) extra(w, units, { eave, axes, rings, sheet });
 }
+/** {house: description of market()} as entries for LANDMARKS. */
+export const halls = descriptions => Object.fromEntries(Object.entries(descriptions).map(([house, d]) => [house, { build: (w, units) => market(w, units, d) }]));
