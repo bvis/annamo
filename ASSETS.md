@@ -47,12 +47,12 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
 | `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
 | other vehicles in `public/models/` | see [Vehicle sources](tools/assets/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
-| Barcelona's landmarks in `public/monuments/` and `cities/barcelona/monuments.json` | Shapes made from a work of others, changed; measured with ICGC laser scans (CC BY 4.0). The statues on the two monuments are by the authors named in `cities/barcelona/credits.html` | [MIT](public/third-party-license.txt); ICGC and statues CC BY 4.0 |
+| Barcelona's landmarks in `public/monuments/` | Shapes made from a work of others, changed; measured with ICGC laser scans (CC BY 4.0). The statues on the two monuments are by the authors named in `cities/barcelona/credits.html` | [MIT](public/third-party-license.txt); ICGC and statues CC BY 4.0 |
 | `public/models/city-bike.bin` | [Mountain Bike [Unibike Mission 2010]](https://blendswap.com/blend/11678) by hilux (Blend Swap), simplified, repainted, with a new rim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/fiat5.json` | [1973 Fiat 500](https://blendswap.com/blend/19230) by b3dModeling (Blend Swap), recolored, with new wheels | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/vespa.json` | [Vespa](https://blendswap.com/blend/5256) by danikreuter (Blend Swap), simplified and recolored | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | trees, palms and street furniture | BlenderKit and Poly Haven, listed in [tools/assets/models](tools/assets/models/README.md) | CC0 |
-| Rome's monuments in `cities/roma/monuments.json` and `cities/roma/public/monuments/` | [Offlined Landmarks 3D](https://github.com/Aruvaro-Chulvi/OfflinedLandmarks3D) by Álvaro C. Chulvi, changed | CC BY 4.0 |
+| Rome's monuments in `cities/roma/public/monuments/` | [Offlined Landmarks 3D](https://github.com/Aruvaro-Chulvi/OfflinedLandmarks3D) by Álvaro C. Chulvi, changed | CC BY 4.0 |
 | Rome's statues and fountains in the same folders | Scans from Objaverse 1.0 and Sketchfab by way of Zenodo, each named in `cities/roma/credits.html`, changed | CC BY 4.0 |
 
 ## Fonts, icons and sound

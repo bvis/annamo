@@ -8,7 +8,7 @@ import {hasMesh,pack} from '../tools/assets/models/pack.mjs';
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url));
 const list=dir=>readdirSync(new URL('../'+dir,import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>dir+f);
-const files=[...list('public/models/'),...list('cities/roma/public/monuments/'),...list('public/models/neighbours/').slice(0,3)].filter(f=>hasMesh(JSON.parse(read(f))));
+const files=[...list('public/models/'),...list('cities/roma/public/monuments/'),...list('cities/roma/public/monuments/far/'),...list('public/monuments/far/'),...list('public/models/neighbours/').slice(0,3)].filter(f=>hasMesh(JSON.parse(read(f))));
 
 /** Every triangle with all that its corners carry, whichever corner it starts from, in a fixed order. */
 function triangles(q) {

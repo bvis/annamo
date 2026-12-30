@@ -5,13 +5,13 @@ import { registerHooks } from 'node:module';
 
 // textures need a browser; here only shapes and places matter
 registerHooks({ resolve: (s, c, next) => /\/(kit|textures)\.js$/.test(s) ? { url: 'data:text/javascript,export const ' + ['Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat', 'patch', 'grain', 'GLASS', 'Work', 'front', 'solidMat', 'largest'].map(n => n + '=0').join() + ';export * as THREE from "' + import.meta.resolve('three') + '"', shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
-const { unpack } = await import('../src/landmarks/models.js'), { BARRIERS, HOUSES, MONUMENTS, SIDES, replaced, spot, steps, taken } = await import('../cities/roma/monuments.js'), { default: ROUGH } = await import('../cities/roma/monuments.json', { with: { type: 'json' } });
-const root = new URL('../cities/roma/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, root), 'utf8')), names = Object.keys(MONUMENTS).sort();
+const { unpack } = await import('../src/landmarks/models.js'), { BARRIERS, HOUSES, MONUMENTS, SIDES, replaced, spot, steps, taken } = await import('../cities/roma/monuments.js');
+const root = new URL('../cities/roma/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, root), 'utf8')), names = Object.keys(MONUMENTS).sort(), files = names.map(n => n + '.json');
 
 test('Every monument has a rough and a fine shape that fit each other', () => {
-  assert.deepEqual(Object.keys(ROUGH).sort(), names); assert.deepEqual(readdirSync(new URL('public/monuments/', root)).sort(), names.map(n => n + '.json'));
+  assert.deepEqual(readdirSync(new URL('public/monuments/far/', root)).sort(), files); assert.deepEqual(readdirSync(new URL('public/monuments/', root)).sort(), [...files, 'far'].sort());
   for (const n of names) {
-    const [far, fine] = [ROUGH[n], read(`public/monuments/${n}.json`)].map(unpack), box = g => { g.computeBoundingBox(); return g.boundingBox; }, a = box(far), b = box(fine);
+    const [far, fine] = [read(`public/monuments/far/${n}.json`), read(`public/monuments/${n}.json`)].map(unpack), box = g => { g.computeBoundingBox(); return g.boundingBox; }, a = box(far), b = box(fine);
     for (const g of [far, fine]) { const { position: p, normal: m } = g.attributes; assert.ok(g.index.array.every(i => i < p.count), n); assert.ok(p.array.every(Number.isFinite), n); for (let i = 0; i < m.count; i += 97) assert.ok(Math.abs(Math.hypot(m.getX(i), m.getY(i), m.getZ(i)) - 1) < .01, n); }
     assert.ok(far.index.count < fine.index.count / 2, `${n}: the rough one is no lighter`); assert.ok(b.clone().expandByScalar(4).containsBox(a), `${n}: the rough one is larger`); assert.ok(Math.abs(a.max.y - b.max.y) < 6, `${n}: the rough one is lower`);
   }

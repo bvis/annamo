@@ -2,7 +2,7 @@
    LIST.mjs exports MONUMENTS: by name { id, heading, drop, keep, whole, near, far, turn, scale, at, plain, dye }, see cities/roma/tools/monuments.mjs. MODELS_DIR holds
    <id>/model.glb, whose front looks to +z and whose units are metres; one that is not so is brought there by `turn` (degrees about x, then y, then z), `scale` and `at`, the
    place in the turned model that becomes the middle of its foot. `plain` is for a scan, which shows its own stone or bronze and gets no drawn joints. Pictures on a model
-   become colors of its corners, and `dye(color, x, y, z)` may change those. The fine ones go to OUT_DIR, all the rough ones to monuments.json beside the tools of the city.
+   become colors of its corners, and `dye(color, x, y, z)` may change those. The fine ones go to OUT_DIR, the rough ones to OUT_DIR/far.
    What comes out looks where the monument does, in the axes of the game: x east, y up, z south, metres from the model's own middle.
    Needs @gltf-transform/core, @gltf-transform/extensions, meshoptimizer and sharp. src/landmarks/models.js reads the files. */
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptSimplifier as S } from 'meshoptimizer'; import sharp from 'sharp';
@@ -69,10 +69,9 @@ function pack({ P, N, C }, I, { heading, plain }) {
   const step = far / 32767, p = new Int16Array(v.length * 3), n = new Int8Array(v.length * 2), c = new Uint8Array(v.length); v.forEach(([q, a, b, k], i) => { q.forEach((x, d) => { p[i * 3 + d] = Math.round(x / step); }); n[i * 2] = a; n[i * 2 + 1] = b; c[i] = k; });
   return { ...plain && { plain }, step, colors, p: base64(p), n: base64(n), c: base64(c), i: base64(v.length < 65536 ? new Uint16Array(idx) : new Uint32Array(idx)), wide: v.length >= 65536 };
 }
-const farFile = path.join(path.dirname(path.resolve(list)), '../..', 'monuments.json'), far = only.length ? JSON.parse(fs.readFileSync(farFile, 'utf8')) : {};
+fs.mkdirSync(path.join(out, 'far'), { recursive: true });
 for (const [name, m] of Object.entries(MONUMENTS)) {
   if (only.length && !only.includes(name)) continue; const whole = await read(m), near = Uint32Array.from([...thin(whole, m.near ?? .05), ...whole.fixed]), rough = thin(whole, m.far ?? .5);
-  const text = JSON.stringify(pack(whole, near, m)); fs.writeFileSync(path.join(out, name + '.json'), text); far[name] = pack(whole, rough, m);
-  console.log(name.padEnd(12), 'triangles', (whole.I.length + whole.fixed.length) / 3, '->', near.length / 3, 'and', rough.length / 3, 'from afar;', Math.round(zlib.gzipSync(text).length / 1024), 'KB packed, afar', Math.round(zlib.gzipSync(JSON.stringify(far[name])).length / 1024));
+  const text = JSON.stringify(pack(whole, near, m)); fs.writeFileSync(path.join(out, name + '.json'), text); const far = JSON.stringify(pack(whole, rough, m)); fs.writeFileSync(path.join(out, 'far', name + '.json'), far);
+  console.log(name.padEnd(12), 'triangles', (whole.I.length + whole.fixed.length) / 3, '->', near.length / 3, 'and', rough.length / 3, 'from afar;', Math.round(zlib.gzipSync(text).length / 1024), 'KB packed, afar', Math.round(zlib.gzipSync(far).length / 1024));
 }
-fs.writeFileSync(farFile, JSON.stringify(far));
