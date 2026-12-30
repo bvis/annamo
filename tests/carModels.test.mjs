@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PLATES} from '../src/traffic/carSeats.js';
-import {open,close,kind} from '../tools/models/polish.mjs';
-import {FIXES} from '../tools/models/fixes.mjs';
+import {open,close,kind} from '../tools/assets/models/polish.mjs';
+import {FIXES} from '../tools/assets/models/fixes.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL(`../public/models/${name}.json`,import.meta.url)));
 test('Every mended car keeps its outline, its weight and its lamps',()=>{

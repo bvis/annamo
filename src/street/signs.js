@@ -4,7 +4,7 @@ import { night } from '../render/night.js';
 import FACES from './signFaces.json';
 import { SHEET, placeSigns } from './signPlaces.js';
 import { bySquare } from '../shared/lists.js';
-/* Traffic signs from the city's inventory, each at its real spot (tools/signs.py). All the usual faces come from one sheet (tools/sign_sheet.mjs), and the posts stand bare until it is here;
+/* Traffic signs from the city's inventory, each at its real spot (tools/passes/signs.py). All the usual faces come from one sheet (tools/assets/sign_sheet.mjs), and the posts stand bare until it is here;
    plates with a street's name and numbers and the blades of the pedestrian signposts are painted into a small sheet of the square. */
 const quad = new THREE.PlaneGeometry(1, 1);
 let ads = null, common = null;

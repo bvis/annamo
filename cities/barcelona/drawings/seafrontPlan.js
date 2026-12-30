@@ -1,7 +1,7 @@
 import { H, land, lower } from '../../../src/shared/land.js';
 /* The two promenades of the Barceloneta, from Carrer de Pepe Rubianes to the Hotel Arts: where the wall between them runs, and where stairs,
    ramps and the footbridge at the Espigó del Gas join them. No drawing here (see seafront.js). The places come from public/world/seafront.json,
-   which tools/seafront.py makes. `s` counts metres along the wall from south to north, `d` metres from it towards the sea. */
+   which tools/passes/seafront.py makes. `s` counts metres along the wall from south to north, `d` metres from it towards the sea. */
 const PAVED = .15, HALF = .5;
 export const plan = { line: [], at: [], length: 0, pieces: [], rails: [], edge: [], bench: [], decks: [], slabs: {}, reefs: [], tables: [], box: null };
 /** Who serves food on the lower promenade, from south to north: the places and their order from Overture Maps (2026-12), Pacha under its

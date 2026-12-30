@@ -14,11 +14,11 @@ import { portGround, portTile } from '../street/portGround.js';
 /* The town beyond the streets that stand: every house as a plain block under its own roof from the city's aerial photograph, the same
    photograph on the ground, the hills behind and the sea before. */
 const PH = `uniform sampler2D uO,uF; uniform vec4 uR,uA,uB; vec3 seen(vec2 p){ if(p.x<uA.x||p.y<uA.y||p.x>uA.z||p.y>uA.w){ vec2 f=clamp((p-uB.xy)/(uB.zw-uB.xy),0.,1.); return texture2D(uF,vec2(f.x,1.-f.y)).rgb; } vec2 u=clamp((p-uR.xy)/(uR.zw-uR.xy),0.,1.); return texture2D(uO,vec2(u.x,1.-u.y)).rgb; }\n`;
-/* The photograph comes in pieces no side of which is longer than a phone can hold (tools/pieces.py), and each mesh of the far town wears the one it
+/* The photograph comes in pieces no side of which is longer than a phone can hold (tools/world/pieces.py), and each mesh of the far town wears the one it
    lies on. A world without `ortho` in its city.json still has the photograph whole. */
 export const photoPieces = city => city.ortho ?? { x0: city.rect[0], z0: city.rect[1], cell: 1e9, nx: 1, nz: 1, rects: [city.rect] };
 export const pieceAt = (o, x, z) => clamp(Math.floor((z - o.z0) / o.cell), 0, o.nz - 1) * o.nx + clamp(Math.floor((x - o.x0) / o.cell), 0, o.nx - 1);
-/** A thumbnail of every piece on one sheet, in the same order (`thumbs` in tools/pieces.py): the far town wears these until the pieces are here. */
+/** A thumbnail of every piece on one sheet, in the same order (`thumbs` in tools/world/pieces.py): the far town wears these until the pieces are here. */
 let thumbs = null;
 export const loadFar = () => new Promise(ok => { const i = new Image(); i.onload = () => { thumbs = i; ok(); }; i.onerror = () => ok(); i.src = './world/ortho-small.webp'; });
 function thumb(o, n) {

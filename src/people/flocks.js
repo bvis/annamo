@@ -4,7 +4,7 @@ import { turnTo as turn, wrap } from '../shared/numbers.js';
 import { openGround } from '../street/plaza.js';
 /* Where pigeons gather and what they do. Nothing in here draws: see pigeons.js. */
 const FREE = 13;
-/** The flocks of a tile, in its own metres: on the famous squares, in every plaza (tools/squares.py) and, `most` of them, by fountains, benches and café tables elsewhere. */
+/** The flocks of a tile, in its own metres: on the famous squares, in every plaza (tools/passes/squares.py) and, `most` of them, by fountains, benches and café tables elsewhere. */
 export function roosts(tile, most = 9) {
   const T = tile.W.things, out = [], { clear, inBuilding } = openGround(tile), wide = (x, z) => clear(x, z) && [0, 1, 2, 3, 4, 5].every(k => { const a = k * Math.PI / 3; return tile.paved(x + 2.1 * Math.cos(a), z + 2.1 * Math.sin(a)); });
   // how far out they may circle before a house is in the way

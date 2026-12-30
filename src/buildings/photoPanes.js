@@ -1,7 +1,7 @@
 import detected from './panes.json';
 
 // Manual outlines for the repeated upper floors near Sepúlveda. Stored
-// separately so rerunning tools/skin/panes.py preserves the annotations.
+// separately so rerunning tools/assets/skin/panes.py preserves the annotations.
 const panes={...detected,36:[...detected[36]],37:[...detected[37]]};
 for(const y of [23,108,193,278,363]){
   for(const [x,w] of [[4,17],[56,25],[128,15]])

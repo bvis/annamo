@@ -7,7 +7,7 @@ import { bikeMat } from './bike.js';
 const V = (...a) => new THREE.Vector3(...a);
 const silver = '#c2cbce', black = '#202327';
 const sides = [-1,1];
-// Where the hands, the cranks and the pedals are on the model; tools/models/mountain_bike.py prints them.
+// Where the hands, the cranks and the pedals are on the model; tools/assets/models/mountain_bike.py prints them.
 const grip = s => RETRO ? V(s*.3,1.08,.16) : V(s*.3,1.012,.112); // the plain bicycle of the 1990s look has its bar higher
 const pivot = V(0,0,-.466);
 const hub = V(0,.309,.118);
@@ -19,7 +19,7 @@ let finish;
 const finishes = () => finish ??= [[.3,.35],[.34,.8],[.82,0]].map(([roughness,metalness]) =>
   noSnow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness })));
 
-// tools/models/mountain_bike.py writes five parts (frame, wheel, what steers, cranks, pedal),
+// tools/assets/models/mountain_bike.py writes five parts (frame, wheel, what steers, cranks, pedal),
 // each as three triangle lists (paint, metal, rubber) with 12 bytes per vertex.
 export function decodeBike(buffer) {
   const view = new DataView(buffer);

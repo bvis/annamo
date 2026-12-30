@@ -1,12 +1,12 @@
 """Which ponds of the map are fountains and which swimming pools, and the fountains' jets. Usage: CITY=roma python cities/roma/tools/fountains.py OVERTURE_DIR
-OVERTURE_DIR comes from tools/fetch_overture.py with the layers `water` and `infrastructure`. Run it again after every rebuild of the squares.
-Fountains and pools are OpenStreetMap's (ODbL). Jets are an estimate from the shape of the basin (tools/spouts.py). Those that the city draws by hand
+OVERTURE_DIR comes from tools/fetch/fetch_overture.py with the layers `water` and `infrastructure`. Run it again after every rebuild of the squares.
+Fountains and pools are OpenStreetMap's (ODbL). Jets are an estimate from the shape of the basin (tools/lib/spouts.py). Those that the city draws by hand
 (basins.json and the last lines of water.js) get none here: their water is in water.js.
 Writes public/world/water.json: for each square the kind of every pond in the order of its file (0 pond, 1 fountain, 2 swimming pool) and its jets."""
 import collections as C,glob,json,math,os,re,sys
 import numpy as np,shapely
 from shapely.geometry import Polygon
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','..','..','tools')); import frame as G
+HERE=os.path.dirname(os.path.abspath(__file__)); import frame as G
 from spouts import spouts
 WORLD=os.path.join(HERE,'..','public','world',''); T=G.TILE
 org=lambda k:np.array([int(v)*T for v in k.split('_')],float)

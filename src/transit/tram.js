@@ -11,7 +11,7 @@ import { drivenStep } from './rideLogic.js';
 import { insist, meets } from '../traffic/solid.js';
 import { bytes, fetchModel } from '../shared/packed.js';
 
-/* The trams are Alstom Citadis 302, as Barcelona's. The shape is MiguelRamos' model of Adelaide's (CC BY 4.0) made light by tools/models/tram.mjs;
+/* The trams are Alstom Citadis 302, as Barcelona's. The shape is MiguelRamos' model of Adelaide's (CC BY 4.0) made light by tools/assets/models/tram.mjs;
    the livery is painted here after street photographs: a roof edge in the city's color (TRAM) that runs down round the windshield, white doors, light below. */
 const paint=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3});
 // Sections from the middle of the train: where each begins and ends, and the middle it was modeled round.

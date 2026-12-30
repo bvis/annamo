@@ -39,7 +39,7 @@ export const roomSeed=(tile,seed)=>tile<0?seed:-(1+tile+64*(seed%512));
 // In that measure a line of sight stays straight, so the eye can walk along it until
 // it meets a shelf, a lamp or the floor. Nothing is a flat card.
 //
-// How large and how deep each room is, measured by tools/shop_scale.py: metres the
+// How large and how deep each room is, measured by tools/assets/shop_scale.py: metres the
 // picture is wide where it is nearest; nearness of the back wall there; height of the
 // horizon in the picture; height of the eye that saw it, in metres.
 export const ROOMS=[

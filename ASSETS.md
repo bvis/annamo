@@ -1,6 +1,6 @@
 # What the code license does not cover
 
-The [MIT license](LICENSE) covers the code of Annamo and the models, drawings and pictures made for it. The data, photographs, models, fonts and recordings below come from others, or are built from what others made, and keep their own terms. If you reuse a file listed here, follow its terms, not MIT. [Barcelona's notes](cities/barcelona/README.md), [the models' notes](tools/models/README.md) and each city's `credits.html` say in more detail where things come from.
+The [MIT license](LICENSE) covers the code of Annamo and the models, drawings and pictures made for it. The data, photographs, models, fonts and recordings below come from others, or are built from what others made, and keep their own terms. If you reuse a file listed here, follow its terms, not MIT. [Barcelona's notes](cities/barcelona/README.md), [the models' notes](tools/assets/models/README.md) and each city's `credits.html` say in more detail where things come from.
 
 ## Map and city data
 
@@ -36,7 +36,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 
 | Files | What they are | Terms |
 | --- | --- | --- |
-| shop interiors (`public/shopRooms.webp`, `shopBehind.webp`, `shopDepth.webp`, the same under `cities/`, `tools/room_sources/shops.png`), 16 apartment layouts (in `public/homeRooms.webp` and `homeDepth.webp`, `tools/room_sources/homes.png`) | Made with an AI image generator for this game | MIT, as far as they can be protected at all |
+| shop interiors (`public/shopRooms.webp`, `shopBehind.webp`, `shopDepth.webp`, the same under `cities/`, `tools/assets/room_sources/shops.png`), 16 apartment layouts (in `public/homeRooms.webp` and `homeDepth.webp`, `tools/assets/room_sources/homes.png`) | Made with an AI image generator for this game | MIT, as far as they can be protected at all |
 | bus shelter posters (`src/tex/shelterAds.webp`) | Made with an AI image generator, with invented brands and events | the same |
 
 ## Models
@@ -46,12 +46,12 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | ways of building, beach furniture and lines of hulls in Badalona (`cities/barcelona/facts.js`, `cities/barcelona/drawings/sand.js`, `marina.js`) | drawn anew after [Volta](https://github.com/jcllobet/volta), © 2026 jcllobet | MIT |
 | people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
 | `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
-| other vehicles in `public/models/` | see [Vehicle sources](tools/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
+| other vehicles in `public/models/` | see [Vehicle sources](tools/assets/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
 | Barcelona's landmarks in `public/monuments/` and `cities/barcelona/monuments.json` | Shapes made from a work of others, changed; measured with ICGC laser scans (CC BY 4.0). The statues on the two monuments are by the authors named in `cities/barcelona/credits.html` | [MIT](public/third-party-license.txt); ICGC and statues CC BY 4.0 |
 | `public/models/city-bike.bin` | [Mountain Bike [Unibike Mission 2010]](https://blendswap.com/blend/11678) by hilux (Blend Swap), simplified, repainted, with a new rim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/fiat5.json` | [1973 Fiat 500](https://blendswap.com/blend/19230) by b3dModeling (Blend Swap), recolored, with new wheels | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/models/vespa.json` | [Vespa](https://blendswap.com/blend/5256) by danikreuter (Blend Swap), simplified and recolored | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| trees, palms and street furniture | BlenderKit and Poly Haven, listed in [tools/models](tools/models/README.md) | CC0 |
+| trees, palms and street furniture | BlenderKit and Poly Haven, listed in [tools/assets/models](tools/assets/models/README.md) | CC0 |
 | Rome's monuments in `cities/roma/monuments.json` and `cities/roma/public/monuments/` | [Offlined Landmarks 3D](https://github.com/Aruvaro-Chulvi/OfflinedLandmarks3D) by Álvaro C. Chulvi, changed | CC BY 4.0 |
 | Rome's statues and fountains in the same folders | Scans from Objaverse 1.0 and Sketchfab by way of Zenodo, each named in `cities/roma/credits.html`, changed | CC BY 4.0 |
 

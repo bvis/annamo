@@ -15,10 +15,10 @@ import { roundMirrors } from './fiatMirrors.js';
 import { TILE } from '../shared/land.js';
 import { bytes, fetchModel } from '../shared/packed.js';
 import { sharing } from '../render/warm.js';
-/* Vehicles from real models, made light by tools/models/convert.mjs. Every corner carries its color and what it is made of:
+/* Vehicles from real models, made light by tools/assets/models/convert.mjs. Every corner carries its color and what it is made of:
    mt = [paint?, roughness, metal, lamp (1 white, 2 red)]. One material draws them all, and only the paint takes a car's own color. */
 export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa', 'city', 'saloon', 'wagon', 'mpv'];
-// Glass is known by its smoothness: a hair under .04, as tools/models/convert.mjs writes it.
+// Glass is known by its smoothness: a hair under .04, as tools/assets/models/convert.mjs writes it.
 export const GLASS = 10.2 / 255;
 function unpack(q, fine) {
   const g = new THREE.BufferGeometry(), p = bytes(q.p, Int16Array), f = new Float32Array(p.length), c = bytes(q.c, Uint8Array), m = bytes(q.m, Uint8Array), k = new Float32Array(q.n * 3); for (let i = 0; i < p.length; i++) f[i] = p[i] / fine; for (let i = 0; i < q.n; i++) for (let d = 0; d < 3; d++) k[i * 3 + d] = m[i * 4 + 3] > 3 ? c[i * 4 + d] / 255 : (c[i * 4 + d] / 255) ** 2; // lamps keep their place instead of a color

@@ -2,7 +2,7 @@ import { THREE, box, merge, tint } from '../shared/util.js';
 import { hash } from '../shared/hash.js';
 import { area } from '../shared/ring.js';
 
-// Tanks and sheds that the municipal map draws like houses. tools/small_structures.py marks them with
+// Tanks and sheds that the municipal map draws like houses. tools/passes/small_structures.py marks them with
 // 4 (tank) and 5 (shed) in the fourth place of a unit and writes their height, which is an estimate,
 // as are roofs, doors and colors.
 export const TANK = 4, SHED = 5;

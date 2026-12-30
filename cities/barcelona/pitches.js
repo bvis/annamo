@@ -1,4 +1,4 @@
-// Soccer pitches: [x, z, angle, length, width, fence]. Made by tools/pitches.py from OpenStreetMap (ODbL); do not edit.
+// Soccer pitches: [x, z, angle, length, width, fence]. Made by tools/world/pitches.py from OpenStreetMap (ODbL); do not edit.
 export default [
 [-6101.5,2110.0,1.588,105.9,63.0,"111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"],
 [-5537.0,1807.8,2.594,31.9,18.7,"111111111111111111111111111111"],

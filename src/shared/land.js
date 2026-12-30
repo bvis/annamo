@@ -3,7 +3,7 @@ import { inside, bounds } from './ring.js';
 import { listAt } from './lists.js';
 /* The lie of the land. Heights stand on a grid 16 m apart, and between them the ground is flat triangles, cut along x-z. Whatever lies on
    the ground is cut along the same lines, so that street, pavement and paint always share one surface.
-   Along the sea and in the bed of a river the ground lies on two levels (tools/seafront.py, tools/river.py): below the wall counts a grid of its own, `under`. The squares the wall
+   Along the sea and in the bed of a river the ground lies on two levels (tools/passes/seafront.py, tools/passes/river.py): below the wall counts a grid of its own, `under`. The squares the wall
    runs through are cut along it, and each piece belongs to one side. */
 export const G = 16, TILE = 400;
 /** Whether anything of tile t lies within `reach` of a place, measured along the axes. */

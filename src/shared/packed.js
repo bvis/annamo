@@ -1,5 +1,5 @@
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-/* Models travel packed with Meshopt (tools/models/pack.mjs): the same corners and triangles as in the JSON files they are made of,
+/* Models travel packed with Meshopt (tools/assets/models/pack.mjs): the same corners and triangles as in the JSON files they are made of,
    in a third of the download. */
 
 /** Numbers from a model: base64 in its JSON file, already bytes when it came packed. */

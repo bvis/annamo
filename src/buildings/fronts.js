@@ -6,7 +6,7 @@ import * as FACTS from '#city/facts';
      mouldings run along the floors, and dressed stone marks the corners.
    - Since the fifties: loggias take turns with plain windows, the edges of the slabs show in brick walls, piers run up the front.
    Everything of one house follows from its number, so all its walls agree, and it keeps to one color of awning.
-   Openings and balconies as in tools/facades.md. Houses read from photographs keep the balconies and openings that were read. */
+   Openings and balconies as in tools/world/facades.md. Houses read from photographs keep the balconies and openings that were read. */
 const mirror = (n, on) => Array.from({ length: n }, (_, j) => on(Math.min(j, n - 1 - j)));
 /** Neighbours in a list that are alike, as [first, past the last, what]. */
 export const runsOf = l => { const o = []; l.forEach((v, i) => { const e = o.at(-1); if (e && e[2] === v) e[1]++; else o.push([i, i + 1, v]); }); return o; };

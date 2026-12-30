@@ -1,4 +1,4 @@
-/* Street kiosks (things.kiosk, from tools/terraces.py): their size, and where people stand at them. Nothing in here draws. */
+/* Street kiosks (things.kiosk, from tools/passes/terraces.py): their size, and where people stand at them. Nothing in here draws. */
 import { hash } from '../shared/hash.js';
 export const PRESS = 0, FLOWERS = 1;
 /** Half the length and half the depth of the body. The front looks to local +z. */

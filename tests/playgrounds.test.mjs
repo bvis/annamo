@@ -12,7 +12,7 @@ const play = Object.entries(tiles).flatMap(([k, t]) => unpackPlay(t.play).map(p 
 test('the city has its swings and slides, each of a kind that can be drawn', () => {
   assert.ok(play.length > 3000, `${play.length} things`);
   for (const p of play) assert.ok(SIZES[p.kind] && p.tone >= 0 && p.tone < TONES && p.x >= 0 && p.x <= 400 && p.z >= 0 && p.z <= 400);
-  const src = text('src/street/playgrounds.js'), tool = text('tools/playgrounds.py').match(/KINDS=dict\(([\s\S]*?)\)\)\n/)[1];
+  const src = text('src/street/playgrounds.js'), tool = text('tools/passes/playgrounds.py').match(/KINDS=dict\(([\s\S]*?)\)\)\n/)[1];
   assert.deepEqual([...tool.matchAll(/(\w+)=\(([\d.]+),([\d.]+)/g)].map(m => [m[1], +m[2], +m[3]]), KINDS.map(k => [k, ...SIZES[k]]), 'the tool and the game count alike');
   for (const k of KINDS) { assert.match(src, new RegExp(`^  ${k}: \\(`, 'm')); assert.ok(play.some(p => p.kind === k) || k === 'swings', `no ${k} anywhere`); }
 });

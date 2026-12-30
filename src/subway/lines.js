@@ -1,4 +1,4 @@
-/* The metro's lines as tools/metro_lines.py wrote them: which way the tracks run, and where a station lies along them. No drawing here. */
+/* The metro's lines as tools/transit/metro_lines.py wrote them: which way the tracks run, and where a station lies along them. No drawing here. */
 import { along } from '../shared/line.js';
 /** The packed track as [x, z, metres so far]. */
 export function rail(delta) {

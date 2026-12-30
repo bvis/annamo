@@ -50,9 +50,9 @@ test('a picture that cannot come packed comes as it was',async()=>{
 });
 
 test('every packed picture was made from the one that lies next to it',()=>{
-  const file=f=>readFileSync(new URL('../'+f,import.meta.url)), list=JSON.parse(file('tools/ktx2.json'));
+  const file=f=>readFileSync(new URL('../'+f,import.meta.url)), list=JSON.parse(file('tools/assets/ktx2.json'));
   for(const [f,mark] of Object.entries(list)) {
-    assert.equal(createHash('sha256').update(file(f)).digest('hex').slice(0,16),mark,`${f} has changed: run tools/ktx2.py`);
+    assert.equal(createHash('sha256').update(file(f)).digest('hex').slice(0,16),mark,`${f} has changed: run tools/assets/ktx2.py`);
     const k=read(file(f.replace('.webp','.ktx2')));
     assert.equal(k.pixelWidth%4+k.pixelHeight%4,0,f); assert.ok(k.levels.length>=Math.log2(Math.max(k.pixelWidth,k.pixelHeight))-1,f+' has its smaller copies');
   }

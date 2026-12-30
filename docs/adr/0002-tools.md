@@ -1,6 +1,6 @@
 # ADR 2: Tidy up `tools/`
 
-- **Status:** accepted on 29 December 2026. Steps 1 to 3 are done
+- **Status:** accepted on 29 December 2026. Steps 1 to 4 are done
 - **Decided by:** Andrea (@akira28)
 
 ## Context
@@ -41,17 +41,17 @@ Small pull requests, in this order. Each is useful alone, so we can stop after a
 
 See `tools/README.md`.
 
-### 3. Add tests before touching code (done, but for the `main()` guards)
+### 3. Add tests before touching code (done)
 
-- `tools/test_shared.py` tests the frame of both cities and the helpers that pack and read the rings of a square. Our UTM series is up to 2 cm from pyproj's in Rome.
-- `tools/test_passes.py` runs nine passes on a 200 m square of Barcelona put out of order, and expects the same bytes and messages as before: `twins`, `restand`, `clear_lanes`, `road_audit`, `open_roads`, `bike_lanes`, `build_lamps`, `mapped_signs` and `playgrounds`.
-- `tools/compare_passes.py` runs the same passes on the whole of both cities, with the tools of `main` and with those on disk. Run it before merging a change to a pass.
+- `tools/tests/test_shared.py` tests the frame of both cities and the helpers that pack and read the rings of a square. Our UTM series is up to 2 cm from pyproj's in Rome.
+- `tools/tests/test_passes.py` runs nine passes on a 200 m square of Barcelona put out of order, and expects the same bytes and messages as before: `twins`, `restand`, `clear_lanes`, `road_audit`, `open_roads`, `bike_lanes`, `build_lamps`, `mapped_signs` and `playgrounds`.
+- `tools/tests/compare_passes.py` runs the same passes on the whole of both cities, with the tools of `main` and with those on disk. Run it before merging a change to a pass.
 - The other passes are not covered yet: those that need downloads which the fixtures do not stand in for, and the fixes for single places. A test comes with the first change to each.
-- The tests run the scripts as they are, so no script had to be edited. Each gets its `main()` and `__main__` guard when step 4 changes it.
+- The tests run the scripts as they are, so no script had to be edited. Most still do their work as soon as they are imported; each gets its `main()` and `__main__` guard when its code is next worked on.
 
-### 4. Share code, then sort into folders
+### 4. Share code, then sort into folders (done)
 
-A small package, `tools/lib/`, for the frame, the geometry helpers and the reading and writing of tiles. Then folders by job:
+A small folder, `tools/lib/`, for the frame, the geometry helpers and the reading and writing of tiles. Then folders by job:
 
 | Folder | Holds |
 | --- | --- |
@@ -68,6 +68,8 @@ A small package, `tools/lib/`, for the frame, the geometry helpers and the readi
 Scripts that only know one place (`badalona.py`, `catalana.py`, `glories.py`, `montalegre.py`, `sepulveda_street.py`, `old_town.py` and others) move to `cities/barcelona/tools/`, as ADR 1 did with drawings and as Rome already does.
 
 Moving files touches the README, the tests, `ci.yml`, `package.json` and comments in `src/`. It is one pull request with nothing else in it, at a quiet moment.
+
+What went into `lib/` is what was the same everywhere: the frame, the UTM series, `poly` and `pack`, and the path of the repository. Reading and writing whole squares still differs from script to script (some sort the files, some do not), so it stayed where it is. The scripts still import each other by plain name: `uv run` puts each folder on the path.
 
 ### 5. One command to rebuild a city
 

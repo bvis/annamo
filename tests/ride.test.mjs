@@ -1,4 +1,4 @@
-import { snap } from '../tools/snap_stops.mjs';
+import { snap } from '../tools/transit/snap_stops.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { PACE, SHAPES, boardWait, busFrames, drivenStep, lastInside, namer, near
 import { boarding } from '../src/street/kerb.js';
 import { Transit } from '../src/transit/transit.js';
 import { clip, spokenStop, LEAD } from '../src/subway/voice.js';
-import { stopNames } from '../tools/stop_names.mjs';
+import { stopNames } from '../tools/transit/stop_names.mjs';
 import { searchPlaces, buildPlaces } from '../src/ui/mapSearch.js';
 
 // One street going east with three stops, and a second pattern coming back along it.

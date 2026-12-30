@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ownSide} from '../src/traffic/courtesy.js';
 import { squares } from './support.mjs';
 
-// tools/clear_lanes.py keeps the lanes free. Here the middle of each object is held against the lines the cars follow, seams between squares included.
+// tools/passes/clear_lanes.py keeps the lanes free. Here the middle of each object is held against the lines the cars follow, seams between squares included.
 const T=400, CELL=10, HALF=.95;
 const tiles=squares();
 const cells=new Map(), key=(x,z)=>Math.floor(x/CELL)*65536+Math.floor(z/CELL);

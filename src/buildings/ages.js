@@ -1,4 +1,4 @@
-// When a house was built. world/ages.json comes from tools/build_uses.py: a string for each tile, a character for each house in the
+// When a house was built. world/ages.json comes from tools/world/build_uses.py: a string for each tile, a character for each house in the
 // order in which its units first name them, and under "seen" one for the houses of facades.json. A character is a step of three years.
 const STEPS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 let AGES={};

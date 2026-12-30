@@ -1,7 +1,7 @@
 import { THREE, IMG } from '../shared/util.js';
 import { later, oneColor } from '../shared/later.js';
 import { tex } from '../buildings/textures.js';
-/* The ground of the port: the quays and yards wear the city's aerial photograph at 1.25 m a dot (tools/port_photo.py) instead of
+/* The ground of the port: the quays and yards wear the city's aerial photograph at 1.25 m a dot (cities/barcelona/tools/port_photo.py) instead of
    the pavement's tiles, with the grain of concrete and the joints of its slabs, which show up close. */
 let data = null, has = new Set();
 const worn = new Map();

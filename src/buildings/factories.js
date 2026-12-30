@@ -6,7 +6,7 @@ import { area } from '../shared/ring.js';
 import { H, TILE } from '../shared/land.js';
 import * as FACTS from '#city/facts';
 export { CLADDING } from './factory.js';
-/* Factories and warehouses: the houses of industrial land (world/industry.json, tools/industry.py). Instead of fronts with windows and
+/* Factories and warehouses: the houses of industrial land (world/industry.json, tools/world/industry.py). Instead of fronts with windows and
    shops they get walls of sheet metal or brick, roller doors with their docks, roofs as saws or in shallow bays, and here and there a
    chimney, silos or pipes. All of a tile is one mesh for each of its quarters, in one material. */
 let data = null; const cells = new Map();

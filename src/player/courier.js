@@ -1,5 +1,5 @@
 /* The courier mode: a parcel from one door to another, by street, against the clock. No page and no drawing in here.
-   Doors and routes are made by tools/courier.mjs from COURIER in the city's facts.js. */
+   Doors and routes are made by tools/world/courier.mjs from COURIER in the city's facts.js. */
 import { ordinary } from './travel.js';
 import { clamp } from '../shared/numbers.js';
 /** Highways, their tunnels and ramps: no parcel comes from there, goes there or passes there. In the squares those roads have

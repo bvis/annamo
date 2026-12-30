@@ -14,7 +14,7 @@ import { dress, join } from '../traffic/fleet.js';
 import { sharing } from '../render/warm.js';
 import { helmet } from '../player/helmet.js';
 import { bytes, fetchModel } from '../shared/packed.js';
-/* People from the Microsoft Rocketbox library, made light by tools/models/people.mjs. Walkers are drawn many at a time: each corner
+/* People from the Microsoft Rocketbox library, made light by tools/assets/models/people.mjs. Walkers are drawn many at a time: each corner
    follows up to four bones, and where the bones are at every moment of a stride is read from a table on the graphics card. */
 export const CROWD = { list: [], rider: null, clips: null, map: null, bones: null, frames: 32, sheet: null };
 export async function loadPeople() {

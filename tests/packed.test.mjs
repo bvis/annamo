@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {inflateRawSync} from 'node:zlib';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {bytes,unpackModel} from '../src/shared/packed.js';
-import {hasMesh,pack} from '../tools/models/pack.mjs';
+import {hasMesh,pack} from '../tools/assets/models/pack.mjs';
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url));
 const list=dir=>readdirSync(new URL('../'+dir,import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>dir+f);

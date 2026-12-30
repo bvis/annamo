@@ -2,7 +2,7 @@ import { THREE, hash, clamp } from '../shared/util.js';
 import { H } from '../shared/land.js';
 import { night } from '../render/night.js';
 import { limitOf } from '../shared/limit.js';
-/* The limit of the built city, and what lies past it (public/world/edge.json, from tools/horizon.py): a faint curtain of light along the line, and
+/* The limit of the built city, and what lies past it (public/world/edge.json, from tools/world/horizon.py): a faint curtain of light along the line, and
    far off the houses of the towns that are not built yet, a block for each patch of them. */
 const CHUNK = 256, TOWN = 2000, STEP = 8, TALL = 9, BAND = 12;
 /** The curtain and the glow on the ground, for the segments of one chunk. */

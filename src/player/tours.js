@@ -1,4 +1,4 @@
-/* Guided tours: which stop comes next, and the way there. The routes are made by tools/build_tours.py. */
+/* Guided tours: which stop comes next, and the way there. The routes are made by tools/world/build_tours.py. */
 export const ARRIVE = 38; // metres from a stop that count as being there
 /** A tour under way. `saved` is what `state` gave last time. */
 export class Guide {

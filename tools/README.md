@@ -2,13 +2,28 @@
 
 Scripts that turn open data into a city, make its models, pictures and sounds, and check the game. The plan for tidying them up is [ADR 2](../docs/adr/0002-tools.md). What each step of a city needs is in the [README](../README.md) and at the top of each script.
 
+## Where things are
+
+| Folder | What is in it |
+| --- | --- |
+| `lib/` | Code the other tools import: the city's frame, the rings of a square, where the repository is |
+| `fetch/` | Downloading open data |
+| `world/` | Building squares and the far country from it |
+| `passes/` | Changes to finished squares |
+| `transit/` | Metro, trams, buses and their timetables |
+| `assets/` | Models, textures, rooms, photographs, signs' pictures and sounds |
+| `checks/` | Checks of the built game, in a browser |
+| `tests/` | Tests of the tools |
+
+`city.mjs` and `version.mjs`, which the build of the game imports, stay at the top, as do `release.sh` and `deploy.mjs`. Scripts that know one place only are in `cities/<city>/tools/`.
+
 ## Python
 
 [uv](https://docs.astral.sh/uv/) installs the packages listed in `pyproject.toml`, in the versions of `uv.lock`, into `tools/.venv`. Python 3.12 or later. From the top of the repository:
 
-    uv run --project tools python tools/frame.py
+    uv run --project tools python tools/passes/measure_roads.py
 
-Where these pages say `python`, that is the Python to use. A few scripts need large packages that are left out unless you ask:
+Where these pages say `python`, that is the Python to use: a script imports modules of the other folders by their name, which `uv run` sets up (`dev-mode-dirs` in `pyproject.toml`). A new folder of scripts that others import goes on that list. A few scripts need large packages that are left out unless you ask:
 
 | Group | For |
 | --- | --- |
@@ -16,7 +31,7 @@ Where these pages say `python`, that is the Python to use. A few scripts need la
 | `models` | `home_rooms.py`, `shop_rooms.py`, `room_variants.py` |
 | `browser` | `check_stream.py`, `check_view.py`, `compare_views.py`, `ride_benchmark.py`, `room_people.py` |
 
-    uv run --project tools --group lidar python tools/fit_roofs.py WORK
+    uv run --project tools --group lidar python tools/world/fit_roofs.py WORK
 
 The scripts in `models/` that import `bpy` run with [Blender](https://www.blender.org/), which brings its own. Some scripts also call programs such as `curl`, `ffmpeg` or `basisu`.
 
@@ -29,8 +44,8 @@ GitHub runs these when a script changes:
     uv run --project tools ruff check .
     uv run --project tools --group lidar pytest -c tools/pyproject.toml tools
 
-`test_passes.py` expects each pass over finished squares to write what it wrote before; its first lines say how to renew what it expects. Before you merge a change to a pass, also compare it on both whole cities (this takes a while):
+`tests/test_passes.py` expects each pass over finished squares to write what it wrote before; its first lines say how to renew what it expects. Before you merge a change to a pass, also compare it on both whole cities (this takes a while):
 
-    uv run --project tools python tools/compare_passes.py
+    uv run --project tools python tools/tests/compare_passes.py
 
 The Node tools are tested with the game, by `npm test`.

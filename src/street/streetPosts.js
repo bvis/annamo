@@ -2,11 +2,11 @@ import { THREE, merge, rod, box, ball, shapeFrom, tint } from '../shared/util.js
 import { along, fence, unpack } from '../shared/postPlaces.js';
 import { PROPS } from '#city/scenery';
 import { scuff } from '../buildings/grime.js';
-/* Bollards, bike lane separators and the fences of dog areas, from the city's inventories or OpenStreetMap (tools/street_posts.py). */
+/* Bollards, bike lane separators and the fences of dog areas, from the city's inventories or OpenStreetMap (tools/passes/street_posts.py). */
 const turned = (profile, color, n = 12) => tint(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), n), color);
 const iron = '#24282a', steel = '#aeb4b6', stone = '#a59d8e';
 
-/** In the order of BOLLARD in tools/street_posts.py. Every post reaches a little into the ground, for slopes. */
+/** In the order of BOLLARD in tools/passes/street_posts.py. Every post reaches a little into the ground, for slopes. */
 export const bollards = () => [
   // Barcelona 92: a black tube, one metre by 95 mm, with a stainless ring
   merge([turned([[.062, -.1], [.062, .02], [.048, .05], [.048, .84]], iron), turned([[.0505, .84], [.0505, .9]], steel), turned([[.048, .9], [.048, .965], [.04, .99], [.02, 1], [0, 1.002]], iron)]),
@@ -28,7 +28,7 @@ function hump(w, h, l, stripes, blunt = 2) {
   for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + R + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
   return shapeFrom(p, { colors: c, index });
 }
-/** In the order of SEPARATOR in tools/street_posts.py. The first follows the maker's sheet: 82 by 21 by 13 cm. */
+/** In the order of SEPARATOR in tools/passes/street_posts.py. The first follows the maker's sheet: 82 by 21 by 13 cm. */
 export const separators = () => [
   hump(.21, .13, .82, 7), hump(.16, .1, 1.2, 3, 3),
   merge([turned([[.2, 0], [.19, .035], [.13, .065]], '#1c1d1f', 14), turned([[.13, .065], [.06, .085], [0, .09]], '#e6e6e0', 14)]),

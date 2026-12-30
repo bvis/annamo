@@ -1,7 +1,7 @@
 import { homeLightGLSL } from './homeLight.js';
 
 // The rooms behind the windows of homes and offices: panoramas and generated interiors, with a map of how near each
-// point stands (tools/home_rooms.py). Row-major in homeRooms.webp and homeDepth.webp, four to a row;
+// point stands (tools/assets/home_rooms.py). Row-major in homeRooms.webp and homeDepth.webp, four to a row;
 // the right half of homeRooms.webp shows the same rooms without what stands in front.
 // From shop_scale.py, in the same units as shopRooms.js. The first 12
 // panoramas and the offices use their original common projection.

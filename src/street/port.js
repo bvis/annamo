@@ -7,7 +7,7 @@ import * as FACTS from '#city/facts';
 import { bySquare } from '../shared/lists.js';
 import { ship, sail } from './portShips.js';
 import { raiseDetail } from './portDetail.js';
-/* The port: container stacks, cranes, ships and tanks from world/port.json (tools/port.py). None of it is reached, so nothing here is
+/* The port: container stacks, cranes, ships and tanks from world/port.json (cities/barcelona/tools/port.py). None of it is reached, so nothing here is
    solid. Everything is instanced, in squares of CHUNK metres; stacks far off are drawn as one box for some twenty of them. */
 const CHUNK = 500, TIER = 2.6;
 const BOXES = ['#8e3b30', '#a4553a', '#7d2f2c', '#2f5b86', '#3b7a78', '#b9b4aa', '#c98a2e', '#566b3f', '#8e3b30', '#35435e'];

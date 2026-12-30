@@ -39,7 +39,7 @@ test('no church or market has a hole in its walls',()=>{
       const T=u=>h[1]===CHURCH ? u===main ? E : Math.min(Math.max(u.h,5),E) : Math.max(7.6,Math.min(u.h,12));
       for(const u of units) {
         const S=standing(u,units,T); walls+=S.length;
-        if(T(u)<u.h+.3) continue; // as high as on the map, whose walls are checked by tools/restand.py
+        if(T(u)<u.h+.3) continue; // as high as on the map, whose walls are checked by tools/passes/restand.py
         for(const [i,a] of u.ring.entries()) {
           const b=u.ring[(i+1)%u.ring.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(l<2) continue;
           const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,nx=(b[1]-a[1])/l*.35,nz=-(b[0]-a[0])/l*.35, k=holds(u,x+nx,z+nz)?-1:1;

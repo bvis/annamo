@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LINES,compare,table} from '../tools/speed_table.mjs';
+import {LINES,compare,table} from '../tools/checks/speed_table.mjs';
 
 const run=(more={})=>({...Object.fromEntries(LINES.map(l=>[l.key,10])),...more});
 

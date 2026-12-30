@@ -9,7 +9,7 @@ const water=world('water.json');
 const ring=r=>toPoints(placed(r));
 
 test('every pond has a kind, in the order of its tile',()=>{
-  for(const [k,t] of Object.entries(tiles)) assert.equal(water[k]?.k?.length ?? 0,t.pond?.length ?? 0,`tile ${k}: run tools/water.py again`);
+  for(const [k,t] of Object.entries(tiles)) assert.equal(water[k]?.k?.length ?? 0,t.pond?.length ?? 0,`tile ${k}: run tools/passes/water.py again`);
 });
 test('jets rise from water, and most basins of the city play',()=>{
   let jets=0,dry=0;

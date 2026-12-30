@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {SHEET,placeSigns} from '../src/street/signPlaces.js';
 
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url)));
-const FACES=read('src/street/signFaces.json'), NAMES=read('tools/signs/faces.json');
+const FACES=read('src/street/signFaces.json'), NAMES=read('tools/passes/signs/faces.json');
 const WORLD=fs.readdirSync(new URL('../public/world',import.meta.url)).filter(f=>/^-?\d+_-?\d+\.json$/.test(f));
 
 test('every face has its place in the sheet and none lie on another',()=>{

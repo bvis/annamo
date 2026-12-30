@@ -5,8 +5,8 @@ import { roomSheet } from './interiors.js';
 import { later, oneColor } from '../shared/later.js';
 
 // The pictures behind every shop window: the rooms, the same rooms without what
-// stands in front, and how near each point is (see shopRooms.js, tools/shop_rooms.py).
-// Homes and offices have a sheet of their own (see homeRooms.js, tools/home_rooms.py).
+// stands in front, and how near each point is (see shopRooms.js, tools/assets/shop_rooms.py).
+// Homes and offices have a sheet of their own (see homeRooms.js, tools/assets/home_rooms.py).
 // None of it shows from the air, where the game starts. Until a sheet is here its rooms are plain and bare.
 let occupants, sheets = null, homes = null;
 const bare = oneColor(131, 112, 95), wall = oneColor(0, 0, 0);

@@ -1,4 +1,4 @@
-/* The city on paper, in pieces (tools/pieces.py) that load when they come into sight. */
+/* The city on paper, in pieces (tools/world/pieces.py) that load when they come into sight. */
 export class MapSheets {
   sheets = new Map();
   /** `draw` asks for the map to be drawn again, `shown` says whether it is open. */

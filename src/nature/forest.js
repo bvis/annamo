@@ -8,7 +8,7 @@ import { TILE, CELL, N, decode, spots, ground, forestStrips, farGround } from '.
 import * as FACTS from '#city/facts';
 import { listAt } from '../shared/lists.js';
 import { fromSquare } from '../shared/ring.js';
-/* The woods. public/world/forest.json (tools/forest.py) says which 8 m cells carry trees. Round the rider every tree stands, as cards of
+/* The woods. public/world/forest.json (tools/world/forest.py) says which 8 m cells carry trees. Round the rider every tree stands, as cards of
    leaves close by and as a rounded lump further off; beyond that one lump covers 32 m of wood. In a tile that is built the trees belong to
    the tile and keep off its roadway, pavement and houses; elsewhere they stand on the far ground. */
 const BLOCK = 1200, SPLIT = 3; // lumps far off are drawn by the square kilometre; trees close by by the ninth of a tile

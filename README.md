@@ -21,7 +21,7 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 | `tools/` | Scripts that turn open data into a city, and checks ([how to run them](tools/README.md)) |
 | `tests/` | Unit tests |
 
-The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). A faint curtain of light marks the limit of what is built, and past it stand the towns to come, a block for each patch of houses (`src/buildings/limit.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/models/README.md).
+The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). A faint curtain of light marks the limit of what is built, and past it stand the towns to come, a block for each patch of houses (`src/buildings/limit.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/assets/models/README.md).
 
 ## The 1990s look
 
@@ -31,9 +31,9 @@ The pause menu, under Picture, offers a second look, after early DOS flight and 
 
 1. Copy the files of `cities/roma/` that you need into `cities/<city>/` and replace what they say. You need `facts.js`, `site.js`, `credits.html`, `frame.json` and `public/` with its own `PHOTOS.md`, `social.jpg` and favicons. `scenery.js` can be one line until you draw landmarks. Leave out of `facts.js` what the city lacks: `npm test` says which names it cannot do without.
 2. Set the frame: `frame.json` holds `lat`, `lon` and the UTM `zone`. Every meter in the city counts from that point, x east and z south.
-3. Get the data. OpenStreetMap, through Overture, gives streets and much else anywhere: `python tools/fetch_overture.py OUT W S E N segment infrastructure land_use ...`. Hills come from `tools/fetch_relief.py`. Houses with heights and roadway areas need a local survey with a license you can use.
-4. Write the city's own survey step. `cities/roma/tools/survey.py` turns a regional map into what `tools/build_world.py` reads: `survey.pkl`, `plan.json` and `heights.npz`. It is the file to adapt.
-5. Build the squares: `tools/cut_city.py`, then `tools/build_world.py` for every square (`cities/roma/tools/squares.sh` runs them four at a time), then `tools/build_far.py` for what the city needs as a whole.
+3. Get the data. OpenStreetMap, through Overture, gives streets and much else anywhere: `python tools/fetch/fetch_overture.py OUT W S E N segment infrastructure land_use ...`. Hills come from `tools/fetch/fetch_relief.py`. Houses with heights and roadway areas need a local survey with a license you can use.
+4. Write the city's own survey step. `cities/roma/tools/survey.py` turns a regional map into what `tools/world/build_world.py` reads: `survey.pkl`, `plan.json` and `heights.npz`. It is the file to adapt.
+5. Build the squares: `tools/world/cut_city.py`, then `tools/world/build_world.py` for every square (`cities/roma/tools/squares.sh` runs them four at a time), then `tools/world/build_far.py` for what the city needs as a whole.
 6. Add what needs finished squares: shops, public buildings and tours (`cities/roma/tools/town.py`), metro, trams and buses (`cities/roma/tools/transit.py`), street details and traffic (below). The top of each tool says what it takes and in what order.
 7. Run it with `CITY=<city> npm run dev`, and check it with `npm test` and `npm run check:others`.
 
@@ -48,7 +48,7 @@ The game in `src/` is shared. What makes it Barcelona is in `cities/barcelona/`,
 | `drawings/` | The drawings that `scenery.js` lists, one place to a file, made with the tools in `src/landmarks/`. Rome has its own beside `scenery.js` |
 | `tex/` | Pictures that take the place of those with the same name in `src/tex/`, such as `shelterAds.webp`, the posters in bus shelters. Optional |
 | `site.js`, `credits.html` | The published page: address, name of its Worker (`worker`; without it the city cannot be published), domains of its own (`domains`), descriptions, visit counter, crash reports (`reports`), thanks for the data |
-| `frame.json` | The point all metres count from, and its UTM zone, for `tools/frame.py` and `src/shared/frame.js` |
+| `frame.json` | The point all metres count from, and its UTM zone, for `tools/lib/frame.py` and `src/shared/frame.js` |
 | `public/` | The survey in `world/`, the metro's announcements in `metro/`, `PHOTOS.md`, `social.jpg`, `favicon.ico`, `favicon.svg` and `apple-touch-icon.png`. A file here also replaces a shared one of the same name, such as `signs.webp` |
 
 Barcelona, the first city, is the exception: its `world/`, `metro/`, `PHOTOS.md`, `social.jpg` and favicons stay in `public/`. Other cities never get those, so a new one also has to credit the shared photographs in its own `PHOTOS.md` and bring its own favicons.
@@ -70,21 +70,21 @@ The Worker's code runs for `/report` alone. Any other address that is no file ge
 
 `npx cf deploy` builds the page and the Worker's code together, with [Cloudflare's Vite plugin](https://www.npmjs.com/package/@cloudflare/vite-plugin), for every city alike. Run `npm run check:others` to build and start the other cities in a browser.
 
-`CITY` also picks the frame in `tools/frame.py`. The tools that read Barcelona's own open data, and those that write straight to `public/world`, still work for Barcelona only, but for these three. In another city they take playgrounds, dog areas, bollards, stop and give way signs and missing drinking fountains from OpenStreetMap (through Overture Maps) and write them into its finished squares. Run them again after every rebuild of the squares:
+`CITY` also picks the frame in `tools/lib/frame.py`. The tools that read Barcelona's own open data, and those that write straight to `public/world`, still work for Barcelona only, but for these three. In another city they take playgrounds, dog areas, bollards, stop and give way signs and missing drinking fountains from OpenStreetMap (through Overture Maps) and write them into its finished squares. Run them again after every rebuild of the squares:
 
     export CITY=<city>
-    python tools/fetch_overture.py $R/ov W S E N infrastructure land_use segment
-    python tools/street_posts.py $R/ov --write
-    python tools/playgrounds.py $R/ov --write     # what stands in a play area is an estimate: that of a Barcelona area of like size
-    python tools/mapped_signs.py $R/ov --write    # last
+    python tools/fetch/fetch_overture.py $R/ov W S E N infrastructure land_use segment
+    python tools/passes/street_posts.py $R/ov --write
+    python tools/passes/playgrounds.py $R/ov --write     # what stands in a play area is an estimate: that of a Barcelona area of like size
+    python tools/passes/mapped_signs.py $R/ov --write    # last
 
-The city limit and the far houses are in `edge.json` in `world/`. After every change of the ground in the squares, run `python tools/horizon.py edge` (with `CITY` for another city than Barcelona; a test fails until then). Where the far houses come from is in `data/beyond-<city>.json`, made once by `tools/horizon.py houses`, and Barcelona's far photograph by `tools/horizon.py photo`.
+The city limit and the far houses are in `edge.json` in `world/`. After every change of the ground in the squares, run `python tools/world/horizon.py edge` (with `CITY` for another city than Barcelona; a test fails until then). Where the far houses come from is in `data/beyond-<city>.json`, made once by `tools/world/horizon.py houses`, and Barcelona's far photograph by `tools/world/horizon.py photo`.
 
-Soccer pitches get their lines, goals and fences from `cities/<name>/pitches.js`, which `CITY=<name> python tools/pitches.py WORK` makes from OpenStreetMap. A new city needs that file (an empty list will do) and runs the tool again after a rebuild of its squares.
+Soccer pitches get their lines, goals and fences from `cities/<name>/pitches.js`, which `CITY=<name> python tools/world/pitches.py WORK` makes from OpenStreetMap. A new city needs that file (an empty list will do) and runs the tool again after a rebuild of its squares.
 
 How busy the streets are is in `traffic.json` in the city's `world/`: by street name, rows of x, z and vehicles a day. Without it cars go by the number of lanes. If a city has no counts but every street has an estimate, `*` holds the figures of the streets not listed, by one, two and three or more lanes; quiet quarters then get fewer cars. `cities/roma/tools/traffic.py` makes such a file from the classes of OpenStreetMap's roads. It needs `segment` from the line above and also runs again after a rebuild.
 
-Which ponds are fountains or swimming pools, and the fountains' jets, are in `water.json`. `CITY=roma python cities/roma/tools/fountains.py $R/ov` writes it from the layers `water` and `infrastructure` and also runs again after a rebuild. How the jets look is an estimate from the shape of each basin (`tools/spouts.py`). The fountains drawn by hand get their water in `cities/roma/water.js`.
+Which ponds are fountains or swimming pools, and the fountains' jets, are in `water.json`. `CITY=roma python cities/roma/tools/fountains.py $R/ov` writes it from the layers `water` and `infrastructure` and also runs again after a rebuild. How the jets look is an estimate from the shape of each basin (`tools/lib/spouts.py`). The fountains drawn by hand get their water in `cities/roma/water.js`.
 
 What shops and public buildings there are comes from `cities/roma/tools/town.py`. `lists` does it in a rebuild; `CITY=roma python cities/roma/tools/town.py places $R/ov cities/roma/public/world` does it again on finished squares, from the layers `place`, `building` and `land_use`. Put Rome's map of special buildings there as `special.json` and the same step also takes churches, schools and more from it (the top of the tool says where it is from).
 
@@ -110,12 +110,12 @@ All cities share the shape of one train (`src/subway/train.js`); `METRO.cars` sa
 
 ### Metro, trams and buses of another city
 
-A city's `tools/transit.py` makes its metro, trams and buses from two sources: tracks, stations and platforms in Overture (OpenStreetMap), and the city's GTFS timetable. `tools/metro_lines.py`, `tools/rails.py` and `tools/freeze_timetable.py` do the work for every city; the city's file only names lines, operators and entrances. Each of the two steps can run again by itself:
+A city's `tools/transit.py` makes its metro, trams and buses from two sources: tracks, stations and platforms in Overture (OpenStreetMap), and the city's GTFS timetable. `tools/transit/metro_lines.py`, `tools/transit/rails.py` and `tools/transit/freeze_timetable.py` do the work for every city; the city's file only names lines, operators and entrances. Each of the two steps can run again by itself:
 
     CITY=<city> python cities/<city>/tools/transit.py metro $R/ov
     CITY=<city> python cities/<city>/tools/transit.py lines $R/ov $R/gtfs.zip
-    CITY=<city> node tools/snap_stops.mjs --write
-    CITY=<city> node tools/bus_names.mjs $R/ov/stops.json --write
+    CITY=<city> node tools/transit/snap_stops.mjs --write
+    CITY=<city> node tools/transit/bus_names.mjs $R/ov/stops.json --write
 
 Tram lines are kept whole. Of each bus trip only the stretch over the map is kept, from the stop before it to the stop after. The timetable is frozen into a typical weekday, Saturday and Sunday, so it does not expire but grows old. `METRO.voice: false` keeps the recorded voice out of trains, buses and trams where a city has no recordings of its own.
 
@@ -147,7 +147,7 @@ Run the unit tests and browser checks locally before merging:
     npm run check:start
     npm run check:others
 
-`tools/start_check.mjs` opens the built game in Chromium, presses Start, rides by every means through night and a storm, opens the menu and map, and checks a sample of city squares. Use `npm run check:start -- --all` for every square. It brings its own Chromium for Linux. Elsewhere, point `CHROMIUM` to Chrome or Chromium.
+`tools/checks/start_check.mjs` opens the built game in Chromium, presses Start, rides by every means through night and a storm, opens the menu and map, and checks a sample of city squares. Use `npm run check:start -- --all` for every square. It brings its own Chromium for Linux. Elsewhere, point `CHROMIUM` to Chrome or Chromium.
 
 In a public repository GitHub runs the tests and browser checks for every pull request and every push to `main`. Each pull request from a branch of the repository also gets a quality report: how much of the code the tests run, and how complex it is, compared with `main`, and which imports go the wrong way. A second comment compares the speed of the game before and after (`npm run check:speed`, see [Speed check](docs/engine.md#speed-check)). Neither ever blocks a merge. The checks do fail when an import goes the wrong way between the folders of `src/`, or in a circle, or when a city's drawing uses a part of the game that is not a drawing tool; `npm run check:imports` lists such imports, and the rules are in `.dependency-cruiser.js`. While the repository is private they are off, to save minutes: open **Actions → CI → Run workflow** and select the branch to run them once. GitHub then still publishes the release on `main`, and Cloudflare still runs the Barcelona browser check before publishing production. If no browser runs on Cloudflare, the build prints a warning and publishes anyway.
 
