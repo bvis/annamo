@@ -4,7 +4,7 @@ import pytest
 import rebuild
 from repo import ROOT
 
-@pytest.mark.parametrize('city',['barcelona','roma'])
+@pytest.mark.parametrize('city',['roma'])
 def test_every_step_runs_scripts_that_are_there(city):
     steps=rebuild.load(city)['steps']
     words=[w for s in steps for w in shlex.split(s['run'],comments=True)]

@@ -1,21 +1,81 @@
 # SimBarna
 
-Play it: https://bike-through-barcelona.algernon.workers.dev/
+[Explore Barcelona in your browser](https://bike-through-barcelona.algernon.workers.dev/). You start in Plaça de Catalunya. Take the metro to your old neighbourhood, ride a bicycle along the Badalona waterfront, or glide over the rooftops of the Eixample.
 
-SimBarna is the Barcelona game of [Annamo](../../README.md), which builds browser games of real cities from open data. It is an independent project, not affiliated with any transport operator, vehicle maker, city council or institution that appears in it.
-
-A browser game: ride an electric scooter through Barcelona, everything between the Ronda de Dalt and the Ronda Litoral and down to the beaches, made from open data. It starts in the middle of Plaça de Catalunya; the city map (M) takes you anywhere else.
+Press **J** to choose a game mode. In **Courier**, you might find yourself racing across town with a box of costumes from Teatre Goya. In **The last van**, the streets have emptied and somewhere out there a driver is honking. Turn up the sound.
 
 Open the map (**M**, or tap the little one) for seven guided tours, among them a Modernisme loop, a climb up Montjuïc and a ridge ride over Collserola. Start at the first stop or join at the nearest one; the next stop becomes your waypoint as you arrive. The search finds streets, stations and public buildings, also by kind: “theatre”, “mercat”, “escuela”. Every tour can drive itself: choose **Autopilot** in its panel or press **P**. Shift goes faster, and steering or braking gives you the wheel back.
 
-## Data and how to rebuild it
+SimBarna runs on [Annamo](../../README.md). It's an independent project with no affiliation to the transport operators, vehicle makers, city councils, or institutions that appear in it.
 
-Rebuild the city from the top of the repository, on a branch of its own, as the steps write into `public/world`:
+## Rebuild the Barcelona core
 
-    uv run --project tools --group lidar python tools/rebuild.py barcelona --list
-    uv run --project tools --group lidar python tools/rebuild.py barcelona
+From the repository root, use the [pinned Python environment](../../tools/README.md). The first command checks the shipped map without downloading anything. The second prints the build order, inputs, and outputs. The third checks your local survey files before any work begins.
 
-[`rebuild.toml`](rebuild.toml) lists the steps in order, what each does, and what you have to fetch by hand first. A run stops at the first step that fails and goes on from there when you run it again; `--from STEP`, `--only STEP` and `--with STEP` choose otherwise.
+    python cities/barcelona/tools/rebuild.py verify
+    python cities/barcelona/tools/rebuild.py core
+    python cities/barcelona/tools/rebuild.py core --raw data/raw --check
+
+Once you have the source data, choose a **new directory** for each build. Use a smaller target such as `map` for the base map alone.
+
+    python cities/barcelona/tools/rebuild.py core --raw data/raw --build /tmp/barna-core
+
+The [build graph](tools/rebuild.py) runs each prerequisite once, checks tile coverage, and records successful stages in `completed.log`. Results go to `/tmp/barna-core/public/world`. The build saves the pre-Rondas world in `/tmp/barna-core/.rondas/before`. To stop at that snapshot, choose the `before` target. To reuse tree inventories and road levels, put their caches in `data/raw/botany` and `data/raw/rondas/mtm`. Missing records are fetched into the staging directory.
+
+The core covers the original municipal plan, building corrections, street geometry, the Rondas, tours, and woods. The metropolitan extensions, transport, roof survey, and finishing passes below still need their own data and review. Keep the staged city separate from the published metropolitan map.
+
+## Data sources and individual passes
+
+The first seven lines prepare the municipal survey. The graph also needs the local files listed by `--check`. See [building uses](../../tools/world/build_uses.py) and [missing buildings](../../tools/passes/fill_gaps.py) for the cadastral, energy, facility, and footprint sources. The remaining commands document individual operations, many of which write directly to the checkout.
+
+    B="2.040 41.305 2.240 41.475"; R=data/raw
+    python tools/fetch/fetch_city.py $R/city
+    python tools/fetch/fetch_overture.py $R/bcn $B segment building building_part infrastructure land_use land water division_area
+    python tools/world/plan_city.py $R/bcn/segment.json $R/bcn/division_area.json $R/plan.json      # what lies between the Rondas
+    python tools/fetch/fetch_mtm.py $R/mtm $R/plan.json                    # the city's 1:1000 map, slowly
+    python tools/fetch/fetch_relief.py $R/relief.npz 13 1.93 41.24 2.35 41.56
+    python tools/fetch/fetch_ortho.py $R/plan.json $R/ortho.webp 3.4     # for a plan of new ground alone, add public/world/city.json
+    python tools/world/heights.py $R/mtm $R/relief.npz $R/plan.json $R/heights.npz
+    python tools/world/cut_city.py $R/bcn $R/city $R/plan.json $R/cut
+    tools/world/build_all.sh python $R squares                             # some 130 squares, four at a time
+    python tools/world/trim.py squares $R/plan.json $R/bcn/division_area.json $R/bcn/land_use.json trimmed   # off with what lies past the city line
+    python tools/world/audit.py trimmed --fix                              # nothing in a lane, on a crossing or inside a house: what is, goes
+    python tools/world/build_far.py trimmed/plan.json $R/heights.npz $R/relief.npz $R/ortho.webp trimmed public/world
+    python tools/world/facades.py trimmed public/world/facades.json
+    python cities/barcelona/tools/restore_floors.py               # reviewed Catastro corrections for the shipped tiles
+    python tools/passes/build_lamps.py                  # cross-tile light spill
+    python tools/world/build_botany.py $R/botany       # register inventory species against the final tiles
+    python tools/transit/build_transit.py $R/transit     # GTFS archives, metro entrances and route timetables
+    node --test tests/transit.test.mjs
+    python tools/world/build_trades.py                 # refresh the 2024 street-level census
+    python tools/passes/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
+    python tools/passes/restand.py                      # each separate building on its own ground
+    python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
+    python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/catastro.parquet $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
+    python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
+    python tools/world/build_tours.py $R/Barcelona.osm.pbf   # guided tours along the streets
+    python tools/assets/skin/panes.py                   # after rebuilding skin sheets (Pillow, NumPy, SciPy)
+    python tools/assets/skin/balconies.py               # likewise: the balconies in the photographs
+    PYTHON=python tools/world/rondas/build.sh          # requires a matching pre-Rondas snapshot, as described below
+    python tools/passes/parking.py $R/trams.json $R/Barcelona.osm.pbf --write   # parked cars only in the city's bays, motorbikes only in mapped parking
+    # When room pictures change, build both base sets before packing the alternatives.
+    python tools/assets/shop_rooms.py sheet.webp $R/rooms   # 32 original shops
+    python tools/assets/home_rooms.py $R/homes   # 12 homes and 8 offices from panoramas
+    python tools/assets/room_variants.py $R/rooms public tools/assets/room_sources/{shops,homes}.png
+    python tools/assets/shop_scale.py   # update ROOMS in src/buildings/shopRooms.js and FLATS in src/buildings/homeRooms.js
+    python tools/passes/carriageways.py $R/kerbs Barcelona.osm.pbf --write   # reopens streets the pavement swallowed; before the signs
+    python tools/fetch/signs_seen.py $R/signs && python tools/passes/signs.py $R/signs --write   # traffic signs; after everything that moves lamps, trees or houses
+    node tools/assets/sign_sheet.mjs   # their faces; always after signs.py
+    python tools/passes/bus_stops.py $R/bcn/infrastructure.json --write   # which bus stops have a shelter and which only a post; last
+    python tools/passes/beaches.py $R/bcn/land.json --write   # sand on the beaches and their slope into the sea; fetch_overture.py needs the layer `land` for it
+    curl -o $R/fountains.json 'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id=e395404f-371f-4908-bea1-a5383f6eebc5&limit=1000'
+    python tools/passes/water.py $R/bcn/water.json $R/fountains.json --write   # kinds of water, jets and the shoreline; last of all
+    python tools/passes/seafront.py $R/bcn/land_use.json --write   # the waterfront on two levels; after beaches.py or anything that moves heights.json; fetch_overture.py needs the layer `land_use`
+    python tools/passes/traffic_counts.py $R/counts --write   # how many vehicles a day each street carries; after street names or lines change
+    python tools/world/forest.py $R/bcn            # where the woods' trees may stand (Pillow); needs the Overture layers land, land_use, segment, building, water
+    python cities/barcelona/tools/port.py $R/bcn              # the port's cranes, container stacks, tanks and ships
+    python cities/barcelona/tools/port_photo.py               # the finer photograph on the port's ground
+    python cities/barcelona/tools/port_detail.py $R/bcn       # quays, rails, pipes, parked cars, masts and more ships; needs the two before it
 
 Curbs, houses, floors, heights, trees, lamps, signals, benches, parking, bus stops and the aerial photograph: Ajuntament de Barcelona, Mapa Topogràfic Municipal, orthophoto and Open Data BCN (CC BY 4.0). Street names, directions and the rest of the map: OpenStreetMap contributors, Overture Maps Foundation (ODbL; `public/world/` is offered under the same license). Hills beyond the city: Terrain Tiles on AWS (Mapzen; EU-DEM, produced with Copernicus data, and others).
 Three corrected floor counts come from Dirección General del Catastro, [INSPIRE Buildings, Barcelona 08900](https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/08/08900-BARCELONA/A.ES.SDGC.BU.08900.zip), 21 August 2026. Run `python tools/world/audit_heights.py path/to/A.ES.SDGC.BU.08900.zip` to flag single-volume footprints with at least 80% intersection over union and a discrepancy of two or more floors. Review candidates against the municipal orthophoto before updating `cities/barcelona/tools/restore_floors.py`. Heights use the game's standard storey spacing. The corrections affect the street-level tiles only.
@@ -58,7 +118,7 @@ Santa Coloma de Gramenet came next, by the same steps. Where it meets the Ronda 
 
 The Besòs has a bed of its own, as the waterfront of the Barceloneta has (`river.json`, by `tools/passes/river.py`). Its walls, the meadows between them and the level of the water are read off the ICGC's LiDAR in a section every 12 m, from the Pont del Molinet to the sea. The ramps down and the ways through the park follow OpenStreetMap contributors (ODbL). Nobody surveyed what lies under water: that the river is about a metre deep, over sand and pebbles, is a guess, and so is the sand with its seagrass off the beaches. The reeds, the railings and the width of the ramps are estimates. The footbridge at Passeig d'Antonio Machado is still being built; here it is already open, and its look is made up.
 
-`tools/world/rondas/build.sh` starts from the squares as they were at commit 078446f, which only the history of the original repository holds. In a repository with a fresh history, put those squares into its `before` folder by hand.
+The standalone `tools/world/rondas/build.sh` expects a matching pre-Rondas snapshot at `$RONDAS_WORK/before` (default `.rondas/before`) and `Barcelona.osm.pbf` in the work directory. Use a fresh work directory when the map or extract changes. The script checks tile placement and rejects already processed streets before writing. Run it from the staged checkout to keep the current metropolitan map intact.
 
 ## Metro stations and voices
 
