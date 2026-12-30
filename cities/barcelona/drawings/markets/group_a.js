@@ -1,4 +1,4 @@
-import { Sheet, GLASS, THREE, box, tint, hash, sides, walls, flat, naves, nameboard } from './kit.js';
+import { Sheet, GLASS, THREE, box, tint, hash, sides, walls, flat, naves, nameboard } from '../../../../src/landmarks/market.js';
 import { front, drum } from '../../../../src/landmarks/kit.js';
 import { outward } from '../../../../src/shared/ring.js';
 /* Markets, group a. By the number of the house on the map. Each is drawn after photos, but for l'Estrella, of which none was found. */

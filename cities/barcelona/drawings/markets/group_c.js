@@ -1,4 +1,4 @@
-import { market, naves, entrance, Sheet, THREE, flat, box, rod, hash, sides, walls } from './kit.js';
+import { halls, naves, entrance, Sheet, THREE, flat, box, rod, hash, sides, walls } from '../../../../src/landmarks/market.js';
 /* Markets, group c. By the number of the house on the map.
    Drawn from photographs: Canyelles, Bon Pastor and (its shutters and brick only) Besòs. La Mercè, Sant Martí and the Sagrada Família
    are put together from what is written about them, so their shapes are a likeness, not a survey. */
@@ -58,25 +58,25 @@ const shutter = once(() => { const s = new Sheet(5.2, 4.6, 60).r(0, 0, 5.2, 4.6,
   s.r(.2, 2, 4.8, 1, '#c5453a'); const c = ['#e09a35', '#d9c63d', '#6d9a3f', '#b8342c']; for (let i = 0; i < 46; i++) s.disc(.4 + hash(i, 1) * 4.4, 1.9 + hash(i, 2) * .9, .14, c[i % 4]);
   s.shape([[1.5, .9], [2.2, 1.6], [3.1, 1.2], [3.5, 1.7], [3.4, .5], [3.1, .9], [2.2, .3]], '#b8342c').disc(1.95, 1.05, .09, '#fff').disc(4.1, .7, .4, '#e3a53e').disc(.9, .55, .42, '#3f7f5a').disc(.85, 1.45, .35, '#2f5d9a');
   for (let y = .12; y < 4.4; y += .13) s.r(.2, y, 4.8, .02, 'rgba(20,20,20,.18)'); return s.r(0, 3, 5.2, .2, '#e9eae6'); });
-const besos = (w, units) => market(w, units, { axes: { x: 4554.6, z: -4095.7, dx: -.7071, dz: -.7071, L: 84.9, W: 23.1 }, eave: 8.4,
+const besos = { axes: { x: 4554.6, z: -4095.7, dx: -.7071, dz: -.7071, L: 84.9, W: 23.1 }, eave: 8.4,
   wall: { skin: 'brick', color: '#c4a262', trim: '#d9d6cc', open: 'strip', base: .7, basecolor: '#9b9484', top: .5 },
   roof: { type: 'flat', color: '#a9aca8' }, parapet: { color: '#c9c5b8', h: .6 }, lantern: { width: 9, height: 1.6, length: 66, color: '#d5d7d2' },
   doors: [{ x: 4546.4, z: -4087.4, width: 6, height: 3.8, text: 'MERCAT DEL BESÒS', canopy: { color: '#e4e5e0' } }],
-  extra(w, _, { rings }) { for (const [x, z] of [[4535, -4098], [4560, -4073], [4568, -4065], [4602, -4049], [4524, -4129]]) hung(w, rings, x, z, shutter(), 5.2, 0, 4.6); } });
+  extra(w, _, { rings }) { for (const [x, z] of [[4535, -4098], [4560, -4073], [4568, -4065], [4602, -4049], [4524, -4129]]) hung(w, rings, x, z, shutter(), 5.2, 0, 4.6); }  };
 
 /* La Mercè (1961): a concrete frame filled with exposed brick; the fronts of 2017–2020 hung with wooden slats like old shop shutters. */
 const merceShutters = once(() => { const s = new Sheet(4.4, 3.9, 60).r(0, 0, 4.4, 3.9, '#8a5a30'); for (let i = 0; i < 4; i++) { const x = .08 + i * 1.08; s.r(x, .1, 1, 3.7, '#b47a42'); for (let y = .2; y < 3.7; y += .17) s.r(x + .07, y, .86, .07, 'rgba(50,25,8,.45)'); s.r(x, .1, .07, 3.7, '#c99457').r(x + .93, .1, .07, 3.7, '#6f4522'); } return s; });
-const merce = (w, units) => market(w, units, { axes: { x: 1046.5, z: -5404.7, dx: .317, dz: .9484, L: 63.1, W: 38.2 }, eave: 7.6,
+const merce = { axes: { x: 1046.5, z: -5404.7, dx: .317, dz: .9484, L: 63.1, W: 38.2 }, eave: 7.6,
   wall: { skin: 'brick', color: '#a9553a', trim: '#c9c3b6', open: 'strip', w: 4.8, base: .5, basecolor: '#aaa398', top: .7, topcolor: '#c9c3b6', band: [4.3, .35, '#c9c3b6'] },
   roof: { type: 'gable', rise: 2.6, color: '#b9bdbb', gable: '#a9553a' },
   doors: [{ x: 1064, z: -5412.2, width: 6, height: 3.6, text: 'MERCAT DE LA MERCÈ', canopy: { color: '#7a4c26' } }],
-  extra(w, _, { rings }) { for (let t = -24; t <= 24; t += 6) { if (Math.abs(t) > 5) hung(w, rings, 1064 + t * .317, -5412.2 + t * .9484, merceShutters(), 4.4, .3, 4.2); } } });
+  extra(w, _, { rings }) { for (let t = -24; t <= 24; t += 6) { if (Math.abs(t) > 5) hung(w, rings, 1064 + t * .317, -5412.2 + t * .9484, merceShutters(), 4.4, .3, 4.2); } }  };
 
 /* Sant Martí (remodelled 2014): a low square hall, glass below, a skin of grey slats above, a flat roof with a raised light. */
-const santMarti = (w, units) => market(w, units, { axes: { x: 3716.3, z: -4079.5, dx: -.713, dz: .7012, L: 42.5, W: 37.1 }, eave: 7,
+const santMarti = { axes: { x: 3716.3, z: -4079.5, dx: -.713, dz: .7012, L: 42.5, W: 37.1 }, eave: 7,
   wall: { skin: 'slats', color: '#9a9c99', trim: '#4c5052', iron: '#44484a', open: 'glass', w: 4.2, base: .4, basecolor: '#6f706c', top: 2.6, topcolor: '#777b7b' },
   roof: { type: 'flat', color: '#8f9391' }, parapet: { color: '#5f6466', h: .7 }, lantern: { width: 14, height: 2.2, length: 28, color: '#d8dad6' },
-  doors: [{ x: 3702.2, z: -4063.8, width: 7, height: 3.6, text: 'MERCAT DE SANT MARTÍ', canopy: { color: '#b8342c', out: 2.2 }, board: { bg: '#f2f1ec', ink: '#b8342c' } }] });
+  doors: [{ x: 3702.2, z: -4063.8, width: 7, height: 3.6, text: 'MERCAT DE SANT MARTÍ', canopy: { color: '#b8342c', out: 2.2 }, board: { bg: '#f2f1ec', ink: '#b8342c' } }]  };
 
 /* Sagrada Família: rough pale walls, and over the stalls great steel trusses, sawtoothed, with solar panels on their backs. */
 const sfWall = once(() => { const s = new Sheet(5.4, 8, 60).r(0, 0, 5.4, 8, '#cbbfa6'); for (let i = 0; i < 1100; i++) s.r(hash(i, 1) * 5.4, hash(i, 2) * 8, .06 + hash(i, 3) * .2, .05, hash(i, 4) > .5 ? 'rgba(255,250,235,.35)' : 'rgba(70,55,35,.22)');
@@ -94,9 +94,7 @@ function sagradaFamilia(w, units) {
 
 export const MARKETS = {
   304389: { build: canyelles },
-  6438781: { build: merce },
-  225382: { build: santMarti },
+  ...halls({ 6438781: merce, 225382: santMarti, 5787927: besos }),
   7306107: { build: sagradaFamilia },
-  5787927: { build: besos },
   5539244: { build: bonPastor },
 };
