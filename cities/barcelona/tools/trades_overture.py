@@ -1,5 +1,5 @@
 """Shops and bars of a town beyond the Barcelona census, from Overture's places: added to public/world/trades.json, nothing that is there is changed.
-    python tools/world/trades_overture.py OVERTURE "Sant Adrià de Besòs" BASE
+    python cities/barcelona/tools/trades_overture.py OVERTURE "Sant Adrià de Besòs" BASE
 OVERTURE holds division_area.json and place.json (theme places) as fetch_overture.py writes them; BASE is public/world from before.
 Only doors that a passer-by would see: no offices, no trades run from a home, no telephone numbers. Categories as in Overture; the kinds are the rows of KINDS in src/buildings/trades.js."""
 import collections,json,re,sys

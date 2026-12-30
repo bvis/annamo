@@ -1,86 +1,44 @@
-"""Regenerate compact storefront records from Open Data BCN (CC BY 4.0).
-Run at repository root. Optional argument is a cached JSON list of API rows.
+"""Shops and bars for the windows of the houses: trades.json beside the city's squares.
+
+CITY=<city> python tools/world/build_trades.py [DATA]
+
+A record is [x, z, kind] and, where one is known, the name: decimetres of the city's frame, and a row of KINDS in src/buildings/trades.js.
+Every city takes them from Overture's places: DATA holds place.json of tools/fetch/fetch_overture.py, and each shop goes to the nearest street
+front of the finished squares. A city with a better source overrides that in cities/<city>/tools/trades.py, with a function records(DATA)
+that returns such records (DATA is None if none was given).
 """
-import json
-import sys
-import urllib.request
-from pathlib import Path
-
-import frame
-
-RESOURCE = '38babeec-5c47-43d3-84e7-b13a4b89004f'
-API = 'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search'
-FIELDS = 'Longitud,Latitud,Nom_Activitat,Nom_Local,SN_Carrer,Nom_Via'
-
-def fetch():
-    offset = 0
-    while True:
-        url = f'{API}?resource_id={RESOURCE}&limit=5000&offset={offset}&sort=_id&fields={FIELDS}'
-        with urllib.request.urlopen(url,timeout=60) as response:
-            result = json.load(response)['result']
-        batch = result['records']
-        if not batch:
-            raise ValueError('incomplete census')
-        yield from batch
-        offset += len(batch)
-        if offset >= result['total']:
-            break
-
-# Row numbers are those of KINDS in src/buildings/trades.js. The first entry that starts
-# the activity's name decides.
-KINDS = [
-    (-1, ('Locals buits',)),
-    (0, ('Restaurants', 'Bars   /', 'Xocolateries', 'serveis de menjar i begudes')),
-    (25, ('Bars especials', 'Activitats emmagatzematge', 'Activitats industrials', 'Fabricació', 'Maquinària', 'Música')),
-    (1, ('Pa, pastisseria',)),
-    (2, ('Llibres,',)),
-    (3, ('Vestir', 'Merceria')),
-    (4, ('Fruites i verdures',)),
-    (5, ('Farmàcies',)),
-    (7, ('Calçat i pell',)),
-    (8, ('Perruqueries', "Centres d'estètica")),
-    (9, ('Autoservei', 'Grans magatzems')),
-    (10, ('Finances',)),
-    (11, ('Activitats immobiliàries', 'Agències de viatge')),
-    (12, ('Sanitat', 'Veterinaris', 'Serveis Socials')),
-    (13, ('Serveis a les empreses', 'Associacions', 'Administració', 'Activitats de la construcció',
-          'Activitats de transport', 'Serveis de telecomunicacions')),
-    (14, ('Joieria', 'Òptiques', 'Drogueria', 'Herbolaris', 'Fotografia')),
-    (15, ('Basars', 'Souvenirs', 'Parament ferreteria', 'Joguines', 'Esports', 'Begudes')),
-    (16, ('Tintoreries', 'Arranjaments')),
-    (17, ('Carn i Porc', 'Peix i marisc', 'Ous i aus')),
-    (18, ('Floristeries',)),
-    (19, ('Reparacions', 'Vehicles', 'Pàrquings', 'Combustibles', 'Manteniment')),
-    (20, ('Tabac',)),
-    (21, ('Ensenyament', 'Gimnàs', 'Equipaments', 'Altres equipaments')),
-    (22, ('Mobles', 'Material equipament', 'Aparells domèstics')),
-    (23, ('Serveis de menjar take away', 'Plats preparats')),
-    (24, ('Informàtica', 'Locutoris', 'Arts gràfiques')),
-]
-# Phone repairs are filed with car repairs.
-PHONES = ('MOBIL', 'MÒBIL', 'PHONE', 'MÓVIL')
-
-def type_of(activity, name=''):
-    for kind, starts in KINDS:
-        if activity.startswith(starts):
-            if kind == 19 and any(w in name.upper() for w in PHONES): return 24
-            return kind
-    # Hotels and whatever the census itself could not name.
-    return 6
-
-def records(rows):
-    street = [r for r in rows if r['SN_Carrer'] == 'Si']
-    points = frame.many([float(r['Longitud']) for r in street],
-                        [float(r['Latitud']) for r in street])
-    for row, (x,z) in zip(street, points):
-        kind = type_of(row['Nom_Activitat'], row['Nom_Local'])
-        record = [round(x*10),round(z*10),kind]
-        name = ' '.join(row['Nom_Local'].split())
-        if kind >= 0 and 2 <= len(name) <= 48 and name.upper() not in ('SN','S/N','SENSE NOM','S.N.','N/A','SENSE RÈTOL','SENSE RETOL','S/NOM','NO CONSTA','SIN NOMBRE','-'):
-            record.append(name)
-        yield record
-
-rows = json.loads(Path(sys.argv[1]).read_text()) if len(sys.argv)>1 else fetch()
-out = sorted(records(rows))
-Path('public/world/trades.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')
-print(len(out),'street entries')
+import collections as C,importlib.util,json,os,re,sys
+from repo import ROOT,world
+import frame as G
+from fronts import survey,fronts
+# rows of KINDS in src/buildings/trades.js, by the categories of Overture Maps' places; the first that fits decides
+SHOP=[(27,'post_office'),(1,'baker|patisserie|pastry'),(23,'fast_food|pizza_by|takeaway|food_delivery'),(0,'restaurant|bar$|cafe|casual_eatery|coffee|smoothie|lounge|pub|gelat|ice_cream|dessert|beverage_venue|winery'),(5,'pharmac'),(2,'book|office_supply'),(7,'shoe|footwear'),(3,'fashion|apparel|clothing|second_hand|department_store'),(9,'grocery|supermarket|convenience'),(17,'butcher|meat|fish'),(20,'tobacco'),(4,'food_and_beverage_store|fruit'),(18,'flower'),(8,'beauty_service|hair|barber|nail'),(14,'jewel|optic|eyewear|beauty_store|art_gallery|cosmetic'),(10,'bank'),(11,'real_estate|travel_service|travel_agen'),(12,'clinic|dental|health|medicine|surgery|hospital|vision|animal_or_pet_service|diagnostic'),(16,'laundry|tailor'),(19,'automotive|vehicle|gas_station|repair'),(21,'school|gym|fitness|education|studio|college'),(22,'furniture|hardware|home_and_garden|home_goods'),(24,'electronic|printing|telecom|computer'),(15,'toy|gift|sporting|hobby|specialty_store|souvenir|pet_store|shopping|music'),]
+SKIP=re.compile('lodging|hotel|bed_and|attorney|legal|professional|corporate|media|social|design|building|construction|plaza|monument|historic|bridge|fountain|church|worship|library|event|b2b|government|embassy|museum|park|political|financial|home_service|apartment|condominium')
+def from_places(data,OUT):   # the records, how many each house got, and the post offices: (name, front, point)
+    walls=survey(OUT)[1]; front,FT,box=fronts(walls,OUT)
+    # a name goes to the nearest street front, and only where it is likely still there
+    out=[]; seen=set(); busy=C.Counter(); post=[]
+    for r in json.load(open(data+'/place.json'))['rows']:
+        n=' '.join(((r.get('names') or {}).get('primary') or '').split()); c=r.get('basic_category') or (r.get('taxonomy') or {}).get('primary') or ''; h=' '.join((r.get('taxonomy') or {}).get('hierarchy') or []); p=G.geom(r)
+        if not n or not box(p) or (r.get('confidence') or 0)<.6 or r.get('operating_status') in('permanently_closed','temporarily_closed') or SKIP.search(c): continue
+        full=c+' '+((r.get('taxonomy') or {}).get('primary') or ''); k=next((k for k,e in SHOP if any(re.search(e,q) for q in full.split())),None)
+        if k is None: continue
+        i=FT.query_nearest(p,max_distance=14)
+        if not len(i): continue
+        l=FT.geometries[i[0]]; q=l.interpolate(l.project(p)); key=(n.lower(),round(q.x/12),round(q.y/12))
+        if key in seen or k==27 and any(q.distance(o)<40 for _,_,o in post): continue   # a post office is often on the map twice
+        if k==27: post.append((n,i[0],q))
+        seen.add(key); busy[front[i[0]][0]]+=1; out.append([round(q.x*10),round(q.y*10),k]+([n] if 2<=len(n)<=40 else []))
+    return out,busy,post
+def write(OUT,records):
+    records=sorted(records,key=lambda r:r[:3])
+    with open(os.path.join(OUT,'trades.json'),'w') as f: f.write(json.dumps(records,ensure_ascii=False,separators=(',',':'))+'\n')
+    print('shops',len(records),C.Counter(r[2] for r in records).most_common(8))
+def main(data=None,city=None):
+    city=city or G.CITY; OUT=world(city); path=os.path.join(ROOT,'cities',city,'tools','trades.py')
+    if os.path.exists(path):
+        spec=importlib.util.spec_from_file_location(f'trades_{city}',path); own=importlib.util.module_from_spec(spec); spec.loader.exec_module(own)
+        write(OUT,own.records(data))
+    elif data: write(OUT,from_places(data,OUT)[0])
+    else: sys.exit(__doc__)
+if __name__=='__main__': main(*sys.argv[1:2])

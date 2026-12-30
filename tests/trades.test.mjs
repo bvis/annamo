@@ -17,7 +17,7 @@ test('every recorded business has a window of its kind',()=>{
 });
 
 test('the census script and the game count the kinds alike',()=>{
-  const script=[...read('tools/world/build_trades.py').matchAll(/^ {4}\((-?\d+), \(/gm)].map(m=>+m[1]);
+  const script=[...read('cities/barcelona/tools/trades.py').matchAll(/^ {4}\((-?\d+), \(/gm)].map(m=>+m[1]);
   assert.deepEqual([...new Set([...script,6])].sort((a,b)=>a-b),[-1,...Array(VACANT).keys()]);
 });
 
