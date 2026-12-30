@@ -6,13 +6,13 @@ usage: python tools/passes/level_roads.py [--write]     without --write it only 
 The municipal spot heights give the slope of the hill, not the cut and fill a road is built on. Each node of the 16 m grid may therefore
 move, up to what these pull at: both sides of a street at one height, an even climb along it, small changes and no new bumps.
 Left as they are: the sea and the shore, ponds, the Rondas with their decks, the flat city, where there is nothing to level, and
-the places listed in cities/barcelona/level.json, whose drawings stand at heights of their own ([x, z, radius] in metres).
+the places listed in cities/<city>/level.json, whose drawings stand at heights of their own ([x, z, radius] in metres).
 The houses then go up or down with their ground (tools/passes/restand.py --since). If the tiles conflict in a merge, take the other
 version of them and run: python tools/passes/restand.py --since <heights.json from before the levelling>, then tools/passes/twins.py --write.
 Each of these two shifts the houses once: never run restand.py --since twice over the same tiles.
 The grid is marked once levelled and is not levelled twice. tools/passes/measure_roads.py says how far the streets lean."""
 from repo import ROOT
-import json,subprocess,sys,tempfile
+import json,os,subprocess,sys,tempfile
 from pathlib import Path
 import numpy as np
 from scipy import sparse
@@ -42,7 +42,8 @@ def frozen(G,world):
             for p in pts(rings[0]): near(*p,8)
     sea=json.loads((world/'seafront.json').read_text())
     for p in sea['ring']and np.array(sea['ring']).reshape(-1,2): near(*p,32)
-    for x,z,r in json.loads((world.parent.parent/'cities'/'barcelona'/'level.json').read_text())['keep']: near(x,z,r)
+    kept=Path(ROOT)/'cities'/(os.environ.get('CITY') or 'barcelona')/'level.json'
+    for x,z,r in json.loads(kept.read_text())['keep'] if kept.exists() else (): near(x,z,r)
     return f
 
 def solve(G,world):

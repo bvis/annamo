@@ -1,6 +1,6 @@
 """Decides what the whole-city game covers: everything between the Ronda de Dalt and the Ronda Litoral inside the city limits, and the
 old harbour and the beaches below them. Writes plan.json: the outline, the game's own 400 m tiles and the municipal map's tiles they need.
-usage: python plan_city.py segment.json division_area.json plan.json"""
+usage: python cities/barcelona/tools/plan.py segment.json division_area.json plan.json"""
 import sys,os,json,math,collections as C
 import numpy as np,shapely
 from shapely.geometry import shape,Polygon,LineString,Point,box

@@ -1,5 +1,5 @@
 """What was read off the street photographs (data/seen-AREA.txt) -> facades.json for the whole city, one entry a building.
-usage: python tools/world/facades.py squares_dir out.json   (data/index-AREA.json says which wall each number means; the house is the one whose front stands there now)"""
+usage: python cities/barcelona/tools/facades.py squares_dir out.json   (data/index-AREA.json says which wall each number means; the house is the one whose front stands there now)"""
 import json,sys,re,colorsys,zlib,collections
 PAL=dict(C='e6d6b4',Y='dec48c',O='d0a674',S='cbb693',G='c4beb1',W='ece8dd',P='dcb9a4',R='93695a',B='7b6156',T='b98f77',E='b8bc9a',K='85827c',L='a7b1b8',H='b59c76')
 # houses with something of their own: a stone foot under brick (B) with white shutters (s), zigzag bands (Z), a two-storey gallery

@@ -8,31 +8,24 @@ The squares then hold `play`: [x, z in decimetres, turn in hundredths, kind, ton
 it replaces what it set. Another city (CITY=<city>) has no such list and WORK is not read: its play areas are those of its map, and each gets what a play
 area of like size has in Barcelona's finished squares. That is an estimate. Run it after anything that changes pavements, lawns or furniture, such as tools/passes/clear_lanes.py."""
 from tiles import poly
-from repo import ROOT,world
-import collections as C,glob,json,math,os,sys,urllib.request
+from repo import own,world
+import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
 from shapely import STRtree
 from shapely.affinity import affine_transform
 from shapely.geometry import LineString,Point,Polygon,box
 from shapely.ops import unary_union
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; CITY=os.environ.get('CITY') or 'barcelona'; HOME=CITY=='barcelona'
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; CITY=os.environ.get('CITY') or 'barcelona'
 MODEL=os.path.join(world('barcelona'),''); WORLD=os.path.join(world(CITY),'')
-URL='https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id=c3ed4130-0cbb-4f7d-96b4-45dc43cd7353&limit=5000&sort=_id'
 # name: length along local x, depth along local z, and the air it wants before and behind (swings, slides)
 KINDS=dict(tower=(4.9,2.7,.6),bridge=(7,2.8,.6),toddler=(3.7,1.6,.5),rider=(1,.55,.3),swing=(3.7,1.7,1.7),basket=(3.2,1.7,1.7),seesaw=(3.2,.6,.4),slide=(3.9,.9,.4),highslide=(5.2,1.7,.5),
   dome=(3.2,3.2,.4),beams=(4.4,1.1,.3),carousel=(2,2,.6),chimes=(1.7,.4,.5),sandbox=(3,3,0),sandtable=(1.5,.8,.4),zipline=(16.6,2.6,.4),table=(1.7,1.7,.2),pyramid=(5.6,5.6,.4),
   house=(1.9,1.7,.4),panel=(1.4,.35,.5),arch=(2.3,1.5,.4),swings=(6.9,1.7,1.7))
 NAMES=list(KINDS); SMALLER=dict(bridge='tower',tower='toddler',highslide='slide',swings='swing',swing='basket',pyramid='dome',dome='arch',zipline='beams',sandbox='sandtable',beams='panel')
-FIXED={'BALANCÍ':'rider','VA I VÉ':'seesaw','TOBOGAN':'slide','TORRE TOBOGAN':'highslide','EQUILIBRI':'beams','CARRUSEL':'carousel','MUSICAL':'chimes','SORRALET':'sandbox','TAULA SORRAL':'sandtable','SORRA I AIGUA':'sandtable','TIROLINA':'zipline','TAULA':'table','PIRÀMIDE':'pyramid','ILLA DE CECS':'panel'}
 
-path=os.path.join(WORK,'playgrounds.json')
-if HOME and not os.path.exists(path): os.makedirs(WORK,exist_ok=True); urllib.request.urlretrieve(URL,path)
-rows=json.load(open(path))['result']['records'] if HOME else []; assert len(rows)>3000 or not HOME,'the list of the city is not whole'
+city=own(CITY,'playgrounds')
 FILES={f:json.load(open(f)) for f in sorted(glob.glob(WORLD+'[-0-9]*_*.json'))}; W={k:t for d in FILES.values() for k,t in d.items()}
 org=lambda k:np.array([int(v)*400. for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
-# degrees to the metres of the game; the list lies .4 m east of the map the game is made from, measured on the areas both have
-MOVE=[83531,0,0,-111130,-2.16096*83531-.44,41.38204*111130-.12]
-
 # ---- the ground
 SOFT=[]; PLAY=[]; PAVE=[]; HOUSE=[]; WET=[]; BAR=[]
 FURN=dict(bench=1.1,bus=2.4,flag=.5,rack=2,fount=.9,basket=.6,table=1.5,kiosk=2.3,signal=.6,bins=1.2,dock=1.2); CAR=2.2
@@ -58,15 +51,10 @@ class Near:
     def __init__(s,l): s.l=np.array(l,object); s.t=STRtree(l)
     def __call__(s,g): return unary_union(s.l[s.t.query(g,predicate='intersects')])
 soft,pave,house,wet,bars=map(Near,(SOFT,PAVE,HOUSE,WET,BAR))
-import re
-park=Polygon(np.array(json.loads(re.search(r'PARK ?= ?(\[[^\]]*\])',open(os.path.join(ROOT,'cities/barcelona/drawings/gloriesPlan.js')).read())[1])).reshape(-1,2)).buffer(1) if HOME else Polygon()   # drawn by hand, with its own playgrounds
+park=city.drawn() if city else Polygon()   # what is drawn by hand, with its own playgrounds
 
 # ---- 1. areas the squares lack
-areas=C.defaultdict(list); ring={}
-for r in rows:
-    if not(w:=r['area_joc_geom_wgs84']): continue
-    if w not in ring: g=affine_transform(shapely.from_wkt(w),MOVE); ring[w]=g if g.is_valid else g.buffer(0)
-    areas[w].append((r['tipus'],float(r['longitud'])*MOVE[0]+MOVE[4],float(r['latitud'])*MOVE[3]+MOVE[5]))
+ring,areas,listed_rows=city.areas(WORK) if city else ({},{},0)
 stat=C.Counter(); tree=STRtree(PLAY); sites=[]
 parts=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>4]
 def delta(r,o):
@@ -99,30 +87,7 @@ def models():
                 if c!='playground' or (g:=poly(p,np.zeros(2))).is_empty or g.bounds[0]<.5 or g.bounds[1]<.5 or g.bounds[2]>399.5 or g.bounds[3]>399.5: continue
                 if l:=[NAMES[r[3]] for r,q in zip(t['play'],at) if g.contains(q)]: out.append((g,l))
     return out
-def gear(rows,seed):
-    """The rows of the list as things to build: [kind, x, z, turn or None]. A swing is listed as a frame and its seats, which tell how it stands."""
-    rnd=np.random.default_rng(seed); c=C.Counter(r[0] for r in rows); out=[]; small=c['BALANCÍ']>=3
-    seats=[r[1:] for r in rows if r[0]=='SEIENT GRONXADOR']; frames=[[r[1:],[]] for r in rows if r[0]=='GRONXADOR']; lone=[]
-    for q in seats:
-        f=min(frames,key=lambda f:math.dist(f[0],q),default=None)
-        if f and math.dist(f[0],q)<4.5: f[1].append(q)
-        else: lone.append(q)
-    while lone:                                                       # seats without a frame in the list: two that hang side by side share one
-        q=lone.pop(0); near=[v for v in lone if math.dist(v,q)<2.6][:1]
-        for v in near: lone.remove(v)
-        frames.append([tuple(np.mean([q,*near],axis=0)),[q,*near]])
-    for at,l in frames:
-        far=max(((a,b) for a in l for b in l),key=lambda v:math.dist(*v),default=None); turn=-math.atan2(far[1][1]-far[0][1],far[1][0]-far[0][0]) if far and math.dist(*far)>.7 else None
-        out.append(('basket' if len(l)==1 else 'swing' if len(l)<4 else 'swings',*at,turn))
-    for kind,x,z in rows:
-        if 'GRONXADOR' in kind: continue
-        if kind=='MULTIJOC': k=['tower','bridge','toddler'][rnd.choice(3,p=[.3,.15,.55] if small else [.42,.28,.3])]
-        elif kind=='GRIMPAR': k=['dome','arch'][int(rnd.random()<.55)]
-        elif kind=='ALTRES JOCS': k=['house','panel','beams','arch'][rnd.choice(4,p=[.34,.3,.2,.16])]
-        else: k=FIXED[kind]
-        out.append((k,x,z,None))
-    return out
-LIKE=[] if HOME else models(); listed=[ring[n] for n in ring] if HOME else [g for g,_ in LIKE]; listing=STRtree(listed if HOME else []); names=list(ring) if HOME else list(range(len(LIKE))); size=np.array([g.area for g in listed]); extra=[]
+LIKE=[] if city else models(); listed=[ring[n] for n in ring] if city else [g for g,_ in LIKE]; listing=STRtree(listed if city else []); names=list(ring) if city else list(range(len(LIKE))); size=np.array([g.area for g in listed]); extra=[]
 for g in shapely.get_parts(unary_union([p.buffer(.06) for p in PLAY]).buffer(-.05)):   # areas on the edge of a square lie in two parts
     if g.area<20 or park.intersects(g) or sum(g.intersection(listed[i]).area for i in listing.query(g))>.15*g.area: continue
     x,z=map(round,g.representative_point().coords[0]); like=np.argsort(abs(size-min(g.area,900)))[:25]; n=names[like[abs(x*31+z*17)%25]]; extra.append((n,g)); stat['areas the city does not list']+=1
@@ -164,7 +129,7 @@ def settle(kind,at,turn,room,set_,way,rnd):
             if room.contains(f) and not any(f.distance(q)<.3 for q in set_): return x,z,a
 borrowed={(n,g) for n,g in extra}; wide=lambda k:-KINDS[k][0]*KINDS[k][1]; count=C.Counter(); out=C.defaultdict(list); moved=[]
 for n,g in sites+extra:
-    x,z=g.representative_point().coords[0]; seed=[abs(round(x)),abs(round(z))]; rnd=np.random.default_rng(seed); things=sorted(gear(areas[n],seed) if HOME else [(k,0,0,None) for k in LIKE[n][1]],key=lambda q:wide(q[0])); known=(n,g) not in borrowed; set_=[]
+    x,z=g.representative_point().coords[0]; seed=[abs(round(x)),abs(round(z))]; rnd=np.random.default_rng(seed); things=sorted(city.gear(areas[n],seed) if city else [(k,0,0,None) for k in LIKE[n][1]],key=lambda q:wide(q[0])); known=(n,g) not in borrowed; set_=[]
     room=g.buffer(-.1).difference(bars(g)).difference(house(g)).difference(wet(g))
     ground=max(parts(g),key=lambda p:p.area,default=None)
     if ground is None: continue
@@ -184,7 +149,7 @@ for n,g in sites+extra:
         out[f'{i}_{j}'].append([X,Z,A,NAMES.index(kind),int(rnd.integers(3))]); set_.append(foot(kind,x,z,a)); stat['placed']+=1; stat['  '+kind]+=1
 for k,l in out.items(): W[k]['play']=l
 for k,v in stat.items(): v and print(v,k)
-print(dict(count)); moved and print('moved, in metres: half less than %.1f, nine of ten less than %.1f'%tuple(np.quantile(moved,(.5,.9)))); print('of',len(rows),'rows; most in a square',max(map(len,out.values())),'; bytes',sum(len(json.dumps(l,separators=(',',':'))) for l in out.values()))
+print(dict(count)); moved and print('moved, in metres: half less than %.1f, nine of ten less than %.1f'%tuple(np.quantile(moved,(.5,.9)))); print('of',listed_rows,'rows; most in a square',max(map(len,out.values())),'; bytes',sum(len(json.dumps(l,separators=(',',':'))) for l in out.values()))
 if WRITE:
     for f,d in FILES.items():
         s=json.dumps(d,ensure_ascii=False,separators=(',',':'))

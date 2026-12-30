@@ -3,7 +3,7 @@ AREA is `sepulveda` or `sagrada`.
 1. `photos/mp.py` lists Mapillary photographs with a solved camera position; `fac.py` pairs each street wall with those that face it.
 2. `dl.py` downloads them, `rect.py` straightens each onto its wall, `best.py` keeps the clearest, `sheets.py` lays them out in numbered sheets.
 3. The sheets were read by eye into `data/seen-AREA.txt`, one wall a line: `wall code bays floors crown bay color`.
-4. `python tools/world/facades.py squares_dir out.json`, run from the top of the repository, finds each photographed house again by where its front stands and writes `facades.json`, which goes with the rest of the city in `public/world/`.
+4. `python cities/barcelona/tools/facades.py squares_dir out.json`, run from the top of the repository, finds each photographed house again by where its front stands and writes `facades.json`, which goes with the rest of the city in `public/world/`.
 
 `code` is openings, material and balconies.
 Openings: d tall balcony window, a arched, o ornate, w plain window, W glass from side to side, g office glass, s white shutters.
