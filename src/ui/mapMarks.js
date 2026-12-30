@@ -55,5 +55,5 @@ export function wayLine(g, legs, at, w) {
 }
 export function stopMark(g, x, y, r, n, state) {
   g.save(); g.fillStyle = state === 'next' ? '#f0b418' : state === 'done' ? '#8d9aa8' : '#1f6fd6'; g.strokeStyle = '#fff'; g.lineWidth = r * .24; dot(g, x, y, r); g.stroke();
-  g.fillStyle = state === 'next' ? '#1c1815' : '#fff'; g.font = `800 ${r * 1.15}px "Hanken Grotesk", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .05); g.restore();
+  g.fillStyle = state === 'next' ? '#1c1815' : '#fff'; g.font = `800 ${r * 1.15}px Jost, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .05); g.restore();
 }

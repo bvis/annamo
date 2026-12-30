@@ -46,7 +46,7 @@ const mesh = (m, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute(
 /* ---- signs: white letters on green, an exit number and an arrow */
 function board(ref, lines, dist) {
   const w = 512, h = 96 + 74 * lines.length, c = canvas(w, h), g = c.getContext('2d'), pane = (x, y, a, b) => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, y, a, b, 16); g.fill(); g.fillStyle = '#0b8257'; g.beginPath(); g.roundRect(x + 5, y + 5, a - 10, b - 10, 12); g.fill(); g.fillStyle = '#fff'; };
-  const font = (t, size, room) => { do g.font = `600 ${size}px "Hanken Grotesk", Arial, sans-serif`; while (g.measureText(t).width > room && (size -= 2) > 16); };
+  const font = (t, size, room) => { do g.font = `600 ${size}px Jost, Arial, sans-serif`; while (g.measureText(t).width > room && (size -= 2) > 16); };
   g.textBaseline = 'middle'; pane(0, 0, 200, 76); font(dist ? dist + ' m' : WORDS.exit, 40, 170); g.fillText(dist ? dist + ' m' : WORDS.exit, 22, 40); pane(206, 0, w - 206, 76);
   if (ref) { font(ref, 46, 120); g.textAlign = 'right'; g.fillText(ref, w - 26, 41); g.textAlign = 'left'; } g.lineWidth = 9; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(240, 62); g.lineTo(240, 14); g.moveTo(262, 62); g.lineTo(262, 40); g.lineTo(296, 16); g.stroke();
   pane(0, 82, w, h - 82); lines.forEach((t, i) => { font(t, 58, w - 150); g.fillText(t, 26, 82 + 44 + i * 74); });

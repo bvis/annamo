@@ -36,7 +36,7 @@ export class MapPainter {
     }
     g.restore();
   }
-  text(t, x, y, a, s, c) { const { g } = this; g.save(); g.translate(x, y); g.rotate(a); g.font = `700 ${s}px "Hanken Grotesk", system-ui, sans-serif`; g.lineWidth = s * .28; g.strokeStyle = '#fbf8f1'; g.strokeText(t, 0, 0); g.fillStyle = c; g.fillText(t, 0, 0); g.restore(); }
+  text(t, x, y, a, s, c) { const { g } = this; g.save(); g.translate(x, y); g.rotate(a); g.font = `700 ${s}px Jost, system-ui, sans-serif`; g.lineWidth = s * .28; g.strokeStyle = '#fbf8f1'; g.strokeText(t, 0, 0); g.fillStyle = c; g.fillText(t, 0, 0); g.restore(); }
   streets() {
     const { r, view } = this, put = [], s = 12.5 * r;
     for (const [n, x, z, a, l] of this.city.streets) {
