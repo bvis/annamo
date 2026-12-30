@@ -1,4 +1,4 @@
-import { reflects, through } from '../render/glass.js';
+import { reflects, through, VEHICLE_SHINE, VEHICLE_TINT } from '../render/glass.js';
 // One virtual cabin shared by every pane. All coordinates are bus-local metres.
 const cabinGLSL = `
 varying vec3 vCabRay;
@@ -159,11 +159,11 @@ export function applyCabin(q,section=null,ends=[3.36,3.36]) {
           float clear=letThrough(normal,normalize(vViewPosition));
           float fade=smoothstep(.06,.5,clear)*(1.-smoothstep(36.,60.,length(vCabRay)));
           // Tinted glass: the cabin adds to what the pane throws back.
-          vec3 seen=cabin(vP,ray)*clear*${tram ? '.25' : 'mix(.40,.27,clamp(uOn.y,0.,1.))'};
+          vec3 seen=cabin(vP,ray)*clear*${tram ? '.045' : 'mix(.05,.09,clamp(uOn.y,0.,1.))'};
           outgoingLight+=seen*fade;
         }
         #include <opaque_fragment>`);
   if(tram) q.fragmentShader=q.fragmentShader
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.05,step(.5,vPane)*step(vPane,1.5));')
-    .replace('#include <lights_physical_fragment>',reflects('step(.5,vPane)*step(vPane,1.5)'));
+    .replace('#include <lights_physical_fragment>','diffuseColor.rgb*=mix(1.,'+VEHICLE_TINT+',step(.5,vPane)*step(vPane,1.5));\n'+reflects('step(.5,vPane)*step(vPane,1.5)',VEHICLE_SHINE));
 }
