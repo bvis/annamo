@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Decks, stop } from '../src/street/decks.js';
 import { land, H } from '../src/shared/land.js';
+import { inside as within } from '../src/shared/ring.js';
 import { origin, squares, world } from './support.mjs';
 
 land.load(world('heights.json'));
@@ -29,4 +30,14 @@ test('no wall stands across a lane', () => {
   for (const r of roads) for (const o of r.lanes) { lanes++; let was = null; drive(r, o, (x, z, y) => { if (!at(x, z)) { was = null; return; } if (was) for (const s of grid.get(Math.floor(x / C) + ',' + Math.floor(z / C)) ?? []) { if (!(y > s.lo - .8 && y < s.hi)) continue; const [a, b, c, d] = s, side = (px, pz) => (c - a) * (pz - b) - (d - b) * (px - a), cross = (px, pz) => (x - was[0]) * (pz - was[1]) - (z - was[1]) * (px - was[0]); if (side(...was) * side(x, z) < 0 && cross(a, b) * cross(c, d) < 0) bad.set(s, [r.name, s.kind, x | 0, z | 0, +(y - s.lo).toFixed(1)]); } was = [x, z]; }); }
   if (process.env.SHOW) console.log(lanes, bad.size, [...bad.values()].filter((_, i) => i % Math.ceil(bad.size / 60) === 0).map(String));
   assert.ok(bad.size < 12, `${bad.size} walls across ${lanes} lanes`);
+});
+
+test('the ground stays open over the ramps that dip below it', () => {
+  const abs = r => { let x = 0, z = 0; const o = []; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; o.push(x / 10, z / 10); } return o; };
+  // Vall d'Hebron, and the Ronda de Dalt in Santa Coloma
+  for (const [x, z] of [[-719, -6319], [-713, -6313], [2287, -7347], [2307, -7419]]) {
+    const i = Math.floor(x / 400), j = Math.floor(z / 400), t = tiles.get(i + '_' + j).t, lx = x - i * 400, lz = z - j * 400;
+    assert.ok(height(x, z, H(x, z) - 2) < H(x, z) - 1, `${[x, z]}: the road no longer dips here`);
+    assert.ok(!t.cut[0].some(([ring, ...holes]) => within(abs(ring), lx, lz) && !holes.some(h => within(abs(h), lx, lz))), `${[x, z]}: ground over the road`);
+  }
 });

@@ -24,6 +24,13 @@ for f in sorted(glob.glob(str(W/'[0-9]*_-[0-9]*.json'))):
             X,Z=ox+l[x]/100,oz+l[z]/100
             if BOX[0]<X<BOX[2] and BOX[1]<Z<BOX[3] and l[y]<(h:=round(ground(X,Z)*100)): l[y]=h; n+=1
         for i in range(0,len(r['v']),3): up(r['v'],i,i+1,i+2)
+        # the traffic keeps its own heights beside the surface (decimetres along the way, centimetres up): they go up with it
+        for e in t.get('edges',[]):
+            if len(e)<9 or not e[8]: continue
+            x=z=0
+            for i in range(len(e[8])):
+                x+=e[5][2*i]; z+=e[5][2*i+1]; X,Z=ox+x/10,oz+z/10
+                if BOX[0]<X<BOX[2] and BOX[1]<Z<BOX[3] and e[8][i]<(h:=round(ground(X,Z)*100)): e[8][i]=h; n+=1
         for e in r.get('w',[]): up(e,1,2,7); up(e,3,4,8)
         for e in r.get('p',[]):
             for i in range(2,len(e)-2,3): up(e,i,i+1,i+2)
