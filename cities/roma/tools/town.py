@@ -153,7 +153,7 @@ def special(FILE,OUT):
 def lists(OV,W,OUT):
     places(OV,OUT); dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     for n,d in dict(facades={},skins={'at':[],'tiles':{}},ages={},botany={},water={}).items(): dump(n,d)
-    for n,d in dict(metro=[],subway=[],platforms=[],buses=dict(paths=[],patterns=[],times=[],trips=[]),tram=dict(paths=[],patterns=[],times=[],trips=[])).items():   # transit.py fills these; what it wrote stays
+    for n,d in dict(metro=[],subway=[],platforms=[],buses=dict(paths=[],patterns=[],times=[],trips=[]),tram=dict(paths=[],patterns=[],times=[],trips=[])).items():   # build_transit.py fills these; what it wrote stays
         if not os.path.exists(f'{OUT}/{n}.json'): dump(n,d)
     shutil.copy(W+'/seafront.json',OUT); shutil.copy(W+'/river.json',os.path.join(HERE,'..','river.json'))
 if __name__=='__main__': globals()[sys.argv[1]](*sys.argv[2:])

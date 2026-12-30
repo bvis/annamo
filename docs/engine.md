@@ -133,7 +133,7 @@ Trams and the red TMB lines can be ridden. The yellow and blue lines drive by bu
 
 The stop board shows how long until a vehicle can be boarded (`boardWait` in `src/transit/rideLogic.js`), not its timetable: a bus pulls in soon after it is due out of the stop before and waits there for its time, and a late one stays on the board until it has left.
 
-Buses halt beside the shelter or post the game draws: the timetable's positions are often some meters off, so after `tools/transit/build_transit.py` or `tools/passes/bus_stops.py` run `node tools/transit/snap_stops.mjs --write`.
+Buses halt beside the shelter or post the game draws: the timetable's positions are often some meters off, so after `tools/world/build_transit.py` or `tools/passes/bus_stops.py` run `node tools/transit/snap_stops.mjs --write`.
 
 Bus stop names are OpenStreetMap's (ODbL), else the street and the one crossing it, in `public/world/bus_names.json`:
 

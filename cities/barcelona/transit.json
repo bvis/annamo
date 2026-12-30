@@ -1,0 +1,32 @@
+{
+ "about": "Each metro line's colour and stations in order (lines), and what the entrances in metro.json call a station (street). cities/barcelona/tools/transit.py reads it.",
+ "lines": {
+  "L1": ["#cf1026", ["Hospital de Bellvitge", "Bellvitge Rambla Marina", "Avinguda Carrilet", "Rambla Just Oliveras", "Can Serra", "Florida", "Torrassa", "Santa Eulàlia", "Mercat Nou", "Plaça de Sants", "Hostafrancs", "Espanya", "Rocafort", "Urgell", "Universitat", "Catalunya", "Urquinaona", "Arc de Triomf", "Marina", "Glòries", "El Clot", "Navas", "La Sagrera", "Fabra i Puig", "Sant Andreu", "Torras i Bages", "Trinitat Vella", "Baró de Viver", "Santa Coloma", "Fondo"]],
+  "L2": ["#93258d", ["Paral·lel", "Sant Antoni", "Universitat", "Passeig de Gràcia", "Tetuan", "Monumental", "Sagrada Família", "Encants", "El Clot", "Bac de Roda", "Sant Martí", "La Pau", "Verneda", "Artigues | Sant Adrià", "Sant Roc", "Gorg", "Pep Ventura", "Badalona Pompeu Fabra"]],
+  "L3": ["#187c36", ["Zona Universitària", "Palau Reial", "Maria Cristina", "les Corts", "Plaça del Centre", "Sants Estació", "Tarragona", "Espanya", "El Poble-sec", "Paral·lel", "Drassanes", "Liceu", "Catalunya", "Passeig de Gràcia", "Diagonal", "Fontana", "Lesseps", "Vallcarca", "Penitents", "Vall d’Hebron | Sant Genís", "Montbau", "Mundet", "Valldaura", "Canyelles", "Roquetes", "Trinitat Nova"]],
+  "L4": ["#e8ab00", ["Trinitat Nova", "Via Júlia", "Llucmajor", "Maragall", "Guinardó | Hospital de Sant Pau", "Alfons X", "Joanic", "Verdaguer", "Girona", "Passeig de Gràcia", "Urquinaona", "Jaume I", "Barceloneta", "Ciutadella | Vila Olímpica", "Bogatell", "Llacuna", "Poblenou", "Selva de Mar", "El Maresme | Fòrum", "Besòs Mar", "Besòs", "La Pau"]],
+  "L5": ["#0268b2", ["Cornellà Centre", "Gavarra", "Sant Ildefons", "Can Boixeres", "Can Vidalet", "Pubilla Cases", "Ernest Lluch", "Collblanc", "Badal", "Plaça de Sants", "Sants Estació", "Entença", "Hospital Clínic", "Diagonal", "Verdaguer", "Sagrada Família", "Sant Pau | Dos de Maig", "Camp de l'Arpa", "La Sagrera", "Congrés | Indians", "Maragall", "Virrei Amat", "Vilapicina", "Horta", "el Carmel", "El Coll | La Teixonera", "Vall d’Hebron | Sant Genís"]],
+  "L6": ["#797fb1", ["Barcelona-Plaça Catalunya", "Provença", "Gràcia", "Sant Gervasi", "Muntaner", "La Bonanova", "Les Tres Torres", "Sarrià"]],
+  "L7": ["#ad5889", ["Barcelona-Plaça Catalunya", "Provença", "Gràcia", "Plaça Molina", "Pàdua", "El Putxet", "Avinguda Tibidabo"]],
+  "L8": ["#d94689", ["Barcelona-Plaça Espanya", "Magòria-La Campana", "Ildefons Cerdà", "Europa | Fira", "Gornal", "Sant Josep", "Avinguda Carrilet", "Almeda", "Cornellà-Riera", "Sant Boi", "Molí Nou | Ciutat Cooperativa"]],
+  "L9S": ["#e37d00", ["Aeroport T1", "Aeroport T2", "Mas Blau", "Parc Nou", "Cèntric", "el Prat Estació", "Les Moreres", "Mercabarna", "Parc Logístic", "Fira", "Europa | Fira", "Can Tries - Gornal", "Torrassa", "Collblanc", "Zona Universitària"]],
+  "L9N": ["#e37d00", ["La Sagrera", "Onze de Setembre", "Bon Pastor", "Can Peixauet", "Santa Rosa", "Fondo", "Església Major", "Singuerlín", "Can Zam"]],
+  "L10S": ["#2095c3", ["ZAL | Riu Vell", "Ecoparc", "Port Comercial | la Factoria", "Zona Franca", "Foc", "Foneria", "Ciutat de la Justícia", "Provençana", "Can Tries - Gornal", "Torrassa", "Collblanc"]],
+  "L10N": ["#2095c3", ["La Sagrera", "Onze de Setembre", "Bon Pastor", "Llefià", "la Salut", "Gorg"]],
+  "L11": ["#88b438", ["Trinitat Nova", "Casa de l'Aigua", "Torre Baró | Vallbona", "Ciutat Meridiana", "Can Cuiàs"]],
+  "L12": ["#9399cb", ["Sarrià", "Reina Elisenda"]]
+ },
+ "street": {
+  "El Clot": "Clot",
+  "les Corts": "Les Corts",
+  "El Poble-sec": "Poble Sec",
+  "Vall d’Hebron | Sant Genís": "Vall d'Hebron",
+  "Congrés | Indians": "Congrés",
+  "el Carmel": "El Carmel",
+  "Barcelona-Plaça Catalunya": "Plaça Catalunya",
+  "Plaça Molina": "Pl. Molina",
+  "Avinguda Tibidabo": "Av. Tibidabo",
+  "Barcelona-Plaça Espanya": "Plaça Espanya",
+  "Magòria-La Campana": "Magòria La Campana"
+ }
+}

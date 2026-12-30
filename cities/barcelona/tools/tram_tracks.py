@@ -1,6 +1,6 @@
 """Puts the trams on their real tracks and finds their platforms.
 
-python tools/transit/tram_tracks.py Barcelona.osm.pbf          after build_tram.py; safe to run again
+python tools/world/build_transit.py tracks Barcelona.osm.pbf     after its part `trams`; safe to run again
 
 1. The route shapes of the timetable cut corners and run through platforms. Every path follows the rails of OpenStreetMap instead.
 2. The municipal map holds platforms and their canopies as buildings, so they stood there as houses. They leave the tiles, and

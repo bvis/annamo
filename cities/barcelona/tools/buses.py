@@ -1,4 +1,4 @@
-"""Rebuild bus paths, timetables and metro access points from operator GTFS.
+"""Barcelona: bus paths, timetables and metro access points from operator GTFS (tools/transit.py runs it).
 Run from the root with a cache directory as the first argument. With --add, after the map has grown: only add what the game lacks.
 """
 import csv

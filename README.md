@@ -37,7 +37,7 @@ The pause menu, under Picture, offers a second look, after early DOS flight and 
 4. Write the city's own survey step. `cities/roma/tools/survey.py` turns a regional map into what `tools/world/build_world.py` reads: `survey.pkl`, `plan.json` and `heights.npz`. It is the file to adapt.
 5. Build the squares: `tools/world/cut_city.py`, then `tools/world/build_world.py` for every square (`tools/world/build_all.sh` runs them four at a time), then `tools/world/build_far.py` for what the city needs as a whole.
 6. List these steps in `cities/<city>/rebuild.toml`, as `cities/roma/rebuild.toml` does, so that `uv run --project tools python tools/rebuild.py <city>` makes the city again from its sources and goes on where it stopped.
-7. Add what needs finished squares: shops (`tools/world/build_trades.py`), public buildings (`cities/roma/tools/town.py`), guided tours (`tools/world/build_tours.py`, to the stops of the city's `tours.json`), metro, trams and buses (`cities/roma/tools/transit.py`), street details and traffic (below). The top of each tool says what it takes and in what order.
+7. Add what needs finished squares: shops (`tools/world/build_trades.py`), public buildings (`cities/roma/tools/town.py`), guided tours (`tools/world/build_tours.py`, to the stops of the city's `tours.json`), metro, trams and buses (`tools/world/build_transit.py`, with what the city knows in its `transit.json`), street details and traffic (below). The top of each tool says what it takes and in what order.
 8. Run it with `CITY=<city> npm run dev`, and check it with `npm test` and `npm run check:others`.
 
 ## More than one city
@@ -113,10 +113,10 @@ All cities share the shape of one train (`src/subway/train.js`); `METRO.cars` sa
 
 ### Metro, trams and buses of another city
 
-A city's `tools/transit.py` makes its metro, trams and buses from two sources: tracks, stations and platforms in Overture (OpenStreetMap), and the city's GTFS timetable. `tools/transit/metro_lines.py`, `tools/transit/rails.py` and `tools/transit/freeze_timetable.py` do the work for every city; the city's file only names lines, operators and entrances. Each of the two steps can run again by itself:
+`tools/world/build_transit.py` makes a city's metro, trams and buses from two sources: tracks, stations and platforms in Overture (OpenStreetMap), and the city's GTFS timetable. `tools/transit/metro_lines.py`, `tools/transit/rails.py` and `tools/transit/freeze_timetable.py` do the work for every city; the city's file only names lines, operators and entrances. Each of the two steps can run again by itself:
 
-    CITY=<city> python cities/<city>/tools/transit.py metro $R/ov
-    CITY=<city> python cities/<city>/tools/transit.py lines $R/ov $R/gtfs.zip
+    CITY=<city> python tools/world/build_transit.py metro $R/ov
+    CITY=<city> python tools/world/build_transit.py lines $R/ov $R/gtfs.zip
     CITY=<city> node tools/transit/snap_stops.mjs --write
     CITY=<city> node tools/transit/bus_names.mjs $R/ov/stops.json --write
 

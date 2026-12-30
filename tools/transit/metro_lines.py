@@ -1,55 +1,19 @@
-"""The metro below ground: every line from end to end, track by track, with its stations and platforms.
+"""The metro below ground: every line from end to end, track by track, with its stations and platforms. build() is shared by the cities;
+tools/world/build_transit.py and cities/barcelona/tools/transit.py call it with their lines and what they fetched.
 
-    python tools/transit/metro_lines.py CACHE      # needs pyarrow and shapely; CACHE keeps what was fetched
-
-Tracks, station points and platform outlines are OpenStreetMap's, through Overture Maps (release below, ODbL). The order of the
-stations is written out here, since a third of the tracks carry no line's name. A track is drawn in the direction its trains run,
-so each direction finds its own way along the rails; running against the drawing costs extra.
-Writes public/world/subway.json. Its lines leave the city's squares: the underground needs no streets above it.
+Tracks, station points and platform outlines are OpenStreetMap's, through Overture Maps (ODbL). The order of the stations is written out in the
+city's transit.json, since a third of the tracks carry no line's name. A track is drawn in the direction its trains run, so each direction finds
+its own way along the rails; running against the drawing costs extra. The lines of subway.json leave the city's squares: the underground needs no
+streets above it.
 """
-import collections, heapq, json, math, pickle, sys, unicodedata
+import collections, heapq, json, math
 from pathlib import Path
 import numpy as np
 from shapely import wkb
 from shapely.geometry import LineString, Point, Polygon
 import frame
 
-RELEASE = '2026-12-16.0'
-BOX = (1.95, 41.26, 2.32, 41.52)
 AGAINST = 3.          # a metre against the running direction counts as three
-S = lambda text: [n.strip() for n in text.split(',')]
-LINES = {
- 'L1': ('#cf1026', S('Hospital de Bellvitge,Bellvitge Rambla Marina,Avinguda Carrilet,Rambla Just Oliveras,Can Serra,Florida,Torrassa,Santa Eulàlia,Mercat Nou,Plaça de Sants,Hostafrancs,Espanya,Rocafort,Urgell,Universitat,Catalunya,Urquinaona,Arc de Triomf,Marina,Glòries,El Clot,Navas,La Sagrera,Fabra i Puig,Sant Andreu,Torras i Bages,Trinitat Vella,Baró de Viver,Santa Coloma,Fondo')),
- 'L2': ('#93258d', S('Paral·lel,Sant Antoni,Universitat,Passeig de Gràcia,Tetuan,Monumental,Sagrada Família,Encants,El Clot,Bac de Roda,Sant Martí,La Pau,Verneda,Artigues | Sant Adrià,Sant Roc,Gorg,Pep Ventura,Badalona Pompeu Fabra')),
- 'L3': ('#187c36', S('Zona Universitària,Palau Reial,Maria Cristina,les Corts,Plaça del Centre,Sants Estació,Tarragona,Espanya,El Poble-sec,Paral·lel,Drassanes,Liceu,Catalunya,Passeig de Gràcia,Diagonal,Fontana,Lesseps,Vallcarca,Penitents,Vall d’Hebron | Sant Genís,Montbau,Mundet,Valldaura,Canyelles,Roquetes,Trinitat Nova')),
- 'L4': ('#e8ab00', S('Trinitat Nova,Via Júlia,Llucmajor,Maragall,Guinardó | Hospital de Sant Pau,Alfons X,Joanic,Verdaguer,Girona,Passeig de Gràcia,Urquinaona,Jaume I,Barceloneta,Ciutadella | Vila Olímpica,Bogatell,Llacuna,Poblenou,Selva de Mar,El Maresme | Fòrum,Besòs Mar,Besòs,La Pau')),
- 'L5': ('#0268b2', S('Cornellà Centre,Gavarra,Sant Ildefons,Can Boixeres,Can Vidalet,Pubilla Cases,Ernest Lluch,Collblanc,Badal,Plaça de Sants,Sants Estació,Entença,Hospital Clínic,Diagonal,Verdaguer,Sagrada Família,Sant Pau | Dos de Maig,Camp de l\'Arpa,La Sagrera,Congrés | Indians,Maragall,Virrei Amat,Vilapicina,Horta,el Carmel,El Coll | La Teixonera,Vall d’Hebron | Sant Genís')),
- 'L6': ('#797fb1', S('Barcelona-Plaça Catalunya,Provença,Gràcia,Sant Gervasi,Muntaner,La Bonanova,Les Tres Torres,Sarrià')),
- 'L7': ('#ad5889', S('Barcelona-Plaça Catalunya,Provença,Gràcia,Plaça Molina,Pàdua,El Putxet,Avinguda Tibidabo')),
- 'L8': ('#d94689', S('Barcelona-Plaça Espanya,Magòria-La Campana,Ildefons Cerdà,Europa | Fira,Gornal,Sant Josep,Avinguda Carrilet,Almeda,Cornellà-Riera,Sant Boi,Molí Nou | Ciutat Cooperativa')),
- 'L9S': ('#e37d00', S('Aeroport T1,Aeroport T2,Mas Blau,Parc Nou,Cèntric,el Prat Estació,Les Moreres,Mercabarna,Parc Logístic,Fira,Europa | Fira,Can Tries - Gornal,Torrassa,Collblanc,Zona Universitària')),
- 'L9N': ('#e37d00', S('La Sagrera,Onze de Setembre,Bon Pastor,Can Peixauet,Santa Rosa,Fondo,Església Major,Singuerlín,Can Zam')),
- 'L10S': ('#2095c3', S('ZAL | Riu Vell,Ecoparc,Port Comercial | la Factoria,Zona Franca,Foc,Foneria,Ciutat de la Justícia,Provençana,Can Tries - Gornal,Torrassa,Collblanc')),
- 'L10N': ('#2095c3', S('La Sagrera,Onze de Setembre,Bon Pastor,Llefià,la Salut,Gorg')),
- 'L11': ('#88b438', S('Trinitat Nova,Casa de l\'Aigua,Torre Baró | Vallbona,Ciutat Meridiana,Can Cuiàs')),
- 'L12': ('#9399cb', S('Sarrià,Reina Elisenda')),
-}
-# What the map calls a station where the game's entrances (metro.json) use another name.
-STREET = {'El Clot': 'Clot', 'les Corts': 'Les Corts', 'El Poble-sec': 'Poble Sec', 'Vall d’Hebron | Sant Genís': "Vall d'Hebron", 'Congrés | Indians': 'Congrés', 'el Carmel': 'El Carmel',
-          'Barcelona-Plaça Catalunya': 'Plaça Catalunya', 'Plaça Molina': 'Pl. Molina', 'Avinguda Tibidabo': 'Av. Tibidabo', 'Barcelona-Plaça Espanya': 'Plaça Espanya', 'Magòria-La Campana': 'Magòria La Campana'}
-
-def fetch(cache):
-    f = cache/f'metro-{RELEASE}.pkl'
-    if f.exists(): return pickle.loads(f.read_bytes())
-    import os, pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs
-    s3 = fs.S3FileSystem(anonymous=True, region='us-west-2', proxy_options=os.environ.get('HTTPS_PROXY'))
-    F, (a, b, c, d) = pc.field, BOX
-    inside = (F('bbox', 'xmin') < c) & (F('bbox', 'xmax') > a) & (F('bbox', 'ymin') < d) & (F('bbox', 'ymax') > b)
-    get = lambda where, what, cols: ds.dataset(f'overturemaps-us-west-2/release/{RELEASE}/{where}', filesystem=s3, format='parquet').to_table(filter=inside & what, columns=cols).to_pylist()
-    rails = get('theme=transportation/type=segment', F('subtype') == 'rail', ['id', 'class', 'names', 'geometry', 'level_rules', 'connectors'])
-    spots = get('theme=base/type=infrastructure', (F('subtype') == 'transit') & F('class').isin(['platform', 'subway_station']), ['class', 'names', 'geometry', 'level', 'source_tags'])
-    cache.mkdir(parents=True, exist_ok=True); f.write_bytes(pickle.dumps((rails, spots))); return rails, spots
-
 local = lambda g: np.array(frame.many([c[0] for c in g.coords], [c[1] for c in g.coords]))
 name = lambda x: (x.get('names') or {}).get('primary')
 
@@ -136,7 +100,7 @@ def route(rails, stations, line, order, strange=strange):
     return [x for part in reversed(parts) for x in part]
 
 def build(rows, spots, lines, out_file, street={}, strange=strange):
-    """The lines of a city: `lines` as LINES above, `street` as STREET, `strange` tells the tracks of other lines."""
+    """The lines of a city: `lines` and `street` as in its transit.json, `strange` tells the tracks of other lines."""
     rails = Rails([x for x in rows if x['class'] in ('subway', 'narrow_gauge', 'standard_gauge', 'unknown')])
     stations = collections.defaultdict(list); decks = []
     for x in spots:
@@ -165,4 +129,3 @@ def build(rows, spots, lines, out_file, street={}, strange=strange):
         s = ends[0]['stops']; print(line, len(s), 'stations', f"{s[-1][1]/1000:.1f} km", sum(len(x) > 2 for x in s), 'with platforms')
     Path(out_file).write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
 
-if __name__ == '__main__': build(*fetch(Path(sys.argv[1])), LINES, 'public/world/subway.json', STREET)
