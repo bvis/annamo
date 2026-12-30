@@ -54,6 +54,7 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
   ...MARKETS,
+  4541708: { build() {}, open: true }, // the Abaceria's temporary market hall on Passeig de Sant Joan, taken down now that the market is home again
   // Houses whose place a finished shape takes, see drawings/placed.js
   ...Object.fromEntries(Object.entries(TAKEN).map(([b, ring]) => [b, { takes: takes(ring), build() {} }])),
   ...Object.fromEntries(REEFS.map(b => [b, { takes: u => u.h < 5, build: rocks }])),
