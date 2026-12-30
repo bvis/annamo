@@ -2,9 +2,11 @@
 
 *Annamo* (an-NAH-mo) is how Romans say *andiamo*: let's go! It's what you say before you hop on a bike and see where the streets take you.
 
-An engine for browser games of real cities, made from open data. You ride, walk, swing or glide through streets built from maps, with traffic, people, metro, trams and buses.
+Annamo turns open maps, municipal surveys, and public transport timetables into cities you can explore in a browser. Take a train across town, pedal down a street you used to live on, or climb high enough to see the whole city from a hang glider.
 
-The first city is [SimBarna](cities/barcelona/README.md) ([play it](https://bike-through-barcelona.algernon.workers.dev/)). The second is SimRoma ([play it](https://simroma.com/)).
+In [SimBarna](https://bike-through-barcelona.algernon.workers.dev/), pick up a chocolate dragon at the Museu de la Xocolata and see how fast you can deliver it. For a quieter afternoon, let the autopilot take you along the Collserola ridge. [How Barcelona was built](cities/barcelona/README.md).
+
+[SimRoma](https://simroma.com/) takes the same engine to Rome.
 
 Annamo is an independent project, not affiliated with any transport operator, vehicle maker, city council or institution that appears in it.
 

@@ -3,6 +3,7 @@
 import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {extname,join,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {packRoofs,roofGroups,withRoofs} from './roof_tiles.mjs';
 import {REPO} from '../src/shared/repo.js';
 import {deflate,hasMesh,pack} from './assets/models/pack.mjs';
 
@@ -107,11 +108,21 @@ async function publishing(env=process.env) {
 /** The settings of the build for a city. */
 export async function forCity(id) {
   const city=await load(id), dir=join(CITIES,id), mine=join(dir,'public'), home=id===HOME;
+  const survey=join(dir,'roofs.json'), world=home ? PUBLIC : mine;
+  const groups=()=>roofGroups(existsSync(survey) ? JSON.parse(readFileSync(survey,'utf8')) : {});
   const plugin={
     name:'city',
     transformIndexHtml:{order:'pre',handler:html=>fill(html,city)},
     // While developing: the city's own files first, and none that are Barcelona's alone.
     configureServer(server) {
+      let roofs=groups();
+      server.watcher.on('all',(_,file)=>{ if(file===survey) roofs=groups(); });
+      server.middlewares.use((req,res,next)=>{
+        const name=/^\/world\/(-?\d+_-?\d+\.json)(?:\?|$)/.exec(req.url)?.[1];
+        if(!roofs.has(name)) return next();
+        res.setHeader('Content-Type','application/json');
+        res.end(withRoofs(join(world,'world',name),roofs.get(name)));
+      });
       server.middlewares.use(async (req,res,next)=>{
         const path=/^\/((?:models|monuments)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
         const file=path && [mine,PUBLIC].flatMap(d=>['.json','.bin'].map(e=>join(d,path+e))).find(existsSync);
@@ -134,6 +145,7 @@ export async function forCity(id) {
         cpSync(PUBLIC,out,{recursive:true,filter:f=>!OWN.includes(relative(PUBLIC,f).split(sep)[0])});
         if(existsSync(mine)) cpSync(mine,out,{recursive:true});
       }
+      packRoofs(join(out,'world'),groups());
       await packModels(out);
       // Chrome and Edge report a tab that died by themselves, to the address named here.
       if(city.site.reports) writeFileSync(join(out,'_headers'),`/*\n  Reporting-Endpoints: crash-reporting="${city.site.reports}", default="${city.site.reports}"\n`);

@@ -46,7 +46,7 @@ to that axis, offset in metres from the mean of the exterior vertices. Coverage
 is a fraction and the residual is the 80th percentile in metres. Empty fields
 mean the model was unavailable or rejected.
 
-Only `cities/barcelona/roofs.json` goes into the game. Each row holds a check on
+The survey writes `cities/barcelona/roofs.json`. Both the dev server and the production build attach each tile's rows to its street file. The browser fetches them as you approach, with no separate request. Run `node --test tests/roof_tiles.test.mjs` to check the packing. Each row holds a check on
 the plot and outline, shape (0 hip, 1 single plane, 2 gable, 3 repeated gables),
 grade in thousandths and, where needed, axis in tenths of a degree and ridge
 offset in centimetres or span count. The renderer anchors the measured shape to

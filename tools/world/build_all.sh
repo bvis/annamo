@@ -1,6 +1,17 @@
-#!/bin/sh
-# Builds every square of plan.json that has not been built yet, four at a time.   usage: build_all.sh python raw_dir out_dir
-P=$1; B=$2; O=$3; mkdir -p "$O/log"
-$P -c "import json;[print(*k) for k in sorted({(i//2,j//2) for i,j in json.load(open('$B/plan.json'))['tiles']})]" | while read i j; do [ -f "$O/${i}_$j.json" ] || echo "$i $j"; done |
-xargs -P 4 -L 1 sh -c 'timeout 900 '"$P"' "$(dirname "$0")"/build_world.py "$1" "$2" '"$B/cut $B/mtm $B/heights.npz $B/plan.json $O"' > '"$O"'/log/"$1"_"$2".txt 2>&1 || echo "failed $1 $2" >> '"$O"'/log/failed.txt' "$0"
-echo done >> "$O/log/failed.txt"
+#!/bin/bash
+# Build missing squares, four at a time. Propagate a failed worker to the caller.
+set -euo pipefail
+export PY=$1 RAW=$2 OUT=$3
+mkdir -p "$OUT/log"
+"$PY" -c 'import json,sys
+for i,j in sorted({(x//2,y//2) for x,y in json.load(open(sys.argv[1]))["tiles"]}):
+    print(i,j)' "$RAW/plan.json" |
+xargs -r -P 4 -n 2 bash -c '
+  file="$OUT/${1}_$2.json"
+  [ -s "$file" ] && exit 0
+  if ! timeout 900 "$PY" "$(dirname "$0")/build_world.py" "$1" "$2" "$RAW/cut" "$RAW/mtm" "$RAW/heights.npz" "$RAW/plan.json" "$OUT" > "$OUT/log/${1}_$2.txt" 2>&1 || [ ! -s "$file" ]; then
+    rm -f "$file"
+    echo "failed $1 $2" | tee -a "$OUT/log/failed.txt" >&2
+    exit 1
+  fi
+' "$0"
