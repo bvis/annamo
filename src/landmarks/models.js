@@ -1,8 +1,8 @@
 import { THREE, patch } from './kit.js';
 import { grain } from '../buildings/textures.js';
 import { bytes, fetchModel } from '../shared/packed.js';
-/* Monuments that are not drawn here but come from open models, made light by tools/assets/models/monuments.mjs. A rough shape of each is part of the
-   game and always stands. The fine one is fetched when somebody comes near, and shown only that near. */
+/* Monuments that are not drawn here but come from open models, made light by tools/assets/models/monuments.mjs. Each has two shapes, fetched as
+   files and not part of the script: a rough one as soon as it could be seen, and the fine one when somebody comes near, shown only that near. */
 
 /** What tools/assets/models/monuments.mjs packed: places in steps, normals folded onto a square, colors by number. */
 export function unpack({ step, colors, p, n, c, i, wide }) {
@@ -36,17 +36,26 @@ let stone = null; const ashlar = () => {
 let own = null; const scanned = () => own ??= colored('scan', f => f, .2, .2);
 const mesh = p => { const o = new THREE.Mesh(unpack(p), p.plain ? scanned() : ashlar()); o.castShadow = o.receiveShadow = true; return o; };
 
-/** The one at x, y, z: `far` is its rough shape as packed, `file` where the fine one lies, `reach` how near one has to be to see that. A small one is gone from `gone` metres on. */
+/** The one at x, y, z: `name` is that of its files in monuments/, `reach` how near one has to be to see the fine shape. A small one is gone from `gone` metres on. */
 export class Monument extends THREE.LOD {
-  constructor(far, file, reach, x, y, z, gone = 0) { super(); this.file = file; this.reach = reach; this.wait = 0; this.position.set(x, y, z); this.addLevel(mesh(far), 0); if (gone) this.addLevel(new THREE.Object3D(), gone, .05); }
+  constructor(name, reach, x, y, z, gone = 0) {
+    super(); this.files = [`./monuments/far/${name}.mesh`, `./monuments/${name}.mesh`]; this.reach = reach; this.gone = gone; this.wait = 0; this.position.set(x, y, z);
+    if (gone) this.addLevel(new THREE.Object3D(), gone, .05);
+  }
   update(camera) {
-    if (this.file && performance.now() > this.wait && this.position.distanceTo(camera.getWorldPosition(new THREE.Vector3())) < this.reach * 1.5) this.fetch();
+    if (this.files.length && !this.busy && performance.now() > this.wait) {
+      const away = this.position.distanceTo(camera.getWorldPosition(new THREE.Vector3())), rough = this.files.length === 2;
+      if (away < (rough ? this.gone * 1.5 || Infinity : this.reach * 1.5)) this.fetch(rough);
+    }
     super.update(camera);
   }
-  async fetch() {
-    const file = this.file; this.file = null;
+  async fetch(rough) {
+    this.busy = true;
     try {
-      const fine = mesh(await fetchModel(file)); this.levels[0].distance = this.reach; this.levels[0].hysteresis = .05; this.addLevel(fine, 0); fine.updateMatrixWorld(true);
-    } catch (err) { console.warn('The rough monument stays', err); this.file = file; this.wait = performance.now() + 15e3; }
+      const shape = mesh(await fetchModel(this.files[0]));
+      if (!rough) { const far = this.levels[0]; far.distance = this.reach; far.hysteresis = .05; }
+      this.addLevel(shape, 0); shape.updateMatrixWorld(true); this.files.shift();
+    } catch (err) { console.warn('No shape of a monument yet', err); this.wait = performance.now() + 15e3; }
+    this.busy = false;
   }
 }

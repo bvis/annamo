@@ -77,7 +77,7 @@ Each city lists its steps in order in one file, and one runner executes them, ca
 
 We suggest our own short runner over Snakemake or doit. Those tools decide what to run by comparing input and output files, and our passes rewrite their own input. We can reconsider once the passes write new files.
 
-Rome's steps are in `cities/roma/rebuild.toml`, and `tools/rebuild.py` runs them. Barcelona's core has a build graph, `cities/barcelona/tools/rebuild.py`, which builds into a new folder. For Rome: `uv run --project tools python tools/rebuild.py roma --from transit`. A step is a few commands; the runner does not look at files, it only remembers which steps have finished.
+Each city's steps are in `cities/<city>/rebuild.toml`, and `tools/rebuild.py` runs them, for example `uv run --project tools python tools/rebuild.py roma --from transit`. A step is a few commands. It can name the steps it needs, the files that must be fetched first and what it has to leave behind. The runner does not decide from the files what to run, it only remembers which steps have finished. Barcelona is built in a new folder (`--build`).
 
 ### 6. Use existing tools where they fit (done)
 

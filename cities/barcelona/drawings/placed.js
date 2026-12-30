@@ -2,7 +2,6 @@ import { THREE, merge, tint } from '../../../src/shared/util.js';
 import { Monument } from '../../../src/landmarks/models.js';
 import { H } from '../../../src/shared/land.js';
 import { PLACES } from './placedPlan.js';
-import ROUGH from '../monuments.json' with { type: 'json' };
 
 /** These stand over the harbour, at the height of the quay rather than of the bed below. */
 const QUAY = 2.45, LEVEL = { rambla_de_mar: QUAY, maremagnum: QUAY };
@@ -15,7 +14,7 @@ function piles(scene) {
 /** Each stands on the ground at its own middle. The fine shape is fetched when one comes near. */
 export function placed(scene) {
   for (const [name, [x, z, reach]] of Object.entries(PLACES)) {
-    const o = new Monument(ROUGH[name], `./monuments/${name}.mesh`, reach, x, LEVEL[name] ?? H(x, z), z);
+    const o = new Monument(name, reach, x, LEVEL[name] ?? H(x, z), z);
     o.userData.loose = true; scene.add(o); o.updateMatrixWorld(true);
   }
   piles(scene);

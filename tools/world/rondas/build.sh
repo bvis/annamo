@@ -13,19 +13,19 @@ W=${RONDAS_WORK:-"$(dirname "$0")/../../../.rondas"}
 PY=${PYTHON:-python3}
 for f in city heights ages; do
   [ -s "$W/before/$f.json" ] || {
-    echo "Missing $W/before/$f.json. Run cities/barcelona/tools/rebuild.py before --build NEW_DIRECTORY or supply a pre-Rondas world." >&2
+    echo "Missing $W/before/$f.json. Run tools/rebuild.py barcelona --to before --build NEW_DIRECTORY or supply a pre-Rondas world." >&2
     exit 1
   }
 done
 export RONDAS_WORK="$(cd "$W" && pwd)"
 W=$RONDAS_WORK
 cd "$(dirname "$0")"
-"$PY" ../../../cities/barcelona/tools/rebuild.py verify --world "$W/before" --before
+"$PY" ../../checks/check_tiles.py "$W/before" "$W/before/city.json" --before
 mkdir -p "$W/after"
 [ -s "$W/ways.json" ] || "$PY" ways.py
 "$PY" levels.py
 for s in heights ribbons shapes squares; do echo "== $s"; "$PY" "$s.py"; done
-"$PY" ../../../cities/barcelona/tools/rebuild.py verify --world "$W/after"
+"$PY" ../../checks/check_tiles.py "$W/after" "$W/after/city.json"
 "$PY" sheets.py
 cp "$W"/after/*.json ../../../public/world/
 cd ../../..
