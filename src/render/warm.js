@@ -35,6 +35,10 @@ function draw(renderer, meshes) {
       // The same attributes, so what goes up here is what the street will use.
       p = new THREE.InstancedMesh(o.geometry, plain, 0);
       p.instanceMatrix = o.instanceMatrix; p.instanceColor = o.instanceColor; p.count = Math.min(1,o.count);
+      /* three.js frees these two only for a mesh it has drawn itself, and the street's own may go without ever having been
+         in view: letting go of it lets go of the stand-in too, or they stay on the card for good. */
+      const stand = p, done = () => { o.removeEventListener('dispose', done); stand.dispose(); };
+      o.addEventListener('dispose', done);
     } else p = new THREE.Mesh(o.geometry, plain);
     p.frustumCulled = false; p.matrixAutoUpdate = false; p.matrix.makeScale(0,0,0);
     scene.add(p);

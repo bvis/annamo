@@ -56,3 +56,14 @@ test('What is rehearsed casts a shadow, cannot be seen, and goes again',()=>{
   away();
   assert.equal(scene.children.length,0);
 });
+
+test('Letting go of an instanced mesh lets go of its stand-in, which the card knows it by',()=>{
+  const many=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial(),5), root=new THREE.Group();
+  root.add(many);
+  let stand; const gpu=card(), gone=[];
+  gpu.render=s=>{ stand=s.children[0]; stand.addEventListener('dispose',()=>gone.push(stand.instanceMatrix)); };
+  [...warm(gpu,root,new WeakSet())];
+  assert.equal(gone.length,0);
+  many.dispose();
+  assert.deepEqual(gone,[many.instanceMatrix]);
+});
