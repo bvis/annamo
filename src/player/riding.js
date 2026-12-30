@@ -6,12 +6,13 @@ import { hinge } from '../traffic/articulation.js';
 import { floorAt } from './swing.js';
 import { strideAt } from './gait.js';
 import { R as WHEEL } from './scooter.js';
-import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
+import { bounce, driveScooter, driveWheels, kick, upset } from './handling.js';
+import { drive, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
 
-/** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
 /** Metres a second straight into something before a two-wheeler throws its rider, and straight down before Aranya tumbles. */
 export const HARD = 7.5, TOO_HIGH = 27;
 
+/** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
 export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, lizard, pilot, showPilot, traffic, tiles, limit, solid, ground, weather, sound, say, hour }) {
   const { key, touch } = controls;
   let trick = { k: '', t: 0 }, honked = 0, grab = 0, edge = -9;
@@ -55,11 +56,12 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const { go, brake, turn, boost } = asked, p = pad.ride, id = me.travel, skid = p.skid || key.KeyC;
     if (pilot.on && !air) takeOver(dt, asked);
     if (pilot.on) {
+      me.bank = me.lean; // so that taking over starts from the lean at hand
       if (!air) letPilot(dt, travel[id], boost || p.go > .5 || key.KeyW || key.ArrowUp);
       if (!pilot.on) showPilot();
     } else if (id !== 'scooter') {
       me.braking = brake > .1;
-      if (!air) drive(me, dt, go, brake, turn, boost, { skid, wet: weather.ground, up });
+      if (!air) (walks(id) ? drive : driveWheels)(me, dt, go, brake, turn, boost, { skid, wet: weather.ground, up });
     } else {
       driveScooter(me, dt, { go, brake, turn, boost, skid, wheel: p.wheel || key.KeyX, hands: !!(p.hands || key.KeyZ) }, { air, up, wet: weather.ground });
     }
@@ -96,7 +98,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
       floor: floor ?? ((x, z, y) => ground.height(x, z, y)),
       walls: (point, radius, under) => (world || under < ground.height(point.x, point.z, under) + 1) && solid.out(point, radius, under)
     };
-    Object.assign(me, { v: 0, lat: 0, yawRate: 0, pitch: 0, slip: 0, lean: 0, dive: 0, spin: 0, h: 0, vy: 0, braking: false, stand: false, hands: false });
+    Object.assign(me, { v: 0, lat: 0, yawRate: 0, pitch: 0, slip: 0, lean: 0, dive: 0, spin: 0, h: 0, vy: 0, braking: false, stand: false, hands: false, wobble: 0, shaking: 0, bank: 0, bankSpeed: 0, leanSpeed: 0, diveSpeed: 0, pedal: 0, throttle: 0 });
     jolt(.9, 1, .32, 260);
   }
   const two = () => me.travel === 'scooter' || me.travel === 'bike';
@@ -120,6 +122,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     if (!hit) return false;
     const before = going(me.yaw, me.v);
     const force = resolveWallImpact(me, hit, dt);
+    upset(me, force);
     if (two() && force > HARD) spill(before[0] * .45, 0, before[2] * .45);
     if (force > 3) jolt(force / 14, clamp(force / 8, .35, 1), clamp(force / 28, .12, .3), 150);
     return true;
@@ -140,6 +143,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     me.z += wz;
     const before = going(me.yaw, me.v);
     const force = resolveCarBump(me, wx / l, wz / l);
+    upset(me, force);
     if (two() && force > HARD - 1) spill(before[0] * .6, 0, before[2] * .6);
     if (force > 2.2) jolt(force / 14, clamp(force / 8, .4, 1), clamp(force / 26, .14, .32), 150);
   }
@@ -183,15 +187,31 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     me.tilt = lerp(me.tilt ?? 0, air ? 0 : slope, 1 - Math.exp(-dt * 10));
     if (air || walks(me.travel)) return;
     const rolls = Math.abs(me.v) > .3 || Math.abs(slope) > .06 && !brake && v > .05;
-    if (rolls) me.v -= Math.sin(clamp(slope, -.25, .25)) * (go ? 1.6 : 4.2) * dt;
+    // A climb is felt in the legs.
+    const uphill = slope > 0 ? { bike: 5.2, scooter: 3.2, car: 2.6 }[me.travel] : 1.6;
+    if (rolls) me.v -= Math.sin(clamp(slope, -.25, .25)) * (go ? uphill : 4.2) * dt;
   }
-  function stand(dt, asked, v, air) {
+  /** A kerb or a step under the wheels: more of a rise than the slope explains. */
+  function jar(dt, gy, way, air) {
+    if (walks(me.travel)) return 0;
+    const rise = gy - (me.gy ?? gy) - Math.tan(me.tilt ?? 0) * way;
+    if (!air && Math.abs(rise) > .05 && Math.abs(rise) < .4) {
+      const strong = kick(me, rise);
+      if (strong > .35) {
+        sound.thud(strong * .25);
+        pad.rumble(strong * .4, 60);
+      }
+    }
+    return bounce(me, dt);
+  }
+  function stand(dt, asked, v, air, way) {
     const gy = ground.height(me.x, me.z, me.gy);
     if (air || me.vy) fall(dt, gy);
+    const bob = jar(dt, gy, way, air);
     lean(dt, gy, asked, v, air);
     me.gy = gy;
     me.deck = Math.abs(gy - H(me.x, me.z)) > 1.2;
-    me.y = gy + Math.max(0, me.h);
+    me.y = gy + Math.max(0, me.h) + bob;
   }
   /** Wheels, pedals and legs turn with the way that was made. */
   function turnWheels(way, { go, brake }, v) {
@@ -229,8 +249,8 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     hearHorns();
     if (!pilot.ghost) meetTraffic(yaw);
     stayInside(x, z, yaw);
-    stand(dt, asked, v, air);
     const way = Math.hypot(me.x - x, me.z - z) * Math.sign(me.v);
+    stand(dt, asked, v, air, way);
     me.v = limitSpeed(id, me.v);
     turnWheels(way, asked, v);
     if (id === 'lizard') trip.shake = Math.max(trip.shake, lizard.step(me, dt));
