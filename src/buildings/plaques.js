@@ -1,5 +1,6 @@
 import * as FACTS from '#city/facts';
 import { THREE, canvas } from '../shared/util.js';
+import { spent } from '../shared/spent.js';
 import { hang, plates, forget } from '../street/signs.js';
 import { listAt } from '../shared/lists.js';
 import { cellOf } from '../shared/numbers.js';
@@ -52,6 +53,6 @@ export function* hangPlaques(t) {
   const at = new Map(); for (const p of l) { const k = p.name + '#' + p.hood; if (!at.has(k)) at.set(k, [at.size, p]); } // one picture for all plates that say the same
   const cols = Math.ceil(Math.sqrt(at.size * H / W)), rows = Math.ceil(at.size / cols), w = cols * (W + 4), h = rows * (H + 4), c = canvas(w, h), g = c.getContext('2d'), cell = i => [i % cols * (W + 4) + 2, (i / cols | 0) * (H + 4) + 2];
   for (const [i, p] of at.values()) { paint(g, ...cell(i), p); if (i % 8 === 7) yield; }
-  const map = new THREE.CanvasTexture(c), mat = plates(map), geos = hang(t, mat, l.map(p => { const [x, y] = cell(at.get(p.name + '#' + p.hood)[0]); return [p.x, p.y, p.z, p.yaw, ...SIZE, ...cellOf(w, h, x, y, W, H)]; }), 90, false);
+  const map = spent(new THREE.CanvasTexture(c)), mat = plates(map), geos = hang(t, mat, l.map(p => { const [x, y] = cell(at.get(p.name + '#' + p.hood)[0]); return [p.x, p.y, p.z, p.yaw, ...SIZE, ...cellOf(w, h, x, y, W, H)]; }), 90, false);
   t.dropPlaques = () => { forget(geos); mat.dispose(); map.dispose(); t.dropPlaques = null; }; yield;
 }

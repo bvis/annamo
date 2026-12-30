@@ -1,5 +1,6 @@
 /* What the ground is made of: asphalt, pavement, stone, sand, grass and paint, each drawn once and shared by all tiles. */
 import { THREE, hash, late, IMG, canvas } from '../shared/util.js';
+import { spent } from '../shared/spent.js';
 import { oneColor } from '../shared/later.js';
 import { tex, panot, photo, relief, reliefOf, grain } from '../buildings/textures.js';
 import { wet, noiseGLSL, wetGLSL, mirrorGLSL } from '../sky/weather.js';
@@ -131,7 +132,7 @@ const std = o => new THREE.MeshStandardMaterial(o);
 const po = k => ({ polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k });
 function cobbles() {
   const c = setts();
-  return lay(std({ map: tex(c), normalMap: tex(reliefOf(c, 1.3), { srgb: false }), roughness: .74, ...po(1) }), 1 / 3.2, .3, damped);
+  return lay(std({ map: spent(tex(c)), normalMap: spent(tex(reliefOf(c, 1.3), { srgb: false })), roughness: .74, ...po(1) }), 1 / 3.2, .3, damped);
 }
 function materials() {
   const pan = panot(), keep = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -140,10 +141,10 @@ function materials() {
   const stroke = (color, k) => worn(std({ color, roughness: .62, ...over(k) }), two.uH.value);
   return {
     street: lay(std({ map: two.uA.value, normalMap: relief('road_a'), roughness: .9, color: '#fffaf2' }), 1 / 1.7, .3, asphalt(two)),
-    pave: lay(std({ map: tex(pan), normalMap: tex(reliefOf(pan, 1.1), { srgb: false }), color: '#efeae0', roughness: .92 }), 1 / 1.6, Math.PI / 4, panots),
+    pave: lay(std({ map: spent(tex(pan)), normalMap: spent(tex(reliefOf(pan, 1.1), { srgb: false })), color: '#efeae0', roughness: .92 }), 1 / 1.6, Math.PI / 4, panots),
     kerb: grain(std({ color: '#b3b0a8', roughness: .8, side: THREE.DoubleSide }), 1.1),
     wall: grain(std({ color: '#a79f90', roughness: .95, side: THREE.DoubleSide }), 3),
-    slab: lay(std({ map: slabs(), color: '#ffffff', roughness: .8, ...po(1) }), 1 / 6, .435, damped),
+    slab: lay(std({ map: spent(slabs()), color: '#ffffff', roughness: .8, ...po(1) }), 1 / 6, .435, damped),
     get setts() { return this.cobbled ??= cobbles(); }, // drawn only where a city has them
     get settsup() { return this.setts; },
     beach: lay(std({ map: photo('beach'), normalMap: relief('beach'), normalScale: new THREE.Vector2(1.5, 1.5), roughness: 1, ...po(1) }), 1 / 2.6, .5, trodden),
@@ -154,11 +155,11 @@ function materials() {
     padel: std({ color: '#35648f', roughness: .85, ...po(3) }),
     turf: lay(std({ map: photo('grass'), color: '#d3efb8', roughness: 1, ...po(3) }), 1 / 1.3),
     play: std({ color: '#b98f5e', roughness: 1, ...po(3) }),
-    pavers: lay(std({ map: pavers(), color: '#fffdf8', roughness: .86, ...po(1) }), 1 / 2, .7854, damped),
+    pavers: lay(std({ map: spent(pavers()), color: '#fffdf8', roughness: .86, ...po(1) }), 1 / 2, .7854, damped),
     smooth: lay(std({ map: tex(IMG.concrete), color: '#a9a8a6', roughness: .82, ...po(1) }), 1 / 5, .7854, damped),
     band: lay(std({ map: tex(IMG.concrete), color: '#77787a', roughness: .8, ...po(2) }), 1 / 5, .7854, damped),
     earth: lay(std({ map: tex(IMG.concrete), color: '#d8c4a0', roughness: 1, ...po(1) }), 1 / 3.4, .4, damped),
-    boards: lay(std({ map: boards(), color: '#ffffff', roughness: .9, ...po(1) }), 1 / 3.4, 1.0056, damped),
+    boards: lay(std({ map: spent(boards()), color: '#ffffff', roughness: .9, ...po(1) }), 1 / 3.4, 1.0056, damped),
     bed: lay(std({ map: photo('grass'), color: '#8f8268', roughness: 1, ...po(2) }), 1 / 2),
     shingle: lay(std({ map: photo('sand'), color: '#9b9f98', roughness: 1, ...po(2) }), 1 / 1.4),
     gravel: lay(std({ map: photo('sand'), color: '#d6c3a4', roughness: 1, ...po(2) }), 1 / 2),
