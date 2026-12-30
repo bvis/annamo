@@ -6,9 +6,9 @@ export default {
   worker: 'bike-through-barcelona',
   /** Domains of its own that Cloudflare points at the Worker, in the same account. Without any it is reached at workers.dev. */
   domains: [],
-  description: 'Explore Barcelona on foot, by bike, scooter or car. Follow real streets from the Eixample to the sea.',
-  headline: 'SimBarna: ride through Barcelona in your browser',
-  summary: 'Explore a 3D Barcelona made from open data, on foot, by bike, scooter or car. Follow real streets from the Eixample to the sea.',
+  description: 'Explore Barcelona in 3D in your browser. Ride the metro, deliver parcels by bike, or glide over the rooftops from Collserola to the sea.',
+  headline: 'SimBarna | Explore Barcelona in your browser',
+  summary: 'Take the metro to your old neighbourhood, race a parcel across the Eixample, or follow a guided tour through a 3D Barcelona built from open data.',
   picture: 'A rider on a mint green scooter at a street corner in front of the Sagrada Família, as seen in the game',
   mapCredit: '© Ajuntament de Barcelona, OpenStreetMap contributors, Overture Maps Foundation',
   /** The language people in the street speak, for the thanks to ElevenLabs. */

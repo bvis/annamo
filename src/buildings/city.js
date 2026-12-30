@@ -257,7 +257,7 @@ function special({ t, own, pics, known, plants }, ui, u) {
 /** The houses of one tile. */
 export function* raise(t) {
   kit ??= stock(); const site = prepare(t); let busy = 0;
-  const roofs = FACTS.ROOFS?.[t.i + '_' + t.j];
+  const roofs = t.W.roofs;
   for (const [ui, u] of t.W.units.entries()) {
     if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
     if (special(site, ui, u)) continue;

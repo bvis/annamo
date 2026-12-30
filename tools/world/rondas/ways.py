@@ -1,7 +1,7 @@
 from paths import *
 import osmium,json,sys,glob,numpy as np
 import frame as G
-T={k for f in glob.glob(WORLD+'[-0-9]*_*.json') for k in json.load(open(f))}
+T={k for f in glob.glob(BEFORE+'[-0-9]*_*.json') for k in json.load(open(f))}
 TS={tuple(map(int,k.split('_'))) for k in T}; near={(i+a,j+b) for i,j in TS for a in(-1,0,1) for b in(-1,0,1)}
 BIG=('motorway','trunk','motorway_link','trunk_link'); MID=('primary','secondary','tertiary','residential','unclassified','primary_link','secondary_link','tertiary_link','living_street','busway')
 out=[]
