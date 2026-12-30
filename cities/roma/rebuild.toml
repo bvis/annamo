@@ -125,7 +125,7 @@ node tools/transit/bus_names.mjs {work}/ovw/stops.json --write
 name = "life"
 about = "traffic, fountains, pitches, the courier's ways, the city limit"
 run = """
-python cities/roma/tools/traffic.py {work}/ov --write
+python tools/world/build_traffic.py {work}/ov
 python cities/roma/tools/fountains.py {work}/ov
 python tools/world/pitches.py {work}/pitches
 node tools/world/courier.mjs --write

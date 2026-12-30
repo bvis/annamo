@@ -1,0 +1,41 @@
+{
+ "about": "Rome publishes no open counts; two reports of Roma Servizi per la Mobilità correct the estimate of tools/world/build_traffic.py",
+ "about_gates": "Counted: vehicles a day in one lane at the gates of the inner ring, mean of 2018 (Rapporto Mobilità 2019, p. 87: share of 300,000 a day); those in the outer part of Via Aurelia Antica lie off the map. Rows of [street, [longitude, latitude] or null for the whole street, vehicles]",
+ "gates": [
+  ["Ponte del Risorgimento", null, 14000],
+  ["Via Cristoforo Colombo", [12.4945, 41.8733], 14700],
+  ["Lungotevere della Vittoria", null, 12400],
+  ["Lungotevere Arnaldo da Brescia", null, 12000],
+  ["Piazzale Clodio", null, 10200],
+  ["Ponte Giacomo Matteotti", null, 9900],
+  ["Via della Piramide Cestia", null, 9400],
+  ["Via San Martino della Battaglia", null, 9400]
+ ],
+ "about_sampled": "Thousands of cars with a satellite box in 2022 on one stretch of each road (Rapporto Annuale Mobilità 2023, p. 105, read off the bars). Where on the road is not said, so they only nudge its main stretches up or down",
+ "sampled": {
+  "Via Cristoforo Colombo": 91,
+  "Via Flaminia": 88,
+  "Viale del Muro Torto": 68,
+  "Via dei Prati Fiscali": 57,
+  "Via Ardeatina": 53,
+  "Via Nomentana": 50,
+  "Via Laurentina": 44,
+  "Via Aurelia": 44,
+  "Corso di Francia": 40,
+  "Viale Isacco Newton": 30,
+  "Via Salaria": 28,
+  "Via Tuscolana": 27,
+  "Via Appia Nuova": 26,
+  "Viale Palmiro Togliatti": 24,
+  "Viale di Tor di Quinto": 24,
+  "Viale Guglielmo Marconi": 23,
+  "Via Prenestina": 22,
+  "Via Casilina": 21,
+  "Via di Boccea": 18,
+  "Lungotevere dell'Acqua Acetosa": 17,
+  "Via Portuense": 16,
+  "Via Tiburtina": 13,
+  "Via Trionfale": 12,
+  "Via del Mare": 8
+ }
+}

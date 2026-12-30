@@ -75,7 +75,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     curl -o $R/fountains.json 'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id=e395404f-371f-4908-bea1-a5383f6eebc5&limit=1000'
     python tools/passes/water.py $R/bcn/water.json $R/fountains.json --write   # kinds of water, jets and the shoreline; last of all
     python tools/passes/seafront.py $R/bcn/land_use.json --write   # the waterfront on two levels; after beaches.py or anything that moves heights.json; fetch_overture.py needs the layer `land_use`
-    python tools/passes/traffic_counts.py $R/counts --write   # how many vehicles a day each street carries; after street names or lines change
+    python tools/world/build_traffic.py $R/counts     # by the city's counts (tools/traffic.py here): how many vehicles a day each street carries; after street names or lines change
     python tools/world/forest.py $R/bcn            # where the woods' trees may stand (Pillow); needs the Overture layers land, land_use, segment, building, water
     python cities/barcelona/tools/port.py $R/bcn              # the port's cranes, container stacks, tanks and ships
     python cities/barcelona/tools/port_photo.py               # the finer photograph on the port's ground
