@@ -1,0 +1,32 @@
+/* Shops and bars round Plaça de la Universitat, Plaça de Francesc Macià and Plaça d'Urquinaona: x, z in the game's metres, the name and
+   the row of the shop interior behind its glass.
+   From OpenStreetMap contributors (ODbL), December 2026. */
+export const SHOPS = [
+  [-1527,-1189,"Caixabank",11], [-1520,-1254,"Yves Delorme",3], [-1513,-1194,"Zadig And Voltaire",3], [-1511,-1247,"Conti",3], [-1504,-1196,"Be Concept Store",3],
+  [-1487,-1234,"Pastisseria Hofmann",1], [-1484,-1229,"Furest",3], [-1481,-1106,"Tou Kichi Rou",0], [-1477,-1227,"Avirex",3], [-1474,-1304,"Cuylás",3],
+  [-1471,-1207,"Sushi Shop",0], [-1469,-1221,"Nice Things",3], [-1463,-1298,"Llongueras",10], [-1458,-1214,"Pepe Martinez",3], [-1454,-1290,"Monnalisa",3],
+  [-1448,-1046,"Mangas",3], [-1445,-1055,"Farmàcia Mengual Cirac, Tomás",5], [-1443,-1072,"Bitti",3], [-1435,-1099,"Color Nails",10], [-1434,-1278,"Janina lingerie",3],
+  [-1434,-1095,"Nanaya",0], [-1427,-1122,"Luigi",0], [-1417,-1266,"ETRO",3], [-1404,-1310,"Pastisseria Canal",1], [-1404,-1257,"Antaki Bcn",3],
+  [-1399,-1251,"Boldú",1], [-1397,-1256,"BeBo",3], [-1389,-1120,"La Vanguardia",3], [-1389,-1048,"Raffel Pages",10], [-1384,-1250,"Optica 2000",22],
+  [-1380,-1251,"Sandor",0], [-1374,-1251,"VistaOptica",22], [-1373,-1103,"Marc Calvache",10], [-1368,-1117,"McDonald's",0], [-1367,-1251,"Farmàcia Giró de la Iglesia, Olga",5],
+  [-1366,-1123,"Bosanova",7], [-1360,-1250,"Goofretti",1], [-1352,-1118,"Foster’s Hollywood",0], [-1345,-1129,"General Optica",22], [-1332,-1129,"KFC",0],
+  [-1327,-1234,"Padeví",7], [-1323,-1119,"Fornet de'n Rossend",0], [-1319,-1116,"Lidl",12], [-1317,-1172,"All-In-One CaixaBank",11], [-1313,-1242,"Enrique Tomas",0],
+  [-1304,-1268,"Tasty Poke",0], [-1289,-1254,"News&cofee",3], [123,-424,"Monster Sushi",0], [131,-418,"Bar Aribau 3",0], [134,-451,"Aribau Multicines",3],
+  [138,-397,"Kahiki",0], [167,-339,"Candy Darling",0], [171,-341,"Celestino Muñoz",3], [173,-326,"Candy Darling",0], [174,-344,"Perruqueria Barberia",10],
+  [184,-420,"News & Coffee",3], [191,-358,"Starbucks",0], [199,-354,"Buenas Migas",0], [204,-522,"Bar de la Universitat",0], [228,-495,"Banco Santander",11],
+  [229,-318,"D. Carreras",3], [232,-305,"Santoni",0], [256,-528,"Botiga UB",3], [268,-305,"Caracas",0], [270,-345,"Farmàcia Universitat",5],
+  [277,-361,"Torrons Vicens",3], [281,-346,"Nòstrum",0], [287,-344,"Kyoza",0], [290,-374,"Celler de tapas",0], [296,-346,"Setantanou 79",3],
+  [299,-344,"Cup&Cake",0], [300,-356,"chic&basic Tallers Hostel",11], [307,-474,"Estudiantil",0], [311,-480,"Oakberry Açai",0], [311,-352,"Naria",0],
+  [312,-483,"Jolie's",0], [312,-459,"Cerveseria Universitat",0], [314,-401,"u-casas & kids",7], [319,-350,"Tio Bigotes",0], [320,-456,"Llaollao",0],
+  [321,-492,"Llibreria Hispano Americana",2], [324,-471,"Casa Luz",11], [325,-496,"Bits & Books",2], [329,-413,"Lefties",3], [330,-461,"Ale-Hop",3],
+  [331,-351,"Tallers 76",0], [337,-466,"Healthy Poke",0], [349,-416,"chic&basic Lemon Hotel",11], [351,-414,"Florencia Outlet",3], [942,-783,"100 Montaditos",0],
+  [967,-796,"H10 Urquinaona Plaza",11], [986,-885,"Impacto Store",3], [987,-816,"citizen",0], [987,-742,"La Vanguardia",3], [1001,-830,"Hostal Sant Carlo",11],
+  [1002,-833,"The George Payne",0], [1007,-850,"TodoCruceros",11], [1009,-857,"Un Mundo de Cruceros",11], [1011,-895,"Casa Alfonso",0], [1016,-716,"Burger King",0],
+  [1017,-890,"Donna Teixits",3], [1026,-881,"Lauria 2",0], [1042,-875,"WORKCenter",3], [1045,-752,"Caixabank",11], [1055,-756,"Teatre Borràs",3],
+  [1059,-884,"L'altra Llosa",0], [1067,-844,"el Racó",0], [1067,-835,"La casa de las lámparas",3], [1076,-903,"La Tagliatella",0], [1080,-835,"EuroCity",12],
+  [1080,-713,"Sala Ars",3], [1082,-756,"La Casa de las Lámparas",3], [1083,-789,"Urquinaona",0], [1085,-875,"Hula Poke Food",0], [1087,-733,"Bar timón",0],
+  [1088,-880,"Barcelona Vaults",3], [1088,-797,"Holy Madre",0], [1089,-837,"Llibreria Paulines",2], [1089,-800,"demasie",0], [1090,-757,"Centro Fujifilm",3],
+  [1091,-800,"Hostal Mayerling Centro",11], [1094,-841,"La Ronda",0], [1095,-804,"Rabacs exp.86",3], [1100,-780,"Cake-me",1], [1101,-844,"Bingbing Cafe",0],
+  [1102,-807,"La Puerta de Barcelona",0], [1111,-811,"Oishii",0], [1122,-817,"365",0], [1126,-858,"Bed and Art",11], [1127,-781,"Restaurante Cochabambino",0],
+  [1132,-754,"Elijah",10], [1133,-861,"Bingbing Café",0], [1143,-865,"Restaurant Corea",0], [1150,-823,"Vincci Gala",11],
+];
