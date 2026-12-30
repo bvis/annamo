@@ -37,7 +37,7 @@ export const WORDS = {
 /** Where a ride begins: the middle of Plaça de Catalunya, looking at El Corte Inglés. */
 export const START = { x: 735, z: -551, yaw: 1.57 };
 /** Towns too far off to be part of the city's map, each with a world of its own in public/towns/ (src/shared/place.js). */
-export const TOWNS = { vic: { name: 'Vic', start: { x: 7756, z: -60946, yaw: -1.57 } } };
+export const TOWNS = { vic: { name: 'Vic', houses: [2616818], start: { x: 7756, z: -60946, yaw: -1.57 } } };
 /** The speed test: a minute straight ahead. */
 export const BENCH = { x: -205.1, z: -17.4, yaw: -.785, speed: 9, seconds: 60, street: 'Comte d’Urgell' };
 /** The middle of the Sagrada Família. */

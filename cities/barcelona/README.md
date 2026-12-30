@@ -124,6 +124,14 @@ The Besòs has a bed of its own, as the waterfront of the Barceloneta has (`rive
 
 The standalone `tools/world/rondas/build.sh` expects a matching pre-Rondas snapshot at `$RONDAS_WORK/before` (default `.rondas/before`) and `Barcelona.osm.pbf` in the work directory. Use a fresh work directory when the map or extract changes. The script checks tile placement and rejects already processed streets before writing. Run it from the staged checkout to keep the current metropolitan map intact.
 
+## A town too far off for the city's map
+
+Vic, 61 km to the north, has a world of its own in `public/towns/vic/`: the same metric frame as Barcelona, but its own heights, map, photograph and horizon, so that nothing of it is loaded in the city. The game opens it with `?place=vic`, which is what "Go to Vic" on the big map does. `TOWNS` in `facts.js` says where one starts there and which houses are drawn by hand.
+
+`tools/world/faraway.sh` builds such a town (its header says what it needs); `public/world` is not touched. It uses the Catastro's INSPIRE buildings and parcels of the whole town (08299, files of 21 August 2026), the LiDAR heights and the aerial photograph of the ICGC (CC BY 4.0), Overture Maps (release 2026-12-16; OpenStreetMap contributors, ODbL) and Terrain Tiles for the country around. The register gives churches and towers no floors, so those stand where the laser found something high. `fixes/places-ca.json` holds the words for public buildings, and `fixes/cleared-vic.json` the ground where the register's volumes give way to the Roman temple.
+
+`drawings/vic.js` draws the arcades of the Plaça Major, the cathedral and the Roman temple on the registry's outlines. The temple's measures are those of the [Patronat d'Estudis Osonencs](https://www.patronatestudisosonencs.cat); the looks of all three are drawn from memory and published descriptions and are estimates. Kerbs are estimated, and Vic has no courier or van modes.
+
 ## Metro stations and voices
 
 A station with its real looks is one entry in `PLATFORMS` (`facts.js`); `look()` in `src/subway/stations.js` makes the generic ones. What their walls, floors, ceilings and benches are made of is in `platforms.json` (`SURVEY`; license in `public/metro-stations-license.txt`), which `src/subway/surveyed.js` reads. Platforms between the tracks and platforms one above the other are still drawn as two along the walls. List the photographs you read it from in `public/PHOTOS.md`, and compare game and photograph from the same spot with `__game.below.put('Urgell', x, z, yaw)`. `python tools/world/build_transit.py metro CACHE` makes the data, from the lines in `transit.json`. A new or renamed station or stop needs a new recording (`tools/assets/metro_voice.mjs`), and a test tells which are missing.

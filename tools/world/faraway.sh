@@ -9,6 +9,7 @@
 set -e; P=${PYTHON:-python}; W=$(cd "$1" && pwd); ID=$2; TOWN=$3; BU=$4; CP=$5; R=$W/registry
 export TOP=2000   # inland ground stands higher than anything in Barcelona
 mkdir -p "$R"
+[ -f "cities/barcelona/fixes/cleared-$ID.json" ] && export CLEARED="$PWD/cities/barcelona/fixes/cleared-$ID.json"
 $P tools/fetch/catastro.py whole $BOX "$R" "$BU" "$CP"
 $P tools/fetch/outlines.py level "$R" "$W/plan.json"
 $P tools/fetch/outlines.py tall $BOX "$R"
