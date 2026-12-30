@@ -31,7 +31,7 @@ $P tools/world/enlarge.py "$B" "$W/plan.json" "$W/heights.npz"
 $P tools/passes/build_lamps.py
 $P tools/passes/beaches.py "$W/coast/land.json" --write; $P tools/passes/water.py "$W/coast/water.json" "$W/coast/fountains.json" --write; $P tools/passes/seafront.py "$W/coast/land_use.json" --write
 [ ! -f "${RIVER:-$W}/river.json" ] || $P tools/passes/river.py "${RIVER:-$W}" --write   # counts the points of the grid, which may have grown: RIVER is the WORK of Sant Adrià
-$P tools/world/trades_overture.py "$W/overture" "$2" "$B"
+$P cities/barcelona/tools/trades_overture.py "$W/overture" "$2" "$B"
 # Badalona's waterfront: its quays, then the traffic and the trees there
 if [ -f "$W/harbor.npz" ]; then $P tools/passes/harbor.py "$W" --write; $P cities/barcelona/tools/badalona.py; $P cities/barcelona/tools/quay_roads.py --write; $P tools/passes/restand.py; $P tools/passes/twins.py --write; fi
 # what stands in the parks

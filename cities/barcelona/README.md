@@ -51,7 +51,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/world/build_botany.py $R/botany       # register inventory species against the final tiles
     python tools/transit/build_transit.py $R/transit     # GTFS archives, metro entrances and route timetables
     node --test tests/transit.test.mjs
-    python tools/world/build_trades.py                 # refresh the 2024 street-level census
+    python tools/world/build_trades.py                 # refresh the 2024 street-level census (tools/trades.py here)
     python tools/passes/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
     python tools/passes/restand.py                      # each separate building on its own ground
     python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)

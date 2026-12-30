@@ -5,10 +5,11 @@ usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        be
        CITY=roma python cities/roma/tools/town.py special special.json OUT     after either: churches, schools and more where the city's own map has them.
 The last takes the layer DIPPU:CartaPerLaQualita_Edifici_Edilizia_Speciale of https://geoportale.comune.roma.it/geoserver/ows (WFS GetFeature, outputFormat=application/json,
 srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overture_dir as special.json."""
-import pickle,sys,os,json,glob,math,re,collections as C,shutil,numpy as np,shapely
+import pickle,sys,os,json,math,re,collections as C,shutil,numpy as np,shapely
 from shapely.geometry import Polygon,Point,LineString
 HERE=os.path.dirname(os.path.abspath(__file__))
-import frame as G
+import frame as G, build_trades as trades
+from fronts import survey,fronts
 T=G.TILE; polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def picture(D,W):   # there is no aerial photograph with a clear licence: roofs, streets and lawns in their usual colors, for what is seen from afar
     import pyogrio,cv2
@@ -27,53 +28,19 @@ def picture(D,W):   # there is no aerial photograph with a clear licence: roofs,
     for x,z in shapely.get_coordinates(layer('ALBERO')): cv2.circle(im,(int((x-x0)/m),int((z-z0)/m)),2,(44,74+int(rng.integers(20)),58),-1,cv2.LINE_AA)
     n=cv2.resize(rng.normal(0,7,(H//3,Wd//3,1)).astype(np.float32),(Wd,H))[...,None]; im=np.clip(im+n,0,255).astype(np.uint8)
     cv2.imwrite(W+'/ortho.webp',im,[cv2.IMWRITE_WEBP_QUALITY,70]); json.dump([x0,z0,x1,z1],open(W+'/ortho.webp.json','w')); print('picture',im.shape,os.path.getsize(W+'/ortho.webp')//1000,'kB')
-# rows of KINDS in src/buildings/trades.js, by the categories of Overture Maps' places; the first that fits decides
-SHOP=[(27,'post_office'),(1,'baker|patisserie|pastry'),(23,'fast_food|pizza_by|takeaway|food_delivery'),(0,'restaurant|bar$|cafe|casual_eatery|coffee|smoothie|lounge|pub|gelat|ice_cream|dessert|beverage_venue|winery'),(5,'pharmac'),(2,'book|office_supply'),(7,'shoe|footwear'),(3,'fashion|apparel|clothing|second_hand|department_store'),(9,'grocery|supermarket|convenience'),(17,'butcher|meat|fish'),(20,'tobacco'),(4,'food_and_beverage_store|fruit'),(18,'flower'),(8,'beauty_service|hair|barber|nail'),(14,'jewel|optic|eyewear|beauty_store|art_gallery|cosmetic'),(10,'bank'),(11,'real_estate|travel_service|travel_agen'),(12,'clinic|dental|health|medicine|surgery|hospital|vision|animal_or_pet_service|diagnostic'),(16,'laundry|tailor'),(19,'automotive|vehicle|gas_station|repair'),(21,'school|gym|fitness|education|studio|college'),(22,'furniture|hardware|home_and_garden|home_goods'),(24,'electronic|printing|telecom|computer'),(15,'toy|gift|sporting|hobby|specialty_store|souvenir|pet_store|shopping|music'),]
-SKIP=re.compile('lodging|hotel|bed_and|attorney|legal|professional|corporate|media|social|design|building|construction|plaza|monument|historic|bridge|fountain|church|worship|library|event|b2b|government|embassy|museum|park|political|financial|home_service|apartment|condominium')
 # What the map marks only as a point, or as a building with a name but no kind: kind as in src/buildings/places.js, category, how the name has to begin or what it holds, how sure the point must be.
 POINTS=[(9,'^police_station$',r'carabinieri|polizia|questura|commissariato|guardia di finanza',.6),(10,'^fire_station$',r'^(comando provinciale )?vigili del fuoco',.7),(7,'theat(er|re)',r'^(nuovo )?(teatro|cinema|multisala|auditorium)\b|\b(cinema|theat(er|re))$',.75),(8,'museum',r'\b(museo|museum|musei|galleria nazionale|pinacoteca)\b',.9),
  (0,'^(school|elementary_school|middle_school|high_school|public_school)$',r'^(scuola (primaria|elementare|media|secondaria|statale)|liceo|istituto (comprensivo|tecnico|magistrale|professionale|d.istruzione)|i\.? ?c\.? |i\.?t\.?i\.?s|convitto)',.75),(11,'town_hall|courthouse',r'^(municipio|tribunale|corte)\b',.75)]
 NOT=re.compile(r'\b(srls?|s\.r\.l|associazione|sindacat\w*|sindac|cisal|uil|cgil|compagnia|accademia|scuola di (teatro|cinema|recitazione)|production|produzion\w*|festival|hotel|bistrot|b&b|shop|ex|marcello|marittimo|online|recupero|tour|virtual|milano|luvre|vatikan|condominiale|rai|uffici|consulta|barbiere|bar|ristorante|caff.)\b',re.I)
 NAMED=[(3,r'^(nuovo )?mercato\b'),(7,r'^(teatro|cinema)\b'),(8,r"^(museo|musei|galleria nazionale|macro\b)"),(9,r'^(commissariato|carabinieri|stazione carabinieri|questura)\b'),(18,r'^(ufficio postale|poste|posta centrale|palazzo delle poste)\b|^roma belsito$'),(6,r'^biblioteca\b')]
 GROUNDS={'school':0,'kindergarten':0,'college':4,'university':4,'hospital':1,'clinic':2}
-def ring(r,o): a=np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o; return a
-def survey(OUT):   # the houses of the finished squares, their street fronts, which square each is in, and the streets
-    units=[]; walls=C.defaultdict(list); where={}; edges=[]
-    for f in glob.glob(OUT+'/[-0-9]*_*.json'):
-        for k,t in json.load(open(f)).items():
-            i,j=map(int,k.split('_')); o=np.array([i*T,j*T])
-            for u in t.get('units',[]):
-                r=ring(u[6][0],o)
-                if len(r)<3: continue
-                units.append((u[2],u[0]/10,shapely.make_valid(Polygon(r)))); where[u[2]]=k; c=u[7]; a=0; fresh=True
-                while a<len(c):
-                    if fresh: x,z=c[a],c[a+1]; a+=2; fresh=False; continue
-                    if c[a]==9999: a+=1; fresh=True; continue
-                    dx,dz,lo,kd=c[a:a+4]; a+=4
-                    if kd==0 and lo<5 and math.hypot(dx,dz)>25: walls[u[2]].append((x/10+o[0],z/10+o[1],(x+dx)/10+o[0],(z+dz)/10+o[1]))
-                    x+=dx; z+=dz
-            for e in t.get('edges',[]): edges.append((tuple(e[0]),tuple(e[1]),e[2],[tuple(p) for p in ring(e[5],o)]))
-    return units,walls,where,edges
 def places(OV,OUT):
     rows=lambda n:json.load(open(f'{OV}/{n}.json'))['rows']; name=lambda r:' '.join(((r.get('names') or {}).get('primary') or '').split())
-    units,walls,where,edges=survey(OUT)
+    units,walls,where=survey(OUT)
     size=C.Counter()
     for b,_,g in units: size[b]+=g.area
-    tree=shapely.STRtree([g for *_,g in units]); front=[(b,w) for b,l in walls.items() for w in l]; FT=shapely.STRtree([LineString([w[:2],w[2:]]) for _,w in front]); L0=np.array([list(map(int,k.split('_'))) for f in glob.glob(OUT+'/[-0-9]*_*.json') for k in json.load(open(f))]); X0,Z0=L0.min(0)*T; X1,Z1=(L0.max(0)+1)*T; box=lambda p:X0<p.x<X1 and Z0<p.y<Z1
-    # shops: a name goes to the nearest street front, and only where it is likely still there
-    out=[]; seen=set(); busy=C.Counter(); post=[]
-    for r in rows('place'):
-        n=name(r); c=r.get('basic_category') or (r.get('taxonomy') or {}).get('primary') or ''; h=' '.join((r.get('taxonomy') or {}).get('hierarchy') or []); p=G.geom(r)
-        if not n or not box(p) or (r.get('confidence') or 0)<.6 or r.get('operating_status') in('permanently_closed','temporarily_closed') or SKIP.search(c): continue
-        full=c+' '+((r.get('taxonomy') or {}).get('primary') or ''); k=next((k for k,e in SHOP if any(re.search(e,q) for q in full.split())),None)
-        if k is None: continue
-        i=FT.query_nearest(p,max_distance=14)
-        if not len(i): continue
-        l=FT.geometries[i[0]]; q=l.interpolate(l.project(p)); key=(n.lower(),round(q.x/12),round(q.y/12))
-        if key in seen or k==27 and any(q.distance(o)<40 for _,_,o in post): continue   # a post office is often on the map twice
-        if k==27: post.append((n,i[0],q))
-        seen.add(key); busy[front[i[0]][0]]+=1; out.append([round(q.x*10),round(q.y*10),k]+([n] if 2<=len(n)<=40 else []))
-    json.dump(sorted(out,key=lambda r:r[:3]),open(OUT+'/trades.json','w'),ensure_ascii=False,separators=(',',':')); print('shops',len(out),C.Counter(r[2] for r in out).most_common(8))
+    tree=shapely.STRtree([g for *_,g in units]); front,FT,box=fronts(walls,OUT)
+    shops,busy,post=trades.from_places(OV,OUT); trades.write(OUT,shops)
     # public buildings, by their kind and name on the map
     KIND={'school':0,'kindergarten':0,'hospital':1,'clinic':2,'market':3,'university':4,'college':4,'church':5,'cathedral':5,'chapel':5,'basilica':5,'library':6,'theatre':7,'museum':8,'police':9,'fire_station':10,'government':11,'civic':11,'public':11,'courthouse':11,'train_station':12,'barracks':11,'palace':11,'castle':8,'post_office':18}; USE={'office':14,'hotel':15,'industrial':16,'retail':17}
     kind={}; use={}; signs={}
@@ -145,7 +112,6 @@ def places(OV,OUT):
     dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     dump('places',P); dump('uses',U); print('public buildings',len(kind),C.Counter(kind.values()),'names',len(signs),'others',len(use))
     if os.path.exists(f'{OV}/special.json'): special(f'{OV}/special.json',OUT)
-    return units,walls,where,edges
 # What the city's own map of special buildings calls a footprint, to the kinds of src/buildings/places.js. Farmhouses, villas and palazzi are lived in, and stay houses.
 DOS=str.maketrans('…—Š‚•ø','àùèéò°')   # accents in its names were read with the wrong code page
 SPECIAL={'EC':5,'SC':0,'OS':1,'TE':7,'EM':8,'SF':12,'CA':11,'AP':11}
@@ -155,7 +121,7 @@ def hall(g,others):   # one roof over a church: its middle, the way it faces, le
     room=lambda s:min((h.distance(Point(o.x+d[0]*s*(ln/2+3),o.y+d[1]*s*(ln/2+3))) for h in others if h.distance(g)>.5),default=20); sg=1 if room(1)>=room(-1) else -1
     return [round(o.x,1),round(o.y,1),round(d[0]*sg,4),round(d[1]*sg,4),round(ln,1),round(wd,1),round(g.area/m.area,2),int(room(sg)>4)]
 def special(FILE,OUT):
-    units,walls,where,_=survey(OUT); parts=C.defaultdict(list)
+    units,walls,where=survey(OUT); parts=C.defaultdict(list)
     for b,_,g in units: parts[b].append(g)
     whole={b:shapely.union_all(l) for b,l in parts.items()}; tree=shapely.STRtree([g for *_,g in units]); found={}; named={}
     for f in json.load(open(FILE))['features']:

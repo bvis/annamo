@@ -1,6 +1,7 @@
 import {TRADES} from '#city/facts';
 // Every kind of business the census tells apart, by row number. The same
-// numbers are written into trades.json by tools/world/build_trades.py.
+// numbers are written into trades.json by tools/world/build_trades.py, or by a city's own
+// tools/trades.py where it has one, as Barcelona does.
 //   title   for a recorded business without a name of its own: TRADES in the city's facts.js, in this order
 //   trim    the woodwork or aluminium; face: the board over it; ink: its letters
 //   room    what stands behind the glass (a row in interiors.js)
