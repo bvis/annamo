@@ -30,7 +30,7 @@ The core covers the original municipal plan, building corrections, street geomet
 
 ## Data sources and individual passes
 
-The first seven lines prepare the municipal survey. The graph also needs the local files listed by `--check`. See [building uses](../../tools/world/build_uses.py) and [missing buildings](../../tools/passes/fill_gaps.py) for the cadastral, energy, facility, and footprint sources. The remaining commands document individual operations, many of which write directly to the checkout.
+The first seven lines prepare the municipal survey. The graph also needs the local files listed by `--check`. See [building uses](tools/uses.py) and [missing buildings](../../tools/passes/fill_gaps.py) for the cadastral, energy, facility, and footprint sources. The remaining commands document individual operations, many of which write directly to the checkout.
 
     B="2.040 41.305 2.240 41.475"; R=data/raw
     python tools/fetch/fetch_city.py $R/city
@@ -55,7 +55,7 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/passes/fill_gaps.py $R/Barcelona.osm.pbf $R/footprints/*.csv.gz   # buildings the city's map lacks
     python tools/passes/restand.py                      # each separate building on its own ground
     python tools/world/build_places.py $R/Barcelona.osm.pbf  # schools, hospitals, markets, churches: names and kinds (or an Overpass export)
-    python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/catastro.parquet $R/cert*.json $R/eq-*.json   # what each building is for; last, as it reads places.json
+    python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/catastro.parquet $R/cert*.json $R/eq-*.json   # what each building is for (tools/uses.py here); last, as it reads places.json
     python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/world/build_tours.py $R/bcn     # guided tours along the streets, to the stops of cities/barcelona/tours.json
     python tools/assets/skin/panes.py                   # after rebuilding skin sheets (Pillow, NumPy, SciPy)
@@ -152,7 +152,7 @@ Public buildings carry their real names, from OpenStreetMap contributors (ODbL),
 
 The year a building was constructed and its main use come from the Dirección General del Catastro, as collected in [EUBUCCO v0.2](https://eubucco.com) (ODbL): 64,417 of 67,582 houses have an official year. `public/world/ages.json` holds the years in steps of three, `src/buildings/quarters.js` has a set of looks for each period from the 1850s to today, and houses copy the look of a photographed neighbor only if it is of their time. `tools/assets/skin/relend.py` does the same for lent façade photographs. After a major reform the Catastro may give the year of the reform.
 
-What a building is for is settled by fixed rules in `tools/world/build_uses.py`, not by eye. After the named places the Catastro's main use decides. For the rest it reads the building types of OpenStreetMap ([BBBike extract](https://download.bbbike.org/osm/bbbike/Barcelona/), ODbL), the [energy certificates](https://analisi.transparenciacatalunya.cat/d/j6ii-t3w2) of the Generalitat de Catalunya, which tell homes from workplaces, and the facility lists of Open Data BCN (CC BY 4.0). Offices, hotels, industry and public buildings get no shops, and a look by kind and period; the look itself is an estimate. `public/world/uses.json` holds the result.
+What a building is for is settled by fixed rules in `tools/uses.py`, which overrides `tools/world/build_uses.py`, not by eye. After the named places the Catastro's main use decides. For the rest it reads the building types of OpenStreetMap ([BBBike extract](https://download.bbbike.org/osm/bbbike/Barcelona/), ODbL), the [energy certificates](https://analisi.transparenciacatalunya.cat/d/j6ii-t3w2) of the Generalitat de Catalunya, which tell homes from workplaces, and the facility lists of Open Data BCN (CC BY 4.0). Offices, hotels, industry and public buildings get no shops, and a look by kind and period; the look itself is an estimate. `public/world/uses.json` holds the result.
 
 The municipal map does not say whether a small outline is a kiosk, a pergola or a house. `tools/passes/small_structures.py` compares each one that stands alone with the buildings of [Overture Maps](https://overturemaps.org) (release 2026-12-16; OpenStreetMap contributors, Microsoft, ODbL; Instituto Geográfico Nacional, CC BY 4.0) and takes away what no other map confirms. Known open roofs, such as filling stations, are drawn as canopies (`src/buildings/canopy.js`); their height and posts are estimates.
 

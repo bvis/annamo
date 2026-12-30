@@ -7,8 +7,8 @@ Every city takes them from Overture's places: DATA holds place.json of tools/fet
 front of the finished squares. A city with a better source overrides that in cities/<city>/tools/trades.py, with a function records(DATA)
 that returns such records (DATA is None if none was given).
 """
-import collections as C,importlib.util,json,os,re,sys
-from repo import ROOT,world
+import collections as C,json,os,re,sys
+from repo import own,world
 import frame as G
 from fronts import survey,fronts
 # rows of KINDS in src/buildings/trades.js, by the categories of Overture Maps' places; the first that fits decides
@@ -35,10 +35,8 @@ def write(OUT,records):
     with open(os.path.join(OUT,'trades.json'),'w') as f: f.write(json.dumps(records,ensure_ascii=False,separators=(',',':'))+'\n')
     print('shops',len(records),C.Counter(r[2] for r in records).most_common(8))
 def main(data=None,city=None):
-    city=city or G.CITY; OUT=world(city); path=os.path.join(ROOT,'cities',city,'tools','trades.py')
-    if os.path.exists(path):
-        spec=importlib.util.spec_from_file_location(f'trades_{city}',path); own=importlib.util.module_from_spec(spec); spec.loader.exec_module(own)
-        write(OUT,own.records(data))
+    city=city or G.CITY; OUT=world(city); found=own(city,'trades')
+    if found: write(OUT,found.records(data))
     elif data: write(OUT,from_places(data,OUT)[0])
     else: sys.exit(__doc__)
 if __name__=='__main__': main(*sys.argv[1:2])

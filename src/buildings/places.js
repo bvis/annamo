@@ -18,7 +18,7 @@ export const KINDS=[
   {id:'hall',look:'dsn',alt:'wpn',bay:3.4,crown:'b',colors:['#dccaa5','#cfbb94','#e4d8bf'],flags:3},
   {id:'station',look:'asn',alt:'asn',bay:4.2,crown:'b',colors:['#d8cdb6'],flags:0},
   {id:'temple',look:'wpn',alt:'wpn',bay:3.4,crown:'f',colors:['#e4dac4'],flags:0},
-  // From here on they come from world/uses.json, see tools/world/build_uses.py: no name is known.
+  // From here on they come from world/uses.json, see cities/barcelona/tools/uses.py: no name is known.
   {id:'office',look:'gtn',alt:'Wtn',bay:3.2,crown:'f',colors:['#b9bfc1','#8f979b','#d5d6d2','#c9bfae','#6f777c']},
   {id:'hotel',look:'wtn',alt:'Wpn',bay:3.3,crown:'f',colors:['#e3dccd','#cfc6b6','#d8d9d6','#b99c7e']},
   {id:'industry',look:'Wpn',alt:'wbn',bay:4.6,crown:'f',colors:['#d2cabb','#b98465','#c4c2bb','#ded5c3']},
