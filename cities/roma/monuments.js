@@ -4,7 +4,6 @@ import { Monument } from '../../src/landmarks/models.js';
 import { Sheet, box, drum } from '../../src/landmarks/kit.js';
 import { PALE, TRAVERTINE, once, street } from './centro.js';
 import { modern } from './east.js';
-import ROUGH from './monuments.json';
 
 /** x, z: the middle of the model; `y`: how high above the sea its own ground lies; `front`: where it looks, in degrees from north; `house`: its number on the map, if it has one;
     `plot`: how far that reaches to either side, to the back and to the front; `reach`: from how near the fine shape is seen;
@@ -83,5 +82,5 @@ export const taken = (x, z) => steps(x, z) > -Infinity || small.some(m => { if (
 /** The sides of the flights, which count however high one stands on them. */
 export const SIDES = flights.flatMap(({ m, sides }) => sides.flatMap(l => l.slice(1).map((q, i) => Object.assign([...spot(m, l[i]), ...spot(m, q)], { lo: m.y - 4, hi: m.y + 12 }))));
 export function monuments(scene) {
-  for (const [name, m] of Object.entries(MONUMENTS)) { const o = new Monument(ROUGH[name], `./monuments/${name}.mesh`, m.reach, m.x, m.y, m.z, m.gone); scene.add(o); o.updateMatrixWorld(true); }
+  for (const [name, m] of Object.entries(MONUMENTS)) { const o = new Monument(name, m.reach, m.x, m.y, m.z, m.gone); scene.add(o); o.updateMatrixWorld(true); }
 }

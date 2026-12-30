@@ -2,6 +2,13 @@
 
 Scripts that turn open data into a city, make its models, pictures and sounds, and check the game. The plan for tidying them up is [ADR 2](../docs/adr/0002-tools.md). What each step of a city needs is in the [README](../README.md) and at the top of each script.
 
+## Rebuilding a city
+
+    uv run --project tools python tools/rebuild.py roma
+    uv run --project tools python tools/rebuild.py barcelona --build NEW_DIRECTORY
+
+`cities/<city>/rebuild.toml` lists the steps, what each needs, and what you have to fetch first. The runner looks for those files before it begins (`--check` does only that), checks what each step left, keeps a log of each and goes on where the last run stopped. `rebuild.py --help` says how to run a part again. Rome is written into the city, so do it on a branch, or give `--build`. Barcelona is only built in a new folder: see [its README](../cities/barcelona/README.md).
+
 ## Where things are
 
 | Folder | What is in it |
@@ -29,7 +36,6 @@ Where these pages say `python`, that is the Python to use: a script imports modu
 | --- | --- |
 | `lidar` | `lidar_grid.py`, `roof_points.py`, `fit_roofs.py` |
 | `models` | `home_rooms.py`, `shop_rooms.py`, `room_variants.py` |
-| `browser` | `check_stream.py`, `check_view.py`, `compare_views.py`, `ride_benchmark.py`, `room_people.py` |
 
     uv run --project tools --group lidar python tools/world/fit_roofs.py WORK
 

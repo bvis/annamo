@@ -1,6 +1,6 @@
 # ADR 2: Tidy up `tools/`
 
-- **Status:** accepted on 29 December 2026. Steps 1 to 4 are done
+- **Status:** accepted on 29 December 2026. Steps 1 to 6 are done
 - **Decided by:** Andrea (@akira28)
 
 ## Context
@@ -71,13 +71,15 @@ Moving files touches the README, the tests, `ci.yml`, `package.json` and comment
 
 What went into `lib/` is what was the same everywhere: the frame, the UTM series, `poly` and `pack`, and the path of the repository. Reading and writing whole squares still differs from script to script (some sort the files, some do not), so it stayed where it is. The scripts still import each other by plain name: `uv run` puts each folder on the path.
 
-### 5. One command to rebuild a city
+### 5. One command to rebuild a city (done)
 
 Each city lists its steps in order in one file, and one runner executes them, can resume, and logs each step. For example `uv run tools/rebuild.py roma --from transit`.
 
 We suggest our own short runner over Snakemake or doit. Those tools decide what to run by comparing input and output files, and our passes rewrite their own input. We can reconsider once the passes write new files.
 
-### 6. Use existing tools where they fit
+Each city's steps are in `cities/<city>/rebuild.toml`, and `tools/rebuild.py` runs them, for example `uv run --project tools python tools/rebuild.py roma --from transit`. A step is a few commands. It can name the steps it needs, the files that must be fetched first and what it has to leave behind. The runner does not decide from the files what to run, it only remembers which steps have finished. Barcelona is built in a new folder (`--build`).
+
+### 6. Use existing tools where they fit (done)
 
 | Ours | Instead | Suggestion |
 | --- | --- | --- |
@@ -87,6 +89,8 @@ We suggest our own short runner over Snakemake or doit. Those tools decide what 
 | `freeze_timetable.py`, `build_transit.py` | [gtfs-kit](https://github.com/araichev/gtfs_kit) | **Keep.** Ours is short and does one specific thing |
 | `release.sh` | `gh release create --generate-notes` | **Keep.** Our notes are commit lines, written for players |
 | `models/pack.mjs` | [glTF Transform](https://gltf-transform.dev/) | **Keep.** The game reads our own mesh format |
+
+`fetch_overture.py` now asks the client, and gave the same rows in the same order on a box of central Barcelona, in all nine layers. `check_view.py` and `room_people.py` are now `.mjs`; `check_stream.py` and `ride_benchmark.py` are gone, as `start_check.mjs` rides, crosses squares and turns the zombies on, and `speed_check.mjs` measures a ride. Python no longer needs Playwright.
 
 ### 7. Split the large files
 

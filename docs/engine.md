@@ -70,12 +70,12 @@ The material uses a filtered brightness difference for small-scale bump detail. 
 
 ## Checking the first-person view
 
-Run `npm run build` and `npm run preview`. With Python Playwright and its Chromium browser installed, capture the start at Plaça de Catalunya with:
+Run `npm run build` and `npm run preview`. Capture the start at Plaça de Catalunya with:
 
-    python tools/checks/check_view.py afternoon.png --quality high --hour 16.8
-    python tools/checks/check_view.py evening.png --quality low --hour 21
-    python tools/checks/check_view.py sep.png --foot --quality low --benchmark --at 26 -26.4 -2.05
-    python tools/checks/check_view.py market.png --foot --quality low --benchmark --at 90 282 2.92
+    node tools/checks/check_view.mjs afternoon.png --quality high --hour 16.8
+    node tools/checks/check_view.mjs evening.png --quality low --hour 21
+    node tools/checks/check_view.mjs sep.png --foot --quality low --benchmark --at 26 -26.4 -2.05
+    node tools/checks/check_view.mjs market.png --foot --quality low --benchmark --at 90 282 2.92
 
 Compare matching views on the same hardware. The capture time includes a blocking PNG readback. Use draw calls and triangles for a repeatable workload comparison and the in-game benchmark for riding performance.
 
@@ -122,16 +122,6 @@ The result also says how long the game's own work took in slow and in other fram
 `npm run check:speed` rides half a minute of the same street in Chromium with Mobile settings, four times, and reports the time the game's own work takes, how long the start and building the streets take, draw calls, triangles, shaders and the size of the download. `CITY` picks the city. With `--base=/path/to/another/dist` it rides both builds by turns and shows what changed; GitHub does that for every pull request that touches the game and writes the result in a comment.
 
 Nothing is drawn, as there is no graphics card on GitHub's machines. The check therefore cannot tell frames per second: for those, use the speed test above on a real device. Counts (draw calls, triangles, shaders, download) hardly vary between runs, and a change of more than 2% shows. Times vary, so a change shows only from 15 to 25% on, and only if every run of one build lies outside those of the other. Shaders built while riding are felt as hitches.
-
-## Ride and streaming checks
-
-Run a production preview with `npm run build && npm run preview`. With Playwright and Chromium installed, run these checks against the preview.
-
-    python tools/checks/ride_benchmark.py --quality low
-    python tools/checks/ride_benchmark.py --quality high
-    python tools/checks/check_stream.py
-
-The benchmark follows a fixed camera path along Comte d’Urgell at 9 m/s for 60 seconds with a seeded crowd, fixed resolution, daytime light and the bus timetable snapshot. It reports average FPS, p95 and worst frame intervals, frames over 50 ms, the subset overlapping tile construction, time in the main-thread tile step and sampled JS heap use. A long frame during construction can also include GPU work or garbage collection. Heap sizes exclude GPU allocations. Compare repeated runs on the same hardware and browser. Use `--software` for WebGL correctness checks only.
 
 The streaming check starts near Verdaguer, toggles traffic twice, crosses a tile boundary and samples rendered frames during resolution changes. A worker prepares pavement meshes, collision masks, light pools and lane wear. The main thread can build those resources independently if workers or canvas APIs are unavailable.
 

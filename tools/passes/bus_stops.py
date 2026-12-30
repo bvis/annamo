@@ -1,17 +1,17 @@
 """Bus stops as they really are: a shelter where there is one, elsewhere only a post with its sign. Usage: python tools/passes/bus_stops.py infrastructure.json [--write]
 infrastructure.json comes from tools/fetch/fetch_overture.py (OpenStreetMap contributors, ODbL) and says of most stops whether they have a shelter. Of the
 others, those without a bench are posts, and the room decides on the rest: no shelter in the old town, in a street under 20 m from house to house or on a pavement under 4.6 m.
-Takes the shelters that do not exist out of things.bus in public/world and writes things.flag, which src/transit/busPosts.js draws:
+Takes the shelters that do not exist out of things.bus in the city's squares and writes things.flag, which src/transit/busPosts.js draws:
   [x, z, yaw, "code#name#lines"]   dm and radians; the post's -z looks at the road
 A stop that has a shelter in reality but found no room for one gets a post too. May be run again."""
-from repo import ROOT
+from repo import world
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
 from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString,Point,Polygon
 import frame as G
-WORLD=os.path.join(ROOT,'public','world',''); NEAR=14; KERB=.55
+WORLD=os.path.join(world(),''); NEAR=14; KERB=.55
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
 org=lambda k:np.array([int(v)*400 for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o; key=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'
 def ring(p,o): return Polygon(run(p[0],o),[run(h,o) for h in p[1:] if len(h)>5]).buffer(0)
@@ -42,7 +42,7 @@ def toward(x,z):   # the way to the street, how far its middle is, and which str
     return (q.x-x)/d,(q.y-z)/d,d,i
 def wall(x,z,dx,dz,far=40):
     ray=LineString([(x,z),(x+dx*far,z+dz*far)]); p=Point(x,z); return min((ray.intersection(house[i]).distance(p) for i in HT.query(ray,predicate='intersects')),default=far)
-OLD=Polygon(G.many(*map(np.array,zip((2.1645,41.3853),(2.1700,41.3863),(2.1745,41.3885),(2.1800,41.3900),(2.1832,41.3882),(2.1840,41.3838),(2.1775,41.3772),(2.1745,41.3760),(2.1695,41.3760),(2.1630,41.3800)))))   # Ciutat Vella within its Rondes, roughly
+OLD=Polygon(G.many(*map(np.array,zip((2.1645,41.3853),(2.1700,41.3863),(2.1745,41.3885),(2.1800,41.3900),(2.1832,41.3882),(2.1840,41.3838),(2.1775,41.3772),(2.1745,41.3760),(2.1695,41.3760),(2.1630,41.3800))))) if G.CITY=='barcelona' else Polygon()   # Ciutat Vella within its Rondes, roughly
 stat=C.Counter()
 def kind(x,z,t):
     s,b=t.get('shelter'),t.get('bench')

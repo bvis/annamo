@@ -10,17 +10,21 @@ SimBarna runs on [Annamo](../../README.md). It's an independent project with no 
 
 ## Rebuild the Barcelona core
 
-From the repository root, use the [pinned Python environment](../../tools/README.md). The first command checks the shipped map without downloading anything. The second prints the build order, inputs, and outputs. The third checks your local survey files before any work begins.
+From the repository root, use the [pinned Python environment](../../tools/README.md). Barcelona is rebuilt by the same runner as every city, from the steps in [rebuild.toml](rebuild.toml). The first command checks the shipped map without downloading anything. The second lists the steps. The third checks your local survey files before any work begins.
 
-    python cities/barcelona/tools/rebuild.py verify
-    python cities/barcelona/tools/rebuild.py core
-    python cities/barcelona/tools/rebuild.py core --raw data/raw --check
+    uv run --project tools python tools/checks/check_tiles.py public/world public/world/city.json
+    uv run --project tools python tools/rebuild.py barcelona --list
+    uv run --project tools python tools/rebuild.py barcelona --check
 
-Once you have the source data, choose a **new directory** for each build. Use a smaller target such as `map` for the base map alone.
+What the municipal fetchers below do not bring (the OpenStreetMap extract, building outlines, the land registry, energy certificates and facility lists, some 250 MB to keep) comes with one command:
 
-    python cities/barcelona/tools/rebuild.py core --raw data/raw --build /tmp/barna-core
+    uv run --project tools python tools/fetch/fetch_barcelona.py data/raw
 
-The [build graph](tools/rebuild.py) runs each prerequisite once, checks tile coverage, and records successful stages in `completed.log`. Results go to `/tmp/barna-core/public/world`. The build saves the pre-Rondas world in `/tmp/barna-core/.rondas/before`. To stop at that snapshot, choose the `before` target. To reuse tree inventories and road levels, put their caches in `data/raw/botany` and `data/raw/rondas/mtm`. Missing records are fetched into the staging directory.
+Once you have the source data, choose a **new directory** for each build. Add `--to map` for the base map alone.
+
+    uv run --project tools python tools/rebuild.py barcelona --build /tmp/barna-core
+
+The runner checks that each step left what it should and that no square is missing. A run that stops goes on where it was when you give the same command again, and each step's output is in `/tmp/barna-core/log`. Results go to `/tmp/barna-core/public/world`. The build saves the pre-Rondas world in `/tmp/barna-core/.rondas/before`. To stop at that snapshot, add `--to before`. To reuse tree inventories and road levels, put their caches in `data/raw/botany` and `data/raw/rondas/mtm`. Missing records are fetched into the build directory. Downloads elsewhere than `data/raw` are named with `--set work=FOLDER`.
 
 The core covers the original municipal plan, building corrections, street geometry, the Rondas, tours, and woods. The metropolitan extensions, transport, roof survey, and finishing passes below still need their own data and review. Keep the staged city separate from the published metropolitan map.
 
@@ -142,6 +146,8 @@ All lamp heads and wall lights use the same time-of-day control. Each tile raste
 
 The houses round Plaça de Catalunya are drawn one by one in `drawings/plaza.js`, with the shops that OpenStreetMap contributors (ODbL) list in them. Their fronts follow photographs on Wikimedia Commons, used as reference only; no picture is part of the game. Plaça de Catalunya 6 had no photograph and is a guess.
 
+The houses round Plaça de la Universitat, Plaça de Francesc Macià and Plaça d'Urquinaona are in `drawings/plazas.js`, with the OpenStreetMap shops of `drawings/plazaShops.js` (ODbL). Where Wikimedia Commons has a photograph of a house its front follows it, as reference only; many have none, and those are fronts of their time with made-up colors.
+
 Public buildings carry their real names, from OpenStreetMap contributors (ODbL), in `public/world/places.json`. The names are not written on the walls: when you pass one of these buildings, its name appears under the street name on the screen (`nearby()` in `src/buildings/places.js`). `src/buildings/places.js` gives each kind its look, which is an estimate. The best-known buildings, among them the Universitat, the Cathedral, Casa Batlló, La Pedrera, the Casa de les Punxes, Sant Pau and the iron markets, are drawn by hand in `src/landmarks/`, after street photographs by Mapillary contributors used as reference only. The landmarks of the skyline (Hotel W, Hotel Arts, Palau Sant Jordi, the Montjuïc tower and others) stand on the outlines of the municipal map; their detail is an estimate. The same goes for the two towers and the red cabins of the port cable car, drawn after published figures and photographs used as reference only, for the City Hall, the Palau de la Generalitat, the royal palace on Plaça del Rei, Sant Pau del Camp and the monastery of Pedralbes, for Santa Maria del Pi, the Columbus monument and the Estació de França, and for the Palau Nacional (MNAC), Park Güell, Casa Vicens, Las Arenas, the waterfall in the Ciutadella park and the Edifici Fòrum. Montjuïc Castle, the Olympic Stadium, CaixaForum, Drassanes Reials, Castell dels Tres Dragons, Palau Güell, Casa Lleó Morera and Fundació Miró are drawn the same way; the outline of the castle and the width of the shipyard halls come from OpenStreetMap contributors (ODbL). The Parlament, L'Auditori, Sants station, Diagonal One, the Hotel Princess and Antares follow outlines from OpenStreetMap contributors (ODbL) and, except for the Parlament, street photographs on Panoramax used as reference only. The Disseny Hub follows [a photograph on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Barcelona_-_Disseny_Hub_Barcelona,_Museu_del_Disseny_de_Barcelona_4.jpg), as reference only. The Casa de les Punxes follows photographs on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Casa_de_les_Punxes) by Enfo (CC BY-SA 3.0), Enric and Michielverbeek (CC BY-SA 4.0), also as reference only. El Corte Inglés on Plaça de Catalunya stands on the municipal map; its heights and windows were measured in two photographs on Wikimedia Commons, [by Felix König](https://commons.wikimedia.org/wiki/File:El_Corte_Ingl%C3%A9s_Barcelona_Pla%C3%A7a_de_Catalunya_2013.jpg) (CC BY 3.0) and [at dusk in 2014](https://commons.wikimedia.org/wiki/File:El_Corte_Ingl%C3%A9s_(Pla%C3%A7a_Catalunya)_-_Barcelona_2014.JPG), and two night pictures there helped with the canopy. All are reference only. Its shop windows and its walls over the Ronda and Carrer de Fontanella are estimates.
 
 The year a building was constructed and its main use come from the Dirección General del Catastro, as collected in [EUBUCCO v0.2](https://eubucco.com) (ODbL): 64,417 of 67,582 houses have an official year. `public/world/ages.json` holds the years in steps of three, `src/buildings/quarters.js` has a set of looks for each period from the 1850s to today, and houses copy the look of a photographed neighbor only if it is of their time. `tools/assets/skin/relend.py` does the same for lent façade photographs. After a major reform the Catastro may give the year of the reform.
@@ -168,7 +174,7 @@ Timetables are a snapshot. `tools/transit/freeze_timetable.py` keeps one typical
 
 `src/buildings/shops.js` matches nearby street-level premises to individual façade bays. Photographed shopfronts take priority. Names come from the [2024 census of ground-floor premises](https://opendata-ajuntament.barcelona.cat/data/en/dataset/cens-locals-planta-baixa-act-economica) by Ajuntament de Barcelona, Open Data BCN ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The build script filters for street access, sorts the 78 activities into 26 kinds of business and projects coordinates into the game. `src/buildings/trades.js` gives each kind its own shopfront, sign colors and room; premises to let have papered windows. Locations are approximate and businesses may have changed. Unmatched displays have no business names and do not suggest a trade. Posters and prices are invented.
 
-The rounded street structure on Comte d’Urgell uses its mapped footprint and an estimated low roof based on the municipal orthophoto. Check it with `python tools/checks/check_view.py urgell.png --at 55 250 -1.57 --hour 14` against `npm run preview`.
+The rounded street structure on Comte d’Urgell uses its mapped footprint and an estimated low roof based on the municipal orthophoto. Check it with `node tools/checks/check_view.mjs urgell.png --at 55 250 -1.57 --hour 14` against `npm run preview`.
 
 Time stays fixed while riding. Press **N** or tap the moon or sun beside Pause to switch between day and night. The initial presets are 16:48 and 22:00. Adjust either with the time slider in Pause. The game remembers both settings. Lights fade in from about 20:13 to 21:04, with sunset at 20:45.
 

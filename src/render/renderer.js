@@ -4,6 +4,7 @@ import { REACH, THREE } from '../shared/util.js';
 import { guardDevice } from './graphics.js';
 import { RETRO, facets } from './retro.js';
 import { nearFirst } from './shroud.js';
+import { PHONE } from '../shared/spent.js';
 
 async function webgpu(view) {
   if (!new URLSearchParams(location.search).has('webgpu') || !navigator.gpu || RETRO) return null;
@@ -34,6 +35,7 @@ export async function makeRenderer(canvas, hi, lost) {
   if (!renderer) return { renderer };
   REACH.fullWebGL = hi && !native;
   REACH.hide = !!MOBILE && !native;
+  PHONE.spare = !!MOBILE && !native && !RETRO;
   REACH.k = MOBILE?.reach ?? (hi ? 1 : .7);
   REACH.light = !hi;
   renderer.shadowMap.enabled = true;

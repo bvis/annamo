@@ -228,3 +228,6 @@ export const LAUNCHES = [
   { name: 'Monte Mario', x: -1105, z: -1607, yaw: 1.77 }, { name: 'Villa Madama', x: -1140, z: -2045, yaw: .79 }, { name: 'Madonnina', x: -1612, z: -2813, yaw: 2.75 },
   { name: 'Gianicolo', x: -413, z: 1840, yaw: 1.18 }, { name: 'Pincio', x: 1043, z: -327, yaw: 4.32 }, { name: 'Villa Glori', x: 1237, z: -2693, yaw: .98 },
 ];
+
+/** The woods (tools/world/forest.py, planted by src/nature/forest.js) and the houses that are factories (tools/world/industry.py, drawn by src/buildings/factories.js). */
+export const FOREST = './world/forest.json', INDUSTRY = './world/industry.json';

@@ -35,9 +35,10 @@ The pause menu, under Picture, offers a second look, after early DOS flight and 
 2. Set the frame: `frame.json` holds `lat`, `lon` and the UTM `zone`. Every meter in the city counts from that point, x east and z south.
 3. Get the data. OpenStreetMap, through Overture, gives streets and much else anywhere: `python tools/fetch/fetch_overture.py OUT W S E N segment infrastructure land_use ...`. Hills come from `tools/fetch/fetch_relief.py`. Houses with heights and roadway areas need a local survey with a license you can use.
 4. Write the city's own survey step. `cities/roma/tools/survey.py` turns a regional map into what `tools/world/build_world.py` reads: `survey.pkl`, `plan.json` and `heights.npz`. It is the file to adapt.
-5. Build the squares: `tools/world/cut_city.py`, then `tools/world/build_world.py` for every square (`cities/roma/tools/squares.sh` runs them four at a time), then `tools/world/build_far.py` for what the city needs as a whole.
-6. Add what needs finished squares: shops, public buildings and tours (`cities/roma/tools/town.py`), metro, trams and buses (`cities/roma/tools/transit.py`), street details and traffic (below). The top of each tool says what it takes and in what order.
-7. Run it with `CITY=<city> npm run dev`, and check it with `npm test` and `npm run check:others`.
+5. Build the squares: `tools/world/cut_city.py`, then `tools/world/build_world.py` for every square (`tools/world/build_all.sh` runs them four at a time), then `tools/world/build_far.py` for what the city needs as a whole.
+6. List these steps in `cities/<city>/rebuild.toml`, as `cities/roma/rebuild.toml` does, so that `uv run --project tools python tools/rebuild.py <city>` makes the city again from its sources and goes on where it stopped.
+7. Add what needs finished squares: shops, public buildings and tours (`cities/roma/tools/town.py`), metro, trams and buses (`cities/roma/tools/transit.py`), street details and traffic (below). The top of each tool says what it takes and in what order.
+8. Run it with `CITY=<city> npm run dev`, and check it with `npm test` and `npm run check:others`.
 
 ## More than one city
 
