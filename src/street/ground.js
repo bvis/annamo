@@ -91,6 +91,13 @@ function* seabed(t, harbour) {
   }
   spread(t, bed.geo(), soilAt(t.ox + TILE / 2, t.oz + TILE / 2)); yield;
 }
+/** Earth far down under a tile's roads: a crack between two of them shows it, and not the sea that lies under everything. */
+function* underlay(t) {
+  const v = t.W.road?.v;
+  if (!v?.length) return;
+  let low = 0; for (let i = 0; i < v.length; i += 3) low = Math.min(low, v[i + 2] / 100 - H(t.ox + v[i] / 100, t.oz + v[i + 1] / 100));
+  spread(t, draped(t, null, low - 2).geo(), soilAt(t.ox + TILE / 2, t.oz + TILE / 2)); yield;
+}
 /** The pavements, a few at a time. */
 function* pavements(t) {
   const d = new Drape(t.ox, t.oz); let n = 0;
@@ -126,6 +133,7 @@ export function* pave(t, high, prepared) {
 
   show(draped(t, W.cut?.[0] ?? W.floor, 0), 'street'); yield;
   if (W.floor) yield* seabed(t, harbour);
+  yield* underlay(t);
   if (!prepared) show(yield* pavements(t), 'pave'); else if (prepared.positions) show(ready(prepared), 'pave');
   prepared = null; yield;
   yield* greens(t, show);
