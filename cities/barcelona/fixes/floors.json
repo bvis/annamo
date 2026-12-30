@@ -1,0 +1,4 @@
+{
+  "about": "Reapply reviewed cadastral corrections after rebuilding public/world. The 2026-08-21 Catastro Barcelona building-part export and the municipal orthophoto agree on these three footprints. The original ground-floor street edges span whole sides. Complete the upper shell along shared walls.",
+  "steps": [{"do": "floors", "houses": [["0_0", 3870224, 6, [7]], ["1_-13", 3386920, 6, [0, 1, 2, 3, 6]], ["2_-5", 7178352, 5, [2]]]}]
+}

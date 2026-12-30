@@ -15,7 +15,7 @@ if not os.path.exists(FILE):
     r=[]; n=1
     while len(r)<n: d=json.load(urllib.request.urlopen(API+str(len(r)),timeout=60))['result']; n=d['total']; r+=d['records']
     json.dump(r,open(FILE,'w'))
-SURE=known('by_hand',(0,0,0))   # this stretch of Sepúlveda was set by hand after photographs (cities/barcelona/tools/sepulveda_street.py)
+SURE=known('by_hand',(0,0,0))   # this stretch of Sepúlveda was set by hand after photographs (cities/barcelona/fixes/sepulveda.json)
 rnd=lambda *a:(math.sin(sum(v*k for v,k in zip(a,(12.9898,78.233,37.719))))*43758.5453)%1
 # the city's bays, each stretch once
 bays=[]; seen=set()

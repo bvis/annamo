@@ -1,0 +1,13 @@
+{
+  "about": "Kinds of the trees on two squares of Sant Adrià de Besòs, read off the aerial photograph of the ICGC: jacarandas along one side of Plaça de la Vila, red-leaved plums on Plaça de l'Església. Overture Maps gives only their places. Run it after tools/world/town.sh.",
+  "steps": [
+    {
+      "do": "tree_kinds",
+      "squares": ["11_-14"],
+      "otherwise": "species",
+      "least": {"11_-14": {"j": 6}},
+      "rules": [{"in": [[[4736.0143, -5381.4365], [4780.0792, -5441.9324], [4785.7255, -5437.8197], [4741.6605, -5377.3238]]], "kind": "j"}]
+    },
+    {"do": "tree_kinds", "squares": ["11_-15"], "otherwise": "species", "least": {"11_-15": {"r": 6}}, "rules": [{"in": [{"circle": [4452, -5746, 17]}], "kind": "r"}]}
+  ]
+}
