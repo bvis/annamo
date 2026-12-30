@@ -235,14 +235,4 @@ def lists(OV,W,OUT):
     for n,d in dict(metro=[],subway=[],platforms=[],buses=dict(paths=[],patterns=[],times=[],trips=[]),tram=dict(paths=[],patterns=[],times=[],trips=[])).items():   # transit.py fills these; what it wrote stays
         if not os.path.exists(f'{OUT}/{n}.json'): dump(n,d)
     shutil.copy(W+'/seafront.json',OUT); shutil.copy(W+'/river.json',os.path.join(HERE,'..','river.json'))
-    # lamps up to 14 m outside a square light it too, as in tools/passes/build_lamps.py
-    b=C.defaultdict(list)
-    for f in glob.glob(OUT+'/[-0-9]*_*.json'):
-        for k,t in json.load(open(f)).items():
-            i,j=map(int,k.split('_'))
-            for x,z,a,kd in t.get('lamps',[]):
-                for di in range((x-140)//4000,(x+140)//4000+1):
-                    for dj in range((z-140)//4000,(z+140)//4000+1):
-                        if di or dj: b[f'{i+di}_{j+dj}'].append([(x-di*4000)/10,(z-dj*4000)/10,a,kd])
-    dump('lights',b)
 if __name__=='__main__': globals()[sys.argv[1]](*sys.argv[2:])

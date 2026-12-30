@@ -8,15 +8,15 @@ The squares then hold `play`: [x, z in decimetres, turn in hundredths, kind, ton
 it replaces what it set. Another city (CITY=<city>) has no such list and WORK is not read: its play areas are those of its map, and each gets what a play
 area of like size has in Barcelona's finished squares. That is an estimate. Run it after anything that changes pavements, lawns or furniture, such as tools/passes/clear_lanes.py."""
 from tiles import poly
-from repo import ROOT
+from repo import ROOT,world
 import collections as C,glob,json,math,os,sys,urllib.request
 import numpy as np,shapely
 from shapely import STRtree
 from shapely.affinity import affine_transform
 from shapely.geometry import LineString,Point,Polygon,box
 from shapely.ops import unary_union
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'public','world',''); CITY=os.environ.get('CITY') or 'barcelona'; HOME=CITY=='barcelona'
-MODEL=WORLD; WORLD=WORLD if HOME else os.path.join(ROOT,'cities',CITY,'public','world','')
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; CITY=os.environ.get('CITY') or 'barcelona'; HOME=CITY=='barcelona'
+MODEL=os.path.join(world('barcelona'),''); WORLD=os.path.join(world(CITY),'')
 URL='https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id=c3ed4130-0cbb-4f7d-96b4-45dc43cd7353&limit=5000&sort=_id'
 # name: length along local x, depth along local z, and the air it wants before and behind (swings, slides)
 KINDS=dict(tower=(4.9,2.7,.6),bridge=(7,2.8,.6),toddler=(3.7,1.6,.5),rider=(1,.55,.3),swing=(3.7,1.7,1.7),basket=(3.2,1.7,1.7),seesaw=(3.2,.6,.4),slide=(3.9,.9,.4),highslide=(5.2,1.7,.5),

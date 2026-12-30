@@ -9,14 +9,14 @@ usage: python tools/world/horizon.py edge                  after every change of
        python tools/world/horizon.py photo                 Barcelona only: the aerial photograph of the far country (Ajuntament / ICGC,
   CC BY 4.0), about 20 metres a pixel: public/world/beyond.webp
 CITY=<city> picks another city."""
-from repo import ROOT
+from repo import ROOT,world
 import sys,os,json,glob,re,math,hashlib,urllib.request,urllib.parse
 import numpy as np,shapely
 from shapely.geometry import Polygon,box
 from shapely.ops import unary_union
 import frame as G
 T=G.TILE; SQUARE=re.compile(r'^-?\d+_-?\d+\.json$')
-WORLD=os.path.join(ROOT,'public','world') if G.CITY=='barcelona' else os.path.join(ROOT,'cities',G.CITY,'public','world')
+WORLD=world()
 HOUSES=os.path.join(ROOT,'data',f'beyond-{G.CITY}.json')
 CELL=90
 def run(r,ox,oz):

@@ -9,14 +9,14 @@ Writes three lists into the squares of public/world and may be run again. src/st
 What would stand in a lane that cars drive in, or inside a house, is left out.
 Another city (CITY=<city>) has no such inventories: WORK then holds infrastructure.json and land_use.json from tools/fetch/fetch_overture.py, and bollards
 and dog areas are those that OpenStreetMap has. Separators are not mapped there."""
-from repo import ROOT
+from repo import ROOT,world
 import collections as C,glob,json,math,os,re,sys,urllib.request
 import numpy as np,shapely
 from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString,Point,Polygon
 import frame as G
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; HOME=G.CITY=='barcelona'; WORLD=os.path.join(ROOT,*(() if HOME else ('cities',G.CITY)),'public','world',''); API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; HOME=G.CITY=='barcelona'; WORLD=os.path.join(world(),''); API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
 def table(name):
     p=os.path.join(WORK,name+'.json')
     if not os.path.exists(p):

@@ -1,14 +1,15 @@
 """Woodland for src/nature/forest.js: where trees may stand, from Overture's land cover, with every road, path, building and water taken out.
-usage: python tools/world/forest.py overture_dir [out_file]        (default public/world/forest.json)
+usage: python tools/world/forest.py overture_dir [out_file]        (default forest.json among the city's squares)
 overture_dir holds land.json, land_use.json, segment.json, building.json and water.json of tools/fetch/fetch_overture.py.
 The file: {"cell": 8, "tiles": {"i_j": base64}}, for each 400 m tile of the game 50 x 50 cells, two bits each (0 open, 1 wood, 2 scrub),
 row by row from the north-west corner, the first cell in the lowest bits."""
 import sys, os, json, base64
 import numpy as np
 from PIL import Image, ImageDraw
+from repo import world
 import frame as G
 
-SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else 'public/world/forest.json'
+SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(world(), 'forest.json')
 CELL, PX, TILE = 8, 2, G.TILE; N = TILE // CELL; K = CELL // PX
 # half the width that stays free of trunks, in metres
 ROAD = dict(motorway=9, trunk=8, primary=8, secondary=7, tertiary=6, residential=5, unclassified=5, living_street=5, service=4,
