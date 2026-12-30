@@ -4,6 +4,7 @@ import {Fleet} from '../traffic/fleet.js';
 import {rollingGeometry,radiusOf} from '../traffic/rolling.js';
 import {ridingBike,bikeMat} from '../traffic/bike.js';
 import {WalkingPlayer} from './walkingPlayer.js';
+import {Ragdoll} from './ragdoll.js';
 import {Swinger} from './swinger.js';
 import {LizardBody} from './lizardBody.js';
 import {CROWD} from '../people/crowd.js';
@@ -50,11 +51,53 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
     kind={mat:fiat.go,roll:true,geos:[rollingGeometry(fiat.geos[0],'fiat5',0,fiat.l)]};
   }
   const load=makeLoad(root);
+  const thrown=new THREE.Group(); root.add(thrown);
+  /** The rider's own body, off the vehicle: as it was, then wherever the fall takes it. */
+  function tumble(me,dt,first){
+    const s=me.spill, id=me.travel, swings=id==='aranya';
+    if(!s.doll){
+      let bones,holder,joints;
+      if(swings){
+        bones=swinger.bones; holder=swinger.body; joints=swinger.gait.joints;
+      } else {
+        const as={...me,...s.from,v:0,pitch:0,slip:0,steer:0};
+        if(id==='scooter') rider.pose({...as,roll:me.roll,foot:false},0,false);
+        else { if(!bike) makeBike(); bike=cycle(as,rotation.set(0,-as.yaw,-as.lean),false); }
+        bones=rider.man.b; holder=rider.man.holder; joints=rider.man.J;
+      }
+      holder.updateWorldMatrix(true,false);
+      const turn=holder.getWorldQuaternion(new THREE.Quaternion());
+      s.doll=new Ragdoll(joints,bones.map(b=>b.position.clone().applyMatrix4(holder.matrixWorld)),bones.map(b=>b.quaternion.clone().premultiply(turn)),s.v);
+    }
+    s.doll.step(dt,{floor:s.floor,walls:s.walls,yaw:s.from.yaw});
+    const {places,turns}=s.doll;
+    let bones;
+    if(swings){
+      bones=swinger.bones;
+      swinger.root.visible=true; swinger.g.visible=true; swinger.g.position.copy(s.from); swinger.g.quaternion.identity();
+      swinger.body.matrix.identity(); swinger.body.matrixWorldNeedsUpdate=true;
+      for(const band of [...swinger.bands,...swinger.loose]) band.mesh.visible=false;
+    } else {
+      bones=rider.man.b;
+      thrown.position.copy(s.from);
+      if(rider.man.holder.parent!==thrown) thrown.add(rider.man.holder);
+      // The vehicle stays where it went down, on its side.
+      const {x,y,z,yaw}=s.from, down=1.38*Math.min(1,s.age*5);
+      rider.root.visible=id==='scooter';
+      if(id==='scooter'){ rider.root.position.set(x,y+.1*Math.min(1,s.age*5),z); rider.root.rotation.set(0,-yaw,0); rider.tilt.position.set(0,0,0); rider.tilt.rotation.set(0,0,down); }
+      if(bike){ bike.visible=id==='bike'; bike.position.set(x,y+.1,z); bike.rotation.set(0,-yaw,down,'YXZ'); }
+      if(cabin) cabin.root.visible=false;
+    }
+    // Bones stay near their own origin: weights that do not quite add up to one would pull the skin towards a far one.
+    bones.forEach((b,i)=>{ b.position.copy(places[i]).sub(s.from); b.quaternion.copy(turns[i]); b.scale.setScalar(1); });
+    if(walker) walker.g.visible=false;
+  }
   return {
     loaded:false, // whether the rider has a parcel
     hide(on){root.visible=!on;},
     update(me,dt,first){
-      load.update(me,this.loaded,first);
+      load.update(me,this.loaded && !me.spill,first);
+      if(me.spill && (me.travel==='aranya' ? swinger : me.travel==='scooter' || me.travel==='bike')) return tumble(me,dt,first);
       const id=me.travel,cycling=id==='bike',walking=id==='foot'||(id==='glider' && !me.flight),driving=id==='car';
       rider.root.visible=id==='scooter';
       if(bike) bike.visible=cycling;

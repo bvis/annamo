@@ -11,7 +11,7 @@ const AIR = .0032;            // drag per metre: a free fall ends at some 55 m/s
 const REACH = 58, CLEAR = 1.6, SHORTEST = 5, BRANCH = 26;
 
 /** The top of what stands at this point and is no higher than `y`; ground if nothing does. */
-function floorAt(world, x, z, y) {
+export function floorAt(world, x, z, y) {
   let top = world.ground(x, z, y);
   world.near(x, z, .1, b => { if (b.hi + .8 < top || !within(b, x, z)) return; const hi = b.field ? b.field.top(x, z) : b.hi; if (hi > top && hi <= y + (b.field ? .2 : 0)) top = hi; });
   return top;

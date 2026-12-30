@@ -3,11 +3,15 @@ import { WORDS } from '#city/facts';
 import { H } from '../shared/land.js';
 import { clamp, lerp } from '../shared/numbers.js';
 import { hinge } from '../traffic/articulation.js';
+import { floorAt } from './swing.js';
 import { strideAt } from './gait.js';
 import { R as WHEEL } from './scooter.js';
 import { drive, driveScooter, integrateMove, limitSpeed, resolveCarBump, resolveWallImpact, resolveWalls, travel, walks } from './travel.js';
 
 /** How the rider moves above ground: what they ask for, then walls, cars, the edge of the city and the ground. */
+/** Metres a second straight into something before a two-wheeler throws its rider, and straight down before Aranya tumbles. */
+export const HARD = 7.5, TOO_HIGH = 27;
+
 export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, lizard, pilot, showPilot, traffic, tiles, limit, solid, ground, weather, sound, say, hour }) {
   const { key, touch } = controls;
   let trick = { k: '', t: 0 }, honked = 0, grab = 0, edge = -9;
@@ -24,6 +28,12 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const p = pad.ride, up = touch.on && touch.y > -.3 ? 1 : go;
     const pace = touch.on ? clamp((touch.y - .12) / .6) : p.go ? p.go * (p.stand ? 1 : .6) : boost ? 1 : 0;
     trip.shake = Math.max(trip.shake, aranya.step(me, dt, { turn, go: up, brake, pace, hold: !!(key.Space || p.hop), haul: !!boost }));
+    // A fall from high up is too much even for Aranya.
+    const hard = aranya.landed;
+    if (hard > TOO_HIGH) {
+      const [vx, , vz] = aranya.swing.v, world = aranya.swing.world;
+      spill(vx * .5, 1, vz * .5, (x, z, y) => floorAt(world, x, z, y + .5));
+    }
     if (me.h < .05 && !solid.out({ x: me.x, z: me.z }, .5, me.gy)) keepSafe();
     sound.motor(aranya.swing.speed, 0, 0, false, 'aranya');
   }
@@ -76,10 +86,41 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     trick.t += dt;
   }
 
+  /** Thrown off: a hard enough blow to a two-wheeler sends whoever rides it flying. */
+  function spill(vx, vy, vz, floor) {
+    if (me.spill || pilot.on || pilot.ghost) return;
+    const world = !floor;
+    me.spill = {
+      v: [vx, vy, vz], age: 0, doll: null,
+      from: { x: me.x, y: me.y, z: me.z, yaw: me.yaw, gy: me.gy, lean: me.lean },
+      floor: floor ?? ((x, z, y) => ground.height(x, z, y)),
+      walls: (point, radius, under) => (world || under < ground.height(point.x, point.z, under) + 1) && solid.out(point, radius, under)
+    };
+    Object.assign(me, { v: 0, lat: 0, yawRate: 0, pitch: 0, slip: 0, lean: 0, dive: 0, spin: 0, h: 0, vy: 0, braking: false, stand: false, hands: false });
+    jolt(.9, 1, .32, 260);
+  }
+  const two = () => me.travel === 'scooter' || me.travel === 'bike';
+  /** How fast one was going over the ground, before whatever stopped it. */
+  const going = (yaw, v) => [Math.sin(yaw) * v, 0, -Math.cos(yaw) * v];
+  /** While the body flies, lies and gets up, the game only follows it. */
+  function tumble(dt) {
+    const s = me.spill, doll = s.doll;
+    s.age += dt;
+    if (doll) { me.x = doll.at.x; me.z = doll.at.z; }
+    me.gy = s.floor(me.x, me.z, me.gy);
+    me.y = me.gy;
+    me.h = me.v = me.vy = 0;
+    s.x = me.x; s.z = me.z;
+    if (doll?.done || s.age > 8) { me.spill = null; me.foot = true; }
+    sound.motor(0, 0, 0, false, me.travel === 'aranya' ? 'aranya' : me.travel);
+  }
+
   function meetWalls(dt) {
     const hit = resolveWalls(me, solid);
     if (!hit) return false;
+    const before = going(me.yaw, me.v);
     const force = resolveWallImpact(me, hit, dt);
+    if (two() && force > HARD) spill(before[0] * .45, 0, before[2] * .45);
     if (force > 3) jolt(force / 14, clamp(force / 8, .35, 1), clamp(force / 28, .12, .3), 150);
     return true;
   }
@@ -97,7 +138,9 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const wx = lx * q + lz * s, wz = -lx * s + lz * q, l = Math.hypot(wx, wz) || 1;
     me.x += wx;
     me.z += wz;
+    const before = going(me.yaw, me.v);
     const force = resolveCarBump(me, wx / l, wz / l);
+    if (two() && force > HARD - 1) spill(before[0] * .6, 0, before[2] * .6);
     if (force > 2.2) jolt(force / 14, clamp(force / 8, .4, 1), clamp(force / 26, .14, .32), 150);
   }
   function meetTraffic(yaw) {
@@ -161,6 +204,9 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
   }
 
   function step(dt) {
+    // Carried somewhere else in the meantime, by R or a jump across town: nothing to get up from.
+    if (me.spill && me.spill.x !== undefined && Math.hypot(me.x - me.spill.x, me.z - me.spill.z) > .01) me.spill = null;
+    if (me.spill) return tumble(dt);
     const asked = controls.steer(pad.ride), { go: gas, brake, turn, boost } = asked, id = me.travel;
     if (flight.elevated) {
       const pitch = touch.on ? -touch.y : pad.ride.y + brake - gas;

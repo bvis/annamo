@@ -25,7 +25,7 @@ export function switchTravel(me, id) {
   Object.assign(me, {
     travel: id, v: 0, lat: 0, yawRate: 0, steer: 0, lean: 0, slip: 0,
     pitch: 0, dive: 0, hold: 0, gear: 1, h: 0, vy: 0, spin: 0,
-    roll: 0, stride: 0, braking: false, stand: false, hands: false, foot: true
+    roll: 0, stride: 0, braking: false, stand: false, hands: false, foot: true, spill: null
   });
 }
 
