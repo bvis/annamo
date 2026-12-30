@@ -19,7 +19,7 @@ import argparse,glob,json,os,re,shutil,subprocess,sys,time,tomllib
 from pathlib import Path
 from repo import ROOT
 
-SOURCES=('tools','src','public') # what a copy to build in is made of, besides the city's folder and the files of data/
+SOURCES=('tools','src','cities','public') # what a copy to build in is made of, besides the files of data/
 
 def load(city,changes=(),apart=False):
     """The file of a city, with {name} in the steps filled in from [vars]. `apart`: the run is in a copy, so what
@@ -77,13 +77,14 @@ def wrong(step,root):
             try: json.loads(path.read_text())
             except ValueError: return f'{item} is cut short or not JSON'
 
-def stage(out,city):
-    """A copy of the sources to build in, without the squares of any city but those the build starts from."""
+def stage(out,apart=False):
+    """A copy of the sources to build in. A city built apart makes public/world anew, so it gets none; the others keep it, as some
+    passes take their measure from Barcelona's finished squares."""
     out.mkdir(parents=True,exist_ok=True)
     skip=shutil.ignore_patterns('.venv','__pycache__','node_modules')
     def not_the_world(folder,names):
-        return set(skip(folder,names))|({'world'} if Path(folder)==Path(ROOT)/'public' else set())
-    for folder in (*SOURCES,f'cities/{city}'):
+        return set(skip(folder,names))|({'world'} if apart and Path(folder)==Path(ROOT)/'public' else set())
+    for folder in SOURCES:
         shutil.copytree(Path(ROOT)/folder,out/folder,ignore=not_the_world,dirs_exist_ok=True)
     (out/'data').mkdir(exist_ok=True)
     for f in [*(Path(ROOT)/'data').glob('*'),Path(ROOT)/'package.json']:
@@ -125,10 +126,10 @@ def main(argv):
     if o.check: print('All that has to be fetched is there.'); return 0
     if book['apart'] and not out: print(f'{o.city} is built in a folder of its own: add --build NEW_DIRECTORY.'); return 1
     if out:
-        if any(out.is_relative_to(Path(ROOT)/d) for d in (*SOURCES,'cities')): print('--build: choose a folder outside the sources.'); return 1
+        if any(out.is_relative_to(Path(ROOT)/d) for d in SOURCES): print('--build: choose a folder outside the sources.'); return 1
         if not record.exists():
             if out.exists() and any(out.iterdir()): print(f'--build: {out} is not empty, and no build of this kind began there.'); return 1
-            stage(out,o.city)
+            stage(out,book['apart'])
     logs.mkdir(parents=True,exist_ok=True)
     # what is run again is not done until it has finished again, nor is anything after it (but --only says to leave the rest be)
     again=set(todo) if o.only else set(order[min(map(order.index,todo)):])

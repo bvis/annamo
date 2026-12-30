@@ -62,7 +62,7 @@ def test_a_missing_download_and_a_step_that_left_nothing_are_told(tmp_path):
     assert rebuild.wrong(step,tmp_path) is None
 
 def test_the_copy_to_build_in_has_the_sources_and_no_built_city(tmp_path):
-    rebuild.stage(tmp_path,'barcelona')
+    rebuild.stage(tmp_path,apart=True)
     assert (tmp_path/'tools/lib/repo.py').is_file() and (tmp_path/'cities/barcelona/frame.json').is_file()
     assert not (tmp_path/'public/world').exists() and not (tmp_path/'data/raw').exists()
 
