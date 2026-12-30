@@ -3,7 +3,7 @@ usage: python tools/transit/freeze_timetable.py [public/world/buses.json ...]
 
 Each trip becomes [days, start, pattern, timing], where days adds up 1 (weekday),
 2 (Saturday) and 4 (Sunday). A snapshot has no dates, so it never expires.
-The build_transit.py and build_tram.py scripts call freeze() themselves.
+tools/world/build_transit.py and cities/barcelona/tools/{buses,trams}.py call freeze() themselves.
 """
 import collections
 import datetime as dt

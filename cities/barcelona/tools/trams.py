@@ -1,4 +1,4 @@
-"""python tools/transit/build_tram.py 1003.zip 1004.zip (TRAM GTFS from Mobility Database); then run tools/transit/tram_tracks.py"""
+"""python tools/world/build_transit.py trams 1003.zip 1004.zip (TRAM GTFS from Mobility Database); then its part `tracks`"""
 import csv,io,json,sys,zipfile
 from collections import defaultdict
 from pathlib import Path

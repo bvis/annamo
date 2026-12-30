@@ -115,8 +115,8 @@ run = "python tools/passes/bus_stops.py {work}/ov/infrastructure.json --write"
 name = "transit"
 about = "metro, trams, buses and the names of their stops"
 run = """
-python cities/roma/tools/transit.py metro {work}/ovw
-python cities/roma/tools/transit.py lines {work}/ovw {work}/gtfs.zip
+python tools/world/build_transit.py metro {work}/ovw
+python tools/world/build_transit.py lines {work}/ovw {work}/gtfs.zip
 node tools/transit/snap_stops.mjs --write
 node tools/transit/bus_names.mjs {work}/ovw/stops.json --write
 """

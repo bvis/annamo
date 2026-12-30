@@ -1,4 +1,4 @@
-"""Laying the route shapes of a timetable onto the rails of the map. Shared by tram_tracks.py and the tools of other cities."""
+"""Laying the route shapes of a timetable onto the rails of the map. Shared by tools/world/build_transit.py and cities/barcelona/tools/tram_tracks.py."""
 import math
 import numpy as np
 from shapely.geometry import LineString,Point

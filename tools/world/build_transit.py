@@ -1,52 +1,41 @@
-"""Rome's metro, trams and buses. Runs on the finished squares and may run again.
-usage: CITY=roma python cities/roma/tools/transit.py metro OVERTURE_DIR             subway.json, metro.json
-       CITY=roma python cities/roma/tools/transit.py lines OVERTURE_DIR GTFS.zip    tram.json, platforms.json, buses.json
-then   CITY=roma node tools/transit/snap_stops.mjs --write && CITY=roma node tools/transit/bus_names.mjs OVERTURE_DIR/stops.json --write    buses halt at their shelters; bus_names.json
-OVERTURE_DIR comes from tools/fetch/fetch_overture.py with the layers `segment` and `infrastructure` (12.36 41.80 12.76 41.97: the lines run far out of the map).
-GTFS.zip is the timetable of Roma Servizi per la Mobilità, https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip.
+"""Metro, trams and buses from two open sources: tracks, stations and platforms in Overture (OpenStreetMap), and the city's GTFS timetable.
+Runs on the finished squares and may run again.
 
-Metro     tracks, stations and platforms of OpenStreetMap (ODbL). Their entrances are not in Overture: SPOTS places them by hand, at the ends of
-          mapped underpasses and at the corners by the station, and tools/transit/metro_access.py finds each the nearest room on a pavement.
+CITY=<city> python tools/world/build_transit.py metro OVERTURE_DIR             subway.json, metro.json
+CITY=<city> python tools/world/build_transit.py lines OVERTURE_DIR GTFS.zip    tram.json, platforms.json, buses.json
+then   CITY=<city> node tools/transit/snap_stops.mjs --write && CITY=<city> node tools/transit/bus_names.mjs OVERTURE_DIR/stops.json --write    buses halt at their shelters; bus_names.json
+OVERTURE_DIR comes from tools/fetch/fetch_overture.py with the layers `segment` and `infrastructure`, over a box as far as the lines run.
+
+What a city knows is in cities/<city>/transit.json: `lines` {name: [colour, stations in order]}, `street` {station: what its entrances call it},
+`spots` {station: [lines, [[x, z]]]} where people go down (they are not in Overture), `not_metro` words in the names of tracks that are no metro's,
+`operators` {a word of an agency's name: the code in the game} with `operator` for the rest, and `abbreviations`, `saints` and `lower` to write
+stop names as people do. Without `lines` there is no metro and the first part is skipped; trams and buses need only the timetable.
+A city whose data come another way overrides all of it in cities/<city>/tools/transit.py, with a function build(ARGS).
+
+Metro     tracks, stations and platforms of OpenStreetMap (ODbL); tools/transit/metro_access.py finds each entrance the nearest room on a pavement.
 Trams     whole lines, laid on the rails of OpenStreetMap. Platforms where OpenStreetMap has one and neither houses nor lanes are in the way.
 Buses     only the stretch of each trip that crosses the map, from the stop before it to the stop after."""
 import bisect,collections as C,csv,datetime as dt,glob,io,json,math,os,re,sys,zipfile
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,shape
 from shapely.ops import substring,unary_union
-HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..','..')
 import frame as G, metro_lines as M
 from freeze_timetable import freeze
 from metro_access import fit
 from pathlib import Path
+from repo import ROOT,own,world
 from rails import follower,refit
-W=os.path.join(ROOT,'cities','roma','public','world'); S=M.S
+W=world(); KNOWN=os.path.join(ROOT,'cities',G.CITY,'transit.json')
+CITY=json.load(open(KNOWN)) if os.path.exists(KNOWN) else {}
 rows=lambda d,n:json.load(open(f'{d}/{n}.json'))['rows']
 def dump(n,d): p=f'{W}/{n}.json'; json.dump(d,open(p,'w'),ensure_ascii=False,separators=(',',':')); print(n,os.path.getsize(p)//1000,'kB')
 
-LINES={'A':('#e27a1f',S('Battistini,Cornelia,Baldo degli Ubaldi,Valle Aurelia,Cipro,Ottaviano,Lepanto,Flaminio,Spagna,Barberini,Repubblica,Termini,Vittorio Emanuele,Manzoni,San Giovanni,Re di Roma,Ponte Lungo,Furio Camillo,Colli Albani,Arco di Travertino,Porta Furba/Quadraro,Numidio Quadrato,Lucio Sestio,Giulio Agricola,Subaugusta,Cinecittà,Anagnina')),
- 'B':('#0a6cb0',S("Laurentina,EUR Fermi,EUR Palasport,EUR Magliana,Marconi,Basilica San Paolo,Garbatella,Piramide,Circo Massimo,Colosseo,Cavour,Termini,Castro Pretorio,Policlinico,Bologna,Tiburtina FS,Quintiliani,Monti Tiburtini,Pietralata,Santa Maria del Soccorso,Ponte Mammolo,Rebibbia")),
- 'B1':('#0a6cb0',S("Bologna,Sant'Agnese/Annibaliano,Libia,Conca d'Oro,Jonio")),
- 'C':('#0b8a4a',S('Colosseo,Porta Metronia,San Giovanni,Lodi,Pigneto,Malatesta,Teano,Gardenie,Mirti,Parco di Centocelle,Alessandrino,Torre Spaccata,Torre Maura,Giardinetti,Torrenova,Torre Angela,Torre Gaia,Grotte Celoni,Due Leoni - Fontana Candida,Borghesiana,Bolognetta,Finocchio,Graniti,Monte Compatri - Pantano'))}
-STREET={'Porta Furba/Quadraro':'Porta Furba | Quadraro',"Sant'Agnese/Annibaliano":"Sant'Agnese | Annibaliano",'Due Leoni - Fontana Candida':'Due Leoni | Fontana Candida','Monte Compatri - Pantano':'Monte Compatri | Pantano'}
-# Where people go down, x and z in the game's metres. The first of Flaminio, Spagna, Repubblica and Termini are ends of mapped underpasses; the rest lie by the crossing nearest the station: estimates.
-SPOTS={'Ottaviano':('A',[(-652,-118),(-628,-140)]),'Lepanto':('A',[(8,-326),(36,-350)]),'Flaminio':('A',[(837,-412),(804,-345),(796,-400)]),'Spagna':('A',[(1422,214)]),'Barberini':('A',[(1889,469),(1850,540)]),
- 'Repubblica':('A',[(2435,550),(2464,585),(2551,691)]),'Termini':('AB',[(2786,859),(2728,811)]),'Cavour':('B',[(2290,1493),(2256,1530)]),'Colosseo':('BC',[(2080,1915),(2140,1880)]),
- 'Circo Massimo':('B',[(1822,2752),(1852,2806)]),'Piramide':('B',[(1352,3640),(1384,3668)]),'Porta Metronia':('C',[(3040,2862),(3076,2826)]),
- 'Vittorio Emanuele':('A',[(3223,1462),(3212,1499),(3170,1560)]),'Manzoni':('A',[(3400,2012),(3375,2040)]),'San Giovanni':('AC',[(3650,2540),(3632,2590),(3690,2600)]),'Re di Roma':('A',[(3975,2925),(4012,2968)]),
- 'Ponte Lungo':('A',[(4431,3395),(4378,3372)]),'Furio Camillo':('A',[(4696,3750),(4746,3705)]),'Lodi':('C',[(4322,2392),(4360,2402)]),
- 'Castro Pretorio':('B',[(3300,215),(3325,250)]),'Policlinico':('B',[(3815,-20),(3848,8)]),'Bologna':('B',[(4530,-600),(4568,-565)]),
- 'Garbatella':('B',[(1470,4650),(1395,4690)]),'Basilica San Paolo':('B',[(1035,5890),(985,5830)]),'Colli Albani':('A',[(5285,4300),(5325,4345)]),
- 'Sant\'Agnese | Annibaliano':('B1',[(4120,-1735),(4170,-1700)]),'Libia':('B1',[(4395,-2585),(4450,-2615)]),
- 'Tiburtina FS':('B',[(5290,-245),(5325,-215)]),'Quintiliani':('B',[(6010,-770)]),'Arco di Travertino':('A',[(5765,4720),(5815,4680)]),'Porta Furba | Quadraro':('A',[(6795,4935),(6845,4980)]),'Numidio Quadrato':('A',[(7165,5120),(7180,5160)]),
- 'Pigneto':('C',[(5140,2195),(5190,2220)]),'Malatesta':('C',[(6140,2320),(6185,2350)]),'Teano':('C',[(7050,2110),(7100,2140)]),'Gardenie':('C',[(7940,2450),(7985,2485)]),'Mirti':('C',[(8325,3010),(8360,3060)]),'Parco di Centocelle':('C',[(8450,3715),(8490,3755)]),
- 'Lucio Sestio':('A',[(7515,5350),(7560,5385)]),'Giulio Agricola':('A',[(8000,5735),(8050,5790)]),'Subaugusta':('A',[(8385,6040),(8440,6085)]),'Cinecittà':('A',[(8840,6395),(8905,6470)]),'Anagnina':('A',[(9935,7270),(10010,7300)]),
- 'Alessandrino':('C',[(9310,4100),(9370,4085)]),'Torre Spaccata':('C',[(10020,4385),(10085,4420)]),'Torre Maura':('C',[(10690,4600),(10740,4625)]),
- 'Marconi':('B',[(790,6520),(845,6580)]),'EUR Magliana':('B',[(-240,7640),(-160,7655)]),'EUR Palasport':('B',[(75,8740),(40,8700)]),'EUR Fermi':('B',[(395,8865),(440,8850)]),'Laurentina':('B',[(1225,9045),(1290,9060)]),
- 'Cipro':('A',[(-1530,110),(-1485,116)]),'Valle Aurelia':('A',[(-2055,605),(-2008,615)]),'Baldo degli Ubaldi':('A',[(-2698,1035),(-2652,1045)]),'Cornelia':('A',[(-3295,870),(-3248,874)]),'Battistini':('A',[(-4228,248),(-4180,252)])}
+LINES=CITY.get('lines',{}); STREET=CITY.get('street',{}); SPOTS=CITY.get('spots',{})
 def other(line,name):
-    """Tracks that belong to somebody else: another line, or the railway to the sea that runs beside line B."""
-    return bool(name) and (name.startswith('Metro ') and name!='Metro '+line[0] and name!='Metro '+line or any(w in name for w in('Lido','Metromare','リド')))
+    """Tracks that belong to somebody else: another line, or a railway that runs beside this one."""
+    return bool(name) and (name.startswith('Metro ') and name!='Metro '+line[0] and name!='Metro '+line or any(w in name for w in CITY.get('not_metro',[])))
 def metro(OV):
+    if not LINES: return print(G.CITY,'has no metro lines in transit.json')
     wkb=lambda r:{**r,'geometry':shapely.to_wkb(shape(r['geometry']))}
     rails=[wkb(r) for r in rows(OV,'segment') if r.get('subtype')=='rail' and r.get('class') in('subway','unknown')]; spots=[wkb(r) for r in rows(OV,'infrastructure') if r.get('class') in('platform','subway_station')]
     M.build(rails,spots,LINES,W+'/subway.json',STREET,other)
@@ -54,10 +43,9 @@ def metro(OV):
     for r in found: print(r[2],r[:2],'->',(r[8],round(math.hypot(r[5]+400*math.floor(r[0]/400)-r[0],r[6]+400*math.floor(r[1]/400)-r[1]),1)) if len(r)>8 else 'map only')
 
 # ---- timetable
-SHORT={'P.ZA':'Piazza','PZA':'Piazza','P.LE':'Piazzale','V.LE':'Viale','L.GO':'Largo','C.SO':'Corso','C.NE':'Circonvallazione','STAZ.NE':'Stazione','LGT':'Lungotevere','PSG':'Passeggiata','MIN.':'Ministero','S.':'San'}
-SAINTE={'MARIA','CROCE','BIBIANA','PRISCA','SUSANNA','CHIARA','CECILIA'}; LOW=set('di del della dei degli delle e a al alla in dello'.split())
+SHORT=CITY.get('abbreviations',{}); SAINTE=set(CITY.get('saints',[])); LOW=set(CITY.get('lower',[]))
 def readable(name):
-    """A stop as people write it: "P.ZA CAVOUR (H)" is Piazza Cavour. Two streets stay apart by a slash."""
+    """A stop as people write it: with `abbreviations` spelled out, "P.ZA CAVOUR (H)" is Piazza Cavour. Two streets stay apart by a slash."""
     def word(m):
         w=m[0]
         if w in SHORT: return 'Santa' if w=='S.' and re.match(r'\s*(\w+)',name[m.end():]) and re.match(r'\s*(\w+)',name[m.end():])[1] in SAINTE else SHORT[w]
@@ -93,8 +81,8 @@ def feed(path):
     def read(name):
         if name+'.txt' not in where: return
         with z.open(where[name+'.txt']) as f: yield from csv.DictReader(io.TextIOWrapper(f,encoding='utf-8-sig'))
-    ops={a.get('agency_id',''):'atac' if 'atac' in a['agency_name'].lower() else 'tpl' for a in read('agency')}; print('operators',{a['agency_name']:a.get('agency_id') for a in read('agency')})
-    routes={r['route_id']:(ops.get(r.get('agency_id',''),'atac'),r['route_short_name'] or r['route_long_name'],int(r['route_type'])) for r in read('routes')}; print('routes by kind',C.Counter(r[2] for r in routes.values()))
+    ops={a.get('agency_id',''):next((code for w,code in CITY.get('operators',{}).items() if w in a['agency_name'].lower()),CITY.get('operator',a.get('agency_id') or 'city')) for a in read('agency')}; print('operators',{a['agency_name']:a.get('agency_id') for a in read('agency')})
+    routes={r['route_id']:(ops.get(r.get('agency_id',''),next(iter(ops.values()),'city')),r['route_short_name'] or r['route_long_name'],int(r['route_type'])) for r in read('routes')}; print('routes by kind',C.Counter(r[2] for r in routes.values()))
     ids=list(read('stops')); pos=dict(zip((s['stop_id'] for s in ids),G.many(np.array([float(s['stop_lon']) for s in ids]),np.array([float(s['stop_lat']) for s in ids])))); names={s['stop_id']:readable(s['stop_name']) for s in ids}
     dates=C.defaultdict(set)
     for r in read('calendar'):
@@ -172,4 +160,9 @@ def platforms(OV,tram):
         if len(solid.query(R,predicate='intersects')): why['houses or lanes there']+=1; continue
         ring=np.round(np.array(R.exterior.coords)[:-1]*10).astype(int); out.append([(r.get('names') or {}).get('primary') or '',np.diff(ring,axis=0,prepend=0).ravel().tolist(),[]]); why['built']+=1
     print('platforms',dict(why)); return out
-if __name__=='__main__': globals()[sys.argv[1]](*sys.argv[2:])
+def main(*args):
+    found=own(G.CITY,'transit')
+    if found: return found.build(list(args))
+    if len(args)<2 or args[0] not in('metro','lines'): sys.exit(__doc__)
+    {'metro':metro,'lines':lines}[args[0]](*args[1:])
+if __name__=='__main__': main(*sys.argv[1:])
