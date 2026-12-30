@@ -1,0 +1,132 @@
+"""Runs passes over finished squares on a copy of their data, to see what they write.
+
+Shared by tools/test_passes.py (a small square of fixtures/) and tools/compare_passes.py (the whole of both cities). Each pass runs as it is run
+by hand, in a tree of its own. Finished squares have been through their passes already, so the data are first put a little out of order
+(`disturb`): furniture shifted into the lanes, houses lifted off the ground, houses standing twice, paving across streets. The files that a
+pass reads from downloads are made up from the squares themselves (`downloads`)."""
+import glob,json,math,os,shutil,subprocess,sys
+from pathlib import Path
+
+TOOLS=Path(__file__).resolve().parent; ROOT=TOOLS.parent
+WORLDS={'barcelona':'public/world','roma':'cities/roma/public/world'}
+# name -> (city, script, what follows it on the command line; WORK is the folder of the made-up downloads)
+PASSES={
+    'twins':        ('barcelona','twins.py',['--write']),
+    'restand':      ('barcelona','restand.py',[]),
+    'clear_lanes':  ('barcelona','clear_lanes.py',['--write']),
+    'road_audit':   ('barcelona','road_audit.py',['--write']),
+    'open_roads':   ('barcelona','open_roads.py',['WORK','--write']),
+    'bike_lanes':   ('barcelona','bike_lanes.py',['WORK','--write']),
+    'build_lamps':  ('barcelona','build_lamps.py',[]),
+    'mapped_signs': ('roma','mapped_signs.py',['WORK','--write']),
+    'playgrounds':  ('roma','playgrounds.py',['WORK','--write']),
+}
+
+def tree(at,tools,world):
+    """What a pass may read, at `at`: the tools to try, the cities' own files and a copy of each world in `world` (city -> folder)."""
+    shutil.copytree(tools,at/'tools',ignore=shutil.ignore_patterns('.venv','__pycache__','fixtures','room_sources'))
+    for f in [*glob.glob('cities/**/*.js',root_dir=ROOT,recursive=True),*glob.glob('cities/*/*.json',root_dir=ROOT),*glob.glob('src/landmarks/*.js',root_dir=ROOT)]:
+        (at/f).parent.mkdir(parents=True,exist_ok=True); shutil.copy(ROOT/f,at/f)
+    for city,folder in world.items():
+        shutil.copytree(folder,at/WORLDS[city])
+        blank_map(at/WORLDS[city])
+
+def blank_map(folder):
+    """open_roads.py paints on the paper map after the squares. A fixture has no pictures of it, so blank ones stand in."""
+    import cv2,numpy as np
+    city=json.loads((folder/'city.json').read_text()); paper=city.get('paper')
+    for k,(x0,z0,x1,z1) in enumerate(paper['rects'] if paper else []):
+        f=folder/f'paper-{k%paper["nx"]}_{k//paper["nx"]}.webp'
+        if not f.exists(): cv2.imwrite(str(f),np.zeros((round((z1-z0)/1.6),round((x1-x0)/1.6),3),np.uint8))
+
+def squares(folder):
+    for f in sorted(glob.glob(str(folder/'[-0-9]*_[-0-9]*.json'))): yield Path(f),json.loads(Path(f).read_text())
+
+def dump(path,data): path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
+
+def origin(key): return [int(v)*400 for v in key.split('_')]
+
+def metres(line,key):
+    """A line of a square, in decimetres and steps, as points of the city in metres."""
+    x,z=origin(key); sx=sz=0; out=[]
+    for dx,dz in zip(line[::2],line[1::2]): sx+=dx; sz+=dz; out.append((x+sx/10,z+sz/10))
+    return out
+
+def streets(folder):
+    """The streets of a world that traffic drives on the ground, longest first in each square: (key, edge, points)."""
+    for _,d in squares(folder):
+        for key,t in d.items():
+            found=[(key,e,metres(e[5],key)) for e in t.get('edges',[]) if not(len(e)>8 and e[8]) and len(e[5])>=4 and e[4]]
+            yield from sorted(found,key=lambda s:-math.dist(s[2][0],s[2][-1]))[:3]
+
+def disturb(folder):
+    """Puts the squares a little out of order, the same way every time."""
+    for f,d in list(squares(folder)):
+        for key,t in d.items():
+            for n,u in enumerate(t.get('units',[])):
+                if n%7==3: u[4]+=40                                                    # off the ground: restand.py
+            for n,r in enumerate(t.get('trees',[])+t.get('lamps',[])):
+                if n%4==1: r[0]+=45                                                    # into the lanes: clear_lanes.py
+            for l in t.get('things',{}).values():
+                for n,r in enumerate(l):
+                    if n%3==1: r[1]+=40
+            x,z=origin(key)
+            streets_=[e for e in t.get('edges',[]) if not(len(e)>8 and e[8]) and len(e[5])>=4 and e[4]]
+            for e in sorted(streets_,key=lambda e:-math.hypot(sum(e[5][2::2]),sum(e[5][3::2])))[:2]:   # paving across a street: road_audit.py, open_roads.py
+                p=metres(e[5],key); (ax,az),(bx,bz)=p[0],p[1]; l=math.dist(p[0],p[1])
+                if l<12: continue
+                dx,dz=(bx-ax)/l,(bz-az)/l; mx,mz=(ax+bx)/2,(az+bz)/2
+                ring=[(mx+dx*s-dz*w,mz+dz*s+dx*w) for s,w in((-4,-7),(4,-7),(4,7),(-4,7))]
+                q=[(round((px-x)*10),round((pz-z)*10)) for px,pz in ring]
+                t.setdefault('raised',[]).append([[v for a,b in zip([(0,0)]+q,q) for v in(b[0]-a[0],b[1]-a[1])]])
+        # play areas with things in them, for playgrounds.py, which gives another city what Barcelona's 25 areas of nearest size have
+        for key,t in list(d.items())[:1]:
+            for n in range(30):
+                x,z,side=1100+n%6*300,1100+n//6*300,100+n*3
+                t.setdefault('green',[]).append(['playground',[[x,z,side,0,0,side,-side,0]]])
+                t.setdefault('play',[]).extend([[x+30,z+30,0,n%8,0],[x+70,z+70,0,(n+3)%8,0]])
+        # every ninth house of a square stands once more in the square to the west: twins.py
+        for key,t in list(d.items()):
+            i,j=map(int,key.split('_')); other=f'{i-1}_{j}'
+            copies=[]
+            for u in t.get('units',[])[::9]:
+                v=json.loads(json.dumps(u))
+                for r in v[6]: r[0]+=4000
+                walls=v[7]
+                for n in [0,*[n+1 for n,c in enumerate(walls) if c==9999]]:
+                    if n<len(walls): walls[n]+=4000
+                copies.append(v)
+            if copies and other in d: d[other].setdefault('units',[]).extend(copies)
+            elif copies: d[other]={'units':copies}
+        dump(f,d)
+
+def downloads(work,at,city):
+    """The files of WORK, made from the streets of the copy at `at`."""
+    from pyproj import Transformer                                  # only the tools' frame says where a point lies
+    work.mkdir(exist_ok=True)
+    frame=json.loads((ROOT/'cities'/city/'frame.json').read_text())
+    to_utm=Transformer.from_crs('EPSG:4326',f'EPSG:{25800+frame["zone"]}',always_xy=True); back=Transformer.from_crs(f'EPSG:{25800+frame["zone"]}','EPSG:4326',always_xy=True)
+    e0,n0=to_utm.transform(frame['lon'],frame['lat'])
+    ll=lambda x,z:list(back.transform(e0+x,n0-z))                   # near enough: the streets only have to lie by the squares
+    found=list(streets(at/WORLDS[city]))
+    rows=[{'subtype':'road','class':'residential','names':{'primary':e[4]},'geometry':{'type':'LineString','coordinates':[ll(*p) for p in pts]}} for _,e,pts in found]
+    dump(work/'segment.json',{'rows':rows})
+    stops=[{'class':'stop' if n%2 else 'give_way','geometry':{'type':'Point','coordinates':ll(*pts[len(pts)//2])},'source_tags':[['direction','forward']]} for n,(_,_,pts) in enumerate(found)]
+    dump(work/'infrastructure.json',{'rows':stops})
+    seps=[]
+    for _,_,pts in found:
+        (ax,az),(bx,bz)=pts[0],pts[1]; l=math.dist(pts[0],pts[1])
+        for s in range(2,int(l),3):
+            dx,dz=(bx-ax)/l,(bz-az)/l
+            seps.append({'x_etrs89':e0+ax+dx*s-dz*2.5,'y_etrs89':n0-(az+dz*s+dx*2.5),'data_baixa':None})
+    dump(work/'infraestructures-inventari-separa-carrils-bici.json',seps)
+
+def run(name,at,work):
+    """Runs one pass in the tree at `at`. Returns what it said, without clock times, and the files it wrote."""
+    city,script,args=PASSES[name]
+    read=lambda: {str(f.relative_to(at)):f.read_bytes() for c in WORLDS for f in sorted((at/WORLDS[c]).glob('*.json'))}
+    before=read()
+    done=subprocess.run([sys.executable,str(at/'tools'/script),*(str(work) if a=='WORK' else a for a in args)],cwd=at,capture_output=True,text=True,env={**os.environ,'CITY':city,'PYTHONHASHSEED':'0'})
+    if done.returncode: raise RuntimeError(f'{name} failed:\n{done.stdout[-3000:]}{done.stderr[-3000:]}')
+    after=read()
+    return done.stdout,{f:b for f,b in after.items() if before.get(f)!=b}

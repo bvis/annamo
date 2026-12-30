@@ -6,3 +6,4 @@ __pycache__
 .wrangler
 .cloudflare
 .rondas
+.venv

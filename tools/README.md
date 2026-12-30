@@ -1,0 +1,36 @@
+# Tools
+
+Scripts that turn open data into a city, make its models, pictures and sounds, and check the game. The plan for tidying them up is [ADR 2](../docs/adr/0002-tools.md). What each step of a city needs is in the [README](../README.md) and at the top of each script.
+
+## Python
+
+[uv](https://docs.astral.sh/uv/) installs the packages listed in `pyproject.toml`, in the versions of `uv.lock`, into `tools/.venv`. Python 3.12 or later. From the top of the repository:
+
+    uv run --project tools python tools/frame.py
+
+Where these pages say `python`, that is the Python to use. A few scripts need large packages that are left out unless you ask:
+
+| Group | For |
+| --- | --- |
+| `lidar` | `lidar_grid.py`, `roof_points.py`, `fit_roofs.py` |
+| `models` | `home_rooms.py`, `shop_rooms.py`, `room_variants.py` |
+| `browser` | `check_stream.py`, `check_view.py`, `compare_views.py`, `ride_benchmark.py`, `room_people.py` |
+
+    uv run --project tools --group lidar python tools/fit_roofs.py WORK
+
+The scripts in `models/` that import `bpy` run with [Blender](https://www.blender.org/), which brings its own. Some scripts also call programs such as `curl`, `ffmpeg` or `basisu`.
+
+To add a package, `uv add --project tools NAME`, and commit `uv.lock` with it.
+
+## Checks
+
+GitHub runs these when a script changes:
+
+    uv run --project tools ruff check .
+    uv run --project tools --group lidar pytest -c tools/pyproject.toml tools
+
+`test_passes.py` expects each pass over finished squares to write what it wrote before; its first lines say how to renew what it expects. Before you merge a change to a pass, also compare it on both whole cities (this takes a while):
+
+    uv run --project tools python tools/compare_passes.py
+
+The Node tools are tested with the game, by `npm test`.
