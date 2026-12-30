@@ -93,7 +93,8 @@ const float shopEntry[${entries.length}]=float[${entries.length}](${entries.map(
 float shopNear(float v){
   return ${f(EASE)}+${f(1-EASE)}*(v<=${f(KNEE)}?v:1.-${((1-KNEE)**2).toFixed(4)}/(v-${f(2*KNEE-1)}));
 }
-vec2 roomAt(vec2 p){ p.x=abs(p.x); p.x=1.-abs(1.-mod(p.x,2.)); return clamp(p,.004,.996); } // past its edge a room goes on as in a mirror
+// Past the top and bottom of its picture the ceiling and the floor go on. Sideways a room ends in a wall.
+vec2 roomAt(vec2 p){ p.y=abs(p.y); p.y=1.-abs(1.-mod(p.y,2.)); return clamp(p,.004,.996); }
 /* deep: nearness of the back wall, and what the depth map adds to it */
 float roomNear(vec2 p,vec2 cell,vec2 which,vec2 deep){
   float over=max(0.,max(-p.y,p.y-1.));
@@ -132,12 +133,31 @@ vec3 displayInterior(vec2 st,vec3 ray,vec3 n,vec2 size,float tile,float seed,flo
     float shade=.56+.44*smoothstep(0.,.22,entry-z);
     return surface*shade*mix(.68,mix(.026,.85,lit),night);
   }
-  pos+=slope*entry;
+  pos+=slope*entry*vec2(.5,1.); // only half the way sideways: the whole of it would show mostly wall
   float wide=max(own.x,min(${f(WIDEST)},max(size.x,1.2*size.y)));
   vec2 deep=vec2(own.y,1.-own.y)*wide/own.x, eye=vec2(.5,own.z);
   float back=shopNear(deep.x);
   vec2 cell=tile<32.?vec2(mod(tile,4.),7.-floor(tile*.25)):vec2(4.+floor((tile-32.)/8.),7.-mod(tile,8.));
   vec2 from=eye+(pos-vec2(0.,own.w))/wide, to=eye+slope;
+  // The room is as wide as its picture where that is nearest. Short of there, the side walls are
+  // plain paint in the colour of the picture's edge: a copy of the room would look like a mirror.
+  float past=abs(pos.x)-wide*.5;
+  if(past>0.){
+    float ahead=min(entry,2.*past/max(.001,abs(slope.x))), soft=smoothstep(0.,.05,ahead);
+    float side=step(0.,pos.x), height=clamp(from.y-slope.y*ahead/wide,0.,1.);
+    float sharp=clamp(log2(max(1.,dist*.16/sqrt(face))),0.,4.), rim=.004*exp2(sharp);
+    // One colour for the whole wall, out of the middle of that side of the picture, darker low down and in the corner.
+    vec2 low=vec2(mix(.14,.86,side),.62);
+    vec3 paint=textureLod(uDisplay,tile<32.?(cell+low)/vec2(4.5,8.):(vec2(8.,47.-tile)+low)/vec2(9.,16.),6.).rgb;
+    paint=mix(paint,vec3(dot(paint,vec3(.21,.72,.07))),.35)*(.66+.26*height)*(.84+.16*smoothstep(0.,.5,ahead));
+    // Right at the pictured part its own edge is still to be seen, so that no seam shows.
+    vec2 at=clamp(vec2(side,height),rim,1.-rim);
+    vec3 edge=textureLod(uDisplay,tile<32.?(cell+at)/vec2(4.5,8.):(vec2(8.,47.-tile)+at)/vec2(9.,16.),tile<32.?sharp:max(0.,sharp-1.)).rgb;
+    paint=mix(edge,paint,soft);
+    return paint*mix(1.08,1.24*lit+.035*(1.-lit),night)*(.86+.24*seed)*mix(.27,1.,lit);
+  }
+  // Deeper in, a look that gets to a side wall ends on it, and sees what the picture shows there.
+  float wall=abs(slope.x)/max(.001,.5-sign(slope.x)*pos.x/wide), end=clamp(wall,back,1.);
   float steps=dist<14.?22.:dist<35.?12.:7., q=1., last=1.;
   // First the room as pictured. Where the eye gets past the edge of something, it goes on in
   // the second picture, which has the furniture taken out and what it hid painted in.
@@ -145,7 +165,7 @@ vec3 displayInterior(vec2 st,vec3 ray,vec3 n,vec2 size,float tile,float seed,flo
   float a=1.,b=1.,behind=0.; vec2 which=vec2(1.,0.);
   for(int turn=0;turn<2;turn++){
     for(float i=1.;i<=steps;i++){
-      q=mix(1.,back,i/steps); if(q>=last) continue;
+      q=mix(1.,end,i/steps); if(q>=last) continue;
       if(roomNear(mix(to,from,q),cell,which,deep)>=q) break;
       last=q;
     }
