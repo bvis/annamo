@@ -10,21 +10,21 @@ SimBarna runs on [Annamo](../../README.md). It's an independent project with no 
 
 ## Rebuild the Barcelona core
 
-From the repository root, use the [pinned Python environment](../../tools/README.md). The first command checks the shipped map without downloading anything. The second prints the build order, inputs, and outputs. The third checks your local survey files before any work begins.
+From the repository root, use the [pinned Python environment](../../tools/README.md). Barcelona is rebuilt by the same runner as every city, from the steps in [rebuild.toml](rebuild.toml). The first command checks the shipped map without downloading anything. The second lists the steps. The third checks your local survey files before any work begins.
 
-    python cities/barcelona/tools/rebuild.py verify
-    python cities/barcelona/tools/rebuild.py core
-    python cities/barcelona/tools/rebuild.py core --raw data/raw --check
+    uv run --project tools python tools/checks/check_tiles.py public/world public/world/city.json
+    uv run --project tools python tools/rebuild.py barcelona --list
+    uv run --project tools python tools/rebuild.py barcelona --check
 
 What the municipal fetchers below do not bring (the OpenStreetMap extract, building outlines, the land registry, energy certificates and facility lists, some 250 MB to keep) comes with one command:
 
     uv run --project tools python tools/fetch/fetch_barcelona.py data/raw
 
-Once you have the source data, choose a **new directory** for each build. Use a smaller target such as `map` for the base map alone.
+Once you have the source data, choose a **new directory** for each build. Add `--to map` for the base map alone.
 
-    python cities/barcelona/tools/rebuild.py core --raw data/raw --build /tmp/barna-core
+    uv run --project tools python tools/rebuild.py barcelona --build /tmp/barna-core
 
-The [build graph](tools/rebuild.py) runs each prerequisite once, checks tile coverage, and records successful stages in `completed.log`. Results go to `/tmp/barna-core/public/world`. The build saves the pre-Rondas world in `/tmp/barna-core/.rondas/before`. To stop at that snapshot, choose the `before` target. To reuse tree inventories and road levels, put their caches in `data/raw/botany` and `data/raw/rondas/mtm`. Missing records are fetched into the staging directory.
+The runner checks that each step left what it should and that no square is missing. A run that stops goes on where it was when you give the same command again, and each step's output is in `/tmp/barna-core/log`. Results go to `/tmp/barna-core/public/world`. The build saves the pre-Rondas world in `/tmp/barna-core/.rondas/before`. To stop at that snapshot, add `--to before`. To reuse tree inventories and road levels, put their caches in `data/raw/botany` and `data/raw/rondas/mtm`. Missing records are fetched into the build directory. Downloads elsewhere than `data/raw` are named with `--set work=FOLDER`.
 
 The core covers the original municipal plan, building corrections, street geometry, the Rondas, tours, and woods. The metropolitan extensions, transport, roof survey, and finishing passes below still need their own data and review. Keep the staged city separate from the published metropolitan map.
 

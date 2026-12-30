@@ -1,5 +1,6 @@
 # How Rome is made, in order: uv run --project tools python tools/rebuild.py roma
-# Run it from a clean branch: the steps write into cities/roma/. About an hour on four cores.
+# Run it from a clean branch: the steps write into cities/roma/ (with --build NEW_DIRECTORY, into a copy there).
+# About an hour on four cores. `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
 
 [vars]
 work = "data/raw/roma"                  # downloads, and what is built on the way
@@ -17,6 +18,7 @@ run = """
 python tools/fetch/fetch_overture.py {work}/ov {box}
 python tools/fetch/fetch_overture.py {work}/ovw {far} segment infrastructure
 """
+outputs = ["{work}/ov/segment.json", "{work}/ov/building.json", "{work}/ovw/segment.json"]
 
 [[step]]
 name = "downloads"
@@ -26,6 +28,7 @@ curl -fsSL -o {work}/gtfs.zip https://romamobilita.it/wp-content/uploads/shared/
 curl -fsSL -o {work}/ov/special.json 'https://geoportale.comune.roma.it/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=DIPPU:CartaPerLaQualita_Edifici_Edilizia_Speciale&outputFormat=application/json&srsName=EPSG:4326'
 python tools/fetch/fetch_relief.py {work}/relief.npz 13 {hills}
 """
+outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/relief.npz"]
 
 [[step]]
 name = "survey"
@@ -37,6 +40,7 @@ run = """
 python cities/roma/tools/survey.py {work}/DBT_Lazio_RM374 {work}/ov {work}/relief.npz {work}/b
 cp {work}/b/river.json cities/roma/river.json
 """
+outputs = ["{work}/b/plan.json", "{work}/b/heights.npz", "{work}/b/survey.pkl", "cities/roma/river.json"]
 
 [[step]]
 name = "cut"
@@ -48,13 +52,16 @@ python cities/roma/tools/town.py picture {work}/DBT_Lazio_RM374 {work}/b
 mkdir -p {work}/nocity
 python tools/world/cut_city.py {work}/ov {work}/nocity {work}/b/plan.json {work}/b/cut
 """
+outputs = ["{work}/b/cut", "{work}/b/ortho.webp"]
 
 [[step]]
 name = "squares"
 about = "builds every square, four at a time"
 run = """
-sh cities/roma/tools/squares.sh {work}/b
+rm -rf '{work}/b/sq'
+bash tools/world/build_all.sh python {work}/b {work}/b/sq {work}/b/survey.pkl
 python tools/world/audit.py {work}/b/sq --fix
+python tools/checks/check_tiles.py {work}/b/sq {work}/b/plan.json
 """
 
 [[step]]
@@ -67,7 +74,9 @@ python cities/roma/tools/decks.py {work}/DBT_Lazio_RM374 {work}/ov {work}/b {wor
 # off with the squares and pictures of the last build; the rest of the folder is written anew or kept
 find cities/roma/public/world -maxdepth 1 -type f \\( -name '[-0-9]*_*.json' -o -name 'far-*.json' -o -name 'ortho*.webp' -o -name 'map-*.webp' -o -name 'paper*.webp' \\) -delete
 cp {work}/world/* cities/roma/public/world/
+python tools/checks/check_tiles.py cities/roma/public/world cities/roma/public/world/city.json
 """
+outputs = ["cities/roma/public/world/city.json", "cities/roma/public/world/heights.json"]
 
 [[step]]
 name = "lists"

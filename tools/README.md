@@ -5,8 +5,9 @@ Scripts that turn open data into a city, make its models, pictures and sounds, a
 ## Rebuilding a city
 
     uv run --project tools python tools/rebuild.py roma
+    uv run --project tools python tools/rebuild.py barcelona --build NEW_DIRECTORY
 
-For Rome, `cities/roma/rebuild.toml` lists the steps in order and says what you have to fetch by hand. A run keeps a log of each step and goes on where the last one stopped; `rebuild.py --help` says how to run a part again. It writes into the city, so do it on a branch. Barcelona has a build graph of its own that writes into a new folder: see [its README](../cities/barcelona/README.md).
+`cities/<city>/rebuild.toml` lists the steps, what each needs, and what you have to fetch first. The runner looks for those files before it begins (`--check` does only that), checks what each step left, keeps a log of each and goes on where the last run stopped. `rebuild.py --help` says how to run a part again. Rome is written into the city, so do it on a branch, or give `--build`. Barcelona is only built in a new folder: see [its README](../cities/barcelona/README.md).
 
 ## Where things are
 

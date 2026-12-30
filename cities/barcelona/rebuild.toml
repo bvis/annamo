@@ -1,0 +1,206 @@
+# How the core of Barcelona is made: uv run --project tools python tools/rebuild.py barcelona --build NEW_DIRECTORY
+# The published map had more passes after these, so this builds in a new folder and leaves the city as it is.
+apart = true
+
+[vars]
+work = "data/raw"                       # what was downloaded; nothing is written into it
+
+[env]
+CITY = "barcelona"
+PYTHONHASHSEED = "0"
+
+# `after` names the steps a step needs (else the one before it), `needs` the files that must be fetched first,
+# `outputs` what a step has to leave behind. What is built on the way goes to build/ in the new folder.
+
+[[step]]
+name = "plan"
+about = "what lies between the Rondas"
+after = []
+needs = ["{work}/bcn/segment.json", "{work}/bcn/division_area.json"]
+run = """
+mkdir -p build
+python tools/world/plan_city.py {work}/bcn/segment.json {work}/bcn/division_area.json build/plan.json
+"""
+outputs = ["build/plan.json"]
+
+[[step]]
+name = "cut"
+about = "the data of each square"
+needs = ["{work}/city", "{work}/bcn/building.json", "{work}/bcn/building_part.json", "{work}/bcn/infrastructure.json", "{work}/bcn/land_use.json", "{work}/bcn/water.json"]
+run = "python tools/world/cut_city.py {work}/bcn {work}/city build/plan.json build/cut"
+outputs = ["build/cut"]
+
+[[step]]
+name = "heights"
+about = "the ground, from the city's 1:1000 map"
+after = ["plan"]
+needs = ["{work}/mtm", "{work}/relief.npz"]
+run = """
+python tools/checks/check_sheets.py build/plan.json {work}/mtm
+python tools/world/heights.py {work}/mtm {work}/relief.npz build/plan.json build/heights.npz
+"""
+outputs = ["build/heights.npz"]
+
+[[step]]
+name = "squares"
+about = "builds every square, four at a time"
+after = ["cut", "heights"]
+run = """
+bash tools/world/build_all.sh python build squares {work}/mtm
+python tools/checks/check_tiles.py squares build/plan.json
+"""
+
+[[step]]
+name = "trim"
+about = "off with what lies past the city line"
+run = """
+python tools/world/trim.py squares build/plan.json {work}/bcn/division_area.json {work}/bcn/land_use.json trimmed
+python tools/checks/check_tiles.py trimmed trimmed/plan.json
+"""
+outputs = ["trimmed/plan.json"]
+
+[[step]]
+name = "audit"
+about = "nothing in a lane, on a crossing or inside a house"
+run = """
+python tools/world/audit.py trimmed --fix
+python tools/checks/check_tiles.py trimmed trimmed/plan.json
+"""
+
+[[step]]
+name = "map"
+about = "the whole from the squares"
+needs = ["{work}/ortho.webp", "{work}/ortho.webp.json", "{work}/relief.npz"]
+run = """
+python tools/world/build_far.py trimmed/plan.json build/heights.npz {work}/relief.npz {work}/ortho.webp trimmed public/world
+python tools/checks/check_tiles.py public/world public/world/city.json
+"""
+outputs = ["public/world/city.json", "public/world/heights.json"]
+
+[[step]]
+name = "floors"
+about = "reviewed Catastro corrections"
+run = "python cities/barcelona/tools/restore_floors.py"
+
+[[step]]
+name = "facades"
+about = "house fronts seen from afar"
+after = ["map"]
+run = "python tools/world/facades.py trimmed public/world/facades.json"
+outputs = ["public/world/facades.json"]
+
+[[step]]
+name = "port"
+about = "the port"
+after = ["map"]
+run = "python cities/barcelona/tools/port.py {work}/bcn"
+outputs = ["public/world/port.json"]
+
+[[step]]
+name = "tours"
+about = "guided tours"
+after = ["map"]
+needs = ["{work}/Barcelona.osm.pbf"]
+run = "python tools/world/build_tours.py {work}/Barcelona.osm.pbf"
+outputs = ["public/world/tours.json"]
+
+[[step]]
+name = "forest"
+about = "the woods"
+after = ["map"]
+needs = ["{work}/bcn/land.json"]
+run = "python tools/world/forest.py {work}/bcn"
+outputs = ["public/world/forest.json"]
+
+[[step]]
+name = "lights"
+about = "light spilling across squares"
+after = ["floors"]
+run = "python tools/passes/build_lamps.py"
+outputs = ["public/world/lights.json"]
+
+[[step]]
+name = "trees"
+about = "the trees of the city's inventory"
+after = ["floors"]
+# botany/ in the downloads saves asking for the inventories again
+run = """
+mkdir -p botany
+[ ! -d {work}/botany ] || cp -r {work}/botany/. botany/
+python tools/world/build_botany.py botany
+"""
+outputs = ["public/world/botany.json"]
+
+[[step]]
+name = "industry"
+about = "industrial land"
+after = ["port"]
+run = "python tools/world/industry.py {work}/bcn"
+outputs = ["public/world/industry.json"]
+
+[[step]]
+name = "gaps"
+about = "buildings the city's map lacks"
+after = ["lights", "trees"]
+needs = ["{work}/Barcelona.osm.pbf", "{work}/footprints/*.csv.gz"]
+run = "python tools/passes/fill_gaps.py {work}/Barcelona.osm.pbf {work}/footprints/*.csv.gz"
+
+[[step]]
+name = "ground"
+about = "each separate building on its own ground"
+run = "python tools/passes/restand.py"
+
+[[step]]
+name = "places"
+about = "names and kinds of public buildings"
+needs = ["{work}/Barcelona.osm.pbf"]
+run = "python tools/world/build_places.py {work}/Barcelona.osm.pbf"
+outputs = ["public/world/places.json"]
+
+[[step]]
+name = "uses"
+about = "what each building is for, and how old"
+after = ["places", "facades"]
+needs = ["{work}/catastro.parquet", "{work}/cert*.json", "{work}/eq-*.json", "{work}/Barcelona.osm.pbf"]
+run = "python tools/world/build_uses.py {work}/Barcelona.osm.pbf {work}/catastro.parquet {work}/cert*.json {work}/eq-*.json"
+outputs = ["public/world/ages.json", "public/world/uses.json"]
+
+[[step]]
+name = "structures"
+about = "doubtful little blocks go, open roofs become canopies"
+after = ["uses", "industry"]
+needs = ["{work}/bcn/building.json"]
+run = "python tools/passes/small_structures.py {work}/bcn/building.json --write"
+
+[[step]]
+name = "before"
+about = "the last pass before the Rondas, and a snapshot of it"
+run = """
+python tools/passes/restand.py
+python tools/checks/check_tiles.py public/world public/world/city.json --before
+rm -rf .rondas/before
+mkdir -p .rondas/mtm
+cp -r public/world .rondas/before
+ln -sf {work}/Barcelona.osm.pbf .rondas/Barcelona.osm.pbf
+[ ! -d {work}/rondas/mtm ] || cp -r {work}/rondas/mtm/. .rondas/mtm/
+"""
+
+[[step]]
+name = "rondas"
+about = "the ring roads"
+needs = ["{work}/Barcelona.osm.pbf"]
+run = """
+RONDAS_WORK=.rondas bash tools/world/rondas/build.sh
+python tools/checks/check_tiles.py public/world public/world/city.json
+"""
+outputs = [".rondas/after/heights.json"]
+
+[[step]]
+name = "core"
+about = "the lights once more, over all of it"
+after = ["rondas", "tours", "forest"]
+run = """
+python tools/passes/build_lamps.py
+python tools/checks/check_tiles.py public/world public/world/city.json
+"""
+outputs = ["public/world/lights.json"]
