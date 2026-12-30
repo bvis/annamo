@@ -1,4 +1,5 @@
 import { canvas, hash } from '../shared/util.js';
+import { spent } from '../shared/spent.js';
 import { tex } from './textures.js';
 import { GRIT, WORDS } from '#city/facts';
 /* Dirt, decay and rubbish. How worn a place is, from 0 to 1, comes from the city's
@@ -55,7 +56,7 @@ export function wallSheet() {
     for (let i = 0; i < 4; i++) g.fillRect(x + 8, y + 90 + i * 9, (w - 16) * (.5 + .5 * hash(k, n, i + 9)), 3);
     g.restore();
   }
-  sheet = tex(c, { rep: false }); return sheet;
+  sheet = spent(tex(c, { rep: false })); return sheet;
 }
 
 /** For the house fronts. Needs h2, n2, fW, vP, vN, vL, vV and fM; the unit's grit is in vColor.a.

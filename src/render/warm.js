@@ -22,6 +22,20 @@ export function texturesOf(root) {
   return all;
 }
 let stage = null;
+/** Something for such a shape to be drawn by. All share it. */
+const DOT = new THREE.BufferAttribute(new Float32Array(3), 3);
+/** A shape that carries nothing but the places and colors of `o`, so that they go up with it. three.js would free them only
+    for a mesh it has drawn itself, and the street's own may go without ever having been in view; then they would stay on the
+    card for good. So the shape goes when the mesh does, and takes them along. */
+function instances(o) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', DOT);
+  g.setAttribute('places', o.instanceMatrix);
+  if (o.instanceColor) g.setAttribute('colors', o.instanceColor);
+  const done = () => { o.removeEventListener('dispose', done); g.dispose(); };
+  o.addEventListener('dispose', done);
+  return g;
+}
 function draw(renderer, meshes) {
   if (!stage) {
     const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -29,19 +43,14 @@ function draw(renderer, meshes) {
     stage.scene.matrixAutoUpdate = false;
   }
   const { plain, target, scene, cam } = stage;
-  for (const o of meshes) {
-    let p;
-    if (o.isInstancedMesh) {
-      // The same attributes, so what goes up here is what the street will use.
-      p = new THREE.InstancedMesh(o.geometry, plain, 0);
-      p.instanceMatrix = o.instanceMatrix; p.instanceColor = o.instanceColor; p.count = Math.min(1,o.count);
-      /* three.js frees these two only for a mesh it has drawn itself, and the street's own may go without ever having been
-         in view: letting go of it lets go of the stand-in too, or they stay on the card for good. */
-      const stand = p, done = () => { o.removeEventListener('dispose', done); stand.dispose(); };
-      o.addEventListener('dispose', done);
-    } else p = new THREE.Mesh(o.geometry, plain);
+  const stand = geometry => {
+    const p = new THREE.Mesh(geometry, plain);
     p.frustumCulled = false; p.matrixAutoUpdate = false; p.matrix.makeScale(0,0,0);
     scene.add(p);
+  };
+  for (const o of meshes) {
+    stand(o.geometry); // the same attributes, so what goes up here is what the street will use
+    if (o.isInstancedMesh) stand(instances(o));
   }
   const before = renderer.getRenderTarget();
   renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(before);
@@ -71,8 +80,8 @@ export function unmade(root) {
 export function* warm(renderer, root, sent, shaders) {
   for (const t of texturesOf(root)) if (!sent.has(t)) {
     sent.add(t);
+    const { width: w = 1, height: h = 1 } = t.image; // before it goes up: the page's copy may be let go then
     renderer.initTexture(t);
-    const { width: w = 1, height: h = 1 } = t.image;
     if (w*h > 2e5) yield 1;
   }
   if(renderer.isWebGPURenderer){
