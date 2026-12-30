@@ -8,7 +8,7 @@ run again; last of all, after tools/passes/street_posts.py and tools/passes/play
           The format is that of tools/passes/signs.py
   fount   fountains of the map with none within 9 m of them in the square, each at the nearest free spot up to 5 m away. Taps, those indoors and
           those for customers are left out"""
-from repo import ROOT
+from repo import ROOT,world
 from tiles import poly
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
@@ -17,7 +17,7 @@ from shapely import STRtree
 from shapely.geometry import LineString,Point,Polygon
 HERE=os.path.dirname(os.path.abspath(__file__)); import frame as G
 assert G.CITY!='barcelona','tools/passes/signs.py knows where the signs of Barcelona really stand'
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'cities',G.CITY,'public','world','')
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),'')
 read=lambda n:json.load(open(os.path.join(WORK,n+'.json')))['rows']; tags=lambda r:dict(r.get('source_tags') or [])
 FACE={n:i for i,(n,*_) in enumerate(json.load(open(HERE+'/signs/faces.json')))}; RULE={'stop':FACE['stop'],'give_way':FACE['yield']}
 FILES={f:json.load(open(f)) for f in sorted(glob.glob(WORLD+'[-0-9]*_*.json'))}; W={k:t for d in FILES.values() for k,t in d.items()}; stat=C.Counter()

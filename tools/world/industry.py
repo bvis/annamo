@@ -1,6 +1,7 @@
 """Where houses are factories and warehouses, for src/buildings/factories.js and src/buildings/far.js: from Overture's industrial land and buildings.
-usage: python tools/world/industry.py overture_dir          writes public/world/industry.json
-overture_dir holds land_use.json and building.json of tools/fetch/fetch_overture.py. Run cities/barcelona/tools/port.py first: its tanks are read.
+usage: python tools/world/industry.py overture_dir          writes industry.json among the city's squares
+overture_dir holds land_use.json and building.json of tools/fetch/fetch_overture.py. Where a city has a port.json (Barcelona: run cities/barcelona/tools/port.py
+first), its tanks are read.
 
 A cell of 8 m is industrial if it lies on land mapped as industrial (or works) and no house of another use stands there, or if a house
 mapped as industrial or as a warehouse stands there. The game takes a house as a factory if the cell under its middle is one, so the
@@ -11,9 +12,10 @@ import sys, os, json, base64
 import numpy as np
 from PIL import Image, ImageDraw
 import shapely
+from repo import world
 import frame as G
 
-SRC = sys.argv[1]; OUT = 'public/world/industry.json'
+SRC = sys.argv[1]; OUT = os.path.join(world(), 'industry.json')
 CELL, PX, TILE = 8, 2, G.TILE; N = TILE // CELL; K = CELL // PX
 rows = lambda n: json.load(open(f'{SRC}/{n}.json'))['rows']
 def polygons(r):
@@ -22,7 +24,7 @@ def polygons(r):
     for p in ps:
         yield [G.many(a[:, 0], a[:, 1]) for a in (np.asarray(q, float) for q in p)]
 
-city = json.load(open('public/world/city.json')); x0, z0, x1, z1 = city['rect']
+city = json.load(open(os.path.join(world(), 'city.json'))); x0, z0, x1, z1 = city['rect']
 i0, j0 = x0 // TILE, z0 // TILE; W, H = -(-x1 // TILE) - i0, -(-z1 // TILE) - j0
 origin = np.array([i0 * TILE, j0 * TILE]); size = (W * TILE // PX, H * TILE // PX)
 img = Image.new('L', size, 0); draw = ImageDraw.Draw(img)
@@ -56,7 +58,8 @@ for j in range(H):
         c = mid[j * N:(j + 1) * N, i * N:(i + 1) * N].ravel()
         if c.any(): tiles[f'{i + i0}_{j + j0}'] = base64.b64encode(np.packbits(c, bitorder='little').tobytes()).decode()
 tanks = {}
-for x, z, r, _ in json.load(open('public/world/port.json'))['tanks']:
+port = os.path.join(world(), 'port.json')
+for x, z, r, _ in json.load(open(port))['tanks'] if os.path.exists(port) else []:
     for i in range(int((x - r) // TILE), int((x + r) // TILE) + 1):
         for j in range(int((z - r) // TILE), int((z + r) // TILE) + 1):
             tanks.setdefault(f'{i}_{j}', []).extend([round(x - i * TILE, 1), round(z - j * TILE, 1), r])

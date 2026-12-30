@@ -84,6 +84,7 @@ about = "shops, public buildings, tours, sampietrini and trees"
 run = """
 python cities/roma/tools/town.py lists {work}/ov {work}/b cities/roma/public/world
 python cities/roma/tools/dress.py {work}/ov
+python tools/passes/build_lamps.py
 """
 
 [[step]]
@@ -94,6 +95,20 @@ python tools/passes/street_posts.py {work}/ov --write
 python tools/passes/playgrounds.py {work}/ov --write
 python tools/passes/mapped_signs.py {work}/ov --write
 """
+
+[[step]]
+name = "land"
+about = "woods and industrial land, as in every city"
+run = """
+python tools/world/forest.py {work}/ov
+python tools/world/industry.py {work}/ov
+"""
+outputs = ["cities/roma/public/world/forest.json", "cities/roma/public/world/industry.json"]
+
+[[step]]
+name = "stops"
+about = "a shelter or only a post at each bus stop, as in every city"
+run = "python tools/passes/bus_stops.py {work}/ov/infrastructure.json --write"
 
 [[step]]
 name = "transit"

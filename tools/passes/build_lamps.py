@@ -2,8 +2,9 @@
 import json
 from pathlib import Path
 from collections import defaultdict
+from repo import world
 
-root=Path('public/world')
+root=Path(world())
 borders=defaultdict(list)
 for path in sorted(p for p in root.glob('*_*.json') if p.stem.replace('-','').replace('_','').isdigit()):
     if path.name.startswith('far'): continue
