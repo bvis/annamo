@@ -44,6 +44,7 @@ import { museum, santaMaria, station, vila } from './drawings/badalonaTown.js';
 import { temple15 } from './drawings/temple15.js';
 import { TAKEN, takes } from './drawings/placedPlan.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
+import { MARKETS } from './drawings/markets/index.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
 const hall = (o, name, style, opt) => ({ whole: true, build: w => ironHall(w, o, name, style, opt) });
 export const SPARE = new Set([3730455, 4004004]); // Sant Antoni has a drawing of its own in santantoni.js
@@ -51,6 +52,7 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 /** Breakwaters by their numbers on the map, which calls them houses of one floor. */
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
+  ...MARKETS,
   // Houses whose place a finished shape takes, see drawings/placed.js
   ...Object.fromEntries(Object.entries(TAKEN).map(([b, ring]) => [b, { takes: takes(ring), build() {} }])),
   ...Object.fromEntries(REEFS.map(b => [b, { takes: u => u.h < 5, build: rocks }])),
