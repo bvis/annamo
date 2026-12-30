@@ -80,8 +80,8 @@ export function unmade(root) {
 export function* warm(renderer, root, sent, shaders) {
   for (const t of texturesOf(root)) if (!sent.has(t)) {
     sent.add(t);
+    const { width: w = 1, height: h = 1 } = t.image; // before it goes up: the page's copy may be let go then
     renderer.initTexture(t);
-    const { width: w = 1, height: h = 1 } = t.image;
     if (w*h > 2e5) yield 1;
   }
   if(renderer.isWebGPURenderer){

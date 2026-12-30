@@ -1,6 +1,7 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
 import { THREE, canvas, hash, SPARE, IMG } from '../shared/util.js';
+import { spent } from '../shared/spent.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, WINDOWS } from '#city/scenery';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
@@ -107,5 +108,5 @@ export function facadeSheets() {
   });
   const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const R = n => Array.from({ length: n }, () => new THREE.Vector4()), rec = R(n), dep = new Float32Array(n); tiles.forEach((t, k) => { if (t.deep) { const [x, y, w, h, d] = t.deep; rec[k].set(x / 100, 1 - (y + h) / 100, (x + w) / 100, 1 - y / 100); dep[k] = d; } });
-  return { col: mk(col, true), mat: mk(mat), rec, dep, n };
+  return { col: spent(mk(col, true)), mat: spent(mk(mat)), rec, dep, n };
 }

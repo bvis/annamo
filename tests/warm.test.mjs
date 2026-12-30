@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { brings, brought, rehearse, texturesOf, unmade, warm, weight } from '../src/render/warm.js';
+import { PHONE, spent } from '../src/shared/spent.js';
 
 const texture = (n=600) => { const t=new THREE.DataTexture(new Uint8Array(n*n*4),n,n); return t; };
 function card() {
@@ -69,4 +70,15 @@ test('Letting go of an instanced mesh lets go of what sent its places and colors
   many.dispose();
   assert.deepEqual(gone,[many.instanceMatrix,many.instanceColor]);
   assert.equal(kept.length,0);
+});
+
+test('A picture the game made is let go once it is on the card, on a phone only',()=>{
+  const kept=spent(new THREE.DataTexture(new Uint8Array(4),1,1));
+  assert.equal(kept.onUpdate,null);
+  PHONE.spare=true;
+  const made=spent(new THREE.Texture({width:1024,height:512})), bytes=spent(new THREE.DataArrayTexture(new Uint8Array(32),2,2,2));
+  PHONE.spare=false;
+  made.onUpdate(); bytes.onUpdate();
+  assert.deepEqual([made.image.width,made.image.height],[1,1]);
+  assert.deepEqual([bytes.image.data,bytes.image.depth],[null,2]);
 });
