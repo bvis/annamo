@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {driveScooterWeighted,driveWeighted,kick,bounce,upset} from '../src/player/handling.js';
+import {driveScooter,driveWheels,kick,bounce,upset} from '../src/player/handling.js';
 import {switchTravel} from '../src/player/travel.js';
 
 function player(id){
@@ -10,8 +10,8 @@ function player(id){
 }
 const run=(seconds,step)=>{ for(let i=0;i<Math.round(seconds*100);i++) step(); };
 const ride=(me,{go=0,brake=0,turn=0,boost=false,skid=false}={})=>me.travel==='scooter'
-  ? driveScooterWeighted(me,.01,{go,brake,turn,boost,skid})
-  : driveWeighted(me,.01,go,brake,turn,boost,{skid});
+  ? driveScooter(me,.01,{go,brake,turn,boost,skid})
+  : driveWheels(me,.01,go,brake,turn,boost,{skid});
 
 test('each gets to speed, stops, and turns the way it is steered',()=>{
   for(const [id,top,boost] of [['bike',12.5,true],['scooter',12.5,false],['car',120/3.6,false]]){
@@ -29,7 +29,7 @@ test('each gets to speed, stops, and turns the way it is steered',()=>{
   }
 });
 
-test('the car pulls away more gently than before and a two-wheeler leans before it turns',()=>{
+test('the car pulls away without leaping and a two-wheeler leans before it turns',()=>{
   const car=player('car'); let t=0;
   while(car.v<100/3.6 && t<30){ ride(car,{go:1}); t+=.01; }
   assert.ok(t>7 && t<14,`0-100 in ${t.toFixed(1)} s`);

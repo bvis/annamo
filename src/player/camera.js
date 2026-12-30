@@ -13,8 +13,8 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const over = { a: new THREE.Vector3(), b: new THREE.Vector3(), to: null, path: null };
   let roll = 0, trail = null, surge = 0, last = 0;
-  const trailing = () => !!me.modern && ['bike', 'scooter', 'car'].includes(me.travel);
-  /** With the new handling the view from behind swings after the vehicle, and drops back as it pulls away. */
+  const trailing = () => ['bike', 'scooter', 'car'].includes(me.travel);
+  /** On wheels the view from behind swings after the vehicle, and drops back as it pulls away. */
   function chase(dt) {
     if (!trailing()) { trail = null; surge = 0; return; }
     const speed = Math.abs(me.v), off = trail === null ? 0 : wrap(me.yaw - trail);
@@ -53,7 +53,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
     const foot = me.travel === 'foot' || me.travel === 'glider', car = me.travel === 'car';
     const bob = foot ? Math.sin(me.stride * 4 * Math.PI) * Math.min(.038, Math.abs(me.v) * .012) : 0;
     const slope = (car ? me.carGrade?.pitch : null) ?? me.tilt ?? 0;
-    const pitch = (me.travel === 'bike' ? -.27 : -.12) + slope * .8 + (car || me.modern ? (me.dive ?? 0) * .6 : 0) - look.y;
+    const pitch = (me.travel === 'bike' ? -.27 : -.12) + slope * .8 + (car || me.travel === 'bike' ? (me.dive ?? 0) * .6 : 0) - look.y;
     eyes(e, l, yaw, foot ? 0 : -.28, me.y + (foot ? 1.64 : 1.57) + bob, pitch);
   }
   function outside(m, e, l, yaw) {

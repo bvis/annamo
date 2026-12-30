@@ -1,11 +1,27 @@
-/* The new handling of the bicycle, scooter and car: the same forgiving grip, with weight. Keys ease in, the pedals
-   bite progressively, a bicycle or scooter leans first and turns with its lean, a car's body rolls and pitches on
-   springs, tires let go and come back gradually, and a hard hit leaves a wobble. The classic handling is in travel.js. */
+/* How the bicycle, scooter and car drive: forgiving grip, with weight. Keys ease in, the pedals bite progressively,
+   a bicycle or scooter leans first and turns with its lean, a car's body rolls and pitches on springs, tires let go
+   and come back gradually, and a hard hit leaves a wobble. Feet are in travel.js. */
 import { clamp, lerp } from '../shared/numbers.js';
-import { brakeOrHold, carGearRpm, travel } from './travel.js';
+import { carGearRpm, travel } from './travel.js';
 
 const G = 9.81;
 const towards = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-dt * rate));
+
+/** Brakes down to a stop, stands for `hold` seconds, and only then rolls backwards, at `most` m/s. Below `slow` it counts as standing. */
+function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
+  if (me.v > slow) {
+    if (brake) me.v = Math.max(0, me.v - force * brake * dt);
+    me.hold = hold;
+  } else if (!brake) {
+    if (me.v === 0) me.hold = 0;
+  } else if (me.v >= -.05 && me.hold > 0) {
+    me.v = 0;
+    me.hold = Math.max(0, me.hold - dt);
+  } else {
+    me.hold = 0;
+    me.v = Math.max(-most, me.v - back * brake * dt);
+  }
+}
 
 /** A damped spring: `me[key]` swings to `goal`, a little past it. */
 function spring(me, key, goal, k, c, dt) {
@@ -125,14 +141,14 @@ function car(me, dt, go, brake, turn, boost, { skid, wet, up }) {
   me.gear = carGearRpm(me.v).gear;
 }
 
-/** As `drive` of travel.js, for the bicycle and the car. */
-export function driveWeighted(me, dt, go, brake, turn, boost, { skid = false, wet = 0, up = false } = {}) {
+/** One step of the bicycle or the car. `skid` is the handbrake, `up` a raised pavement that drags. */
+export function driveWheels(me, dt, go, brake, turn, boost, { skid = false, wet = 0, up = false } = {}) {
   if (me.travel === 'car') car(me, dt, go, brake, turn, boost, { skid, wet: clamp(wet), up });
   else bicycle(me, dt, go, brake, turn, boost, clamp(wet));
 }
 
-/** As `driveScooter` of travel.js, with its stunts. */
-export function driveScooterWeighted(me, dt, input, env = {}) {
+/** One step of the scooter, with its stunts: wheelie, stoppie, no hands, spin in the air. */
+export function driveScooter(me, dt, input, env = {}) {
   const { go = 0, brake = 0, turn = 0, boost = false, skid = false, wheel = false, hands = false } = input;
   const air = !!env.air, up = !!env.up, wet = clamp(env.wet ?? 0);
   const v = Math.abs(me.v), before = me.v, envGrip = 1 - .22 * wet;

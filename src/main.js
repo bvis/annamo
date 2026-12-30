@@ -148,7 +148,6 @@ async function boot(saved = {}) {
   const world = { scene, renderer, solid, metro, camera: cam }, tiles = new Tiles(world, city.tiles, hi);
   const ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
   const me = startAt(saved.me, tiles);
-  me.modern = (Q.get('handling') ?? store.get('handling', 'classic')) === 'new'; // the new handling, not yet the usual one
   const radius=hi?330:200;
   const release=aerial($('#atlas canvas'),tiles,me.x,me.z,radius,TILE);
   await step(.05,'Gathering stone, bark and asphalt');
@@ -268,7 +267,7 @@ async function boot(saved = {}) {
   };
   /** Where the rider is to be found again: not up in the air. */
   const standing = () => drone.home ?? (flight.elevated ? flight.exit : me);
-  const settings = wireSettings({ $, me, opt, store, native, post, sound, radio, weather, resize: viewSize.later, ride() {
+  const settings = wireSettings({ $, opt, store, native, post, sound, radio, weather, resize: viewSize.later, ride() {
     const { x, z, yaw, gy } = standing();
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
