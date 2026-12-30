@@ -16,7 +16,7 @@ const classic = (c, n) => ({
       : [3.4, { balcony: i % 3 === 2 ? 'run' : 'one', w: 1.15, shutter: c.shutter, hood: c.hood && i % 2 === 1, top: c.mid }]),
 });
 /** Offices in bands of glass. */
-const modern = (c, n) => ({ bay: c.bay ?? 3, wall: c.wall, trim: c.trim, base: c.base, frame: c.frame, floors: Array.from({ length: n }, () => [3.3, { w: (c.bay ?? 3) - .18, h: c.h ?? 1.9, cols: 3, rows: 1, edge: c.trim, rim: .06 }]), parapet: 1 });
+const modern = (c, n) => ({ offices: true, bay: c.bay ?? 3, wall: c.wall, trim: c.trim, base: c.base, frame: c.frame, floors: Array.from({ length: n }, () => [3.3, { w: (c.bay ?? 3) - .18, h: c.h ?? 1.9, cols: 3, rows: 1, edge: c.trim, rim: .06 }]), parapet: 1 });
 
 const P = {
   cream: { wall: '#d8cbab', trim: '#ebe2ca', base: '#c2b393' }, ivory: { wall: '#e0d8c4', trim: '#f0ebdc', base: '#c9c0aa' },
@@ -102,13 +102,13 @@ function tower(centre, sheet, roof, extra) {
   };
 }
 // Torre Urquinaona, 1970: brown granite, windows in narrow upright slots
-const granite = storey(s => s.stone('#7d5c52', .6, .55, 'rgba(30,15,10,.35)', 0, 0, 3, 3.3, .1).r(.25, .35, .85, 2.6, '#2c2a2c').r(.3, .4, .75, 2.5, GLASS).r(1.9, .35, .85, 2.6, '#2c2a2c').r(1.95, .4, .75, 2.5, GLASS).r(0, 0, 3, .16, '#5f443d'));
+const granite = storey(s => s.stone('#7d5c52', .6, .55, 'rgba(30,15,10,.35)', 0, 0, 3, 3.3, .1).r(.25, .35, .85, 2.6, '#2c2a2c').r(.3, .4, .75, 2.5, GLASS).r(1.9, .35, .85, 2.6, '#2c2a2c').r(1.95, .4, .75, 2.5, GLASS).home(.3, .4, .75, 2.5).home(1.95, .4, .75, 2.5).r(0, 0, 3, .16, '#5f443d'));
 // Edifici Fàbregas, 1944: orange brick over pale bands
-const fabrega = storey(s => s.stone('#b86c49', .26, .09, 'rgba(240,220,200,.3)', 0, 0, 3, 3.3, .1).win(.8, .9, 1.4, 1.7, { edge: '#e6dac6', cols: 2, rows: 2, bar: '#5a4638' }).r(0, 0, 3, .22, '#e6dac6'));
+const fabrega = storey(s => { s.lived = 'home'; s.stone('#b86c49', .26, .09, 'rgba(240,220,200,.3)', 0, 0, 3, 3.3, .1).win(.8, .9, 1.4, 1.7, { edge: '#e6dac6', cols: 2, rows: 2, bar: '#5a4638' }).r(0, 0, 3, .22, '#e6dac6'); });
 // Torre Macià, 1983: copper-colored glass with a green-blue band every few floors
-const copper = storey(s => { s.r(0, 0, 3, 3.3, '#b08a5c'); for (let i = 0; i < 3; i++) s.r(i + .06, .9, .88, 2.34, ['#b98a55', '#c99a62', '#ad8050'][i]).r(i + .06, .1, .88, .72, '#8a6440'); s.r(0, 0, 3, .08, '#d8c7a8'); });
+const copper = storey(s => { s.r(0, 0, 3, 3.3, '#b08a5c'); for (let i = 0; i < 3; i++) s.r(i + .06, .9, .88, 2.34, ['#b98a55', '#c99a62', '#ad8050'][i]).r(i + .06, .1, .88, .72, '#8a6440').home(i + .06, .9, .88, 2.34, 'tinted'); s.r(0, 0, 3, .08, '#d8c7a8'); });
 // Edifici Winterthur: rounded, a white slab and a band of dark glass to each floor
-const rings = storey(s => { s.r(0, 0, 3, 3.3, GLASS); for (let x = 0; x < 3; x += .75) s.r(x, .55, .06, 2.75, '#9aa3aa'); s.r(0, 0, 3, .55, '#e4e2dc').r(0, .55, 3, .1, 'rgba(0,0,0,.35)'); });
+const rings = storey(s => { s.r(0, 0, 3, 3.3, GLASS); for (let x = 0; x < 3; x += .75) s.r(x, .55, .06, 2.75, '#9aa3aa').home(x + .06, .65, .69, 2.65, 'office'); s.r(0, 0, 3, .55, '#e4e2dc').r(0, .55, 3, .1, 'rgba(0,0,0,.35)'); });
 
 export const torreUrquinaona = tower(URQUI, granite, '#5f443d', (w, units) => { const tall = units.reduce((a, u) => u.h > a.h ? u : a), x = tall.x, z = tall.z, y = tall.base - w.base + tall.h; w.put({ x, z, yaw: 0 }, [drum(4, 3.4, 3.5, 0, y, 0, '#7d5c52', 8, .39), drum(3.6, 3.6, .4, 0, y + 3.5, 0, '#5f443d', 8, .39), rod([0, y + 3.8, 0], [0, y + 8, 0], .09, '#3a3a3a', .05, 5)]); });
 export const fabregas = tower(URQUI, fabrega, '#a89a86');
@@ -133,7 +133,7 @@ export const urquiGrey = house(URQUI, P.grey), urquiCream = house(URQUI, { ...P.
 
 // ---- Plaça de Francesc Macià: the long curved houses of the 1940s, with mansards, domes and little temples
 const FERRER = { ...P.ivory, shutter: '#8a8a7c', hood: true, open: false };
-const slate = once(() => { const s = new Sheet(3.2, 3.2, 90); return s.r(0, 0, 3.2, 3.2, '#59606b').r(0, 0, 3.2, .3, '#e8e0cc').fill(.95, .55, 1.3, 2.05, 'round', '#e8e0cc').win(1.15, .65, .9, 1.7, { top: 'round', edge: null, cols: 2, rows: 3, bar: '#e8e0cc' }).r(0, 3.05, 3.2, .15, '#cfc6b0'); });
+const slate = once(() => { const s = new Sheet(3.2, 3.2, 90); s.r(0, 0, 3.2, 3.2, '#59606b').r(0, 0, 3.2, .3, '#e8e0cc').fill(.95, .55, 1.3, 2.05, 'round', '#e8e0cc').win(1.15, .65, .9, 1.7, { top: 'round', edge: null, cols: 2, rows: 3, bar: '#e8e0cc' }).r(0, 3.05, 3.2, .15, '#cfc6b0').home(1.23, .65, .82, 1.6); return s; });
 /** A sloping attic of slate with dormers over every front. */
 function mansard(w, fs, top) { for (const [a, b, c, d] of fs) { const F = front(a, b, c, d), up = H(F.x, F.z) - w.base + top, [nx, nz] = off(F), n = Math.max(1, Math.round(F.w / 3.2)); w.hang(F, slate(), -F.w / 2, F.w / 2, up, up + 3.2, -1, [0, 0, n, 1]); w.put(F, [box(F.w, .25, 2.2, 0, up + 3.25, -2, '#59606b'), ...balusters(-F.w / 2, F.w / 2, up - .1, -.2, '#e8e0cc', 1, .55)]); } }
 const attic = crown => (w, fs, top) => { mansard(w, fs, top); if (!fs.length || !crown) return; const [F, up] = chief(w, fs), [nx, nz] = off(F), x = F.x - nx * 3, z = F.z - nz * 3; if (crown === 'dome') dome(w, x, z, up + top + 1, 3.2, '#4d5460'); else lantern(w, x, z, up + top + 2.4, 1.9, '#e8e0cc'); };

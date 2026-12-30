@@ -17,9 +17,11 @@ export function bay(o) {
     // the ground floor
     const base = o.base ?? o.wall;
     s.stone(base, 1.2, .55, 'rgba(30,20,10,.34)', 0, 0, W, GF, .06);
+    if (o.arches) s.lived = 'shop';
     if (o.arches) { s.fill(W * .1 - .12, .1, W * .8 + .24, GF - .55, 'round', trim); s.win(W * .1, .2, W * .8, GF - .8, { top: 'round', edge: null, cols: 2, rows: 3, bar: o.frame ?? '#3f3128' }); }
-    else s.r(W * .08, .15, W * .84, GF - 1.15, '#241f1b').r(W * .11, .3, W * .78, GF - 1.45, GLASS).r(W * .5 - .04, .3, .08, GF - 1.45, '#3f3a34');
+    else s.r(W * .08, .15, W * .84, GF - 1.15, '#241f1b').r(W * .11, .3, W * .78, GF - 1.45, GLASS).home(W * .11, .3, W * .78, GF - 1.45, 'shop').r(W * .5 - .04, .3, .08, GF - 1.45, '#3f3a34');
     s.band(GF - .25, .34, trim, o.arches ? .5 : 0);
+    s.lived = o.offices ? 'office' : 'home';
     let y = GF;
     o.floors.forEach(([h, w = {}], j) => {
       const ww = w.w ?? W * .46, wh = w.h ?? h * .68, x = (W - ww) / 2, door = w.balcony, sill = y + (door ? .12 : h * .17), tall = door ? wh + h * .12 : wh;
