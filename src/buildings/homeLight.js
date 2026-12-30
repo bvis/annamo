@@ -1,7 +1,7 @@
 import {hoursGLSL} from './business.js';
 export const homeLightGLSL = `
 ${hoursGLSL}
-uniform float uMoment,uBusy;
+uniform float uMoment,uBusy,uHomeActivity;
 uniform sampler2D uPeople;
 // Upright cutouts, rendered from the game's own posed pedestrians.
 // uv is in metres relative to the feet, on a plane inside the room.
@@ -25,7 +25,7 @@ vec3 homeLight(float seed) {
             : h.y<.96 ? vec3(1.,.84,.66) : vec3(.70,.80,1.);
   float evening=smoothstep(16.,21.,uCityHour)*(1.-smoothstep(22.,24.,uCityHour));
   float morning=smoothstep(5.,8.,uCityHour)*(1.-smoothstep(8.,11.,uCityHour));
-  float awake=.09+.59*evening+.32*morning;
+  float awake=uHomeActivity>=0. ? uHomeActivity : .09+.59*evening+.32*morning;
   return h.x<awake ? bulb*(.5+1.35*h.z) : vec3(.014,.019,.031);
 }
 `;

@@ -80,7 +80,7 @@ export function openGround(tile) {
  * Finds deterministic open-plaza spots where pairs stand and chat, anchored near
  * fountains and benches on broad pavement and verified clear of buildings and furniture.
  */
-export function plazaPairs(tile, maxPairs = 6) {
+export function plazaPairs(tile, maxPairs = 6, groups = false) {
   const W = tile.W, things = W?.things ?? {};
   const benches = things.bench ?? [], founts = things.fount ?? [];
   if (!benches.length && !founts.length) return [];
@@ -111,11 +111,18 @@ export function plazaPairs(tile, maxPairs = 6) {
     // Local -Z faces the partner: (-sin(yaw), -cos(yaw)) points toward partner.
     const yaw1 = Math.atan2(-(x2 - x1), -(z2 - z1)) + (seed - .5) * .24;
     const yaw2 = Math.atan2(-(x1 - x2), -(z1 - z2)) - (seed - .5) * .24;
-    out.push({
+    const pair = {
       cx, cz, seed,
       a: { x: x1, z: z1, yaw: yaw1, seed: hash(cx, cz, 61) },
       b: { x: x2, z: z2, yaw: yaw2, seed: hash(cx, cz, 67) },
-    });
+    };
+    const x3 = cx + dz * 1.8, z3 = cz - dx * 1.8;
+    if (groups && seed < .46 && clear(x3, z3)) {
+      pair.a.yaw = Math.atan2(-dx - dz * .6, -dz + dx * .6);
+      pair.b.yaw = Math.atan2(dx - dz * .6, dz + dx * .6);
+      pair.c = { x: x3, z: z3, yaw: Math.atan2(dz, -dx), seed: hash(cx, cz, 73) };
+    }
+    out.push(pair);
   }
   return out;
 }

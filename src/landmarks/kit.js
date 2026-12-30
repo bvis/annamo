@@ -1,4 +1,4 @@
-import {cityHour} from '../buildings/business.js';
+import {cityHour,restDay,homeActivity} from '../buildings/business.js';
 import { shopGLSL } from '../buildings/shopRooms.js';
 import { showRooms, showHomes, hasDisplays, hasHomes } from '../buildings/displays.js';
 import { homeGLSL } from '../buildings/homeRooms.js';
@@ -68,7 +68,7 @@ export function patch(m, painted = true, rooms = null, homes = null, W = 1, H = 
   const was = m.onBeforeCompile;
   m.onBeforeCompile = (q, r) => {
     was?.call(m, q, r);
-    q.uniforms.uCityHour=cityHour; q.uniforms.uNight = night; if (N) { showRooms(q); q.uniforms.uShop = { value: rooms.map(([x, y, w, h, , W, H]) => new THREE.Vector4(x / W, y / H, W / w, H / h)) }; q.uniforms.uShopIs = { value: rooms.map(([, , w, h, tile]) => new THREE.Vector3(w, h, tile)) }; }
+    Object.assign(q.uniforms,{uCityHour:cityHour,uRestDay:restDay,uHomeActivity:homeActivity}); q.uniforms.uNight = night; if (N) { showRooms(q); q.uniforms.uShop = { value: rooms.map(([x, y, w, h, , W, H]) => new THREE.Vector4(x / W, y / H, W / w, H / h)) }; q.uniforms.uShopIs = { value: rooms.map(([, , w, h, tile]) => new THREE.Vector3(w, h, tile)) }; }
     if (lived) {
       showRooms(q); showHomes(q);
       const all = Array.from({ length: WINDOWS }, (_, i) => homes[i] ?? [0, 0, 0, 0, 0]);

@@ -238,3 +238,11 @@ After generating fresh world tiles, run `python cities/barcelona/tools/montalegr
     python tools/passes/bridge_lanes.py < gaps.json
 
 Review the proposed street names before applying with `python tools/passes/bridge_lanes.py --write < gaps.json`. This offline pass only considers gaps of 4–60 metres with six clear samples on both sides within one tile. It checks the approach width, nearby buildings, park polygons, street furniture and other exclusions. Inspect the map diff and rerun the audit and tests after applying. Do not apply a stale gaps file to a different world version.
+
+## Street routines
+
+Pedestrian numbers, terrace activity, and home lights follow the in-game hour.
+The city calendar supplies the day type when a session begins. Sunday and public
+holiday hours close some shops. To preview a routine, use the time slider or
+the `t` URL parameter, and set `day=weekday`, `day=saturday`, or `day=sunday`.
+The benchmark always uses a weekday.

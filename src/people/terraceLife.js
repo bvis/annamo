@@ -12,13 +12,13 @@ export function busy(hour) {
   const h = (hour % 24 + 24) % 24; let i = 1; while (at[i][0] < h) i++; const [a, u] = at[i - 1], [b, v] = at[i]; return u + (v - u) * (h - a) / (b - a || 1);
 }
 /** Everybody at one table: one to three people. Popular places fill up more than others. */
-export function guests([x, , z, yaw, , g = 0], ox, oz, hour, rain = 0) {
-  const k = hash((ox + x) * 10, (oz + z) * 10, 5), fill = Math.min(.97, busy(hour) * (.72 + .5 * hash(g, 3)));
+export function guests([x, , z, yaw, , g = 0], ox, oz, hour, rain = 0, activity = busy(hour)) {
+  const k = hash((ox + x) * 10, (oz + z) * 10, 5), fill = Math.min(.97, activity * (.72 + .5 * hash(g, 3)));
   if (k > fill || rain > .12 + k * .4) return [];
   const r = hash((ox + x) * 10, (oz + z) * 10, 7), n = r < .16 ? 1 : r < .68 ? 2 : 3, first = r * 97 % 3 | 0, out = [];
   for (let i = 0; i < n; i++) {
     const a = (first + i) % 3 * 2.1 - yaw, seed = (r * 13.7 + i * .37 + k) % 1;
-    out.push({ x: ox + x + CHAIR * Math.cos(a), z: oz + z + CHAIR * Math.sin(a), yaw: Math.PI / 2 - a, seed, talks: n > 1 && seed < .72, turn: i / n });
+    out.push({ x: ox + x + CHAIR * Math.cos(a), z: oz + z + CHAIR * Math.sin(a), yaw: Math.PI / 2 - a, seed, talks: n > 1 && seed < .72, turn: i / n, party: n, tableSeed: r });
   }
   return out;
 }

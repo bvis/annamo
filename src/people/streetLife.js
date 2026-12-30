@@ -7,6 +7,7 @@ import {reaches} from '../shared/land.js';
 import {THREE,clamp,hash,box,rod,merge} from '../shared/util.js';
 import {SIT,CYCLE,WAIT,TALK,PHONE,SNAP,CHAT,UMBRELLA,WAIT_UMBRELLA,variants} from './poses.js';
 import {fade} from './company.js';
+import {queue,schoolPair,speaking} from './intentions.js';
 import {grip} from './umbrella.js';
 import {CROWD} from './crowd.js';
 import {guests,serve,waiters,busy} from './terraceLife.js';
@@ -58,17 +59,19 @@ class StreetLife {
   }
   away(x,z){ return Math.hypot(x-this.me.x,z-this.me.z); }
   hour(){ return this.world.hour??17; }
+  free = (x,z) => this.ground.raised(x,z) && !onRails(x,z,1.8) && !this.world.solid.out({x,z},.28);
 
   /** One person, unless too far off or one too many; `extra` ones do not count. Leaves where they stand in M. */
-  person=(x,z,yaw,pose,seed,phase=this.time*.17+seed,y,lean=0,{tone=.89+.22*seed,from=null,extra=false}={})=>{
+  person=(x,z,yaw,pose,seed,phase=this.time*.17+seed,y,lean=0,{tone=.89+.22*seed,from=null,extra=false,size=1}={})=>{
     const d=this.away(x,z);
     if(d>this.reach || !extra && this.count>=this.cap) return false;
     y??=this.ground.height(x,z);
     M.makeRotationY(yaw);
     if(lean) M.multiply(T.makeRotationZ(lean));
+    if(size!==1) M.multiply(T.makeScale(size,size,size));
     M.setPosition(x,y,z);
     this.crowd.put(Math.floor(seed*variants),d,M.elements,phase,tone,pose,from);
-    this.feet.put(x,y,z,yaw,.54,pose===CYCLE?1.86:.82,d);
+    this.feet.put(x,y,z,yaw,.54*size,(pose===CYCLE?1.86:.82)*size,d);
     if(!extra) this.count++;
     return true;
   };
@@ -126,15 +129,23 @@ class StreetLife {
   }
 
   /* ---- waiting ---- */
+  line(x,z,yaw,seed,most=4){
+    const fill=this.activity.footfall, count=1+Math.floor(fill*(most-.2)+seed*.85);
+    for(const p of queue(x,z,yaw,Math.cos(yaw)*1.12,-Math.sin(yaw)*1.12,count,seed*1e6,this.free))
+      this.person(p.x,p.z,p.yaw,idle(p.seed),p.seed);
+  }
   atStops(t){
     const {ox,oz}=t, {bus,flag}=t.W.things;
     for(const [x,z,a,side] of bus){
       const yaw=-a+(side>0?Math.PI:0), seed=hash(x,z);
-      this.person(ox+x+1.35*Math.cos(yaw),oz+z-1.35*Math.sin(yaw),yaw+Math.PI,idle(seed),seed);
+      const X=ox+x+1.35*Math.cos(yaw), Z=oz+z-1.35*Math.sin(yaw);
+      if(this.activity && this.away(X,Z)<this.reach) this.line(X,Z,yaw+Math.PI,seed);
+      else this.person(X,Z,yaw+Math.PI,idle(seed),seed);
     }
     for(const stop of flag){
       const {x,z,yaw}=waiting(stop), seed=hash(x,z);
-      this.person(ox+x,oz+z,yaw,idle(seed),seed);
+      if(this.activity && this.away(ox+x,oz+z)<this.reach) this.line(ox+x,oz+z,yaw,seed,3);
+      else this.person(ox+x,oz+z,yaw,idle(seed),seed);
     }
   }
   /** On the platforms of the trams, looking at the track. */
@@ -144,6 +155,22 @@ class StreetLife {
       for(const k of l>9 ? [-5.1,2.3] : [.9]){
         const X=x+k*Math.cos(yaw)+.45*Math.sin(yaw), Z=z-k*Math.sin(yaw)+.45*Math.cos(yaw), seed=hash(x,k);
         this.person(X,Z,yaw+Math.PI,idle(seed),seed);
+      }
+    }
+  }
+
+  atSchools(t){
+    if(!this.activity?.school) return;
+    for(const front of t.schools??[]){
+      const [x,z]=front;
+      if(this.away(x,z)>this.reach) continue;
+      for(let side=0;side<2;side++){
+        const seed=(hash(x,z,65)*1e6|0)*2+side;
+        if(hash(seed,7)>this.activity.school) continue;
+        for(const p of schoolPair(front,seed,this.time,this.free)){
+          const pose=p.moving?-1:p.size<1?WAIT:TALK;
+          this.person(p.x,p.z,p.yaw,pose,p.seed,p.moving?p.phase:undefined,undefined,0,{size:p.size});
+        }
       }
     }
   }
@@ -181,6 +208,8 @@ class StreetLife {
     t.waiters??=waiters(t.tables,(x,z)=>ground.raised(x+ox,z+oz) && !this.world.solid.out({x:x+ox,z:z+oz},.25));
     for(const w of t.waiters){
       const d=this.away(ox+w.x,oz+w.z);
+      const fill=this.activity?.terraces;
+      if(fill!==undefined && (fill<.12 || w.seed>.3+fill)) continue;
       if(d>this.reach) continue;
       const v=Math.floor(w.seed*variants), stands=serve(w,dt,CROWD.list[v].stride), pose=stands?WAIT_UMBRELLA:UMBRELLA, phase=stands?time*.13+w.seed:w.ph;
       if(w.yaw===null || !this.person(ox+w.x,oz+w.z,w.yaw,pose,w.seed,phase,undefined,0,{from:fade(w,pose,phase,dt),extra:true}) || d>60 || trays.count>=24) continue;
@@ -191,15 +220,26 @@ class StreetLife {
   atKiosks(t){
     for(const k of t.W.things.kiosk??[]){
       if(this.away(t.ox+k[0],t.oz+k[1])>this.reach) continue;
-      for(const p of customers(k)) if(p.role==='seller' || this.rain<.3+p.seed*.4)
+      const crowd=customers(k);
+      if(this.activity){
+        const [seller,first]=crowd, draw=p=>this.person(t.ox+p.x,t.oz+p.z,p.yaw,atCounter(p),p.seed,this.time*.13+p.seed);
+        draw(seller);
+        if(this.rain<.3+first.seed*.4 && first.seed<this.activity.footfall+.18){
+          const x=t.ox+first.x,z=t.oz+first.z;
+          for(const [i,p] of queue(x,z,first.yaw,.94*Math.sin(first.yaw),.94*Math.cos(first.yaw),
+            1+Math.floor(this.activity.footfall*3),first.seed*1e6,this.free).entries()){
+            this.person(p.x,p.z,p.yaw,i?WAIT:atCounter(first),p.seed);
+          }
+        }
+      } else for(const p of crowd) if(p.role==='seller' || this.rain<.3+p.seed*.4)
         this.person(t.ox+p.x,t.oz+p.z,p.yaw,atCounter(p),p.seed,this.time*.13+p.seed);
     }
   }
   /* Those who sit at the tables near by: the nearest first, looked up again only when the rider has moved on or the hour has changed. */
   seated(){
-    const {hour=16.8,changed}=this.world, {me,rain,where,reach}=this, wetter=Math.round(rain*8);
-    if(Math.hypot(me.x-where.x,me.z-where.z)<7 && where.changed===changed && where.hour===hour && where.rain===wetter) return this.sat;
-    this.where={x:me.x,z:me.z,changed,hour,rain:wetter};
+    const {hour=16.8,changed,rhythm}=this.world, {me,rain,where,reach}=this, wetter=Math.round(rain*8);
+    if(Math.hypot(me.x-where.x,me.z-where.z)<7 && where.changed===changed && where.hour===hour && where.rhythm===rhythm && where.rain===wetter) return this.sat;
+    this.where={x:me.x,z:me.z,changed,hour,rhythm,rain:wetter};
     const near=[];
     for(const t of this.tiles.ready){
       const x=me.x-t.ox, z=me.z-t.oz;
@@ -209,12 +249,16 @@ class StreetLife {
     const sat=this.sat=[];
     for(const [,q,t] of near){
       if(sat.length>=this.seats) break;
-      for(const p of guests(q,t.ox,t.oz,hour,rain)) sat.push({...p,y:q[1]});
+      for(const p of guests(q,t.ox,t.oz,hour,rain,rhythm?.at(t.ox+q[0],t.oz+q[2]).terraces)) sat.push({...p,y:q[1]});
     }
     return sat;
   }
   atTables(){
-    for(const p of this.seated()) this.person(p.x,p.z,p.yaw,p.talks?CHAT:SIT,p.seed,p.talks?this.time*.12+p.seed*.2+p.turn:undefined,p.y,0,{extra:true});
+    for(const p of this.seated()){
+      const talks=this.activity ? p.party>1 && speaking(this.time,p.tableSeed,Math.round(p.turn*p.party),p.party) : p.talks;
+      const pose=talks?CHAT:SIT, phase=this.time*.12+p.seed*.2+p.turn;
+      this.person(p.x,p.z,p.yaw,pose,p.seed,phase,p.y,0,{extra:true,from:fade(p,pose,phase,this.dt)});
+    }
   }
 
   /* ---- on the roofs ---- */
@@ -245,12 +289,17 @@ class StreetLife {
   }
   chatting(t){
     const {ox,oz}=t;
-    for(const p of (t.plazaChat ??= plazaPairs(t))){
+    for(const p of (t.plazaChat ??= plazaPairs(t,6,!!this.activity))){
+      if(this.activity && hash(p.seed*1e6,63)>.2+.8*this.activity.footfall) continue;
       if(this.rain>.45+p.seed*.45 || this.away(ox+p.cx,oz+p.cz)>this.reach) continue;
       if(onRails(ox+p.a.x,oz+p.a.z) || onRails(ox+p.b.x,oz+p.b.z)) continue; // nobody chats on the tracks
-      const turn=this.time*.13+p.seed; // they talk by turns
-      this.person(ox+p.a.x,oz+p.a.z,p.a.yaw,TALK,p.a.seed,turn);
-      this.person(ox+p.b.x,oz+p.b.z,p.b.yaw,TALK,p.b.seed,turn+.5);
+      const turn=this.time*.13+p.seed;
+      const group=p.c&&!onRails(ox+p.c.x,oz+p.c.z) ? [p.a,p.b,p.c] : [p.a,p.b];
+      for(const [i,o] of group.entries()){
+        const pose=!this.activity || speaking(this.time,p.seed,i,group.length) ? TALK : WAIT;
+        const phase=turn+i*.5;
+        this.person(ox+o.x,oz+o.z,o.yaw,pose,o.seed,phase,undefined,0,{from:fade(o,pose,phase,this.dt)});
+      }
     }
   }
   /** Visitors stand where the city around a sight is built already. */
@@ -289,6 +338,10 @@ class StreetLife {
     for(const m of meshes) m.count=0;
     Object.assign(this,{me,crowd,feet,time,dt:Math.min(.1,Math.max(0,time-this.before)),before:time,count:0});
     if(quiet){ this.cyclists.list.length=0; traffic.walkers=[]; return; }
+    const rhythm=world.rhythm, last=this.district;
+    if(!last || last.rhythm!==rhythm || Math.hypot(me.x-last.x,me.z-last.z)>24){
+      this.district={x:me.x,z:me.z,rhythm}; this.activity=rhythm?.at(me.x,me.z);
+    }
     const moving=this.ride(me), rain=this.rain=wet.uRain.value, hour=this.hour(), near=[];
     for(const t of this.tiles.at.values()) if(t.ready && reaches(t,me,reach)) near.push(t);
     this.onRoad=[];
@@ -297,8 +350,8 @@ class StreetLife {
     traffic.walkers=this.onRoad; // drivers look out for them
     this.onPlatforms();
     for(const t of near){
-      this.atDoors(t);
-      if(rain<.2 && hour>7) this.serving(t);
+      this.atSchools(t); this.atDoors(t);
+      if(rain<.2 && (this.activity ? this.activity.terraces>.12 : hour>7)) this.serving(t);
       if(kioskOpen(hour)) this.atKiosks(t);
       this.onBenches(t); this.onSand(t); this.chatting(t); this.onRoofs(t);
     }

@@ -1,5 +1,5 @@
 import { GLASS } from '#city/facts';
-import {cityHour,hoursGLSL} from './business.js';
+import {cityHour,hoursGLSL,restDay} from './business.js';
 import {lettering} from './signStyle.js';
 import { THREE, canvas, hash, SPARE, box, merge } from '../shared/util.js';
 import { KINDS } from './trades.js';
@@ -41,7 +41,7 @@ export function frontage(x,z,dx,dz,w,count,used) {
 
 // Vertex intensities keep lit and unlit shops in the same two page draws.
 function signLight(shader, night) {
-  shader.uniforms.uSignNight=night; shader.uniforms.uCityHour=cityHour;
+  shader.uniforms.uSignNight=night; shader.uniforms.uCityHour=cityHour; shader.uniforms.uRestDay=restDay;
   shader.vertexShader=hoursGLSL+'attribute float hours, glow; varying float vGlow;\n'+shader.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow=glow*openFor(hours);');
   shader.fragmentShader='uniform float uSignNight; varying float vGlow;\n'+shader.fragmentShader
@@ -126,7 +126,7 @@ export function* hangSigns(tile,rows,night) {
       if(col===cols-1 || i===chunk.length-1) { store(row); yield; }
     }
     const fascia=new THREE.Mesh(merge(panels),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65}));
-    fascia.material.signLight={night,cityHour,letters:false};
+    fascia.material.signLight={night,cityHour,restDay,letters:false};
     fascia.material.onBeforeCompile=shader=>signLight(shader,night);
     fascia.name='Raised shop fascias';
     fascia.receiveShadow=true;
@@ -150,7 +150,7 @@ export function* hangSigns(tile,rows,night) {
     map.needsUpdate=true;
     map.anisotropy=4;
     const mat=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.84,transparent:true,depthWrite:false});
-    mat.signLight={night,cityHour,letters:true};
+    mat.signLight={night,cityHour,restDay,letters:true};
     mat.customProgramCacheKey = () => 'shop-lettering';
     mat.onBeforeCompile = shader => {
       signLight(shader,night);

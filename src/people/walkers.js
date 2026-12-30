@@ -11,6 +11,7 @@ import { tramDanger } from '../traffic/solid.js';
 import { dodge, walkingPace } from '../traffic/spacing.js';
 import { laid, onRails, walksRails } from '../transit/stands.js';
 import { Casting } from './casting.js';
+import { intention } from './intentions.js';
 import { chase } from './chase.js';
 import { astray, beside as nextTo, company, facing, fade, follow, meeting, opposite, pause, reason, round } from './company.js';
 import { CROWD, Walkers } from './crowd.js';
@@ -37,6 +38,7 @@ const stand = (q, y) => M.compose(V.set(q.x, y, q.z), Q.setFromAxisAngle(Y, q.ya
 
 class People {
   P = []; T = 0; zombies = false; deserted = false;
+  #district; #lastRhythm;
   #first = true; #turn = 0; #mixed = false; #tracks = laid;
   #sky = { kind: 'clear', rain: 0, flash: 0 }; #was = this.#sky; #heat = false;
   #things = []; #since = { x: 1e9, z: 0, changed: -1 }; #standing = []; #walking = []; #movers = [];
@@ -47,7 +49,7 @@ class People {
     this.open = (x, z) => ground.raised(x, z) && !tiles.world.solid.out({ x, z }, .22);
     this.restable = (x, z) => this.open(x, z) && !onRails(x, z, 1.8); // nobody stops to chat where a tram runs
     this.clear = (x, z) => this.open(x, z) && !this.#standing.some(o => Math.abs(o.x - x) < .5 && Math.abs(o.z - z) < .5);
-    this.free = (x, z) => ground.raised(x, z); this.sniff = (x, z) => this.pack.find(x, z);
+    this.free = (x, z) => tiles.world.rhythm ? this.restable(x,z) : ground.raised(x, z); this.sniff = (x, z) => this.pack.find(x, z);
   }
   impact() {}
   cast() { return [this.crowd.one()]; }
@@ -72,13 +74,18 @@ class People {
     if (this.deserted) return this.#alone(dt, me, cam?.position ?? me);
     if (this.#first) {
       if (!this.tiles.blocks(me.x, me.z).length) return;
-      for (let i = 0; i < this.count; i++) this.#join(i, me);
+      const target = this.#population(me);
+      for (let i = 0; i < target; i++) this.#join(i, me, target);
       this.#first = this.#mixed = false;
-    }
+    } else this.#adjustPopulation(me);
     this.#recast(me);
     this.#leaveRails();
     const at = cam?.position ?? me, now = { dt, me, at, trains: this.tiles.world.traffic?.trams?.bodies ?? [] };
     this.feet.begin(); this.crowd.begin(Math.floor(me.x / TILE) * TILE, Math.floor(me.z / TILE) * TILE); this.pack.begin(me);
+    if (this.#lastRhythm !== this.tiles.world.rhythm) {
+      this.#lastRhythm = this.tiles.world.rhythm;
+      for (const q of this.P) if (!q.lead) q.intent = intention(this.#lastRhythm, q.intentSeed, q.dog, q.mate);
+    }
     this.#lookAround(me);
     this.#was = this.#sky; this.#sky = { kind: today.kind, rain: wet.uRain.value, flash: wet.uFlash.value }; this.#heat = hot(this.tiles.world.hour ?? 17) && today.kind === 'clear' && this.#sky.rain <= 0;
     for (const q of this.P) this.#step(q, now);
@@ -88,11 +95,32 @@ class People {
   }
 
   // ---- who walks, and where
+  #population(me) {
+    const rhythm = this.tiles.world.rhythm, last = this.#district;
+    if (!rhythm || this.zombies) return this.count;
+    if (last?.rhythm === rhythm && Math.hypot(me.x - last.x, me.z - last.z) < 24) return last.target;
+    const { footfall, dogs } = rhythm.at(me.x, me.z);
+    const target = Math.round(this.count * (.18 + .82 * footfall));
+    this.#district = { rhythm, x: me.x, z: me.z, target, dogs };
+    return target;
+  }
+  #adjustPopulation(me) {
+    const target = this.#population(me), p = this.P;
+    for (let i = 0; i < 3 && p.length < target; i++) this.#join(p.length, me, target);
+    if (p.at(-1)?.mate === true) this.#join(p.length, me, target);
+    if (p.length > target) {
+      // Retire one household at a time, keeping walking companions linked.
+      const last = p.at(-1), lead = last.lead;
+      p.length -= lead ? 2 : 1;
+    }
+  }
   /** The `i`th walker comes along. */
-  #join(i, me) {
-    const before = this.P[i - 1], lead = before?.mate === true ? before : null, dog = !lead && hash(i, 17) < DOGS ? this.pack.lead(i) : null;
-    const two = !lead && !dog && i < this.count - 1 && hash(i, 23) < PAIRS / (1 - DOGS), w = this.casting.first(hash(i, 11), { lead, dog, two });
-    const q = { dog, w, tone: .82 + hash(i, 12) * .3, yaw: null, ph: Math.random(), h: .95 + hash(i, 6) * .1, x: 0, z: 0, side: 0 };
+  #join(i, me, target) {
+    const before = this.P[i - 1], lead = before?.mate === true ? before : null;
+    const chance = this.tiles.world.rhythm && !this.zombies ? DOGS * (.45 + .85 * (this.#district?.dogs ?? .65)) : DOGS;
+    const dog = !lead && hash(i, 17) < chance ? this.pack.lead(i) : null;
+    const two = !lead && !dog && i < target - 1 && hash(i, 23) < PAIRS / (1 - chance), w = this.casting.first(hash(i, 11), { lead, dog, two });
+    const q = { dog, w, intentSeed: hash(i, 81), tone: .82 + hash(i, 12) * .3, yaw: null, ph: Math.random(), h: .95 + hash(i, 6) * .1, x: 0, z: 0, side: 0 };
     if (lead) {
       q.lead = lead; lead.mate = q; q.x = null; q.r = null;
       if (q.w === lead.w) q.w = (q.w + 1) % BODIES;
@@ -112,6 +140,7 @@ class People {
       for (const o of peers) { const delta = Math.abs(o.s / o.r.L - u); gap = Math.min(gap, delta, 1 - delta); }
       if (gap > best) { best = gap; q.s = u * q.r.L; }
     }
+    q.intent = intention(this.tiles.world.rhythm, q.intentSeed, q.dog, q.mate);
     q.yaw = null; q.v = CROWD.list[q.w].pace * (.88 + Math.random() * .24) * (Math.random() < .5 ? -1 : 1);
   }
   /** No two of the same face side by side. */
@@ -121,7 +150,7 @@ class People {
     const P = this.P, away = q => Math.hypot(q.x - me.x, q.z - me.z);
     if (!this.#mixed && P[0].x) { this.#mixed = true; for (const q of P) for (let k = 0; k < 6 && q.r && this.#twin(q); k++) q.w = this.casting.again(q); }
     for (let k = 0; k < 3; k++) {
-      this.#turn = (this.#turn + 1) % this.count; const q = P[this.#turn];
+      this.#turn = (this.#turn + 1) % P.length; const q = P[this.#turn];
       if (!q.lead && (!q.r || away(q) > 215)) this.#sendOff(q, me);
       else if (q.x !== null && away(q) > 45 && this.#twin(q)) q.w = this.casting.again(q);
     }
@@ -234,7 +263,7 @@ class People {
   /** Goes on along the round, as fast as friend, dog, rider and trams allow. */
   #stride(q, { dt, me, trains }) {
     const m = q.mate, behind = m && m.x !== null && !q.stop ? (q.x - m.x) * -Math.sin(q.yaw) + (q.z - m.z) * -Math.cos(q.yaw) : 0; // wait for the friend
-    q.pace = lerp(q.pace ?? 1, !this.zombies && q.dog?.holds ? 0 : walkingPace(q, me) * hurry(q, this.#sky.rain, this.#heat, this.#sky.kind) * (behind > 1.5 ? .35 : 1), Math.min(1, dt * (m ? 4 : 8)));
+    q.pace = lerp(q.pace ?? 1, !this.zombies && q.dog?.holds ? 0 : walkingPace(q, me) * (this.zombies ? 1 : q.intent?.pace ?? 1) * hurry(q, this.#sky.rain, this.#heat, this.#sky.kind) * (behind > 1.5 ? .35 : 1), Math.min(1, dt * (m ? 4 : 8)));
     const go = !this.zombies && this.#waitsForTram(q, trains) ? 0 : q.v * dt * q.pace;
     q.s = (q.s + go + q.r.L) % q.r.L; q.ph = (q.ph + Math.abs(go) / stride(q)) % 1;
   }
@@ -279,13 +308,13 @@ class People {
   /** Now and then a walker finds a reason to stop. First a shop window is looked for, for a while. */
   #halt(q, dt, d) {
     if (q.dog || (q.mate && !waits(q.mate.w)) || q.stop || d > 90 || q.yaw === null || !waits(q.w)) return;
-    q.rest = (q.rest ?? 3 + Math.random() * 40) - dt; if (q.rest > 0 || wet.uRain.value > .25) return;
+    q.rest = (q.rest ?? 3 + Math.random() * 40) - dt / (q.intent?.rest ?? 1); if (q.rest > 0 || wet.uRain.value > .25) return;
     const wonder = !q.mate && this.restable(q.x, q.z) && marvel(q, this.#sky.kind);
     if (wonder) { q.stop = wonder; return; }
     if (this.#heat && Math.random() < .02) { q.stop = wipe(q); return; }
     if (!q.mate && q.hope === undefined && Math.random() < .3 && this.restable(q.x, q.z) && (q.stop = photo(q, SIGHTS))) return;
-    q.hope ??= Math.random() < .75 ? 16 : 0; q.rest = .3; q.hope -= .3;
-    const stop = reason(q, this.tiles.tile(q.x, q.z)?.panes ?? NONE, this.restable, this.#taken(q)) ?? (q.hope <= 0 && this.restable(q.x, q.z) ? pause(q) : null);
+    q.hope ??= Math.random() < (q.intent?.browse ?? .75) ? 16 : 0; q.rest = .3; q.hope -= .3;
+    const stop = (q.hope > 0 || !q.intent ? reason(q, this.tiles.tile(q.x, q.z)?.panes ?? NONE, this.restable, this.#taken(q)) : null) ?? (q.hope <= 0 && this.restable(q.x, q.z) ? pause(q) : null);
     if (stop) { q.stop = stop; q.hope = undefined; }
   }
   /** A giant lizard is worth a video, from a safe distance. */
