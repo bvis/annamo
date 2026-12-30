@@ -67,10 +67,8 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
     game.look.x = game.look.y = 0;
     game.camera.snap();
     post?.cut();
-    if (id === 'glider') game.hints.flight();
-    else if (id === 'drone') game.hints.drone();
-    else say(travel[id].label);
-    if (id === 'aranya' || id === 'lizard') setTimeout(game.hints.ride, 1500);
+    game.hints.hush();
+    say(travel[id].label);
   }
   selector.onchange = () => {
     change(selector.value);

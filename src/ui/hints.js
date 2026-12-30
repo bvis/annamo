@@ -26,14 +26,16 @@ export function makeHints({ trip, me, pad, say, launches }) {
     say(swings() ? 'Hold ' + pad.buttonName('hop') + ' to swing' : 'RT / R2 to move · Left stick to steer',
       pad.buttonName('map') + ' opens the map · ' + pad.buttonName('menu') + ' pauses');
   }
+  let told = 0; // the lines still to come are dropped when this moves on
   /** One line after the other, as long as they still fit what one does. */
   function lines() {
-    const list = fitting();
-    const fits = () => trip.mode === 'ride' && !trip.bare && !pad.on && me.travel !== 'glider' && !me.roof && fitting() === list;
+    const list = fitting(), turn = ++told;
+    const fits = () => turn === told && trip.mode === 'ride' && !trip.bare && !pad.on && me.travel !== 'glider' && !me.roof && fitting() === list;
     list.forEach((line, i) => setTimeout(() => { if (fits()) say(line); }, 700 + i * 4200));
   }
   return {
-    flight, drone,
+    /** No more lines: one has changed to another vehicle and knows one's way. */
+    hush() { told++; },
     ride() {
       if (me.travel === 'glider') flight();
       else if (me.travel === 'drone') drone();
