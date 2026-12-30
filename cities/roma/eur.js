@@ -128,3 +128,5 @@ const rounds = [[MARCONI, 6.6], [[WHEEL.x, WHEEL.z], 10]];
 export const BARRIERS = [...rounds.flatMap(([p, r]) => sidesOf(circle(...p, r, 10))), ...Array.from({ length: 8 }, (_, i) => i / 4 * Math.PI).flatMap(a => sidesOf(circle(FUNGO[0] + 10.6 * Math.cos(a), FUNGO[1] + 10.6 * Math.sin(a), 1.3, 6))), ...sidesOf(circle(...FUNGO, 2.8, 8)), ...TAMERS.flatMap(p => sidesOf(circle(...p, 2.6, 6))), ...footings(MAGNO, 10, [[0, 2.1]], 4.5)];
 
 export function eur(stand) { stand(peter, 6000); stand(marconi, 2600); stand(fungo, 3000); stand(wheel, 1600); stand(tamers, 700); stand(magno, 500); stand(museum, 700); }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: EUR, stands: eur, gone: enclosed };

@@ -74,3 +74,5 @@ export function tuscolana(stand) {
   for (const l of grouped(CLAUDIA, s => [s.F.x, s.F.z])) stand(w => aqueduct(w, l, THICK), 1400);
   stand(dome, 4000); stand(gate, 700); stand(sails, 1200); for (const t of TOWERS) stand(w => tower(w, t), 900);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: TUSCOLANA, stands: tuscolana };

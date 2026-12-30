@@ -47,7 +47,7 @@ needs = ["{work}/ortho.webp", "{work}/ortho.webp.json", "{work}/relief.npz"]
 
 [step.floors]
 about = "reviewed Catastro corrections"
-run = "python cities/barcelona/tools/restore_floors.py"
+run = "python tools/world/apply_fixes.py floors --write"
 
 [step.facades]
 after = ["map"]

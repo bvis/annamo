@@ -22,7 +22,7 @@ Scripts that turn open data into a city, make its models, pictures and sounds, a
 | `checks/` | Checks of the built game, in a browser |
 | `tests/` | Tests of the tools |
 
-`city.mjs` and `version.mjs`, which the build of the game imports, stay at the top, as do `release.sh` and `deploy.mjs`. Scripts that know one place only are in `cities/<city>/tools/`.
+`city.mjs` and `version.mjs`, which the build of the game imports, stay at the top, as do `release.sh` and `deploy.mjs`. Scripts that know one place only are in `cities/<city>/tools/`. What is only set by hand on some squares (a repainted street, the kinds of trees, the ground of a park) is not a script but data, `cities/<city>/fixes/*.json`, read by `world/apply_fixes.py`.
 
 ## Python
 

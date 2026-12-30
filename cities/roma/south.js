@@ -21,10 +21,10 @@ const GATES = [
 ];
 
 // ---- the walls: the lines of river.json's `rampart`, each with its height, in pieces that follow the ground
-const THICK = 1.3, PIECE = 12;
+const THICK = 1.3, STRETCH = 12;
 /** Porta Maggiore, in east.js, stands in the line of the wall. */
 const MAGGIORE = [4083.5, 1884.6, 19];
-const RUNS = RIVER.rampart.flatMap(([h, l]) => { const o = []; for (let i = 0, d = 0; i + 3 < l.length; i += 2) { const [a, b, c, e] = l.slice(i, i + 4), L = Math.hypot(c - a, e - b), n = Math.ceil(L / PIECE); if (L < .3) continue; for (let k = 0; k < n; k++) { const at = t => [a + (c - a) * t, b + (e - b) * t]; d += L / n; const post = h > 8 && d > 30; if (post) d = 0; o.push({ h, a: at(k / n), b: at((k + 1) / n), nx: (e - b) / L, nz: -(c - a) / L, w: L / n, post }); } } return o; }).filter(({ a, b }) => !GATES.some(([x, z, , , o]) => Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - z) < o.L / 2 + o.r * 2.4) && Math.hypot((a[0] + b[0]) / 2 - MAGGIORE[0], (a[1] + b[1]) / 2 - MAGGIORE[1]) > MAGGIORE[2]);
+const RUNS = RIVER.rampart.flatMap(([h, l]) => { const o = []; for (let i = 0, d = 0; i + 3 < l.length; i += 2) { const [a, b, c, e] = l.slice(i, i + 4), L = Math.hypot(c - a, e - b), n = Math.ceil(L / STRETCH); if (L < .3) continue; for (let k = 0; k < n; k++) { const at = t => [a + (c - a) * t, b + (e - b) * t]; d += L / n; const post = h > 8 && d > 30; if (post) d = 0; o.push({ h, a: at(k / n), b: at((k + 1) / n), nx: (e - b) / L, nz: -(c - a) / L, w: L / n, post }); } } return o; }).filter(({ a, b }) => !GATES.some(([x, z, , , o]) => Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - z) < o.L / 2 + o.r * 2.4) && Math.hypot((a[0] + b[0]) / 2 - MAGGIORE[0], (a[1] + b[1]) / 2 - MAGGIORE[1]) > MAGGIORE[2]);
 function rampart(w, runs) {
   for (const { h, a, b, nx, nz, w: L, post } of runs) {
     const y0 = street(...a), y1 = street(...b), P = s => [a, b].map(([x, z]) => [x + nx * THICK * s, z + nz * THICK * s]);
@@ -113,3 +113,5 @@ export function south(stand) {
   stand(w => { triumph(w, 670.6, 2718, -.707, 13, 5, 14, false, street(670.6, 2718)); triumph(w, 2946, 3848, .22, 10, 5, 9, false, street(2946, 3848)); }, 400);
   stand(w => { for (const q of RINGS) fountain(w, ...q); const y = street(1527, 2577); w.add(box(14, 3, 9, 1527, y + 1.5, 2577, TRAVERTINE), box(4, 5, 4, 1527, y + 5.5, 2577, PALE), ...figure(1527, y + 8, 2577, 2.6, BRONZE)); }, 700);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: SOUTH, stands: south };

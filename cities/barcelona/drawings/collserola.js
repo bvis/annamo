@@ -50,3 +50,4 @@ export function collserola(scene) {
   const red = new THREE.MeshBasicMaterial({ color: '#ff3b24' }); for (const [y, r] of [[288.6, .5], [243, 2], [205, 3], [TOP + 3, 0]]) for (let k = 0; k < (r ? 3 : 1); k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), red); m.position.set(...at(r, k * 2.09, y)); g.add(m); }
   scene.add(g); g.updateMatrixWorld(true);
 }
+export const PIECE = { skyline: collserola };

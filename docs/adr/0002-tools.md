@@ -65,7 +65,7 @@ A small folder, `tools/lib/`, for the frame, the geometry helpers and the readin
 
 `city.mjs` and `version.mjs` are part of the build, not of the data pipeline. They can stay where they are.
 
-Scripts that only know one place (`badalona.py`, `catalana.py`, `glories.py`, `montalegre.py`, `sepulveda_street.py`, `old_town.py` and others) move to `cities/barcelona/tools/`, as ADR 1 did with drawings and as Rome already does.
+Scripts that only know one place (`glories.py` and others) move to `cities/barcelona/tools/`, as ADR 1 did with drawings and as Rome already does. What is only set by hand on a few squares is data, not a script: `cities/<city>/fixes/*.json`, read by `tools/world/apply_fixes.py`.
 
 Moving files touches the README, the tests, `ci.yml`, `package.json` and comments in `src/`. It is one pull request with nothing else in it, at a quiet moment.
 

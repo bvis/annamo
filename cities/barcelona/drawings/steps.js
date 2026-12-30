@@ -75,3 +75,4 @@ export function taken(x, z) {
   const [a, d] = local(GUELL); if (Math.abs(a) < 14.5 && d > -10 && d < 3 || Math.abs(a) < 9 && d > 2 && d < 41) return true;
   return FLIGHTS.some(f => { const [a, d] = local(f); return Math.abs(a) < f.w / 2 + 1 && d > -1 && d < f.l + 1; });
 }
+export const PIECE = { steps, taken, walls: WALLS };

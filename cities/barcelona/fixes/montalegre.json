@@ -1,0 +1,4 @@
+{
+  "about": "The CCCB side of Carrer de Montalegre, reviewed: the one lane lies off the row of trees. Run it after the squares are built.",
+  "steps": [{"do": "move_lane", "square": "1_-1", "street": "Carrer de Montalegre", "offset": -10, "room": 18, "move": [["bus", 13], ["rack", 7], ["table", 13], ["bins", 7]]}]
+}

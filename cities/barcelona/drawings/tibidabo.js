@@ -101,3 +101,4 @@ export const coaster = { x: -3420, z: -4540, build: g => ride(g, [-3420, -4540],
     Y = Y.map((y, i) => Math.max(y, H(...pts[i]) + 1.2));
     for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], l = Math.hypot(c - a, d - b) || 1, nx = -(d - b) / l * .55, nz = (c - a) / l * .55; for (const e of [-1, 1]) w.add(rod([a + e * nx, Y[i], b + e * nz], [c + e * nx, Y[i + 1], d + e * nz], .11, '#c1281d', .11, 5)); w.add(rod([a - nx, Y[i] - .1, b - nz], [a + nx, Y[i] - .1, b + nz], .08, '#555a5e', .08, 4), rod([a, Y[i] - .15, b], [a, H(a, b) - 1, b], .16, '#dfe1e0', .16, 5)); } }
 }) };
+export const PIECE = { spots: [talaia, avio, wheel, coaster] };

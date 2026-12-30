@@ -2,7 +2,7 @@ import { Work, Sheet, THREE, box, drum, rod, tint, GLASS } from '../../../src/la
 import { once } from '../../../src/landmarks/shapes.js';
 import { hash } from '../../../src/shared/hash.js';
 import { inTile } from './gorgSouthPlan.js';
-import { BRIDGE, FROM, PLATFORMS, SIDINGS, TO, WAYS, at, place, trainAt } from './coastRailPlan.js';
+import { BRIDGE, FROM, PLATFORMS, RAILS, SIDINGS, TO, WAYS, at, place, trainAt } from './coastRailPlan.js';
 /* The coast railway through Sant Adrià and Badalona: ballast, sleepers and rails, the wires, the wall with its fence, two stations, the bridge
    over the Besòs, and a train each way. Where things lie is in coastRailPlan.js; the look is by eye after photographs, the train a commuter
    unit of five cars in white and orange without the operator's marks. */
@@ -122,3 +122,5 @@ export function run(t, gone = false) {
     });
   }
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { tiles: RAILS, street: (g, t, at) => railway(g, t, at.street), skyline: rolling, moving: run };

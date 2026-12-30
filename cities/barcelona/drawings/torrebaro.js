@@ -25,3 +25,4 @@ export const torreBaro = { x: BARO[0], z: BARO[1], build(g) {
   { const S = sides(CASTLE).reduce((a, s) => Math.cos(s.yaw) > Math.cos(a.yaw) ? s : a), n = 20; for (let i = 0; i < n; i++) w.put(S, [box(.34, .07, 1.3, -3 + i * .32, y + (i + 1) * .2, .85, IRON)]); w.put(S, [rod([-3, y, 1.5], [3.3, y + 4, 1.5], .08, IRON, .08, 4), rod([-3, y + 1.1, 1.5], [3.3, y + 5.1, 1.5], .05, IRON, .05, 4), box(2.4, .1, 1.5, 4.4, y + 4, .9, IRON), rod([3.3, y + 5.1, 1.5], [5.6, y + 5.1, 1.5], .05, IRON, .05, 4), ...[-1, 1, 3, 5.5].map(u => rod([u, y - 1, 1.5], [u, y + Math.min(5.1, (u + 3) * .63 + 1.1), 1.5], .06, IRON, .06, 4))]); }
   const inner = new THREE.Group(); w.done(inner); inner.position.y = -H(x, z); g.add(inner);
 } };
+export const PIECE = { spots: [torreBaro] };

@@ -1,5 +1,6 @@
 import { THREE, canvas, IMG, merge, tint } from '../../../src/shared/util.js';
 import { tex, reliefOf } from '../../../src/buildings/textures.js';
+import { SAGRADA } from '../facts.js';
 /** One bay between two piers, drawn after street photographs: brick, pointed arches, white tile edged in blue. */
 function bay() {
   const w = 512, h = 1536, c = canvas(w, h), g = c.getContext('2d'), u = w / 6; // 6 m by 18 m
@@ -32,3 +33,5 @@ export function buildMonumental(scene, units) {
   const prof = Array.from({ length: 15 }, (_, i) => { const t = i / 14; return new THREE.Vector2(2.9 * Math.sin(Math.PI * Math.min(1, .16 + t * .84)) ** .72 * (1 - .22 * t), t * 7.2); }), eg = new THREE.LatheGeometry(prof, 28), et = tex(eggTile()); et.repeat.set(5, 3); const em = new THREE.MeshStandardMaterial({ map: et, roughness: .25, side: THREE.DoubleSide });
   units.forEach(u => { if (u.h < 27) return; const o = u.rings[0], m = o.length / 2; let x = 0, z = 0; for (let i = 0; i < m; i++) { x += o[i * 2] / m; z += o[i * 2 + 1] / m; } add(eg, em).position.set(x, 22, z); });
 }
+/** Where it goes (src/landmarks/pieces.js): beside the basilica. */
+export const PIECE = { spots: [{ x: 565 + SAGRADA[0], z: 385 + SAGRADA[1], roof: h => h >= 27 ? 22 : Math.abs(h - 7.8) < .2 ? 17.6 : h, build: buildMonumental, mapped: true }] };
