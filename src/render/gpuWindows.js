@@ -1,6 +1,6 @@
 import {attribute,vec2,vec3,uniform,uniformArray,positionWorld,cameraPosition,normalWorld,texture,mix,smoothstep,step,uv,materialColor,hash,diffuseColor,positionGeometry} from 'three/tsl';
 
-function rooms(m,roomPhotos,night,cell,id,shop,kind,pane){
+function rooms(m,roomPhotos,night,cell,id,shop,kind,pane,code){
   const found=roomPhotos();
   if(!found) return;
   const {U,ACROSS,DOWN,HOMES}=found;
@@ -22,7 +22,9 @@ function rooms(m,roomPhotos,night,cell,id,shop,kind,pane){
   }
   const store=sample(kind,vec2(6,8),U.uDisplayDepth,U.uDisplay,false);
   const flat=sample(id.mul(HOMES).floor(),vec2(ACROSS,DOWN),U.uHomesDepth,U.uHomes,true);
-  const power=mix(step(.57,id),1,shop);
+  const home=live(U.uHomeActivity);
+  const power=mix(step(home.lessThan(0).select(.57,home.oneMinus()),id),
+    code ? openFor(code,live(U.uCityHour),live(U.uRestDay)) : 1,shop);
   const light=mix(mix(vec3(.48),vec3(.19),shop),mix(vec3(.026,.036,.057),vec3(1.3,1,.75),power),night);
   m.emissiveNode=mix(flat,store,shop).mul(light).mul(pane);
 }
@@ -36,32 +38,36 @@ export function facades(m,{s,layout,night,kinds,roomPhotos}){
   m.colorNode=albedo.rgb;
   m.roughnessNode=surface.b.max(.085);
   const kind=uniformArray(kinds,'float').element(l.x.sub(layout.store).clamp(0,kinds.length-1).toInt());
-  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),f.fract(),id,shop,kind,pane);
+  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),f.fract(),id,shop,kind,pane,l.y);
 }
 
-export function photos(m,{mask,night,roomPhotos}){
+export function photos(m,{mask,night,roomPhotos,picturedHours}){
   const pane=texture(mask,uv()), image=materialColor.rgb;
   const bright=image.dot(vec3(.3,.59,.11));
   const confidence=step(.25,pane.a).mul(smoothstep(.13,.34,bright).oneMinus());
   m.colorNode=image.div(bright.mul(.6).add(1));
   m.roughnessNode=mix(.88,.08,confidence);
-  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),pane.rg,pane.b.min(.999),step(.8,pane.a),pane.b.mul(47).floor(),confidence);
+  const kind=pane.b.mul(255).mod(12).floor().mul(4).add(pane.b.mul(97).mod(4).floor());
+  const code=uniformArray(picturedHours,'float').element(kind.toInt());
+  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),pane.rg,pane.b.min(.999),step(.8,pane.a),kind,confidence,code);
 }
 
 // The business schedule is packed into a signed integer on each fascia.
-function openFor(code,hour){
-  const start=code.negate().div(128).floor().mul(.25);
-  const end=code.negate().mod(128).mul(.25);
+const live = value => uniform(value.value).onRenderUpdate(() => value.value);
+function openFor(code,hour,restDay){
+  const packed=code.negate(), interval=packed.mod(16384);
+  const start=interval.div(128).floor().mul(.25);
+  const end=interval.mod(128).mul(.25);
   const a=hour.sub(start).add(36).mod(24).sub(12);
   const b=end.sub(hour).add(36).mod(24).sub(12);
   const fade=a.abs().lessThan(.25).select(a,b).mul(2).add(.5).saturate();
   const open=step(end.sub(start),hour.sub(start).add(24).mod(24)).oneMinus();
-  return code.lessThan(-2).select(a.abs().min(b.abs()).lessThan(.25).select(fade,open),code.equal(-1).select(0,1));
+  const daily=code.lessThan(-2).select(a.abs().min(b.abs()).lessThan(.25).select(fade,open),code.equal(-1).select(0,1));
+  return daily.mul(restDay.mul(step(16384,packed)).oneMinus());
 }
-export function signage(m,{night,cityHour,letters}){
+export function signage(m,{night,cityHour,restDay,letters}){
   const power=uniform(night.value).onRenderUpdate(()=>night.value);
-  const hour=uniform(cityHour.value).onRenderUpdate(()=>cityHour.value);
-  const glow=attribute('glow','float').mul(openFor(attribute('hours','float'),hour));
+  const glow=attribute('glow','float').mul(openFor(attribute('hours','float'),live(cityHour),live(restDay)));
   if(letters){
     const glyph=texture(m.map).r;
     const edge=texture(m.map,uv().add(vec2(-.8/m.map.image.width,1/m.map.image.height))).r;

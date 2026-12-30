@@ -5,7 +5,7 @@ import BALCONIES from './balconies.json';
 import { openings, juts } from './recess.js';
 import { Relief, flat } from '../render/photoRelief.js';
 import { reflects, through,SHINE} from '../render/glass.js';
-import { shopGLSL } from './shopRooms.js';
+import { picturedHours, shopGLSL } from './shopRooms.js';
 import { showRooms, showHomes, hasDisplays, hasHomes, roomPhotos } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import { interiorGLSL, paneMask } from './interiors.js';
@@ -25,7 +25,7 @@ export const setSkins = d => { DATA = d; };
 export const skinsOf = (i, j) => { const o = new Map(); for (const r of DATA?.tiles[i + '_' + j] ?? []) listAt(o, r[0]).push({ x0: r[1] / 10, z0: r[2] / 10, x1: r[3] / 10, z1: r[4] / 10, L: Math.hypot(r[3] - r[1], r[4] - r[2]) / 10, top: r[5] / 10, sheet: r[6], uv: r.slice(7, 11), drop: (r[11] ?? 0) / 10, foot: (r[12] ?? 0) / 10, col: r[13] || null, lent: r[14] ?? 0, cut: FACTS.PHOTO_TOPS?.[r[0]] ?? 9 }); return o.size ? o : null; };
 function material(mask) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }); m.color.setScalar(1.9); // a photograph already holds some shade
-  m.panes={mask,night,roomPhotos};
+  m.panes={mask,night,roomPhotos,picturedHours};
   m.onBeforeCompile = q => {
     q.uniforms.uNight = night;
     showRooms(q); showHomes(q);

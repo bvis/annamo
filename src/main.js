@@ -1,3 +1,4 @@
+import { localDay, rhythms } from './shared/rhythms.js';
 import { crash } from './shared/crash.js';
 import { makeFlight } from './player/flight.js';
 import { makeDrone } from './player/drone.js';
@@ -6,7 +7,7 @@ import { makeGamepadPlay } from './ui/gamepadPlay.js';
 import { graphicsURL } from './render/graphics.js';
 import { aerial } from './buildings/aerial.js';
 import { behind } from './render/behind.js';
-import { cityHour } from './buildings/business.js';
+import { cityHour, homeActivity, restDay } from './buildings/business.js';
 import { loadSignFonts } from './buildings/signStyle.js';
 import { bringDisplays } from './buildings/city.js';
 import { begin, ride as calm, settled } from './shared/later.js';
@@ -247,8 +248,13 @@ async function boot(saved = {}) {
   const trips = makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel: travelBy, journeys }, game);
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, opt, dots: () => game.bench?.watch.dots });
   const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour, native });
+  const askedDay = Q.get('day');
+  const day = BENCH ? 'weekday' : ['weekday', 'saturday', 'sunday'].includes(askedDay) ? askedDay : localDay(FACTS.CLOCK, new Date());
   const dayClock = makeDayClock({ $, store, moved: makeNoonGun(me, sound, say), turn(h) {
     cityHour.value = opt.hour = world.hour = h;
+    world.rhythm = rhythms(FACTS.RHYTHMS, day, h);
+    restDay.value = world.rhythm?.day === 'sunday' ? 1 : 0;
+    homeActivity.value = world.rhythm?.home ?? -1;
     return climate.shine();
   } });
   weather.set(firstWeather(), true);

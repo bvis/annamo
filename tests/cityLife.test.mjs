@@ -25,7 +25,7 @@ test('quarter-hour endpoints survive signed short storage and wrap at midnight',
     const code=schedule(type,seed%4,seed);
     assert.equal(Int16Array.of(code)[0],code);
     if(code===-2) continue;
-    const start=Math.floor(-code/128)/4,end=(-code%128)/4;
+    const packed=-code%16384, start=Math.floor(packed/128)/4,end=(packed%128)/4;
     assert.deepEqual([-.25,0,.25].map(d=>openness(code,start+d)),[0,.5,1]);
     assert.deepEqual([-.25,0,.25].map(d=>openness(code,(end+d)%24)),[1,.5,0]);
   }

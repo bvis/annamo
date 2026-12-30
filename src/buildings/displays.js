@@ -1,4 +1,4 @@
-import {cityHour,moment,inhabited} from './business.js';
+import {cityHour,moment,inhabited,restDay,homeActivity} from './business.js';
 import { THREE } from '../shared/util.js';
 import { ACROSS, DOWN, HOMES } from './homeRooms.js';
 import { roomSheet } from './interiors.js';
@@ -20,7 +20,7 @@ export function bringDisplays(native = false) {
 /** Whether photographs stand behind the windows upstairs. Without those of the shops the drawn rooms are needed anyway. */
 export const hasHomes = () => !!(sheets && homes);
 function daily(shader){
-  Object.assign(shader.uniforms,{uCityHour:cityHour,uMoment:moment,uPeople:{value:occupants??null},uBusy:occupants?inhabited:{value:0}});
+  Object.assign(shader.uniforms,{uCityHour:cityHour,uRestDay:restDay,uHomeActivity:homeActivity,uMoment:moment,uPeople:{value:occupants??null},uBusy:occupants?inhabited:{value:0}});
 }
 export const showHomes = shader => { daily(shader); if (hasHomes()) ['uHomes', 'uHomesDepth'].forEach((n, i) => { shader.uniforms[n] = { value: homes[i] }; }); else shader.uniforms.uRooms = { value: roomSheet() }; };
 export const hasDisplays = () => !!sheets;

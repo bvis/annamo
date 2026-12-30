@@ -37,6 +37,7 @@ const stand = (q, y) => M.compose(V.set(q.x, y, q.z), Q.setFromAxisAngle(Y, q.ya
 
 class People {
   P = []; T = 0; zombies = false; deserted = false;
+  #district;
   #first = true; #turn = 0; #mixed = false; #tracks = laid;
   #sky = { kind: 'clear', rain: 0, flash: 0 }; #was = this.#sky; #heat = false;
   #things = []; #since = { x: 1e9, z: 0, changed: -1 }; #standing = []; #walking = []; #movers = [];
@@ -72,9 +73,10 @@ class People {
     if (this.deserted) return this.#alone(dt, me, cam?.position ?? me);
     if (this.#first) {
       if (!this.tiles.blocks(me.x, me.z).length) return;
-      for (let i = 0; i < this.count; i++) this.#join(i, me);
+      const target = this.#population(me);
+      for (let i = 0; i < target; i++) this.#join(i, me, target);
       this.#first = this.#mixed = false;
-    }
+    } else this.#adjustPopulation(me);
     this.#recast(me);
     this.#leaveRails();
     const at = cam?.position ?? me, now = { dt, me, at, trains: this.tiles.world.traffic?.trams?.bodies ?? [] };
@@ -88,10 +90,28 @@ class People {
   }
 
   // ---- who walks, and where
+  #population(me) {
+    const rhythm = this.tiles.world.rhythm, last = this.#district;
+    if (!rhythm || this.zombies) return this.count;
+    if (last?.rhythm === rhythm && Math.hypot(me.x - last.x, me.z - last.z) < 24) return last.target;
+    const { footfall } = rhythm.at(me.x, me.z);
+    const target = Math.round(this.count * (.18 + .82 * footfall));
+    this.#district = { rhythm, x: me.x, z: me.z, target };
+    return target;
+  }
+  #adjustPopulation(me) {
+    const target = this.#population(me), p = this.P;
+    for (let i = 0; i < 3 && p.length < target; i++) this.#join(p.length, me, target);
+    if (p.length > target) {
+      // Retire one household at a time, keeping walking companions linked.
+      const last = p.at(-1), lead = last.lead;
+      p.length -= lead ? 2 : 1;
+    }
+  }
   /** The `i`th walker comes along. */
-  #join(i, me) {
+  #join(i, me, target) {
     const before = this.P[i - 1], lead = before?.mate === true ? before : null, dog = !lead && hash(i, 17) < DOGS ? this.pack.lead(i) : null;
-    const two = !lead && !dog && i < this.count - 1 && hash(i, 23) < PAIRS / (1 - DOGS), w = this.casting.first(hash(i, 11), { lead, dog, two });
+    const two = !lead && !dog && i < target - 1 && hash(i, 23) < PAIRS / (1 - DOGS), w = this.casting.first(hash(i, 11), { lead, dog, two });
     const q = { dog, w, tone: .82 + hash(i, 12) * .3, yaw: null, ph: Math.random(), h: .95 + hash(i, 6) * .1, x: 0, z: 0, side: 0 };
     if (lead) {
       q.lead = lead; lead.mate = q; q.x = null; q.r = null;
@@ -121,7 +141,7 @@ class People {
     const P = this.P, away = q => Math.hypot(q.x - me.x, q.z - me.z);
     if (!this.#mixed && P[0].x) { this.#mixed = true; for (const q of P) for (let k = 0; k < 6 && q.r && this.#twin(q); k++) q.w = this.casting.again(q); }
     for (let k = 0; k < 3; k++) {
-      this.#turn = (this.#turn + 1) % this.count; const q = P[this.#turn];
+      this.#turn = (this.#turn + 1) % P.length; const q = P[this.#turn];
       if (!q.lead && (!q.r || away(q) > 215)) this.#sendOff(q, me);
       else if (q.x !== null && away(q) > 45 && this.#twin(q)) q.w = this.casting.again(q);
     }

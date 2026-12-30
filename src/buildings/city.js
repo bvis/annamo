@@ -2,7 +2,7 @@ import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
 import { ROOF_THINGS, rooftopKit } from './rooftops.js';
 import {wallGLSL,wallSheet} from './grime.js';
-import {cityHour,hoursGLSL} from './business.js';
+import {cityHour,hoursGLSL,restDay} from './business.js';
 import {shopGLSL} from './shopRooms.js';
 import { hasHomes, roomPhotos, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
@@ -335,7 +335,7 @@ function stock() {
     ])
   ]), std({ emissive: '#000000' }), { far: 145 }];
   K.crosses[1].onBeforeCompile = shader => {
-    shader.uniforms.uCityHour=cityHour;
+    shader.uniforms.uCityHour=cityHour; shader.uniforms.uRestDay=restDay;
     shader.vertexShader=hoursGLSL+'varying float vDuty;\n'+shader.vertexShader.replace(
       '#include <color_vertex>', 'vColor.rgb=color.rgb; vDuty=openFor(-floor(instanceColor.r*16384.+.5));');
     shader.fragmentShader='varying float vDuty;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',

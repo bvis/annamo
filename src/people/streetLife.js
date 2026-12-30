@@ -181,6 +181,8 @@ class StreetLife {
     t.waiters??=waiters(t.tables,(x,z)=>ground.raised(x+ox,z+oz) && !this.world.solid.out({x:x+ox,z:z+oz},.25));
     for(const w of t.waiters){
       const d=this.away(ox+w.x,oz+w.z);
+      const fill=this.activity?.terraces;
+      if(fill!==undefined && (fill<.12 || w.seed>.3+fill)) continue;
       if(d>this.reach) continue;
       const v=Math.floor(w.seed*variants), stands=serve(w,dt,CROWD.list[v].stride), pose=stands?WAIT_UMBRELLA:UMBRELLA, phase=stands?time*.13+w.seed:w.ph;
       if(w.yaw===null || !this.person(ox+w.x,oz+w.z,w.yaw,pose,w.seed,phase,undefined,0,{from:fade(w,pose,phase,dt),extra:true}) || d>60 || trays.count>=24) continue;
@@ -197,9 +199,9 @@ class StreetLife {
   }
   /* Those who sit at the tables near by: the nearest first, looked up again only when the rider has moved on or the hour has changed. */
   seated(){
-    const {hour=16.8,changed}=this.world, {me,rain,where,reach}=this, wetter=Math.round(rain*8);
-    if(Math.hypot(me.x-where.x,me.z-where.z)<7 && where.changed===changed && where.hour===hour && where.rain===wetter) return this.sat;
-    this.where={x:me.x,z:me.z,changed,hour,rain:wetter};
+    const {hour=16.8,changed,rhythm}=this.world, {me,rain,where,reach}=this, wetter=Math.round(rain*8);
+    if(Math.hypot(me.x-where.x,me.z-where.z)<7 && where.changed===changed && where.hour===hour && where.rhythm===rhythm && where.rain===wetter) return this.sat;
+    this.where={x:me.x,z:me.z,changed,hour,rhythm,rain:wetter};
     const near=[];
     for(const t of this.tiles.ready){
       const x=me.x-t.ox, z=me.z-t.oz;
@@ -209,7 +211,7 @@ class StreetLife {
     const sat=this.sat=[];
     for(const [,q,t] of near){
       if(sat.length>=this.seats) break;
-      for(const p of guests(q,t.ox,t.oz,hour,rain)) sat.push({...p,y:q[1]});
+      for(const p of guests(q,t.ox,t.oz,hour,rain,rhythm?.at(t.ox+q[0],t.oz+q[2]).terraces)) sat.push({...p,y:q[1]});
     }
     return sat;
   }
@@ -246,6 +248,7 @@ class StreetLife {
   chatting(t){
     const {ox,oz}=t;
     for(const p of (t.plazaChat ??= plazaPairs(t))){
+      if(this.activity && hash(p.seed*1e6,63)>.2+.8*this.activity.footfall) continue;
       if(this.rain>.45+p.seed*.45 || this.away(ox+p.cx,oz+p.cz)>this.reach) continue;
       if(onRails(ox+p.a.x,oz+p.a.z) || onRails(ox+p.b.x,oz+p.b.z)) continue; // nobody chats on the tracks
       const turn=this.time*.13+p.seed; // they talk by turns
@@ -289,6 +292,10 @@ class StreetLife {
     for(const m of meshes) m.count=0;
     Object.assign(this,{me,crowd,feet,time,dt:Math.min(.1,Math.max(0,time-this.before)),before:time,count:0});
     if(quiet){ this.cyclists.list.length=0; traffic.walkers=[]; return; }
+    const rhythm=world.rhythm, last=this.district;
+    if(!last || last.rhythm!==rhythm || Math.hypot(me.x-last.x,me.z-last.z)>24){
+      this.district={x:me.x,z:me.z,rhythm}; this.activity=rhythm?.at(me.x,me.z);
+    }
     const moving=this.ride(me), rain=this.rain=wet.uRain.value, hour=this.hour(), near=[];
     for(const t of this.tiles.at.values()) if(t.ready && reaches(t,me,reach)) near.push(t);
     this.onRoad=[];
@@ -298,7 +305,7 @@ class StreetLife {
     this.onPlatforms();
     for(const t of near){
       this.atDoors(t);
-      if(rain<.2 && hour>7) this.serving(t);
+      if(rain<.2 && (this.activity ? this.activity.terraces>.12 : hour>7)) this.serving(t);
       if(kioskOpen(hour)) this.atKiosks(t);
       this.onBenches(t); this.onSand(t); this.chatting(t); this.onRoofs(t);
     }

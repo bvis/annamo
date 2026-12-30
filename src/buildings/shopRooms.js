@@ -83,8 +83,9 @@ export function pictureSchedule(tile){
     Number(Object.keys(byTrade).find(k=>byTrade[k]===room)??25);
   return schedule(type,room,18+tile);
 }
+export const picturedHours=ROOMS.map((_,i)=>pictureSchedule(i));
 export const shopGLSL=`
-const float picturedHours[${ROOMS.length}]=float[${ROOMS.length}](${ROOMS.map((_,i)=>f(pictureSchedule(i)))});
+const float picturedHours[${ROOMS.length}]=float[${ROOMS.length}](${picturedHours.map(f)});
 float picturedOpening(float tile){ return openFor(picturedHours[int(tile+.5)]); }
 uniform sampler2D uDisplay,uDisplayBehind,uDisplayDepth;
 const vec4 shopSize[${ROOMS.length}]=vec4[${ROOMS.length}](${ROOMS.map(r=>`vec4(${r.map(f)})`)});
