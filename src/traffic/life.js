@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
 import { contacts } from '../render/contact.js';
@@ -45,7 +46,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
   const { K, lights } = kinds(hi), parked = new Parked(scene, K, hi ? [30, 75, 140, 330] : [10, 30, 80, 230]);
   const shade = contacts(scene, 256), fleet = new Fleet(scene, hi ? [30, 75, 140, 520] : [10, 30, 80, 400]);
   const phase = [2, 0], solids = new Bodies(), streets = new StreetNet(), drivers = new Drivers(streets, K, solids, updateTrams, phase, hi);
-  fetch('./world/traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes
+  fetch(WORLD + 'traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes
 
   /** The van of the mode "The last van" (player/lastVan.js), alone in an empty city. */
   const loose = { m: 'van', k: 'van', c: ORANGE, x: 0, z: 0, y: 0, v: 0, yaw: 0, tilt: 0 };

@@ -1,4 +1,5 @@
 /* The city on paper, in pieces (tools/world/pieces.py) that load when they come into sight. */
+import { WORLD } from '../shared/place.js';
 export class MapSheets {
   sheets = new Map();
   /** `draw` asks for the map to be drawn again, `shown` says whether it is open. */
@@ -12,7 +13,7 @@ export class MapSheets {
   }
   /** Asks for a sheet, again and again while the map is open. */
   load(name) {
-    const image = new Image(), entry = { image, ready: false, delay: 500, retry: 0 }, ask = () => { image.src = `./world/${name}.webp`; };
+    const image = new Image(), entry = { image, ready: false, delay: 500, retry: 0 }, ask = () => { image.src = `${WORLD}${name}.webp`; };
     this.sheets.set(name, entry);
     image.onload = () => { entry.ready = true; entry.failed = false; this.redraw(); };
     image.onerror = () => {

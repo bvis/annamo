@@ -49,6 +49,7 @@ import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './
 import { barcelonetaPlaza } from './drawings/barceloneta.js';
 import { BUILDINGS } from './drawings/buildings/index.js';
 import { MARKETS } from './drawings/markets/index.js';
+import { cathedral as vicCathedral } from './drawings/vic.js';
 /* The buildings everyone knows, drawn one by one. A house is found by its number on the map; `takes` says which of its parts belong. */
 const hall = (o, name, style, opt) => ({ whole: true, build: w => ironHall(w, o, name, style, opt) });
 export const SPARE = new Set([3730455, 4004004]); // Sant Antoni has a drawing of its own in santantoni.js
@@ -56,6 +57,7 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 /** Breakwaters by their numbers on the map, which calls them houses of one floor. */
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
+  2616818: { build: vicCathedral }, // Sant Pere of Vic, see drawings/vic.js
   ...MARKETS,
   ...BUILDINGS,
   4541708: { build() {}, open: true }, // the Abaceria's temporary market hall on Passeig de Sant Joan, taken down now that the market is home again

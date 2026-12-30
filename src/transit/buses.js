@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import {busColor} from './operators.js';
 import {boarding} from '../street/kerb.js';
 import { transitNow } from './transitClock.js';
@@ -74,7 +75,7 @@ export function buses(scene) {
   const vehicles=new Map(),plates=new Map(),status=document.querySelector('#transit');
   let network, checked=-Infinity, last=0;
   const solid=new Bodies(), close=[];
-  fetch('./world/buses.json').then(r=>r.json()).then(data=>{
+  fetch(WORLD + 'buses.json').then(r=>r.json()).then(data=>{
     network=new Transit(data);
     status.textContent='Buses and trams follow a timetable snapshot';
   }).catch(()=>{status.textContent='Bus data unavailable';});
