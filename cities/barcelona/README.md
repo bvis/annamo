@@ -10,7 +10,7 @@ SimBarna runs on [Annamo](../../README.md). It's an independent project with no 
 
 ## Rebuild the Barcelona core
 
-From the repository root, use the [pinned Python environment](../../tools/README.md). Barcelona is rebuilt by the same runner as every city, from the steps in [rebuild.toml](rebuild.toml). The first command checks the shipped map without downloading anything. The second lists the steps. The third checks your local survey files before any work begins.
+From the repository root, use the [pinned Python environment](../../tools/README.md). Barcelona is rebuilt by the same runner as every city, from the [steps of every city](../../tools/rebuild.toml) and what [rebuild.toml](rebuild.toml) says of this one. The first command checks the shipped map without downloading anything. The second lists the steps. The third checks your local survey files before any work begins.
 
     uv run --project tools python tools/checks/check_tiles.py public/world public/world/city.json
     uv run --project tools python tools/rebuild.py barcelona --list

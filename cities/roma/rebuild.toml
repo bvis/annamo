@@ -1,9 +1,16 @@
-# How Rome is made, in order: uv run --project tools python tools/rebuild.py roma
-# Run it from a clean branch: the steps write into cities/roma/ (with --build NEW_DIRECTORY, into a copy there).
-# About an hour on four cores. `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
+# What Rome has and does its own way: uv run --project tools python tools/rebuild.py roma
+# The steps and their order are in tools/rebuild.toml. Run it from a clean branch: they write into cities/roma/
+# (with --build NEW_DIRECTORY, into a copy there). About an hour on four cores.
+# `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
+data = ["tours", "furniture", "stops", "traffic"]
 
 [vars]
 work = "data/raw/roma"                  # downloads, and what is built on the way
+ov = "{work}/ov"
+counts = "{work}/ov"                    # the traffic is estimated from the streets themselves
+squares = "{work}/b/sq"
+plan = "{work}/b/plan.json"
+world = "cities/roma/public/world"
 box = "12.395 41.805 12.610 41.955"     # west south east north: the map and a margin
 far = "12.36 41.80 12.76 41.97"         # the transit lines run far out of the map
 hills = "12.28 41.72 12.72 42.04"       # the ground around, for what is seen from afar
@@ -11,8 +18,7 @@ hills = "12.28 41.72 12.72 42.04"       # the ground around, for what is seen fr
 [env]
 OVERTURE_RELEASE = "2026-12-16.0"       # a newer one gives the houses other numbers
 
-[[step]]
-name = "overture"
+[step.overture]
 about = "streets, buildings, land and places from Overture"
 run = """
 python tools/fetch/fetch_overture.py {work}/ov {box}
@@ -20,8 +26,7 @@ python tools/fetch/fetch_overture.py {work}/ovw {far} segment infrastructure
 """
 outputs = ["{work}/ov/segment.json", "{work}/ov/building.json", "{work}/ovw/segment.json"]
 
-[[step]]
-name = "downloads"
+[step.downloads]
 about = "timetables, the city's map of special buildings, the hills"
 run = """
 curl -fsSL -o {work}/gtfs.zip https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip
@@ -30,8 +35,7 @@ python tools/fetch/fetch_relief.py {work}/relief.npz 13 {hills}
 """
 outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/relief.npz"]
 
-[[step]]
-name = "survey"
+[step.survey]
 about = "the regional 1:5000 map in the game's frame"
 # Sheet RM374 of the DBGT (CC BY 4.0), about 580 MB, unpacked. From dati.lazio.it, or the file browser of
 # geoportale.regione.lazio.it/cartografia: 2014_DBGT_5K_SHP/strati-informativi/Roma/DBT_Lazio_RM374.zip
@@ -42,8 +46,7 @@ cp {work}/b/river.json cities/roma/river.json
 """
 outputs = ["{work}/b/plan.json", "{work}/b/heights.npz", "{work}/b/survey.pkl", "cities/roma/river.json"]
 
-[[step]]
-name = "cut"
+[step.cut]
 about = "viaducts, the picture from above, the data of each square"
 needs = ["{work}/DBT_Lazio_RM374"]
 run = """
@@ -54,65 +57,34 @@ python tools/world/cut_city.py {work}/ov {work}/nocity {work}/b/plan.json {work}
 """
 outputs = ["{work}/b/cut", "{work}/b/ortho.webp"]
 
-[[step]]
-name = "squares"
+[step.squares]
 about = "builds every square, four at a time"
 run = """
-rm -rf '{work}/b/sq'
-bash tools/world/build_all.sh python {work}/b {work}/b/sq {work}/b/survey.pkl
-python tools/world/audit.py {work}/b/sq --fix
-python tools/checks/check_tiles.py {work}/b/sq {work}/b/plan.json
+rm -rf '{squares}'
+bash tools/world/build_all.sh python {work}/b {squares} {work}/b/survey.pkl
 """
 
-[[step]]
-name = "world"
+[step.map]
 about = "the whole from the squares, and into cities/roma/public/world"
 run = """
 rm -rf '{work}/world'
-python tools/world/build_far.py {work}/b/plan.json {work}/b/heights.npz {work}/relief.npz {work}/b/ortho.webp {work}/b/sq {work}/world
+python tools/world/build_far.py {plan} {work}/b/heights.npz {work}/relief.npz {work}/b/ortho.webp {squares} {work}/world
 python cities/roma/tools/decks.py {work}/DBT_Lazio_RM374 {work}/ov {work}/b {work}/world
 # off with the squares and pictures of the last build; the rest of the folder is written anew or kept
-find cities/roma/public/world -maxdepth 1 -type f \\( -name '[-0-9]*_*.json' -o -name 'far-*.json' -o -name 'ortho*.webp' -o -name 'map-*.webp' -o -name 'paper*.webp' \\) -delete
-cp {work}/world/* cities/roma/public/world/
-python tools/checks/check_tiles.py cities/roma/public/world cities/roma/public/world/city.json
+find {world} -maxdepth 1 -type f \\( -name '[-0-9]*_*.json' -o -name 'far-*.json' -o -name 'ortho*.webp' -o -name 'map-*.webp' -o -name 'paper*.webp' \\) -delete
+cp {work}/world/* {world}/
+python tools/checks/check_tiles.py {world} {world}/city.json
 """
-outputs = ["cities/roma/public/world/city.json", "cities/roma/public/world/heights.json"]
+outputs = ["{world}/city.json", "{world}/heights.json"]
 
-[[step]]
-name = "lists"
-about = "shops, public buildings, tours, sampietrini and trees"
+[step.lists]
+about = "shops, public buildings, sampietrini and trees"
 run = """
-python cities/roma/tools/town.py lists {work}/ov {work}/b cities/roma/public/world
-python cities/roma/tools/dress.py {work}/ov
-python tools/world/build_tours.py {work}/ov
-python tools/passes/build_lamps.py
+python cities/roma/tools/town.py lists {ov} {work}/b {world}
+python cities/roma/tools/dress.py {ov}
 """
 
-[[step]]
-name = "furniture"
-about = "bollards, play areas and signs from OpenStreetMap"
-run = """
-python tools/passes/street_posts.py {work}/ov --write
-python tools/passes/playgrounds.py {work}/ov --write
-python tools/passes/mapped_signs.py {work}/ov --write
-"""
-
-[[step]]
-name = "land"
-about = "woods and industrial land, as in every city"
-run = """
-python tools/world/forest.py {work}/ov
-python tools/world/industry.py {work}/ov
-"""
-outputs = ["cities/roma/public/world/forest.json", "cities/roma/public/world/industry.json"]
-
-[[step]]
-name = "stops"
-about = "a shelter or only a post at each bus stop, as in every city"
-run = "python tools/passes/bus_stops.py {work}/ov/infrastructure.json --write"
-
-[[step]]
-name = "transit"
+[step.transit]
 about = "metro, trams, buses and the names of their stops"
 run = """
 python tools/world/build_transit.py metro {work}/ovw
@@ -121,19 +93,16 @@ node tools/transit/snap_stops.mjs --write
 node tools/transit/bus_names.mjs {work}/ovw/stops.json --write
 """
 
-[[step]]
-name = "life"
-about = "traffic, fountains, pitches, the courier's ways, the city limit"
+[step.life]
+about = "fountains, pitches, the courier's ways, the city limit"
 run = """
-python tools/world/build_traffic.py {work}/ov
-python cities/roma/tools/fountains.py {work}/ov
+python cities/roma/tools/fountains.py {ov}
 python tools/world/pitches.py {work}/pitches
 node tools/world/courier.mjs --write
 python tools/world/horizon.py edge
 """
 
-[[step]]
-name = "textures"
+[step.textures]
 about = "packs the changed pictures as KTX2"
 optional = "needs basisu; a test fails until it has run"
 run = "python tools/assets/ktx2.py"

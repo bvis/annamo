@@ -1,4 +1,5 @@
-"""Rebuilds a city from its sources, step by step, as cities/<city>/rebuild.toml lists them.
+"""Rebuilds a city from its sources, step by step. tools/rebuild.toml lists the steps of every city, and
+cities/<city>/rebuild.toml says which of them the city has and how it does its own.
 
     uv run --project tools python tools/rebuild.py <city> [--list] [--check] [--build NEW_DIRECTORY]
 
@@ -21,14 +22,38 @@ from repo import ROOT
 
 SOURCES=('tools','src','cities','public') # what a copy to build in is made of, besides the files of data/
 
-def load(city,changes=(),apart=False):
-    """The file of a city, with {name} in the steps filled in from [vars]. `apart`: the run is in a copy, so what
-    was fetched is named from the root of the disk."""
+def read(city):
+    """The steps of a city: those of tools/rebuild.toml it has the data for or a command of its own for, with what
+    its cities/<city>/rebuild.toml says instead. Also the rest of that file."""
     path=Path(ROOT)/'cities'/city/'rebuild.toml'
     if not path.exists():
         cities=sorted(p.parent.name for p in Path(ROOT).glob('cities/*/rebuild.toml'))
         raise SystemExit(f'No cities/{city}/rebuild.toml. There is one for: {", ".join(cities)}')
-    book=tomllib.loads(path.read_text()); values=dict(book.get('vars',{}))
+    book=tomllib.loads(path.read_text()); shared=tomllib.loads((Path(ROOT)/'tools'/'rebuild.toml').read_text())['step']
+    own=book.get('step',{}); data=book.get('data',[]); names=[s['name'] for s in shared]
+    if len(set(names))!=len(names): raise SystemExit('tools/rebuild.toml: two steps of one name')
+    def no(text): raise SystemExit(f'cities/{city}/rebuild.toml: {text}')
+    for name in own:
+        if name not in names: no(f'tools/rebuild.toml has no step {name}')
+    for name in data:
+        if not any(s['name']==name and s.get('data') for s in shared): no(f'data: there is no step {name} marked `data` in tools/rebuild.toml')
+    steps=[]
+    for s in shared:
+        name=s['name']; mine=own.get(name,{})
+        if s.get('data') and name not in data and 'run' not in mine:
+            if mine: no(f'[step.{name}] is there, but {name} is not in `data`')
+            continue
+        if 'run' not in s and 'run' not in mine:
+            if name in data: no(f'{name} is in `data`, but has no command: give [step.{name}] a `run`')
+            if mine: no(f'[step.{name}] has no `run`')
+            continue
+        steps.append({**s,**mine})
+    return steps,book
+
+def load(city,changes=(),apart=False):
+    """A city's steps, with {name} in them filled in from its [vars]. `apart`: the run is in a copy, so what was
+    fetched is named from the root of the disk."""
+    listed,book=read(city); values=dict(book.get('vars',{}))
     for change in changes:
         name,_,value=change.partition('=')
         if name not in values: raise SystemExit(f'--set {change}: there is no {name} in [vars]')
@@ -37,20 +62,19 @@ def load(city,changes=(),apart=False):
     def fill(text):
         def one(m):
             if m[1] not in values: raise SystemExit(f'cities/{city}/rebuild.toml: no {m[0]} in [vars]')
-            return str(values[m[1]])
+            return fill(str(values[m[1]])) # a value may name another one
         return re.sub(r'(?<!\$)\{([a-z_]+)\}',one,text)
     steps=[]
-    for s in book['step']:
+    for s in listed:
         before=[steps[-1]['name']] if steps else []
         after=s.get('after',before)
         unknown=[n for n in after if n not in [t['name'] for t in steps]]
-        if unknown: raise SystemExit(f'cities/{city}/rebuild.toml: {s["name"]} comes before {unknown[0]}, which it needs')
+        if unknown: raise SystemExit(f'cities/{city}/rebuild.toml: {s["name"]} needs {unknown[0]}, which does not come before it')
         steps.append(dict(s,after=after,run=fill(s['run']).strip(),needs=[fill(n) for n in s.get('needs',[])],outputs=[fill(n) for n in s.get('outputs',[])]))
-    if len({s['name'] for s in steps})!=len(steps): raise SystemExit(f'cities/{city}/rebuild.toml: two steps of one name')
     return dict(steps=steps,env=book.get('env',{}),work=fill('{work}'),apart=book.get('apart',False))
 
 def plan(steps,done,start=None,only=(),extra=(),to=None):
-    """The names to run, in the file's order."""
+    """The names to run, in the list's order."""
     names=[s['name'] for s in steps]
     for name in [*([start] if start else []),*([to] if to else []),*only,*extra]:
         if name not in names: raise SystemExit(f'No step {name}. There are: {", ".join(names)}')
