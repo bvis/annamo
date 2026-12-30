@@ -9,7 +9,6 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 | `fx-blackbird.mp3` | [Blackbird (isolated)](https://freesound.org/people/richwise/sounds/811988/) | richwise | CC0 |
 | `fx-boules.mp3` | [250710_20h42 Espéraza Terrain de pétanque de la gare - Grasshoppers- MKE600](https://freesound.org/people/Sadiquecat/sounds/816268/) | Sadiquecat | CC0 |
 | `fx-brake.mp3` | [bus_arrive_braking1](https://freesound.org/people/limiik/sounds/769568/) | limiik | CC0 |
-| `fx-cafe.mp3` | [Terrace Cafe.aiff](https://freesound.org/people/simongray/sounds/212932/) | simongray | CC0 |
 | `fx-chairs.mp3` | [Chair.wav](https://freesound.org/people/LukeUPF/sounds/233050/) | LukeUPF | CC0 |
 | `fx-cricket.mp3` | [A single cricket at night](https://freesound.org/people/LukaCafuka/sounds/750840/) | LukaCafuka | CC0 |
 | `fx-cups.mp3` | [coffee_serve01.flac](https://freesound.org/people/Aiyumi/sounds/421927/) | Aiyumi | CC0 |
@@ -47,7 +46,7 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 
 ## Loops and single sounds (`public/sfx/`)
 
-Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and leveled; the `-loop` files were crossfaded end to start. `spray-loop` and `scrub-loop` also had their swells evened out. The game fetches a loop only when it is first to be heard.
+Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and leveled; the `-loop` files were crossfaded end to start. `spray-loop` and `scrub-loop` also had their swells evened out. `murmur-loop` is three turns of its recording laid over each other and muffled, so no single voice or laugh stands out. The game fetches a loop only when it is first to be heard.
 
 | File | Recording | Author | License |
 | --- | --- | --- | --- |
