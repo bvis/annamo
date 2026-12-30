@@ -41,3 +41,8 @@ test('the ground stays open over the ramps that dip below it', () => {
     assert.ok(!t.cut[0].some(([ring, ...holes]) => within(abs(ring), lx, lz) && !holes.some(h => within(abs(h), lx, lz))), `${[x, z]}: ground over the road`);
   }
 });
+
+test('the motorways north of Santa Coloma are built as roads, not painted on the ground', () => {
+  const have = new Map([...squares()]);
+  for (const k of ['3_-23', '4_-23', '4_-22', '4_-21']) assert.ok(have.get(k).road?.v.length > 300, k);
+});
