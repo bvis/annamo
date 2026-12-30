@@ -13,7 +13,7 @@ export default {
   mapCredit: '© Ajuntament de Barcelona, OpenStreetMap contributors, Overture Maps Foundation',
   /** The language people in the street speak, for the thanks to ElevenLabs. */
   dialogue: 'Catalan',
-  /** How tools/metro_voice.mjs records the announcements: the language, and the voice and the model at ElevenLabs, and the mark that makes it pause after "next stop". */
+  /** How tools/assets/metro_voice.mjs records the announcements: the language, and the voice and the model at ElevenLabs, and the mark that makes it pause after "next stop". */
   speech: { language: 'ca', voice: '', model: 'eleven_v3', pause: '…' },
   /** Thanks for the city's own data are in credits.html. These two belong to sections that all cities share. */
   radioCredits: `<li>Radio: live streams of 3Cat and RNE, played straight from the broadcasters. HLS playback with hls.js (Apache 2.0).</li>

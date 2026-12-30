@@ -1,6 +1,6 @@
 """Which roadways are laid with sampietrini, and what grows where. Runs on the finished squares, and may run again.
 usage: CITY=roma python cities/roma/tools/dress.py overture_dir
-overture_dir comes from tools/fetch_overture.py with the layers `segment` and `land`. Writes `setts` into the squares' `green` and botany.json.
+overture_dir comes from tools/fetch/fetch_overture.py with the layers `segment` and `land`. Writes `setts` into the squares' `green` and botany.json.
 
 Paving    `road_surface` of OpenStreetMap, through Overture. A stretch without one takes that of most of its street. Asphalt keeps its crossings.
 Trees     genus or kind of leaf from OpenStreetMap where a mapped tree stands within 3 m. In parks and woods the others are shared out by hand between
@@ -10,7 +10,7 @@ from shapely.geometry import Polygon,Point,box
 from shapely.ops import unary_union,substring
 from shapely.affinity import scale
 from shapely.strtree import STRtree
-ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..'); sys.path.insert(0,os.path.join(ROOT,'tools'))
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..')
 import frame as G
 OV=sys.argv[1]; W=os.path.join(ROOT,'cities','roma','public','world'); T=G.TILE
 rows=lambda n:json.load(open(f'{OV}/{n}.json'))['rows']

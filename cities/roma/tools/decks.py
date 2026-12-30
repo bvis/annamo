@@ -4,7 +4,7 @@ the finished squares it also takes out the streets that run along a viaduct: car
 import sys,os,json,math,shutil,glob,numpy as np,shapely,pyogrio
 from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','..','..','tools'))
+HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G, heights
 from scipy.spatial import cKDTree
 D,OV,W=sys.argv[1:4]; T=G.TILE; land=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in json.load(open(W+'/plan.json'))['tiles']]); gr=heights.Ground(W+'/heights.npz')

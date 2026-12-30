@@ -1,5 +1,5 @@
 /* Which monuments of Offlined Landmarks 3D (github.com/Aruvaro-Chulvi/OfflinedLandmarks3D, CC BY 4.0) stand in Rome, and what is left of each:
-     node tools/models/monuments.mjs cities/roma/tools/monuments.mjs <OfflinedLandmarks3D>/models cities/roma/public/monuments
+     node tools/assets/models/monuments.mjs cities/roma/tools/monuments.mjs <OfflinedLandmarks3D>/models cities/roma/public/monuments
    `id` is its folder there and `heading` where its front looks, from its meta.json; `drop` names parts that the game has itself; `keep(x, y, z, part, color)` tells which triangles
    stay, in the model's own axes, or in metres from its foot where it is turned and scaled; `whole(x, y, z)` which are never thinned out in the fine version; `near` and `far` are how many metres off the two versions may be.
    Below them seven scans that people made of statues and fountains, all CC BY 4.0. `id` is their record on zenodo.org, whose file goes to models/<id>/model.glb beside the others.

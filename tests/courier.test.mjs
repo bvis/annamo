@@ -14,7 +14,7 @@ test('highways are told from streets that are only called Ronda', () => {
 });
 
 test('no door and no route is on a highway', () => {
-  assert.deepEqual(plan.doors.map(d => d.name), COURIER.map(d => d[0]), 'run tools/courier.mjs --write');
+  assert.deepEqual(plan.doors.map(d => d.name), COURIER.map(d => d[0]), 'run tools/world/courier.mjs --write');
   const fast = new Map(), T = 400;
   for (let I = -12; I < 8; I++) for (let J = -12; J < 8; J++) { let f; try { f = read(`${I}_${J}.json`); } catch { continue; }
     for (const [id, t] of Object.entries(f)) { const [i, j] = id.split('_').map(Number); for (const e of t.edges ?? []) { if (!highway(e[4], e[8])) continue; let x = i * T, z = j * T, px, pz; for (let k = 0; k < e[5].length; k += 2) { x += e[5][k] * .1; z += e[5][k + 1] * .1; const n = k ? Math.max(1, Math.ceil(Math.hypot(x - px, z - pz) / 10)) : 1; for (let q = 1; q <= n; q++) { const X = k ? px + (x - px) * q / n : x, Z = k ? pz + (z - pz) * q / n : z, key = Math.floor(X / 100) + ',' + Math.floor(Z / 100); (fast.get(key) ?? fast.set(key, []).get(key)).push([X, Z, e[4]]); } px = x; pz = z; } } } }
@@ -23,7 +23,7 @@ test('no door and no route is on a highway', () => {
 });
 
 for (const [city, plan, open, doors] of [['Barcelona', here, tiles(read), COURIER], ['Rome', roma('courier.json'), tiles(roma), ROMA]]) test(`${city}: every route leads from door to door through the city, as long as it says`, () => {
-  assert.deepEqual(plan.doors.map(d => [d.name, d.parcel]), doors, 'run tools/courier.mjs --write');
+  assert.deepEqual(plan.doors.map(d => [d.name, d.parcel]), doors, 'run tools/world/courier.mjs --write');
   const n = plan.doors.length; assert.equal(Object.keys(plan.routes).length, n * (n - 1));
   for (const r of new Courier(plan).routes) {
     const l = r.line, name = `${r.from.name} to ${r.to.name}`; let m = 0; for (let i = 2; i < l.length; i += 2) m += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);

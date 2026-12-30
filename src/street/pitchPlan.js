@@ -31,7 +31,7 @@ export function strokes(L, W) {
   return out;
 }
 /** The fence round the pitch, stretch by stretch [u0, v0, u1, v1, height]: high behind the goals, lower along the sides. A gate is left open
-    in the middle of one side. tools/pitches.py says which stretches have room, in this order. */
+    in the middle of one side. tools/world/pitches.py says which stretches have room, in this order. */
 export function fenceStretches([, , , L, W, fence = '']) {
   const x = L / 2 + 1.5, y = W / 2 + 1.5, out = []; let k = 0;
   [[-x, -y, x, -y, 3], [x, -y, x, y, 5], [x, y, -x, y, 3], [-x, y, -x, -y, 5]].forEach(([a, b, c, d, h], side) => {

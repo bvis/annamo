@@ -3,7 +3,7 @@ import { THREE, canvas, merge, box, rod } from '../shared/util.js';
 import { plates, hang, forget } from '../street/signs.js';
 import { WIDE, HIGH, SIZE, sheet, placeStops } from './stopPlaces.js';
 /* Bus stops without a shelter: a grey post with a sign on the side away from the road, readable both ways, and a case with the timetable below it.
-   Each sign has the stop's own code, name and lines (tools/bus_stops.py). The signs of a square share one sheet. */
+   Each sign has the stop's own code, name and lines (tools/passes/bus_stops.py). The signs of a square share one sheet. */
 const grey = '#74797d', red = '#d2232a', ink = '#17181a';
 const lineColor = l => /^H\d/.test(l) ? '#1f4694' : /^V\d/.test(l) ? '#5a9a3b' : /^D\d/.test(l) ? '#7d3f8c' : /^N\d/.test(l) ? '#20264d' : red;
 let post = null;

@@ -1,6 +1,6 @@
 import { smooth } from '../shared/numbers.js';
 import { listAt } from '../shared/lists.js';
-/* Tram platforms, from public/world/platforms.json (tools/tram_tracks.py): where they are and how high. No graphics here, so tests can read it. */
+/* Tram platforms, from public/world/platforms.json (tools/transit/tram_tracks.py): where they are and how high. No graphics here, so tests can read it. */
 const STEP = 3, CELL = 40;
 export const TOP = .28;
 /** Rows of [distance along, one edge, other edge] across a platform, along its longest side. */

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { cities, HOME, load, worldOf } from '../tools/city.mjs';
 import { clip, spoken, spokenStop, LEAD } from '../src/subway/voice.js';
 import { namer, stopIndex, tidy } from '../src/transit/rideLogic.js';
-import { stopNames } from '../tools/stop_names.mjs';
+import { stopNames } from '../tools/transit/stop_names.mjs';
 import { Transit, point } from '../src/transit/transit.js';
 
 for (const id of cities()) {

@@ -211,7 +211,7 @@ export function* furnish(t) {
   t.many(K.fount,at(T.fount));
   t.many(K.urbanBin,at(T.basket)); yield;
   // café tables, on pavements broad enough for them
-  const tables = t.tables = T.table.map(r => [r[0], y(r[0], r[1]), r[1], r[2], 1, r[3], r[4], r[5]]), row = r => r.slice(0, 5); // terrace and parasol: tools/terraces.py
+  const tables = t.tables = T.table.map(r => [r[0], y(r[0], r[1]), r[1], r[2], 1, r[3], r[4], r[5]]), row = r => r.slice(0, 5); // terrace and parasol: tools/passes/terraces.py
   // all tables of a terrace are of one kind
   const patio=r=>r[5]!==undefined ? hash(r[5],28)<.45 : hash(Math.floor((r[0]+t.ox)/32),Math.floor((r[2]+t.oz)/32),28)<.36;
   t.many(K.table,tables.filter(r=>!patio(r)).map(row));

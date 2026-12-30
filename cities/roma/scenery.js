@@ -105,7 +105,7 @@ function court(w, units) { const top = u => u.h; w.clad(units, justice(), top); 
   const F = { x: 386, z: 541, yaw: .4 }, y = 42.2, B = '#5d6b58', horse = x => [tint(new THREE.CapsuleGeometry(.62, 1.9, 3, 8).rotateX(Math.PI / 2 - .18).translate(x, y + 3.6, 3), B), rod([x, y + 4, 4.1], [x, y + 5.7, 5], .45, B, .32), box(.42, .5, 1.1, x, y + 5.7, 5.4, B), ...[[2, -.3], [2.4, .3], [3.9, -.3], [4.4, .3]].map(([z, k]) => rod([x + k, y + 3.3, z], [x + k, y + 1, z + (z > 3 ? .8 : -.3)], .2, B, .13, 5))];
   w.put(F, [box(10, 1, 9, 0, y + .5, 1, PALE), ...[-3, -1, 1, 3].flatMap(horse), box(2.8, 1.7, 2.2, 0, y + 2.6, -.8, B), drum(1, 1, .3, -1.6, y + 1.7, -.8, B, 10), ...statue(0, y + 2.4, -1, 1.5, B)]); } // the bronze chariot looks out over the river
 const near = a => u => u.area > a;
-/** Numbers of the houses that tools/build_world.py gives: they follow from where the middle of a building lies. */
+/** Numbers of the houses that tools/world/build_world.py gives: they follow from where the middle of a building lies. */
 export const LANDMARKS = {
   8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court }, ...CENTRO, ...SOUTH, ...EAST, ...APPIA, ...NORTH, ...PIGNETO, ...EUR, ...TUSCOLANA, ...HOUSES,
 };

@@ -1,4 +1,4 @@
-/* A river between walls (tools/river.py): how high its water stands, where one wades in it, and what the map drew there before.
+/* A river between walls (tools/passes/river.py): how high its water stands, where one wades in it, and what the map drew there before.
    Its bed is the lower ground of src/shared/land.js. No graphics here. */
 import { H, TILE, lower } from './land.js';
 import { bounds, within } from './ring.js';
@@ -20,7 +20,7 @@ export function wading(x, z, y) {
   const i = Math.floor(x / TILE), j = Math.floor(z / TILE), w = river.water[i + '_' + j]; if (!w || !w.some(p => within(p, x - i * TILE, z - j * TILE))) return 0;
   return y > H(x, z) + .3 ? 0 : Math.max(0, levelAt(x, z) - y);
 }
-/** Basins whose quays lie under the streets round them (tools/harbor.py), and those that a tile has to do with. */
+/** Basins whose quays lie under the streets round them (tools/passes/harbor.py), and those that a tile has to do with. */
 let basins = [];
 export const setBasins = l => { basins = l.map(b => ({ ...b, box: bounds(b.ring) })); };
 export const basinsOn = (i, j) => basins.filter(({ box: [a, c, b, d] }) => a < (i + 1) * TILE && b > i * TILE && c < (j + 1) * TILE && d > j * TILE);

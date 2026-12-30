@@ -1,4 +1,4 @@
-/* Where the traffic is. public/world/traffic.json has the vehicles a day the city counted, by street name (tools/traffic_counts.py);
+/* Where the traffic is. public/world/traffic.json has the vehicles a day the city counted, by street name (tools/passes/traffic_counts.py);
    a street without a count gets a guess by its lanes, and so does a city without counts. A city whose figures are estimates for every
    street (README, "More than one city") says under * what the streets it does not list have, by lanes. */
 const GUESS = [3000, 7000, 11000], REACH = 1500; // vehicles a day with one, two, three or more lanes; how far a count holds along its street

@@ -1,5 +1,5 @@
 import { SHORT, SPOKEN, WORDS } from '#city/facts';
-/* The voice in the train that names the next stop. One recording per station in the city's metro/, made by tools/metro_voice.mjs.
+/* The voice in the train that names the next stop. One recording per station in the city's metro/, made by tools/assets/metro_voice.mjs.
    Original recordings: those of the real metro belong to TMB. */
 /** What the voice says for a station: numbers and short forms in full. */
 export const spoken = (name, city = { SPOKEN, WORDS }) => `${city.WORDS.next}… ${city.SPOKEN[name] ?? name.replace(/ \| | - /g, ', ')}.`;

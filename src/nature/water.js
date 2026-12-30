@@ -9,7 +9,7 @@ import { TAP } from '#city/facts';
 import * as FACTS from '#city/facts';
 /* The sea with its swell and the surf on the beaches, still water in ponds and pools, and all that jumps in the fountains.
    Waves are drawn on a fan of triangles that goes along with the eye; further out the sea is flat and only its light moves.
-   Which pond is what, where jets stand and how far it is to the shore: tools/water.py. */
+   Which pond is what, where jets stand and how far it is to the shore: tools/passes/water.py. */
 const COAST = FACTS.COAST, WATER = FACTS.WATER;
 let RECT = COAST?.shore ?? [0, 0, 1, 1]; // what shore.png covers: water.json says it, or else the city's facts
 const shoreVec = r => [r[0], r[1], 1 / (r[2] - r[0]), 1 / (r[3] - r[1])];

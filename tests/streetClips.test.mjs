@@ -45,7 +45,7 @@ test('speech and effects cover the complete shipped script', () => {
   }
   const clips = [...Object.values(lines).flat(), ...Object.values(undead).flat(), ...motors.map(k => 'motor-' + k), ...effects].sort();
   assert.equal(clips.length, 210);
-  assert.deepEqual(clips, Object.keys(JSON.parse(readFileSync('tools/street-audio.json'))).sort());
+  assert.deepEqual(clips, Object.keys(JSON.parse(readFileSync('tools/assets/street-audio.json'))).sort());
   assert.deepEqual(clips.map(k => k + '.mp3'), readdirSync('public/audio').sort());
 });
 

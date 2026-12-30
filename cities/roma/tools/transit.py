@@ -1,19 +1,19 @@
 """Rome's metro, trams and buses. Runs on the finished squares and may run again.
 usage: CITY=roma python cities/roma/tools/transit.py metro OVERTURE_DIR             subway.json, metro.json
        CITY=roma python cities/roma/tools/transit.py lines OVERTURE_DIR GTFS.zip    tram.json, platforms.json, buses.json
-then   CITY=roma node tools/snap_stops.mjs --write && CITY=roma node tools/bus_names.mjs OVERTURE_DIR/stops.json --write    buses halt at their shelters; bus_names.json
-OVERTURE_DIR comes from tools/fetch_overture.py with the layers `segment` and `infrastructure` (12.36 41.80 12.76 41.97: the lines run far out of the map).
+then   CITY=roma node tools/transit/snap_stops.mjs --write && CITY=roma node tools/transit/bus_names.mjs OVERTURE_DIR/stops.json --write    buses halt at their shelters; bus_names.json
+OVERTURE_DIR comes from tools/fetch/fetch_overture.py with the layers `segment` and `infrastructure` (12.36 41.80 12.76 41.97: the lines run far out of the map).
 GTFS.zip is the timetable of Roma Servizi per la Mobilità, https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip.
 
 Metro     tracks, stations and platforms of OpenStreetMap (ODbL). Their entrances are not in Overture: SPOTS places them by hand, at the ends of
-          mapped underpasses and at the corners by the station, and tools/metro_access.py finds each the nearest room on a pavement.
+          mapped underpasses and at the corners by the station, and tools/transit/metro_access.py finds each the nearest room on a pavement.
 Trams     whole lines, laid on the rails of OpenStreetMap. Platforms where OpenStreetMap has one and neither houses nor lanes are in the way.
 Buses     only the stretch of each trip that crosses the map, from the stop before it to the stop after."""
 import bisect,collections as C,csv,datetime as dt,glob,io,json,math,os,re,sys,zipfile
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,shape
 from shapely.ops import substring,unary_union
-HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..','..'); sys.path.insert(0,os.path.join(ROOT,'tools'))
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..','..')
 import frame as G, metro_lines as M
 from freeze_timetable import freeze
 from metro_access import fit

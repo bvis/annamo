@@ -15,9 +15,9 @@ export const CITY = 'Barcelona', GAME = 'SimBarna';
 /** What the browser keeps for the player is filed under this. A change would lose everybody's settings and finds. */
 export const STORE = 'bcn.';
 
-/** The woods, made by tools/forest.py and planted by src/nature/forest.js. A city without this file has none. */
+/** The woods, made by tools/world/forest.py and planted by src/nature/forest.js. A city without this file has none. */
 export const FOREST = './world/forest.json';
-/** The port's stacks, cranes, ships and tanks (tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/industry.py),
+/** The port's stacks, cranes, ships and tanks (cities/barcelona/tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/world/industry.py),
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', PORT_DETAIL = './world/portdetail.json', INDUSTRY = './world/industry.json';
 /** Degrees north, for the sun and the moon. */
@@ -221,7 +221,7 @@ export const TAP = { reach: .26, high: .68, speed: .28, runs: false };
 export const PIGEONS = [[763, -551, 130, 11], [1231, -207, 60, 7], [1206, 227, 50, 6], [1640, -1009, 45, 6]];
 /** Number plates: `0` a figure, `A` one of the letters; on how many ends they are blue. */
 export const PLATE = { pattern: '0000 AAA', letters: 'BCDFGHJKLMNPRSTVWXYZ', bands: 1 };
-/** Doors of the courier mode, by their name in world/places.json, and what is sent from there. None by a highway: tools/courier.mjs checks, and has to run again after a change here. */
+/** Doors of the courier mode, by their name in world/places.json, and what is sent from there. None by a highway: tools/world/courier.mjs checks, and has to run again after a change here. */
 export const COURIER = [
   ['Teatre Goya', 'a box of costumes'], ['Mercat del Ninot', 'a bag of almonds'], ['Museu de la Xocolata', 'a chocolate dragon'], ['Biblioteca Barceloneta', 'an old sea chart'],
   ['CaixaForum Barcelona', 'a rolled-up poster'], ['Sants Teatre del Centre', 'a papier-mâché mask'], ['Biblioteca Montserrat Abelló', 'a crate of comics'], ['Mercat de Sarrià', 'a cake with candles'],

@@ -1,7 +1,7 @@
 import { THREE, merge, tint, box, rod, hash } from '../shared/util.js';
 import { MOBILE } from '../shared/detail.js';
 import { bySquare } from '../shared/lists.js';
-/* What lies on the port's ground, from world/portdetail.json (tools/port_detail.py): the edge of the quays with its bollards and
+/* What lies on the port's ground, from world/portdetail.json (cities/barcelona/tools/port_detail.py): the edge of the quays with its bollards and
    fenders, floodlight masts, the new cars and trailers waiting to be shipped, rails with a few wagons, pipes and the walls round the
    tank farms. None of it is reached, so nothing here is solid. */
 const CHUNK = 500, LOT = 200, CLOSE = 150;

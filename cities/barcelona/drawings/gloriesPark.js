@@ -7,7 +7,7 @@ import { PARK, BEDS, FENCES, MERIDIAN } from './gloriesPlan.js';
 import { toPoints } from '../../../src/shared/ring.js';
 /* The Parc de les Glòries (Agence Ter and Ana Coello, finished in 2025): what grows in its beds, its fences, the white canopy, the two
    raised rings of the playground, the round garden of cactuses, the bamboo round the Àgora, and the steel relief of the Meridian.
-   Outlines come from OpenStreetMap (gloriesPlan.js, by tools/glories.py), the rings and the paving from street photographs.
+   Outlines come from OpenStreetMap (gloriesPlan.js, by cities/barcelona/tools/glories.py), the rings and the paving from street photographs.
    The canopy's height and ribs, the plants and the smaller play equipment are estimates. */
 const bounds = r => { const X = r.map(p => p[0]), Z = r.map(p => p[1]); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; };
 const park = toPoints(PARK), [X0, Z0, X1, Z1] = bounds(park), beds = BEDS.map(([k, l]) => { const r = toPoints(l); return [k, r, bounds(r)]; });

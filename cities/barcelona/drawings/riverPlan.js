@@ -1,5 +1,5 @@
 /* The Besòs between its walls: the ramps down to the meadows, and what stops a wheel along the wall. No graphics here. The walls, their heights
-   and the ramps come from tools/river.py. */
+   and the ramps come from tools/passes/river.py. */
 import { H, lower } from '../../../src/shared/land.js';
 import { inBed, levelAt, river } from '../../../src/shared/river.js';
 export const RAMP = 4;

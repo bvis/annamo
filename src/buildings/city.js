@@ -204,7 +204,7 @@ function facadeMaterial() {
   };
   return m;
 }
-/* How each house looks, read from street photographs: see tools/facades.md.
+/* How each house looks, read from street photographs: see tools/world/facades.md.
    Where no photograph shows a house, it takes after one of its photographed neighbours of about its height. */
 const STUFF = 'pbstBZ';
 function dresser(t) {

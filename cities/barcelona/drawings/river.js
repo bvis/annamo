@@ -4,7 +4,7 @@ import { H, lower } from '../../../src/shared/land.js';
 import { river } from '../../../src/shared/river.js';
 import { beam, railing } from './seafront.js';
 import { RAMP, near, ramps, walls } from './riverPlan.js';
-/* The walls of the Besòs with their coping and railing, and the ramps down to the meadows. Heights are the survey's (tools/river.py); the look is
+/* The walls of the Besòs with their coping and railing, and the ramps down to the meadows. Heights are the survey's (tools/passes/river.py); the look is
    after photographs, the railing and the width of the ramps are estimates. */
 const concrete = once(() => {
   const s = new Sheet(12, 5, 80), g = s.g; s.r(0, 0, 12, 5, '#a8a294');
@@ -30,7 +30,7 @@ function wall(w, pieces, mine, solid, deck, gap) {
     w.solid.push(beam([a[0], ya + .06, a[1]], [b[0], yb + .06, b[1]], .55, .22, STONE)); railing(w, [[...a, ya + .14], [...b, yb + .14]]);
   }
 }
-/** The walls round the canal and the marina of Badalona (tools/harbor.py). */
+/** The walls round the canal and the marina of Badalona (tools/passes/harbor.py). */
 export function buildHarbor(group, basins, mine, solid, deck) {
   const w = new Work([], 0); for (const b of basins) wall(w, walls(2, b.line), mine, solid, deck, () => false); w.done(group);
 }

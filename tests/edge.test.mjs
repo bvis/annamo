@@ -7,7 +7,7 @@ import { limitOf } from '../src/shared/limit.js';
 const worlds = ['public/world', ...readdirSync('cities').map(c => `cities/${c}/public/world`).filter(d => existsSync(d))];
 const read = f => JSON.parse(readFileSync(f, 'utf8'));
 
-test('the city limit was drawn round the ground that stands (else: python tools/horizon.py edge, with CITY for another city)', () => {
+test('the city limit was drawn round the ground that stands (else: python tools/world/horizon.py edge, with CITY for another city)', () => {
   for (const dir of worlds) {
     const marks = [];
     for (const f of readdirSync(dir).filter(f => /^-?\d+_-?\d+\.json$/.test(f))) for (const [k, t] of Object.entries(read(`${dir}/${f}`))) marks.push([k, JSON.stringify(t.floor ?? null)]);

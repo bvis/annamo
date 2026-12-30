@@ -5,7 +5,7 @@ import {fill,F,SIDE} from '../src/street/pavement.js';
 import {TILE} from '../src/shared/land.js';
 import {squares,origin,metres,corners,world} from './support.mjs';
 
-// tools/open_roads.py keeps paving out of the roads and lanes out of tram platforms. A street may still be paved from side to side
+// tools/passes/open_roads.py keeps paving out of the roads and lanes out of tram platforms. A street may still be paved from side to side
 // on purpose (stone streets of the old town, tunnels): those places are listed in pavedStreets.json. A new one fails here.
 // After looking at it on an aerial photograph and finding it right, list them again with UPDATE_PAVED=1.
 const LIST=new URL('./pavedStreets.json',import.meta.url);

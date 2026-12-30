@@ -1,10 +1,10 @@
 import { THREE, patch } from './kit.js';
 import { grain } from '../buildings/textures.js';
 import { bytes, fetchModel } from '../shared/packed.js';
-/* Monuments that are not drawn here but come from open models, made light by tools/models/monuments.mjs. A rough shape of each is part of the
+/* Monuments that are not drawn here but come from open models, made light by tools/assets/models/monuments.mjs. A rough shape of each is part of the
    game and always stands. The fine one is fetched when somebody comes near, and shown only that near. */
 
-/** What tools/models/monuments.mjs packed: places in steps, normals folded onto a square, colors by number. */
+/** What tools/assets/models/monuments.mjs packed: places in steps, normals folded onto a square, colors by number. */
 export function unpack({ step, colors, p, n, c, i, wide }) {
   const P = bytes(p, Int16Array), M = bytes(n, Int8Array), C = bytes(c), all = C.length, at = new Float32Array(all * 3), out = new Float32Array(all * 3), hue = new Float32Array(all * 3), g = new THREE.BufferGeometry();
   const shades = colors.map(v => new THREE.Color(v)), up = new THREE.Vector3();

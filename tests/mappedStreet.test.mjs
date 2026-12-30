@@ -8,9 +8,9 @@ import { cities } from '../tools/city.mjs';
 import { metres, squares } from './support.mjs';
 import { nearestAlong } from '../src/shared/line.js';
 
-/* What tools/street_posts.py, tools/playgrounds.py and tools/mapped_signs.py put into the squares of cities without inventories of their own. */
+/* What tools/passes/street_posts.py, tools/passes/playgrounds.py and tools/passes/mapped_signs.py put into the squares of cities without inventories of their own. */
 const root = new URL('../', import.meta.url), json = p => JSON.parse(readFileSync(new URL(p, root)));
-const names = json('tools/signs/faces.json').map(f => f[0]);
+const names = json('tools/passes/signs/faces.json').map(f => f[0]);
 /** How far a point is from a line of points [x, z, ...]. */
 const off = (l, x, z) => { let d = Infinity; for (let i = 0; i + 3 < l.length; i += 2) { const u = l[i + 2] - l[i], w = l[i + 3] - l[i + 1], k = nearestAlong(x, z, l[i], l[i + 1], u, w); d = Math.min(d, Math.hypot(l[i] + u * k - x, l[i + 1] + w * k - z)); } return d; };
 

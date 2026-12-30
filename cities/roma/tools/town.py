@@ -1,5 +1,5 @@
 """What the game wants of Rome besides the squares: the picture from above, shop names, what buildings are for, tours, and empty lists for what nobody has surveyed.
-usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        before tools/build_far.py: WORK/ortho.webp, drawn from the regional map
+usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        before tools/world/build_far.py: WORK/ortho.webp, drawn from the regional map
        CITY=roma python cities/roma/tools/town.py lists overture_dir WORK OUT  after it: trades.json, places.json, uses.json, tours.json ... beside the squares
        CITY=roma python cities/roma/tools/town.py places overture_dir OUT      only the first three of these, on finished squares
        CITY=roma python cities/roma/tools/town.py special special.json OUT     after either: churches, schools and more where the city's own map has them.
@@ -7,7 +7,7 @@ The last takes the layer DIPPU:CartaPerLaQualita_Edifici_Edilizia_Speciale of ht
 srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overture_dir as special.json."""
 import pickle,sys,os,json,glob,math,re,collections as C,heapq,shutil,numpy as np,shapely
 from shapely.geometry import Polygon,Point,LineString
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','..','..','tools'))
+HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G
 T=G.TILE; polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def picture(D,W):   # there is no aerial photograph with a clear licence: roofs, streets and lawns in their usual colors, for what is seen from afar
@@ -136,7 +136,7 @@ def places(OV,OUT):
     P=C.defaultdict(lambda:[[],[],[],[]]); U=C.defaultdict(list)
     for b,k in sorted(kind.items()): P[where[b]][0].append([b,k])
     for s in signs.values(): P[where[s[6]]][1].append(s)
-    # a market stands under one roof: its middle, the way it faces, length, width, how much of that it fills, whether a street is there; as in tools/build_places.py
+    # a market stands under one roof: its middle, the way it faces, length, width, how much of that it fills, whether a street is there; as in tools/world/build_places.py
     for b in sorted(b for b,k in kind.items() if k==3 and size[b]>150):
         g=shapely.union_all([g for c,_,g in units if c==b]); m=g.minimum_rotated_rectangle; q=list(m.exterior.coords); e=sorted(((math.dist(q[i],q[i+1]),i) for i in(0,1))); wd,ln=e[0][0],e[1][0]; i=e[1][1]; d=((q[i+1][0]-q[i][0])/ln,(q[i+1][1]-q[i][1])/ln); o=m.centroid
         room=lambda s:min((h.distance(Point(o.x+d[0]*s*(ln/2+3),o.y+d[1]*s*(ln/2+3))) for h in (units[j][2] for j in tree.query(m.buffer(20))) if h.distance(g)>.5),default=20); sg=1 if room(1)>=room(-1) else -1
@@ -235,7 +235,7 @@ def lists(OV,W,OUT):
     for n,d in dict(metro=[],subway=[],platforms=[],buses=dict(paths=[],patterns=[],times=[],trips=[]),tram=dict(paths=[],patterns=[],times=[],trips=[])).items():   # transit.py fills these; what it wrote stays
         if not os.path.exists(f'{OUT}/{n}.json'): dump(n,d)
     shutil.copy(W+'/seafront.json',OUT); shutil.copy(W+'/river.json',os.path.join(HERE,'..','river.json'))
-    # lamps up to 14 m outside a square light it too, as in tools/build_lamps.py
+    # lamps up to 14 m outside a square light it too, as in tools/passes/build_lamps.py
     b=C.defaultdict(list)
     for f in glob.glob(OUT+'/[-0-9]*_*.json'):
         for k,t in json.load(open(f)).items():

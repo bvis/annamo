@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { squares } from './support.mjs';
 
-// tools/clear_lanes.py turns every shelter along the street it serves. Cut corners once left them diagonal.
+// tools/passes/clear_lanes.py turns every shelter along the street it serves. Cut corners once left them diagonal.
 const T = 400, tiles = squares();
 const streets = [];
 for (const [name, t] of tiles) {

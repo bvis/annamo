@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 /* Crowns of broad-leaved trees. Limbs leave the trunk, fork, and carry twigs with leaves at their ends; each twig is a folded
-   card of foliage.webp (tools/foliage.py) that hangs on its limb. What breeze.js needs to move them goes along with every corner:
+   card of foliage.webp (tools/assets/foliage.py) that hangs on its limb. What breeze.js needs to move them goes along with every corner:
    aHinge — where its twig is attached, and the twig's own beat; 0 for things without a twig, -1 for wood;
    aBend  — how far it follows its limb, that limb's beat, how far it follows its branch, that branch's beat. */
 const tau = Math.PI * 2, fair = 2.39996, Y = new THREE.Vector3(0, 1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);

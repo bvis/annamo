@@ -3,7 +3,7 @@ import { postsUnder } from '../shared/posts.js';
 import { area } from '../shared/ring.js';
 
 // Open roofs that the municipal map draws like houses: filling stations, shelters, covered yards.
-// tools/small_structures.py marks them with 3 in the fourth place of a unit. The outline is the
+// tools/passes/small_structures.py marks them with 3 in the fourth place of a unit. The outline is the
 // map's; clearance, posts and fittings are estimates. One can pass and ride beneath.
 export const OPEN_ROOF = 3;
 const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2 });

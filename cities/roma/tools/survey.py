@@ -1,10 +1,9 @@
-"""Turns the Lazio region's 1:5000 map (DBGT 2014, CC BY 4.0) into what tools/build_world.py takes for a survey, in the game's frame.
+"""Turns the Lazio region's 1:5000 map (DBGT 2014, CC BY 4.0) into what tools/world/build_world.py takes for a survey, in the game's frame.
 usage: CITY=roma python cities/roma/tools/survey.py DBT_DIR overture_dir relief.npz OUT
 DBT_DIR holds the shapefiles of sheet RM374. Writes OUT/survey.pkl, plan.json, heights.npz, seafront.json and river.json."""
 import sys,os,json,pickle,math,numpy as np,shapely,pyogrio
 from shapely.geometry import Polygon,box,LineString,Point
 from shapely.ops import unary_union,substring
-sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','tools'))
 import frame as G
 D,OV,REL,OUT=sys.argv[1:5]; os.makedirs(OUT,exist_ok=True)
 T=G.TILE; PARTS=[(-10,-10,12,-2),(-3,-2,12,10),(-2,10,8,16),(8,10,14,18),(14,14,18,22),(-12,-2,-3,10),(-7,10,-2,14),(12,-2,18,10),(14,10,18,14),(18,4,22,10),(18,2,20,4),(-4,16,8,24),(-4,14,-2,16),(-4,24,4,26),(8,18,14,22),(18,10,27,20),(22,6,27,10),(18,20,22,22)]   # in tiles, from and to: the north from Monte Mario to Villa Ada, the old city with its surroundings, Ostiense, the Appia, Via Appia Pignatelli to its end, the east from Tiburtina to the Tuscolano, Centocelle, the EUR with Magliana, Montagnola, Tre Fontane and the towers south of it, Grotta Perfetta, Cinecittà with the Parco degli Acquedotti, Torre Spaccata, the Appia by the Villa dei Quintili, the west from Battistini over Aurelio and Villa Pamphilj to Monteverde Nuovo, Portuense

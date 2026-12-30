@@ -22,7 +22,7 @@ test('What a city lacks it leaves out: no null, no empty list, and no name the g
   for (const n of optional) assert.ok(!names.has(n), `${n} is asked for as if every city had it, and as if some had not`);
   for (const { id, facts } of all) {
     const own = readdirSync(new URL(`cities/${id}/`, root), { recursive: true }).filter(f => f.endsWith('.js') && f !== 'facts.js').map(f => read(`cities/${id}/${f}`));
-    const known = [...sources.map(([, s]) => s), ...readdirSync(new URL('tools/', root)).filter(f => /\.(mjs|py)$/.test(f)).map(f => read('tools/' + f)), ...own];
+    const known = [...sources.map(([, s]) => s), ...readdirSync(new URL('tools/', root), { recursive: true }).filter(f => /\.(mjs|py)$/.test(f) && !f.startsWith('.venv')).map(f => read('tools/' + f)), ...own];
     for (const [name, value] of Object.entries(facts)) {
       assert.ok(value !== null && value !== undefined && (typeof value !== 'object' || Object.keys(value).length), `${id}: ${name} is empty; leave it out`);
       assert.ok(known.some(s => new RegExp(`\\b${name}\\b`).test(s)), `${id}: nobody reads ${name}`);

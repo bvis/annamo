@@ -28,8 +28,17 @@ browser = ["playwright"]                 # check_stream.py, check_view.py, compa
 lidar = ["laspy[lazrs]"]                 # lidar_grid.py, roof_points.py, fit_roofs.py
 models = ["onnxruntime", "torch"]        # home_rooms.py, shop_rooms.py, room_variants.py
 
-[tool.uv]
-package = false
+# Nothing is built to be shipped. `uv run` installs the project so that a script finds the modules of the other folders by their
+# name: each folder below goes on the path. The folders are by job, see README.md.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+dev-mode-dirs = ["lib", "fetch", "world", "passes", "transit", "assets", "checks", "tests"]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
 
 [tool.pytest.ini_options]
 testpaths = ["."]

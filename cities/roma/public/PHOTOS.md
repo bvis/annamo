@@ -35,7 +35,7 @@ They are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/
 
 ## Additional shop and home interiors
 
-The 16 alternate shops and 16 additional apartments in `tools/room_sources/` are original AI-generated illustrations for the game. The layouts do not represent specific addresses or businesses. `tools/room_variants.py` combines them with the original sheets, using Depth Anything V2 Small for depth and LaMa to fill the spaces behind objects.
+The 16 alternate shops and 16 additional apartments in `tools/assets/room_sources/` are original AI-generated illustrations for the game. The layouts do not represent specific addresses or businesses. `tools/assets/room_variants.py` combines them with the original sheets, using Depth Anything V2 Small for depth and LaMa to fill the spaces behind objects.
 
 ## Posters in the bus shelters
 

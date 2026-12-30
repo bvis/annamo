@@ -1,5 +1,5 @@
 /* Who sits at the café tables, and the waiters. Nothing in here draws: streetLife.js does.
-   A table is [x, height, z, turn, scale, terrace, parasol] in its tile's metres; tools/terraces.py says which terrace it belongs to. */
+   A table is [x, height, z, turn, scale, terrace, parasol] in its tile's metres; tools/passes/terraces.py says which terrace it belongs to. */
 import { hash } from '../shared/hash.js';
 import { follow, facing } from './company.js';
 import { listAt } from '../shared/lists.js';

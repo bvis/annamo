@@ -2,8 +2,8 @@ import { hash, pick } from '../shared/hash.js';
 import { QUARTERS } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { listAt, bySquare } from '../shared/lists.js';
-/* How a house looks: read from its photograph where there is one (tools/facades.md); beside photographed houses, after one of them of about
-   its height and age; elsewhere after the period it was built in, its quarter and its size. Codes as in tools/facades.md. */
+/* How a house looks: read from its photograph where there is one (tools/world/facades.md); beside photographed houses, after one of them of about
+   its height and age; elsewhere after the period it was built in, its quarter and its size. Codes as in tools/world/facades.md. */
 let SEEN = {}, near = new Map(), all = [], built = new Map(), coats = new Map();
 export function setSeen(d, years = new Map()) { SEEN = d; built = new Map(Object.entries(d).map(([b, s]) => [s, years.get(+b) ?? 0])); all = Object.values(d); near = bySquare(all, 250, [6, 7]);
   coats = new Map(); for (const s of all) { const p = periodOf(built.get(s)); if (p >= 0) { const k = p + s[0][1]; const c = calm(s[5]); if (c) listAt(coats, k).push(c); } } }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {beside} from '../src/traffic/courtesy.js';
 
-// Carrer de Sepúlveda between Villarroel and Urgell, as tools/sepulveda_street.py leaves it. s runs along the block, w across it.
+// Carrer de Sepúlveda between Villarroel and Urgell, as cities/barcelona/tools/sepulveda_street.py leaves it. s runs along the block, w across it.
 const read=f=>JSON.parse(fs.readFileSync(new URL('../public/world/'+f,import.meta.url)));
 const tile=read('-1_0.json')['-1_0'], R=Math.SQRT1_2, at=(x,z)=>[(z-(x-400))*R,(x-400+z)*R];
 const here=([s,w])=>s>28&&s<101&&Math.abs(w)<8;

@@ -1,5 +1,5 @@
-/* What stands in the city's play areas (`play` in the squares, from tools/playgrounds.py): kinds, sizes, and what one bumps into. Nothing in here draws. */
-/** In the order of KINDS in tools/playgrounds.py: length along local x and depth along local z, in metres. */
+/* What stands in the city's play areas (`play` in the squares, from tools/passes/playgrounds.py): kinds, sizes, and what one bumps into. Nothing in here draws. */
+/** In the order of KINDS in tools/passes/playgrounds.py: length along local x and depth along local z, in metres. */
 export const SIZES = { tower: [4.9, 2.7], bridge: [7, 2.8], toddler: [3.7, 1.6], rider: [1, .55], swing: [3.7, 1.7], basket: [3.2, 1.7], seesaw: [3.2, .6], slide: [3.9, .9], highslide: [5.2, 1.7],
   dome: [3.2, 3.2], beams: [4.4, 1.1], carousel: [2, 2], chimes: [1.7, .4], sandbox: [3, 3], sandtable: [1.5, .8], zipline: [16.6, 2.6], table: [1.7, 1.7], pyramid: [5.6, 5.6], house: [1.9, 1.7], panel: [1.4, .35], arch: [2.3, 1.5], swings: [6.9, 1.7] };
 export const KINDS = Object.keys(SIZES), TONES = 3;

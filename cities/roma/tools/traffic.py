@@ -1,5 +1,5 @@
 """How busy each street is, an estimate: the city publishes no open counts. Usage: CITY=roma python cities/roma/tools/traffic.py OVERTURE_DIR [--write]     (needs shapely, numpy)
-OVERTURE_DIR comes from tools/fetch_overture.py with the layer `segment`. Run it again after every rebuild of the squares.
+OVERTURE_DIR comes from tools/fetch/fetch_overture.py with the layer `segment`. Run it again after every rebuild of the squares.
 A street gets the vehicles a day that usually go in one direction on a road of its class and lanes (LANE). Two reports of Roma Servizi per la Mobilità correct that:
   GATES    counted: vehicles a day in one lane at the gates of the inner ring, mean of 2018 (Rapporto Mobilità 2019, p. 87: share of 300,000 a day);
            those in the outer part of Via Aurelia Antica lie off the map
@@ -11,7 +11,7 @@ import collections as C,glob,json,math,os,sys
 import numpy as np
 from shapely import STRtree
 from shapely.geometry import LineString
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','..','..','tools')); import frame as G
+HERE=os.path.dirname(os.path.abspath(__file__)); import frame as G
 WORLD=os.path.join(HERE,'..','public','world',''); T=G.TILE; REACH=1500   # as in src/traffic/flow.js
 LANE=dict(motorway=12000,trunk=12000,primary=11000,secondary=8000,tertiary=4000,unclassified=1500,residential=1000,living_street=300,pedestrian=200,service=300,unknown=600)
 REST=[1000,1800,2600]   # one, two, three or more lanes

@@ -3,7 +3,7 @@ import { clamp, smoothstep as ease } from '../shared/numbers.js';
 import {bend,UMBRELLA_ARM as ARM} from '../people/poses.js';
 
 /* How the player stands, walks and runs on foot. The recorded movements in models/playerClips.json (made by
-   tools/models/player_clips.mjs) share one stride: at the same phase the same foot is down in all of them. So they can be
+   tools/assets/models/player_clips.mjs) share one stride: at the same phase the same foot is down in all of them. So they can be
    mixed by speed, and the stride grows with the mix, which keeps the feet from sliding. */
 const PARENT=[-1,0,1,2,3,4,3,6,7,8,0,10,11,12,3,14,15,16,0,18,19,20];
 const NAMES=['idle','walk','run','sprint'];

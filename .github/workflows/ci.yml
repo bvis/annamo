@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   # The launch check: the built game has to start and ride in a browser. It takes most of the time, so its three parts
-  # (tools/start_check.mjs) run side by side. The other cities go with a shorter one, the tests have a job of their own.
+  # (tools/checks/start_check.mjs) run side by side. The other cities go with a shorter one, the tests have a job of their own.
   # Hosted runners cost nothing for a public repository. While it is private, run this by hand.
   check:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
@@ -120,7 +120,7 @@ jobs:
           artifact: 'true'
           markdown: ${{ needs.tests.outputs.report }}
 
-  # How fast the game is before and after a pull request, side by side on one machine (tools/speed_check.mjs). It only
+  # How fast the game is before and after a pull request, side by side on one machine (tools/checks/speed_check.mjs). It only
   # informs: whatever it finds, and even if it breaks, the checks pass and nothing waits for it.
   speed:
     if: github.event_name == 'pull_request' && !github.event.repository.private
@@ -145,7 +145,7 @@ jobs:
         id: game
         run: |
           git diff --quiet HEAD^1 HEAD -- src cities public index.html vite.config.js package.json package-lock.json \
-            tools/city.mjs tools/models tools/browser.mjs tools/speed_check.mjs tools/speed_table.mjs ||
+            tools/city.mjs tools/assets/models tools/checks/browser.mjs tools/checks/speed_check.mjs tools/checks/speed_table.mjs ||
             echo "touched=true" >> "$GITHUB_OUTPUT"
       - if: steps.game.outputs.touched
         uses: actions/setup-node@v7

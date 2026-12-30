@@ -42,11 +42,11 @@ On a gamepad, press **R3** for the lift and **A / Cross** to launch, then bank a
 
 ## How it draws
 
-The photograph and the paper map of the whole city come in pieces of at most 2048 pixels, which every phone can hold (`tools/pieces.py`); `city.json` says where each lies.
+The photograph and the paper map of the whole city come in pieces of at most 2048 pixels, which every phone can hold (`tools/world/pieces.py`); `city.json` says where each lies.
 
 The ride does not wait for every picture (`src/shared/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
 
-The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails; WebGPU also uses those. After a change to one of these pictures run `tools/ktx2.py`; a test fails until then.
+The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails; WebGPU also uses those. After a change to one of these pictures run `tools/assets/ktx2.py`; a test fails until then.
 
 The city is cut into 400 m tiles that are fetched and built round the rider (`src/street/tiles.js`); beyond them stands a plain skyline under the city's aerial photograph (`src/buildings/far.js`). `public/world/` holds the data: one file for every 800 m square, and those that `build_far.py` makes for the city as a whole.
 
@@ -60,9 +60,9 @@ The 48 shop interiors include 16 alternate layouts. Each occupied storefront pic
 
 The browser chooses a season from the calendar month. Append `?season=autumn` to preview leaf clusters and autumn colours, or use `winter`, `spring` or `summer`. The game varies crown tint by tree group. Winter retains foliage. Leaves are static, with denser groups on the road side of nearby kerbs in autumn and winter.
 
-Run `python tools/skin/panes.py` from the repository root to regenerate `src/buildings/panes.json`. A second pass accepts lighter windows in repeating rows or columns. Repeated tall openings can suggest balconies on residential photos. The hand-traced railings in `src/buildings/recess.js` take priority. Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
+Run `python tools/assets/skin/panes.py` from the repository root to regenerate `src/buildings/panes.json`. A second pass accepts lighter windows in repeating rows or columns. Repeated tall openings can suggest balconies on residential photos. The hand-traced railings in `src/buildings/recess.js` take priority. Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
 
-Photographed fronts are not flat. `tools/skin/balconies.py` finds the balconies in the sheets and `src/buildings/skin.js` brings each forward by up to 78 cm as its own piece of the photograph; add `--look DIR` to draw what it found, and correct it in its `LEAST` list. `src/render/photoRelief.js` works out the relief of the walls from the light and shade of the photograph, on the graphics card, when a sheet arrives. Both are estimates.
+Photographed fronts are not flat. `tools/assets/skin/balconies.py` finds the balconies in the sheets and `src/buildings/skin.js` brings each forward by up to 78 cm as its own piece of the photograph; add `--look DIR` to draw what it found, and correct it in its `LEAST` list. `src/render/photoRelief.js` works out the relief of the walls from the light and shade of the photograph, on the graphics card, when a sheet arrives. Both are estimates.
 
 ## Photographed façades
 
@@ -72,10 +72,10 @@ The material uses a filtered brightness difference for small-scale bump detail. 
 
 Run `npm run build` and `npm run preview`. With Python Playwright and its Chromium browser installed, capture the start at Plaça de Catalunya with:
 
-    python tools/check_view.py afternoon.png --quality high --hour 16.8
-    python tools/check_view.py evening.png --quality low --hour 21
-    python tools/check_view.py sep.png --foot --quality low --benchmark --at 26 -26.4 -2.05
-    python tools/check_view.py market.png --foot --quality low --benchmark --at 90 282 2.92
+    python tools/checks/check_view.py afternoon.png --quality high --hour 16.8
+    python tools/checks/check_view.py evening.png --quality low --hour 21
+    python tools/checks/check_view.py sep.png --foot --quality low --benchmark --at 26 -26.4 -2.05
+    python tools/checks/check_view.py market.png --foot --quality low --benchmark --at 90 282 2.92
 
 Compare matching views on the same hardware. The capture time includes a blocking PNG readback. Use draw calls and triangles for a repeatable workload comparison and the in-game benchmark for riding performance.
 
@@ -103,7 +103,7 @@ Both renderers use the same city and simulation. The preview has different light
 
 Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browser, viewport and power setting. Repeat with `&rain`. For long-session regressions also compare the same extended route with and without zombies. A one-minute speed test can miss memory growth.
 
-To check the native shaders in Chromium, run `node tools/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
+To check the native shaders in Chromium, run `node tools/checks/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
 
 ## Shaders that a phone refuses
 
@@ -127,9 +127,9 @@ Nothing is drawn, as there is no graphics card on GitHub's machines. The check t
 
 Run a production preview with `npm run build && npm run preview`. With Playwright and Chromium installed, run these checks against the preview.
 
-    python tools/ride_benchmark.py --quality low
-    python tools/ride_benchmark.py --quality high
-    python tools/check_stream.py
+    python tools/checks/ride_benchmark.py --quality low
+    python tools/checks/ride_benchmark.py --quality high
+    python tools/checks/check_stream.py
 
 The benchmark follows a fixed camera path along Comte d’Urgell at 9 m/s for 60 seconds with a seeded crowd, fixed resolution, daytime light and the bus timetable snapshot. It reports average FPS, p95 and worst frame intervals, frames over 50 ms, the subset overlapping tile construction, time in the main-thread tile step and sampled JS heap use. A long frame during construction can also include GPU work or garbage collection. Heap sizes exclude GPU allocations. Compare repeated runs on the same hardware and browser. Use `--software` for WebGL correctness checks only.
 
@@ -143,14 +143,14 @@ Trams and the red TMB lines can be ridden. The yellow and blue lines drive by bu
 
 The stop board shows how long until a vehicle can be boarded (`boardWait` in `src/transit/rideLogic.js`), not its timetable: a bus pulls in soon after it is due out of the stop before and waits there for its time, and a late one stays on the board until it has left.
 
-Buses halt beside the shelter or post the game draws: the timetable's positions are often some meters off, so after `tools/build_transit.py` or `tools/bus_stops.py` run `node tools/snap_stops.mjs --write`.
+Buses halt beside the shelter or post the game draws: the timetable's positions are often some meters off, so after `tools/transit/build_transit.py` or `tools/passes/bus_stops.py` run `node tools/transit/snap_stops.mjs --write`.
 
 Bus stop names are OpenStreetMap's (ODbL), else the street and the one crossing it, in `public/world/bus_names.json`:
 
-    python tools/osm_stops.py $R/bcn/infrastructure.json $R/osm_stops.json
-    node tools/bus_names.mjs $R/osm_stops.json --write
+    python tools/fetch/osm_stops.py $R/bcn/infrastructure.json $R/osm_stops.json
+    node tools/transit/bus_names.mjs $R/osm_stops.json --write
 
-A ride announces the next stop (a voice from ElevenLabs): "Pròxima parada…" once, and each name in `public/stops`. New names are recorded with `[CITY=<city>] node tools/metro_voice.mjs --stops --tier 2 [--voice <id>]`, stations without `--stops`; a test tells which are missing. Language, voice and model are `speech` in the city's `site.js`, short forms and names the voice gets wrong are `SHORT` and `SPOKEN` in its `facts.js`. Another city's recordings are in the `metro` and `stops` of its `public/`.
+A ride announces the next stop (a voice from ElevenLabs): "Pròxima parada…" once, and each name in `public/stops`. New names are recorded with `[CITY=<city>] node tools/assets/metro_voice.mjs --stops --tier 2 [--voice <id>]`, stations without `--stops`; a test tells which are missing. Language, voice and model are `speech` in the city's `site.js`, short forms and names the voice gets wrong are `SHORT` and `SPOKEN` in its `facts.js`. Another city's recordings are in the `metro` and `stops` of its `public/`.
 
 ## Modes
 
@@ -160,7 +160,7 @@ The pause menu has a page **Modes** (also **J**): **Free ride**, **Courier**, **
 
 Choose a random short, medium or long delivery from pickups near you. Select **Other parcels** to see a fresh set. New offers also appear after each delivery or when you move to another area. Pick up the parcel at the door with the yellow ring, then stop at the other door before the time runs out. `?courier` opens the game in this mode. The time comes from the way along the streets, one-way streets respected, at the pace of a real courier: 20 km/h by bicycle, 27 by scooter or car, 10 on foot, and half a minute for the door. On foot the metro counts as walking, and the clock runs on below. With the parcel the map shows the way but takes nobody anywhere, and the vehicle cannot be changed, except for going on foot. Before the pickup, jumping is allowed. A quick delivery earns a tip, a late one a third of the fee. The best time for each route and vehicle stays in the browser; a reload gives up the parcel.
 
-`src/player/courier.js` has the rules, `src/ui/modes.js` the page, `src/player/parcel.js` what stands in the street. The doors are public buildings named in `COURIER` in the city's `facts.js` (`null` for a city without the mode). `node tools/courier.mjs --write` (with `CITY=<name>` for another city) finds the ways between them and refuses a door within 80 m of a highway; routes never use one. Run it again after streets or public buildings change.
+`src/player/courier.js` has the rules, `src/ui/modes.js` the page, `src/player/parcel.js` what stands in the street. The doors are public buildings named in `COURIER` in the city's `facts.js` (`null` for a city without the mode). `node tools/world/courier.mjs --write` (with `CITY=<name>` for another city) finds the ways between them and refuses a door within 80 m of a highway; routes never use one. Run it again after streets or public buildings change.
 
 ### The last van
 
