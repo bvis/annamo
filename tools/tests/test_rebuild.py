@@ -25,13 +25,16 @@ def test_a_run_goes_on_where_the_last_stopped():
 
 def test_a_failed_step_is_run_again_and_the_finished_ones_are_not(tmp_path,monkeypatch):
     city=tmp_path/'cities'/'town'; city.mkdir(parents=True)
-    (city/'rebuild.toml').write_text('''[vars]
-work = "w"
-[[step]]
+    (tmp_path/'tools').mkdir()
+    (tmp_path/'tools/rebuild.toml').write_text('''[[step]]
 name = "one"
 run = "echo $CITY >> {work}/ran"
 [[step]]
 name = "two"
+''')
+    (city/'rebuild.toml').write_text('''[vars]
+work = "w"
+[step.two]
 run = "test -f {work}/go; echo two >> {work}/ran"
 ''')
     monkeypatch.setattr(rebuild,'ROOT',str(tmp_path)); ran=tmp_path/'w'/'ran'
@@ -42,6 +45,34 @@ run = "test -f {work}/go; echo two >> {work}/ran"
     assert (tmp_path/'w'/'log'/'two.log').exists()
     assert rebuild.main(['town','--from','one'])==0
     assert ran.read_text().split()==['town','two','town','two']
+
+def test_a_city_has_the_steps_it_has_the_data_or_a_command_for(tmp_path,monkeypatch):
+    city=tmp_path/'cities'/'town'; city.mkdir(parents=True); (tmp_path/'tools').mkdir()
+    (tmp_path/'tools/rebuild.toml').write_text('''[[step]]
+name = "all"
+run = "echo {ov}"
+[[step]]
+name = "tours"
+data = true
+run = "echo tours"
+[[step]]
+name = "own"
+[[step]]
+name = "last"
+run = "echo last"
+''')
+    monkeypatch.setattr(rebuild,'ROOT',str(tmp_path))
+    def steps(text,*changes):
+        (city/'rebuild.toml').write_text(text+'\n[vars]\nwork = "w"\nov = "{work}/ov"\n')
+        return rebuild.load('town',changes)['steps']
+    assert [s['name'] for s in steps('')]==['all','last']
+    assert steps('')[1]['after']==['all'] # a step left out is not waited for
+    assert steps('','work=elsewhere')[0]['run']=='echo elsewhere/ov'
+    assert [s['name'] for s in steps('data = ["tours"]')]==['all','tours','last']
+    mine=steps('[step.tours]\nrun = "echo mine"\n[step.own]\nrun = "echo own"')
+    assert [s['run'] for s in mine][1:]==['echo mine','echo own','echo last']
+    for wrong in ('data = ["tuors"]','[step.tuors]\nrun = "x"','[step.tours]\nneeds = ["x"]','[step.own]\nneeds = ["x"]','data = ["own"]'):
+        with pytest.raises(SystemExit): steps(wrong)
 
 def test_barcelona_takes_its_snapshot_just_before_the_rondas():
     steps=rebuild.load('barcelona')['steps']; everything=rebuild.plan(steps,[],to='core')

@@ -1,0 +1,204 @@
+# How a city is made, in order, for every city: uv run --project tools python tools/rebuild.py <city>
+# cities/<city>/rebuild.toml says what that city has, and how it does what it does its own way:
+#   data = ["tours", ...]   the steps marked `data` below that the city has the data for. The others are left out.
+#   [step.<name>]           the city's own `run` for a step, and what else differs: needs, outputs, after, about.
+# A step with no `run` here is done differently everywhere: a city has it if it gives a command of its own.
+# What every city has in the same way is run from here. A step needs the one before it, unless a city says otherwise.
+# {ov} is the folder of the Overture data, {squares} the finished squares, {plan} their list, {world} the city's map.
+
+[[step]]
+name = "overture"
+about = "streets, buildings, land and places from Overture"
+
+[[step]]
+name = "downloads"
+about = "what else comes from the city"
+
+[[step]]
+name = "survey"
+about = "the city's own map in the game's frame"
+
+[[step]]
+name = "plan"
+about = "what lies between the Rondas"
+data = true
+run = """
+mkdir -p build
+python tools/world/plan_city.py {ov}/segment.json {ov}/division_area.json build/plan.json
+"""
+outputs = ["build/plan.json"]
+
+[[step]]
+name = "cut"
+about = "the data of each square"
+data = true
+run = "python tools/world/cut_city.py {ov} {work}/city build/plan.json build/cut"
+outputs = ["build/cut"]
+
+[[step]]
+name = "heights"
+about = "the ground, from the city's 1:1000 map"
+data = true
+run = """
+python tools/checks/check_sheets.py build/plan.json {work}/mtm
+python tools/world/heights.py {work}/mtm {work}/relief.npz build/plan.json build/heights.npz
+"""
+outputs = ["build/heights.npz"]
+
+[[step]]
+name = "squares"
+about = "builds every square, four at a time"
+
+[[step]]
+name = "trim"
+about = "off with what lies past the city line"
+data = true
+run = """
+python tools/world/trim.py squares build/plan.json {ov}/division_area.json {ov}/land_use.json {squares}
+python tools/checks/check_tiles.py {squares} {plan}
+"""
+outputs = ["{plan}"]
+
+[[step]]
+name = "audit"
+about = "nothing in a lane, on a crossing or inside a house"
+run = """
+python tools/world/audit.py {squares} --fix
+python tools/checks/check_tiles.py {squares} {plan}
+"""
+
+[[step]]
+name = "map"
+about = "the whole from the squares"
+run = """
+python tools/world/build_far.py {plan} build/heights.npz {work}/relief.npz {work}/ortho.webp {squares} {world}
+python tools/checks/check_tiles.py {world} {world}/city.json
+"""
+outputs = ["{world}/city.json", "{world}/heights.json"]
+
+[[step]]
+name = "floors"
+
+[[step]]
+name = "facades"
+about = "house fronts seen from afar"
+data = true
+run = "python tools/world/facades.py {squares} {world}/facades.json"
+outputs = ["{world}/facades.json"]
+
+[[step]]
+name = "port"
+
+[[step]]
+name = "lists"
+about = "shops, public buildings and what the city dresses its streets with"
+
+[[step]]
+name = "tours"
+about = "guided tours"
+data = true
+run = "python tools/world/build_tours.py {ov}"
+outputs = ["{world}/tours.json"]
+
+[[step]]
+name = "lights"
+about = "light spilling across squares"
+run = "python tools/passes/build_lamps.py"
+outputs = ["{world}/lights.json"]
+
+[[step]]
+name = "furniture"
+about = "bollards, play areas and signs from OpenStreetMap"
+data = true
+run = """
+python tools/passes/street_posts.py {ov} --write
+python tools/passes/playgrounds.py {ov} --write
+python tools/passes/mapped_signs.py {ov} --write
+"""
+
+[[step]]
+name = "forest"
+about = "the woods"
+run = "python tools/world/forest.py {ov}"
+outputs = ["{world}/forest.json"]
+
+[[step]]
+name = "trees"
+about = "the trees of the city's inventory"
+data = true
+run = """
+mkdir -p botany
+[ ! -d {work}/botany ] || cp -r {work}/botany/. botany/
+python tools/world/build_botany.py botany
+"""
+outputs = ["{world}/botany.json"]
+
+[[step]]
+name = "industry"
+about = "industrial land"
+run = "python tools/world/industry.py {ov}"
+outputs = ["{world}/industry.json"]
+
+[[step]]
+name = "gaps"
+about = "buildings the city's map lacks"
+data = true
+run = "python tools/passes/fill_gaps.py {work}/Barcelona.osm.pbf {work}/footprints/*.csv.gz"
+
+[[step]]
+name = "ground"
+about = "each separate building on its own ground"
+data = true
+run = "python tools/passes/restand.py"
+
+[[step]]
+name = "places"
+about = "names and kinds of public buildings"
+data = true
+run = "python tools/world/build_places.py {work}/Barcelona.osm.pbf"
+outputs = ["{world}/places.json"]
+
+[[step]]
+name = "uses"
+about = "what each building is for, and how old"
+data = true
+run = "python tools/world/build_uses.py {work}/Barcelona.osm.pbf {work}/catastro.parquet {work}/cert*.json {work}/eq-*.json"
+outputs = ["{world}/ages.json", "{world}/uses.json"]
+
+[[step]]
+name = "structures"
+about = "doubtful little blocks go, open roofs become canopies"
+data = true
+run = "python tools/passes/small_structures.py {ov}/building.json --write"
+
+[[step]]
+name = "stops"
+about = "a shelter or only a post at each bus stop"
+data = true
+run = "python tools/passes/bus_stops.py {ov}/infrastructure.json --write"
+
+[[step]]
+name = "transit"
+about = "metro, trams, buses and the names of their stops"
+
+[[step]]
+name = "traffic"
+about = "how busy each street is"
+data = true
+run = "python tools/world/build_traffic.py {counts}"
+
+[[step]]
+name = "life"
+
+[[step]]
+name = "before"
+
+[[step]]
+name = "rondas"
+
+[[step]]
+name = "core"
+
+[[step]]
+name = "textures"
+about = "packs the changed pictures as KTX2"
