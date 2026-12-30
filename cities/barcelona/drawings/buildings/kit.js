@@ -1,6 +1,6 @@
 import { Sheet as Painted, GLASS, THREE, flat, front, box, rod, tint, hash } from '../../../../src/landmarks/kit.js';
 import { sides, walls } from '../../../../src/landmarks/shapes.js';
-import { entrance, nameboard } from '../markets/kit.js';
+import { entrance, nameboard } from '../../../../src/landmarks/market.js';
 /* A building of many parts is described, not coded: a ground floor, one storey that repeats up to each part's own height, what crowns
    the walls and what covers them. The map gives every part its height and the walls that show. Heights are in metres. */
 export { GLASS, THREE, flat, front, box, rod, tint, hash, sides, walls, entrance, nameboard };

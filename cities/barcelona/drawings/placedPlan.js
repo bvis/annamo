@@ -1,12 +1,14 @@
 /* Landmarks that come as finished shapes: where each stands, in the city's metres, which houses of the map it takes the place of,
    and the outlines nothing passes through. No drawing tools here, so that the plan can be tested on its own. */
 
-/** name: x, z of the model's own middle, and `reach`: how near one has to be for the fine shape. */
+/** These stand over the harbour, at the height of the quay rather than of the bed below. */
+export const QUAY = 2.45;
+/** name: x, z of the model's own middle, `reach`: how near one has to be for the fine shape, and `y` where it does not stand on the ground. */
 export const PLACES = {
-  casa_fuster: [-255.5, -1751.5, 160], casa_comalat: [-25.9, -1683.6, 140], casa_calvet: [1018.9, -974.4, 140],
-  maremagnum: [1746.7, 788.5, 220], rambla_de_mar: [1582.1, 760.4, 220], font_magica: [-773.6, 1204.4, 220],
-  poble_espanyol: [-1082.7, 1448.8, 180], dona_i_ocell: [-1170.1, 472.8, 160], estacio_nord: [1823.9, -1328.8, 240],
-  pont_bac_de_roda: [2630.5, -3793.7, 240], monument_doctor_robert: [1222.6, -1432.2, 110], monument_rafael_casanova: [1378.8, -983.3, 100],
+  casa_fuster: { x: -255.5, z: -1751.5, reach: 160 }, casa_comalat: { x: -25.9, z: -1683.6, reach: 140 }, casa_calvet: { x: 1018.9, z: -974.4, reach: 140 },
+  maremagnum: { x: 1746.7, z: 788.5, reach: 220, y: QUAY }, rambla_de_mar: { x: 1582.1, z: 760.4, reach: 220, y: QUAY }, font_magica: { x: -773.6, z: 1204.4, reach: 220 },
+  poble_espanyol: { x: -1082.7, z: 1448.8, reach: 180 }, dona_i_ocell: { x: -1170.1, z: 472.8, reach: 160 }, estacio_nord: { x: 1823.9, z: -1328.8, reach: 240 },
+  pont_bac_de_roda: { x: 2630.5, z: -3793.7, reach: 240 }, monument_doctor_robert: { x: 1222.6, z: -1432.2, reach: 110 }, monument_rafael_casanova: { x: 1378.8, z: -983.3, reach: 100 },
 };
 
 const inside = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [d, e] = ring[j]; if (b > z !== e > z && x < (d - a) * (z - b) / (e - b) + a) c = !c; } return c; };
