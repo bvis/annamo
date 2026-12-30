@@ -30,6 +30,7 @@ import { sants, overhang, deck, porch, SIDE } from './drawings/sants.js';
 import { nationalTheatre, encants } from './drawings/theatre.js';
 import { justicePalace } from './drawings/justice.js';
 import { corteIngles, corteCanopy } from './drawings/corte.js';
+import * as plaza from './drawings/plaza.js';
 import { STORE, PROW, CANOPY } from './drawings/cortePlan.js';
 import { GONE, gone } from './drawings/skylinePlan.js';
 import { turbineHall } from './drawings/xemeneies.js';
@@ -58,6 +59,8 @@ export const LANDMARKS = {
   1137995: { takes: near(235, -525, 88), build: university }, 539049: { takes: () => true, build: clinic }, 6972466: [{ takes: u => u.z > -3500 && Math.abs(u.x - 1120) < 85, build: santpau }, { takes: u => u.z < -3592 && u.h > 4 && u.area > 60, build: hospital }], 3634070: { build: diputacio }, 8338919: { takes: u => u.x < 2240, build: franca },
   5069834: { build: cathedral }, 5289418: { build: santamaria }, 5669028: { build: casaBatllo }, 3532154: { build: casaAmatller }, 3073984: { build: laPedrera },
   [STORE]: { build: corteIngles }, [PROW]: { with: STORE }, [CANOPY]: { build: corteCanopy, open: true },
+  // round the rest of Plaça de Catalunya, see drawings/plaza.js
+  2354466: { build: plaza.triangle }, 177395: { build() {}, open: true }, 5376526: { build: plaza.bbva }, 3946845: { build: plaza.six }, 8000966: { build: plaza.jane }, 8176426: { build: plaza.bosch }, 7639068: { build: plaza.pichIPon }, 779085: { build: plaza.banesto }, 3524100: { build: plaza.rocamora }, 4963424: { build: plaza.telefonica }, 6622428: { with: 4963424 }, 8327927: { build: plaza.bancoEspana }, 8464299: { build: plaza.olivia }, 402134: { build: plaza.brick }, 8204641: { build: plaza.hardRock }, 312391: { build: plaza.arnus },
   [PUNXES[0]]: { build: casaPunxes }, [PUNXES[1]]: { with: PUNXES[0] }, [PUNXES[2]]: { with: PUNXES[0] }, // three numbers on the map, one house
   6148361: { build: boqueria }, 5161264: { build: santaCaterina }, 6454685: { build: macba }, 743855: { build: liceu }, 4698295: { build: palauMusica }, 554639: { with: 4698295 }, 1222386: { build() {} }, 4400589: { build: santaMariaDelPi },
   8724002: { build: lasArenas }, 4144910: { takes: u => u.h > 30, build: dissenyHub }, 4347845: { build: forum, open: true },
