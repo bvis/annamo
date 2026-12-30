@@ -41,3 +41,19 @@ test('the ground stays open over the ramps that dip below it', () => {
     assert.ok(!t.cut[0].some(([ring, ...holes]) => within(abs(ring), lx, lz) && !holes.some(h => within(abs(h), lx, lz))), `${[x, z]}: ground over the road`);
   }
 });
+
+test('the motorways north of Santa Coloma are built as roads, not painted on the ground', () => {
+  const have = new Map([...squares()]);
+  for (const k of ['3_-23', '4_-23', '4_-22', '4_-21']) assert.ok(have.get(k).road?.v.length > 300, k);
+});
+
+test('the port ramps in the Zona Franca meet the streets without a step', () => {
+  land.load(world('heights.json')); land.split(world('seafront.json')); land.split(world('river.json')); for (const b of Object.values(world('harbor.json'))) land.split(b);
+  const flat = new Set(), ends = [];
+  for (const [k, t] of squares()) { const [ox, oz] = origin(k);
+    for (const e of t.edges ?? []) { let x = ox, z = oz; const p = [];
+      for (let i = 0; i < e[5].length; i += 2) { x += e[5][i] / 10; z += e[5][i + 1] / 10; p.push([x, z]); }
+      for (const [n, q, i] of [[e[0], p[0], 0], [e[1], p.at(-1), p.length - 1]]) {
+        if (!e[8]?.length) flat.add(n.join()); else if (k === '-3_9' || k === '-4_9') ends.push([n.join(), e[8][i] / 100 - H(...q), q]); } } }
+  for (const [n, d, q] of ends) assert.ok(!flat.has(n) || Math.abs(d) < .6, `${d.toFixed(1)} m at ${q.map(Math.round)}`);
+});
