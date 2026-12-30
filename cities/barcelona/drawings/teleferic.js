@@ -65,3 +65,4 @@ export function line(scene, ground, stand) {
 }
 /** Moves the two cabins; `t` in seconds. `gone`: they are taken off the rope. */
 export function ride(t, gone = false) { const p = trip(t); for (const g of cabins) { g.visible = !gone; const e = g.userData.side, d = ENDS[0] + (ENDS[1] - ENDS[0]) * (e > 0 ? p : 1 - p), q = frame({ x: SEBASTIA[0], z: SEBASTIA[1], yaw: YAW }, e * ROPE, d); g.position.set(q.x, rope(d, heights) - 5.35, q.z); g.updateMatrixWorld(true); } }
+export const PIECE = { moving: ride };

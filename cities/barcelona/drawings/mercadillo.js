@@ -26,3 +26,5 @@ export function mercadillo(g, ground, solid) {
     if (Math.hypot(x - SHELTER[0], z - SHELTER[1]) < 4.5) return; w.put({ x, z, yaw }, stall(n), ground(x, z)); const q = [at(-2.1, -1), at(2.1, -1), at(2.1, .8), at(-2.1, .8)]; q.forEach((p, i) => solid.push(Object.assign([...p, ...q[(i + 1) % 4]], { low: true }))); });
   w.done(g);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { tiles: new Set(['14_-13']), street: (g, t, at) => mercadillo(g, at.height, t.solid) };

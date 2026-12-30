@@ -1,4 +1,4 @@
-"""Which jets a fountain's basin has, by its shape: an estimate. For tools/passes/water.py and cities/roma/tools/fountains.py."""
+"""Which jets a fountain's basin has, by its shape: an estimate. For tools/world/build_water.py and cities/barcelona/tools/water.py."""
 import math,re
 import numpy as np,shapely
 from shapely.geometry import Point

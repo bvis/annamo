@@ -7,7 +7,7 @@ The municipal map gives the whole park as one lawn. Here its ground is laid anew
 path is paved with, the great lawn, the beds, playgrounds, dog runs and ponds stay where they are. Writes the `green` of the tiles, and
 cities/barcelona/drawings/gloriesPlan.js with the outlines that cities/barcelona/drawings/gloriesPark.js plants and fences. What grows in a bed, and the
 winding bands on the Rambla dels Encants, are estimates. Safe to run again. Ponds are left out.
-Afterwards run tools/passes/water.py and tools/passes/clear_lanes.py."""
+Afterwards run tools/world/build_water.py and tools/passes/clear_lanes.py."""
 import glob,json,math,sys
 from pathlib import Path
 import numpy as np,shapely

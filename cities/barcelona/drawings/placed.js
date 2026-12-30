@@ -2,6 +2,7 @@ import { THREE, merge, tint } from '../../../src/shared/util.js';
 import { Monument } from '../../../src/landmarks/models.js';
 import { H } from '../../../src/shared/land.js';
 import { PLACES } from './placedPlan.js';
+import * as plan from './placedPlan.js';
 
 /** These stand over the harbour, at the height of the quay rather than of the bed below. */
 const QUAY = 2.45, LEVEL = { rambla_de_mar: QUAY, maremagnum: QUAY };
@@ -19,3 +20,4 @@ export function placed(scene) {
   }
   piles(scene);
 }
+export const PIECE = { skyline: placed, walls: plan.WALLS, taken: plan.taken };

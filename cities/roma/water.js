@@ -1,4 +1,4 @@
-/* The water of the fountains that are drawn by hand or come as models. All others on the map play by themselves: tools/fountains.py puts
+/* The water of the fountains that are drawn by hand or come as models. All others on the map play by themselves: tools/world/build_water.py puts
    their jets into world/water.json. How many jets there are and how high they go is by eye. */
 import { hash } from '../../src/shared/hash.js';
 import { TILE } from '../../src/shared/land.js';

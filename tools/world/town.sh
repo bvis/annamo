@@ -29,12 +29,12 @@ $P tools/world/rondas/ways_overture.py back "$W/plan.json" "$B"
 $P tools/passes/restand.py; $P tools/passes/twins.py --write; $P tools/passes/clear_lanes.py --write
 $P tools/world/enlarge.py "$B" "$W/plan.json" "$W/heights.npz"
 $P tools/passes/build_lamps.py
-$P tools/passes/beaches.py "$W/coast/land.json" --write; $P tools/passes/water.py "$W/coast/water.json" "$W/coast/fountains.json" --write; $P tools/passes/seafront.py "$W/coast/land_use.json" --write
+$P tools/passes/beaches.py "$W/coast/land.json" --write; $P tools/world/build_water.py "$W/coast/water.json" "$W/coast/fountains.json" --write; $P tools/passes/seafront.py "$W/coast/land_use.json" --write
 [ ! -f "${RIVER:-$W}/river.json" ] || $P tools/passes/river.py "${RIVER:-$W}" --write   # counts the points of the grid, which may have grown: RIVER is the WORK of Sant Adrià
 $P cities/barcelona/tools/trades_overture.py "$W/overture" "$2" "$B"
 # Badalona's waterfront: its quays, then the traffic and the trees there
-if [ -f "$W/harbor.npz" ]; then $P tools/passes/harbor.py "$W" --write; $P cities/barcelona/tools/badalona.py; $P cities/barcelona/tools/quay_roads.py --write; $P tools/passes/restand.py; $P tools/passes/twins.py --write; fi
+if [ -f "$W/harbor.npz" ]; then $P tools/passes/harbor.py "$W" --write; $P tools/world/apply_fixes.py badalona quay_roads --write; $P tools/passes/restand.py; $P tools/passes/twins.py --write; fi
 # what stands in the parks
-$P cities/barcelona/tools/catalana.py; $P tools/passes/playgrounds.py "$W/play" --write
+$P tools/world/apply_fixes.py catalana --write; $P tools/passes/playgrounds.py "$W/play" --write
 $P tools/world/enlarge.py keep "$B" "$W/plan.json"
 $P tools/world/extend.py shore "$W/coast/land.json"

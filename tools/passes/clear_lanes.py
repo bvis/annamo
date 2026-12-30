@@ -9,7 +9,7 @@ Traffic follows the lanes of `edges` and, from one street into the next, the cur
 What finds no spot is left out. Signs move with the lamp or signal that holds them. Works on the finished squares, may be run again; run it last, after
 tools/passes/street_posts.py. --check changes nothing and fails if anything is in a lane."""
 from tiles import poly
-from repo import ROOT
+from repo import ROOT,known
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
 from shapely import STRtree
@@ -17,7 +17,7 @@ from shapely.geometry import LineString,MultiPolygon,Point,Polygon,box
 from shapely.ops import unary_union
 WRITE='--write' in sys.argv; CHECK='--check' in sys.argv; WORLD=os.path.join(ROOT,'public','world','')
 CAR=1.05      # half of what a car takes up, with a little air
-SURE=(-48,55,19)   # parked cars set by hand after photographs (cities/barcelona/tools/sepulveda_street.py)
+SURE=known('by_hand',(0,0,0))   # parked cars set by hand after photographs (cities/barcelona/fixes/sepulveda.json)
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}
 org=lambda k:np.array([int(v)*400. for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 def rect(x,z,a,l0,l1,w0,w1): c,s=math.cos(a),math.sin(a); return Polygon([(x+c*l-s*w,z+s*l+c*w) for l,w in((l0,w0),(l1,w0),(l1,w1),(l0,w1))])

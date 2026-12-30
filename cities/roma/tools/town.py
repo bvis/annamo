@@ -8,7 +8,7 @@ srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overtur
 import pickle,sys,os,json,math,re,collections as C,shutil,numpy as np,shapely
 from shapely.geometry import Polygon,Point,LineString
 HERE=os.path.dirname(os.path.abspath(__file__))
-import frame as G, build_trades as trades, build_uses as uses
+import frame as G, build_trades as trades, build_uses as uses, build_places as public
 from fronts import survey,fronts
 T=G.TILE; polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def picture(D,W):   # there is no aerial photograph with a clear licence: roofs, streets and lawns in their usual colors, for what is seen from afar
@@ -28,89 +28,14 @@ def picture(D,W):   # there is no aerial photograph with a clear licence: roofs,
     for x,z in shapely.get_coordinates(layer('ALBERO')): cv2.circle(im,(int((x-x0)/m),int((z-z0)/m)),2,(44,74+int(rng.integers(20)),58),-1,cv2.LINE_AA)
     n=cv2.resize(rng.normal(0,7,(H//3,Wd//3,1)).astype(np.float32),(Wd,H))[...,None]; im=np.clip(im+n,0,255).astype(np.uint8)
     cv2.imwrite(W+'/ortho.webp',im,[cv2.IMWRITE_WEBP_QUALITY,70]); json.dump([x0,z0,x1,z1],open(W+'/ortho.webp.json','w')); print('picture',im.shape,os.path.getsize(W+'/ortho.webp')//1000,'kB')
-# What the map marks only as a point, or as a building with a name but no kind: kind as in src/buildings/places.js, category, how the name has to begin or what it holds, how sure the point must be.
-POINTS=[(9,'^police_station$',r'carabinieri|polizia|questura|commissariato|guardia di finanza',.6),(10,'^fire_station$',r'^(comando provinciale )?vigili del fuoco',.7),(7,'theat(er|re)',r'^(nuovo )?(teatro|cinema|multisala|auditorium)\b|\b(cinema|theat(er|re))$',.75),(8,'museum',r'\b(museo|museum|musei|galleria nazionale|pinacoteca)\b',.9),
- (0,'^(school|elementary_school|middle_school|high_school|public_school)$',r'^(scuola (primaria|elementare|media|secondaria|statale)|liceo|istituto (comprensivo|tecnico|magistrale|professionale|d.istruzione)|i\.? ?c\.? |i\.?t\.?i\.?s|convitto)',.75),(11,'town_hall|courthouse',r'^(municipio|tribunale|corte)\b',.75)]
-NOT=re.compile(r'\b(srls?|s\.r\.l|associazione|sindacat\w*|sindac|cisal|uil|cgil|compagnia|accademia|scuola di (teatro|cinema|recitazione)|production|produzion\w*|festival|hotel|bistrot|b&b|shop|ex|marcello|marittimo|online|recupero|tour|virtual|milano|luvre|vatikan|condominiale|rai|uffici|consulta|barbiere|bar|ristorante|caff.)\b',re.I)
-NAMED=[(3,r'^(nuovo )?mercato\b'),(7,r'^(teatro|cinema)\b'),(8,r"^(museo|musei|galleria nazionale|macro\b)"),(9,r'^(commissariato|carabinieri|stazione carabinieri|questura)\b'),(18,r'^(ufficio postale|poste|posta centrale|palazzo delle poste)\b|^roma belsito$'),(6,r'^biblioteca\b')]
-GROUNDS={'school':0,'kindergarten':0,'college':4,'university':4,'hospital':1,'clinic':2}
 def places(OV,OUT):
-    rows=lambda n:json.load(open(f'{OV}/{n}.json'))['rows']; name=lambda r:' '.join(((r.get('names') or {}).get('primary') or '').split())
-    units,walls,where=survey(OUT)
-    size=C.Counter()
-    for b,_,g in units: size[b]+=g.area
-    tree=shapely.STRtree([g for *_,g in units]); front,FT,box=fronts(walls,OUT)
+    units,walls,where=survey(OUT); streets=fronts(walls,OUT)
     shops,busy,post=trades.from_places(OV,OUT); trades.write(OUT,shops)
-    # public buildings, by their kind and name on the map
-    KIND={'school':0,'kindergarten':0,'hospital':1,'clinic':2,'market':3,'university':4,'college':4,'church':5,'cathedral':5,'chapel':5,'basilica':5,'library':6,'theatre':7,'museum':8,'police':9,'fire_station':10,'government':11,'civic':11,'public':11,'courthouse':11,'train_station':12,'barracks':11,'palace':11,'castle':8,'post_office':18}
-    kind={}; use=uses.from_buildings(OV,units,box); signs={}
-    def sign(n,b,w,at,k,own,key=None): L=math.dist(w[:2],w[2:]); signs[key or n.lower()]=[round(at[0],1),round(at[1],1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),k,n,b,own]
-    for r in rows('building'):
-        c=r.get('class') or ''; 
-        if c not in KIND: continue
-        s=G.geom(r).buffer(0); hit=C.Counter()
-        if s.area<60 or not box(s.centroid): continue
-        for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
-        for b,a in hit.items():
-            if a>.5*size[b] and size[b]>40: kind[b]=KIND[c]
-        n=name(r); main=max((b for b in hit if walls.get(b) and hit[b]>.3*size[b]),key=lambda b:hit[b],default=None)
-        if n and len(n)<=52 and main is not None:
-            w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])-.25*LineString([w[:2],w[2:]]).distance(s.centroid)); L=math.dist(w[:2],w[2:])
-            if L>6: signs[n.lower()]=[round((w[0]+w[2])/2,1),round((w[1]+w[3])/2,1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),KIND[c],n,main,int(main in kind)]
-    # a house with a telling name is what the name says, unless its class says so already or something more special
-    for r in rows('building'):
-        n=name(r); k=next((k for k,e in NAMED if re.search(e,n,re.I)),None)
-        if k is None or NOT.search(n): continue
-        s=G.geom(r).buffer(0)
-        if s.area<60 or not box(s.centroid): continue
-        hit=C.Counter()
-        for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
-        mine=[b for b,a in hit.items() if a>.5*size[b] and size[b]>40]
-        for b in mine:
-            if kind.get(b) in(None,11): kind[b]=k
-        main=max((b for b in hit if walls.get(b) and hit[b]>.3*size[b]),key=lambda b:hit[b],default=None)
-        if main is None or len(n)>52: continue
-        if n.lower() in signs: signs[n.lower()][4]=k; continue
-        w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])); sign(n,main,w,((w[0]+w[2])/2,(w[1]+w[3])/2),k,int(main in kind))
-    # schools and hospitals often have their grounds on the map, and the houses in them no kind
-    for r in rows('land_use'):
-        k=GROUNDS.get(r.get('class')); s=G.geom(r).buffer(0) if k is not None and 'olygon' in r['geometry']['type'] else None
-        if s is None or not box(s.centroid): continue
-        hit=C.Counter()
-        for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
-        mine=[b for b,a in hit.items() if a>.7*size[b] and size[b]>80 and b not in kind]
-        for b in mine: kind[b]=k
-        n=name(r); main=max((b for b in hit if walls.get(b) and kind.get(b)==k),key=lambda b:hit[b],default=None)
-        if n and len(n)<=52 and main is not None and n.lower() not in signs: w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])); sign(n,main,w,((w[0]+w[2])/2,(w[1]+w[3])/2),k,1)
-    # the rest is known by a point. The house goes with it if it is big enough and not full of shops; otherwise the place is a guest there.
-    told=[(s[0],s[1],s[4]) for s in signs.values()]
-    for r in sorted(rows('place'),key=lambda r:-(r.get('confidence') or 0)):
-        n=name(r); c=(r.get('taxonomy') or {}).get('primary') or r.get('basic_category') or ''; p=G.geom(r)
-        k=next((k for k,q,e,least in POINTS if re.search(q,c) and re.search(e,n,re.I) and (r.get('confidence') or 0)>=least),None)
-        if k is None or NOT.search(n) or (k in(7,8) and ' ' not in n) or len(n)>52 or not box(p) or r.get('operating_status') in('permanently_closed','temporarily_closed') or n.lower() in signs: continue
-        if any(q==k and math.dist((x,z),(p.x,p.y))<45 for x,z,q in told): continue   # the same one again under another name
-        i=FT.query_nearest(p,max_distance=14)
-        if not len(i): continue
-        b,w=front[i[0]]; l=FT.geometries[i[0]]
-        if l.length<4: continue
-        own=kind.get(b)==k
-        if b not in kind and b not in use and size[b]>=(200 if k==9 else 350) and size[b]<9000 and busy[b]<3: kind[b]=k; own=True
-        at=l.interpolate(min(max(l.project(p),2),l.length-2)); told.append((p.x,p.y,k)); sign(n,b,w,(at.x,at.y),k,int(own))
-    # houses with a use of their own have no shop windows: a post office in one shows by its sign
-    for n,i,q in post:
-        b,w=front[i]
-        if (b in kind and kind[b]!=18 or use.get(b,17)!=17) and FT.geometries[i].length>4 and len(n)<=52: sign(n,b,w,(q.x,q.y),18,0,f'{n} {q}')
-    P=C.defaultdict(lambda:[[],[],[],[]])
-    for b,k in sorted(kind.items()): P[where[b]][0].append([b,k])
-    for s in signs.values(): P[where[s[6]]][1].append(s)
-    # a market stands under one roof: its middle, the way it faces, length, width, how much of that it fills, whether a street is there; as in tools/world/build_places.py
-    for b in sorted(b for b,k in kind.items() if k==3 and size[b]>150):
-        g=shapely.union_all([g for c,_,g in units if c==b]); m=g.minimum_rotated_rectangle; q=list(m.exterior.coords); e=sorted(((math.dist(q[i],q[i+1]),i) for i in(0,1))); wd,ln=e[0][0],e[1][0]; i=e[1][1]; d=((q[i+1][0]-q[i][0])/ln,(q[i+1][1]-q[i][1])/ln); o=m.centroid
-        room=lambda s:min((h.distance(Point(o.x+d[0]*s*(ln/2+3),o.y+d[1]*s*(ln/2+3))) for h in (units[j][2] for j in tree.query(m.buffer(20))) if h.distance(g)>.5),default=20); sg=1 if room(1)>=room(-1) else -1
-        P[where[b]][2].append([b,3,round(o.x,1),round(o.y,1),round(d[0]*sg,4),round(d[1]*sg,4),round(ln,1),round(wd,1),round(g.area/m.area,2),int(room(sg)>4)])
+    use=uses.from_buildings(OV,units,streets[2])
+    P,kind=public.from_overture(OV,units,walls,where,streets,use,busy,post)
     U=uses.by_tile(use,where,kind)
     dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
-    dump('places',P); uses.write(OUT,U); print('public buildings',len(kind),C.Counter(kind.values()),'names',len(signs),'others',len(use))
+    dump('places',P); uses.write(OUT,U); print('public buildings',len(kind),C.Counter(kind.values()),'names',sum(len(v[1]) for v in P.values()),'others',len(use))
     if os.path.exists(f'{OV}/special.json'): special(f'{OV}/special.json',OUT)
 # What the city's own map of special buildings calls a footprint, to the kinds of src/buildings/places.js. Farmhouses, villas and palazzi are lived in, and stay houses.
 DOS=str.maketrans('…—Š‚•ø','àùèéò°')   # accents in its names were read with the wrong code page

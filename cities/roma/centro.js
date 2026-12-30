@@ -148,3 +148,5 @@ export function centro(stand) {
     triumph(w, 1879.8, 1970.4, 1.17, 13.5, 5.5, 15.4, false, street(1879.8, 1970.4));
   }, 800);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: CENTRO, stands: centro, gone: domed };

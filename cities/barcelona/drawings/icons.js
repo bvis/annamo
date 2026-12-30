@@ -41,3 +41,4 @@ function triomf(g) {
   dress(g, 1644, -1000.1, 135, (w, at) => { for (const t of [0, Math.PI]) { for (const s of [-1, 1]) { w.hang(at(s * 9.4, 0, t), pier(), -4.2, 4.2, 1.9, 21, 6.03).hang(at(s * 13.7, 0, s * Math.PI / 2), pier(), -4.2, 4.2, 1.9, 21, .04); } w.hang(at(0, 0, t), frieze(), -14, 14, 21.55, 24.45, 5.24); for (const [a, b] of [[-14, -6.2], [6.2, 14]]) w.hang(at(0, 0, t), span(), a, b, 17.6, 21, 4.63, [0, 0, 2, .56]); } });
 }
 export const ICONS = [{ x: -988.8, z: 778.4, build: espanya }, { x: -918, z: 881.7, build: tower(-918, 881.7) }, { x: -947, z: 896.5, build: tower(-947, 896.5) }, { x: 1644, z: -1000.1, build: triomf }];
+export const PIECE = { spots: ICONS };

@@ -26,3 +26,4 @@ export const bare = (x, z) => covered(x, z) || rides.some(f => f(x, z));
 const square = ([x, z], r) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => [x + a, z + b]);
 /** What stops a wheel at the foot of the rides. */
 export const RIDE_WALLS = [square(TALAIA, 6), square(AVIO, 3), square(WHEEL, 6)].flatMap(r => r.map((p, i) => [...p, ...r[(i + 1) % 4]]));
+export const PIECE = { walls: RIDE_WALLS, taken: bare };

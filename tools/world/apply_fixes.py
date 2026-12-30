@@ -1,0 +1,298 @@
+"""What a person has set by hand on the finished squares, after photographs or a register: read from the city's fixes and written into the squares.
+
+CITY=<city> python tools/world/apply_fixes.py NAME... [--write]
+
+cities/<city>/fixes/NAME.json holds what was set and why: `about`, and under `steps` what to do, in order. Each step names what it does in `do`
+(the functions below) and may run again. Without --write nothing is saved. Run it after whatever builds those squares anew.
+
+Places are metres in the game's frame. A shape is a list of corners (a ring), or {"way": points, "width": metres}, {"line": points, "reach": metres},
+{"circle": [x, z, radius]}, {"ring": corners, "margin": metres} or {"union": shapes}, see shape()."""
+import json,math,os,sys
+import numpy as np,shapely
+from shapely.geometry import LineString,Point,Polygon,box
+from repo import ROOT,world as folder
+
+T=400
+class World:
+    """The files of the city's world, read once and written back as they were written."""
+    def __init__(self,path): self.path=path; self.files={}; self.ends={}; self.changed=set()
+    def __call__(self,name):
+        if name not in self.files:
+            with open(os.path.join(self.path,name),encoding='utf-8') as f: text=f.read()
+            self.files[name]=json.loads(text); self.ends[name]='\n' if text.endswith('\n') else ''
+        return self.files[name]
+    def square(self,key,write=True):
+        """The square of 400 m `key`, or None where there is none."""
+        i,j=map(int,key.split('_')); name=f'{i//2}_{j//2}.json'
+        if not os.path.exists(os.path.join(self.path,name)): return None
+        if write: self.changed.add(name)
+        return self(name).get(key)
+    def save(self):
+        for name in self.changed:
+            with open(os.path.join(self.path,name),'w',encoding='utf-8') as f: f.write(json.dumps(self.files[name],ensure_ascii=False,separators=(',',':'))+self.ends[name])
+
+def origin(key): return np.array([int(v)*float(T) for v in key.split('_')])
+def line(packed,o=0): return np.array(packed,float).reshape(-1,2).cumsum(0)/10+o   # decimetres, each corner counted from the one before
+def polygon(packed,o): r=[line(r,o) for r in packed]; return Polygon(r[0],r[1:]).buffer(0)
+def delta(ring,o,tidy):
+    q=np.round((np.array(ring.coords)[:-1]-o)*10).astype(int)
+    if tidy: q=q[np.r_[True,np.any(np.diff(q,axis=0),axis=1)]]   # without the corners that fall on the one before
+    return np.diff(q,axis=0,prepend=0).ravel().tolist()
+def rings(g,o,tidy=True): return [[delta(p.exterior,o,tidy),*(delta(h,o,tidy) for h in p.interiors)] for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>1]
+def decimetres(p,o): return [round((p[0]-o[0])*10),round((p[1]-o[1])*10)]
+def near(p,spots,reach): return any((a-p[0])**2+(b-p[1])**2<reach*reach for a,b in spots)
+
+def patches(count,seed,x,z,radius):
+    """Dry patches of uneven outline. How many there are is by eye, where they lie is chance."""
+    r=np.random.default_rng(seed)
+    return [Polygon([(a+q*k*math.cos(i*math.pi/6)*1.5,b+q*k*math.sin(i*math.pi/6)*.8) for i,k in enumerate(r.uniform(.35,1.25,12))]).buffer(0)
+            for a,b,q in zip(r.uniform(*x,count),r.uniform(*z,count),r.uniform(*radius,count))]
+def shape(s):
+    if isinstance(s,list): return Polygon(s)
+    if 'way' in s: g=LineString(s['way']).buffer(s['width']/2,cap_style='flat')
+    elif 'line' in s: g=LineString(s['line']).buffer(s['reach'],cap_style=s.get('ends','round'))
+    elif 'circle' in s: x,z,r=s['circle']; g=Point(x,z).buffer(r)
+    elif 'ring' in s: g=Polygon(s['ring']).buffer(s['margin']) if s.get('margin') else Polygon(s['ring'])
+    else: g=shapely.union_all([q for p in s['union'] for q in (patches(**p['patches']) if 'patches' in p else [shape(p)])])
+    if 'round' in s: g=g.buffer(s['round']).buffer(-s['round']).simplify(s['simplify'])   # corners rounded off
+    if 'minus' in s: m=shape(s['minus']); g=g.difference(m.buffer(s['by']) if s.get('by') else m)
+    return g
+
+# ---- trees
+
+def tree_kinds(W,squares,rules,otherwise,least=None):
+    """The kinds of the trees in botany.json, a letter a tree. The first rule that holds for a tree says its kind: `in` shapes it must all
+    lie in, `not_in` one it must not, `was` the letter it has, and `kind` or `mix`, a list of [share in a hundred, kind] handed out by where
+    the tree stands. Others keep what they have (`otherwise` "keep", new ones "-"; "species": by the tree's own kind) or get "-" ("none"). `least`: {square: {letter: how many at least}}."""
+    B=W('botany.json'); W.changed.add('botany.json')
+    for rule in rules: rule['shapes']=[shape(s) for s in rule.get('in',[])]; rule['out']=shape(rule['not_in']) if 'not_in' in rule else None
+    for key in squares:
+        t=W.square(key,write=False)
+        if not t or not t.get('trees'): continue
+        trees=t['trees']; o=origin(key); old=B.get(key,'')
+        if len(old)!=len(trees): old=''.join('padn'[r[2]] for r in trees) if otherwise=='species' else '-'*len(trees)
+        code=list('-'*len(trees) if otherwise=='none' else old)
+        for n,(x,z,*_) in enumerate(trees):
+            p=Point(o[0]+x/10,o[1]+z/10); h=(int(x)*73+int(z)*151)%100
+            for rule in rules:
+                if rule.get('was',old[n])!=old[n] or not all(s.contains(p) for s in rule['shapes']) or rule['out'] is not None and rule['out'].contains(p): continue
+                code[n]=rule['kind'] if 'kind' in rule else next(k for most,k in rule['mix'] if h<most); break
+        B[key]=''.join(code); print(key,{k:B[key].count(k) for k in sorted({r['kind'] for r in rules if 'kind' in r})})
+        for k,n in (least or {}).get(key,{}).items(): assert B[key].count(k)>=n,f'{key}: fewer than {n} trees of kind {k}'
+
+def add_trees(W,square,trees):
+    """A tree at each of `trees`, [x, z, its kind in botany.json], where the square has none within a metre of it."""
+    t=W.square(square); B=W('botany.json'); W.changed.add('botany.json'); o=origin(square)
+    for x,z,kind in trees:
+        if any(abs(o[0]+a/10-x)<1 and abs(o[1]+b/10-z)<1 for a,b,_ in t['trees']): continue
+        t['trees'].append([*decimetres((x,z),o),0]); B[square]+=kind
+
+# ---- the ground
+
+def ground(W,squares,patches):
+    """Lays `patches`, [class of ground, shape], over what is there. Playgrounds stay."""
+    laid=[(c,shape(s)) for c,s in patches]
+    for key in squares:
+        t=W.square(key); o=origin(key); tile=box(*o,*(o+T)); own=[(c,g) for c,p in laid if not (g:=p.intersection(tile)).is_empty]
+        fresh=shapely.union_all([g for _,g in own]); play=shapely.union_all([polygon(p,o) for c,p in t['green'] if c=='playground']); green=[]
+        if fresh.is_empty: continue
+        for c,p in t['green']:
+            if c=='playground' or not polygon(p,o).intersects(fresh): green.append([c,p]); continue
+            green+=[[c,r] for r in rings(polygon(p,o).difference(fresh),o)]
+        green+=[[c,r] for c,g in own for r in rings(g.difference(play),o)]; t['green']=green
+
+def promenade(W,squares,paved,walk,under):
+    """A promenade: `paved` in pale earth from the houses to the sand with a walk of boards, `walk`, along its edge. `under`: a spot under a
+    pier where the map has nothing, which is sand."""
+    paved=shape(paved).buffer(0); walk=shape(walk); under=shape(under)
+    for key in squares:
+        t=W.square(key); o=origin(key); tile=box(*o,*(o+T))
+        t['green']=[[c,p] for c,p in t['green'] if c not in('earth','boards') or not paved.buffer(8).contains(polygon(p,o).representative_point())]
+        land=shapely.union_all([polygon(p,o) for p in t['raised']]); hole=under.intersection(tile).difference(land)
+        t['green']=[[c,p] for c,p in t['green'] if c!='beach' or not hole.contains(polygon(p,o).representative_point())]
+        free=land.intersection(tile).difference(shapely.union_all([polygon(p,o) for _,p in t['green']]).buffer(.05))
+        t['green']+=[['beach',r] for r in rings(hole,o,False)]+[['boards',r] for r in rings(free.intersection(walk),o,False)]+[['earth',r] for r in rings(free.intersection(paved).difference(walk),o,False)]
+
+def cut_paving(W,rows):
+    """Paving that lies across the lanes of a street goes: [square, street, x, z, how far from there]."""
+    for key,name,x,z,reach in rows:
+        t=W.square(key); o=origin(key)
+        lanes=[LineString(line(e[5],o)).offset_curve(s*v/10).buffer(1.7) for e in t['edges'] if e[4]==name for v in e[6] for s in((-1,) if e[2] else (1,-1))]
+        gap=shapely.union_all(lanes).intersection(Point(x,z).buffer(reach))
+        t['raised']=[q for p in t['raised'] for q in(rings(polygon(p,o).difference(gap),o) if polygon(p,o).intersection(gap).area>.5 else [p])]
+
+def move_lane(W,square,street,offset,room,move):
+    """Shifts the traffic and the asphalt of a street of one lane to `offset` (decimetres) from its line, cuts the paving back for it, and
+    moves what of `move`, [kind of thing, its radius in decimetres], then stands in the way to the paved verge beside it."""
+    from road_audit import encode,origin as corner,polygon as outline,ring
+    t=W.square(square); o=corner(square); edge,=[e for e in t['edges'] if e[4]==street]
+    assert edge[2] and edge[6] in([0],[offset])
+    if edge[6]==[offset]: return print(f'{street} is corrected already')
+    edge[6]=[offset]; lane=LineString(ring(edge[5],o)).offset_curve(offset)
+    cut=lane.buffer(room,quad_segs=4)   # leaves the edges of the corridor to those on foot
+    walls=[outline(u[6],o).buffer(6) for u in t['units']]; cut=cut.difference(shapely.union_all([g for g in walls if g.intersects(cut)])); out=[]
+    for raw in t['raised']:
+        p=outline(raw,o)
+        if not p.intersects(cut): out.append(raw); continue
+        out+=[list(encode(g,o)) for g in shapely.get_parts(shapely.set_precision(p.difference(cut),1)) if g.geom_type=='Polygon' and g.area>=4]
+    t['raised']=out; mask=shapely.union_all([outline(p,o).buffer(0) for p in out]); assert lane.intersection(mask).length<1
+    houses=shapely.union_all([g for g in walls if g.distance(lane)<100]); shapely.prepare(mask); shapely.prepare(houses)
+    at=lambda row:Point(row[:2]+o); fixed=[at(r) for r in t['trees']+t['lamps']]+[at(r) for rows in t['things'].values() for r in rows]
+    def spot(start,radius):
+        along=lane.project(start)
+        for step in(0,10,-10,20,-20,35,-35,50,-50,70,-70):
+            d=along+step; a,b=lane.interpolate(d-1),lane.interpolate(d+1); dx,dz=(b.x-a.x)/2,(b.y-a.y)/2; mid=lane.interpolate(d)
+            for side in(1,-1):
+                reach=(radius+21)*side; q=Point(round(mid.x-dz*reach),round(mid.y+dx*reach)); area=q.buffer(radius)
+                if mask.contains(area) and not houses.intersects(area) and not any(q.distance(v)<radius+4 for v in fixed): return q
+        raise ValueError(f'no room beside {street}')
+    for kind,radius in move:
+        for row in t['things'].get(kind,[]):
+            if lane.distance(at(row))>=room+radius: continue
+            q=spot(at(row),radius); row[:2]=[int(q.x-o[0]),int(q.y-o[1])]; fixed.append(q)
+
+def lift_roads(W,area):
+    """Lifts the roads within `area` [x0, z0, x1, z1] that lie under the ground that tools/passes/harbor.py measured."""
+    L=W('heights.json'); nx,nz=L['nx'],L['nz']
+    G=np.array(L['d'][:nx*nz]).reshape(nz,nx); G[:,0]=np.cumsum(G[:,0]); G=np.cumsum(G,1)/10
+    for b in W('harbor.json').values():
+        for n,v in b['up']: G[n//nx,n%nx]=v/10
+    def height(x,z):
+        u=x/16-L['x0']; v=z/16-L['z0']; i,j=int(u),int(v); a,b=u-i,v-j; p,q,r,t=G[j,i],G[j,i+1],G[j+1,i],G[j+1,i+1]
+        return p+a*(q-p)+b*(t-q) if a>=b else p+b*(r-p)+a*(t-r)
+    x0,z0,x1,z1=area; inside=lambda x,z:x0<x<x1 and z0<z<z1
+    for i in range(math.floor(x0/T),math.floor(x1/T)+1):
+        for j in range(math.floor(z0/T),math.floor(z1/T)+1):
+            key=f'{i}_{j}'; t=W.square(key,write=False)
+            if not t or not t.get('road'): continue
+            r=t['road']; ox,oz=i*T,j*T; lifted=0
+            def up(l,x,z,y):
+                nonlocal lifted
+                X,Z=ox+l[x]/100,oz+l[z]/100
+                if inside(X,Z) and l[y]<(h:=round(height(X,Z)*100)): l[y]=h; lifted+=1
+            for n in range(0,len(r['v']),3): up(r['v'],n,n+1,n+2)
+            for e in t.get('edges',[]):   # the traffic keeps its own heights beside the surface: they go up with it
+                if len(e)<9 or not e[8]: continue
+                x=z=0
+                for n in range(len(e[8])):
+                    x+=e[5][2*n]; z+=e[5][2*n+1]; X,Z=ox+x/10,oz+z/10
+                    if inside(X,Z) and e[8][n]<(h:=round(height(X,Z)*100)): e[8][n]=h; lifted+=1
+            for e in r.get('w',[]): up(e,1,2,7); up(e,3,4,8)
+            for e in r.get('p',[]):
+                for n in range(2,len(e)-2,3): up(e,n,n+1,n+2)
+            for e in r.get('lamps',[]): up(e,0,1,2)
+            if lifted: W.square(key); print(key,lifted,'heights lifted')
+
+# ---- what stands in the streets
+
+def off_water(W,squares,water):
+    """Streets and parked cars that the map puts on a quay go: those on the water of `water` in harbor.json."""
+    wet=Polygon(np.reshape(W('harbor.json')[water]['ring'],(-1,2))); shapely.prepare(wet); gone=0
+    for key in squares:
+        t=W.square(key); o=origin(key)
+        def quay(e): return len(e)<9 and shapely.contains_xy(wet,*line(e[5],o).T).mean()>.6
+        def parked(c): return wet.contains(Point(o[0]+c[0]/10,o[1]+c[1]/10))
+        for l,out in[(t.get('edges',[]),quay)]+[(l,parked) for l in t.get('park',{}).values()]:
+            keep=[r for r in l if not out(r)]; gone+=len(l)-len(keep); l[:]=keep
+    print(gone,'streets and cars off the quays')
+
+def clear_road(W,squares,area):
+    """The road surface the map has within `area` goes."""
+    area=shape(area)
+    for key in squares:
+        t=W.square(key); o=origin(key); road=t.get('road')
+        if not road: continue
+        v=np.reshape(road['v'],(-1,3))[:,:2]/100+o; on=lambda x,z:area.contains(Point(x,z))
+        road['s']={c:l for c,q in road['s'].items() if(l:=[a for n in range(0,len(q),3) if not on(*v[q[n:n+3]].mean(0)) for a in q[n:n+3]])}
+        road['w']=[r for r in road.get('w',[]) if not on((r[1]+r[3])/200+o[0],(r[2]+r[4])/200+o[1])]
+        if not road['s']: del t['road']
+
+def stand(W,squares,trees=(),lamps=(),benches=(),cars=()):
+    """Sets saplings, tall lamps, benches and parked cars at their spots, in place of what stands within 30 cm."""
+    for key in squares:
+        t=W.square(key); o=origin(key); tile=box(*o,*(o+T)); inside=lambda l:[p for p in l if tile.contains(Point(p))]
+        dm=lambda p:decimetres(p,o)
+        def put(rows,new,row): rows[:]=[r for r in rows if not near((r[0]/10+o[0],r[1]/10+o[1]),new,.3)]+[[*dm(p),*row(i)] for i,p in enumerate(new)]
+        if new:=inside(trees): put(t['trees'],new,lambda i:[0])
+        if new:=inside(lamps): put(t['lamps'],new,lambda i:[-.79,0])
+        if new:=inside(benches): put(t.setdefault('things',{}).setdefault('bench',[]),new,lambda i:[.79,-1,1])
+        if new:=inside(cars): put(t.setdefault('park',{}).setdefault('hatch',[]),new,lambda i:[round(2.6+math.pi*(i%3==0),2)])
+
+def looks(W,squares,houses):
+    """How house fronts look from afar, read off photographs: {number of the house: [look, width of a bay, color]} into facades.json."""
+    seen=W('facades.json'); ages=W('ages.json'); W.changed|={'facades.json','ages.json'}; years=dict(zip(sorted(map(int,seen)),ages['seen']))
+    units=[(k,u) for k in squares for u in W.square(k,write=False)['units']]
+    for b,(look,bay,color) in houses.items():
+        b=int(b); u=[(k,u) for k,u in units if u[2]==b]; assert u,b
+        c=np.mean([np.array(polygon(x[6],origin(k)).centroid.coords[0]) for k,x in u],0); floors=max(x[1] for _,x in u)
+        seen[str(b)]=[look,bay,floors,'f',0,color,*(int(round(v)) for v in c),floors]; years[b]='0'
+    ages['seen']=''.join(years[b] for b in sorted(years))
+
+def floors(W,houses):
+    """Corrects floor counts after a land register: [square, number of the house, floors, its street edges in the outer ring]."""
+    for key,house,count,street in houses:
+        t=W.square(key,write=False); unit,=[u for u in t['units'] if u[2]==house]
+        if unit[1]==count: continue
+        if unit[:2]!=[46,1] or len(unit[6])!=1: raise ValueError(f'Review changed footprint {house}')
+        points=[tuple(p) for p in np.array(unit[6][0]).reshape(-1,2).cumsum(0).tolist()]; walls=unit[7]; x,z=walls[:2]; k=2; fronts=set()
+        while k<len(walls):
+            if walls[k]==9999: x,z=walls[k+1:k+3]; k+=3
+            else: dx,dz=walls[k:k+2]; fronts.add(((x,z),(x+dx,z+dz))); x+=dx; z+=dz; k+=4
+        for n,(a,b) in enumerate(zip(points,points[1:]+points[:1])):   # tile rings run opposite the outward-facing wall chain
+            if n in street: fronts.remove((b,a))
+            else: walls.extend([9999,*b,a[0]-b[0],a[1]-b[1],46,3])
+        if fronts: raise ValueError(f'Review changed walls {house}')
+        unit[:2]=[46+32*(count-1),count]; W.square(key)
+
+# ---- a street as it is painted and furnished
+
+def lanes(W,square,street,begins,ends,values):
+    """The lanes of the piece of `street` that begins and ends in these shapes: its edge from the seventh value on."""
+    t=W.square(square); o=origin(square); a,b=shape(begins),shape(ends)
+    for e in t['edges']:
+        q=line(e[5],o)
+        if e[4]==street and a.contains(Point(q[0])) and b.contains(Point(q[-1])): e[6:]=values
+
+def repaint(W,square,clear_marks,clear_stops,squares_for_bars,paint):
+    """The paint of a street: the map's marks and stop lines within these shapes go, bars there are drawn as rows of squares, and `paint`
+    is laid: strokes [x0, z0, x1, z1, width, color] in centimetres from the square's corner; 0 white, 1 blue, 2 yellow, 3 dark."""
+    t=W.square(square); o=origin(square)
+    def within(l,area): return all(area.contains(Point(p)) for p in line(l,o))
+    marks,stops,bars=shape(clear_marks),shape(clear_stops),shape(squares_for_bars)
+    t['marks']=[m for m in t['marks'] if not within(m[1:],marks)]; t['stop']=[l for l in t['stop'] if not within(l,stops)]
+    t['dotted']=[i for i,l in enumerate(t['bars']) if within(l,bars)]; t['paint']=paint
+
+def furnish(W,square,lamps=None,things=(),park=None):
+    """`lamps`: {in, style} gives the lamps there another shape. `things`: of one kind each, {move|drop, ...}: those in `in` (and not in
+    `keep`) go, `add` rows come, or those of `in` facing backwards move to `to`. `park`: parked cars `clear` out of a shape, `add` come."""
+    t=W.square(square); o=origin(square); at=lambda r:Point(o[0]+r[0]/10,o[1]+r[1]/10)
+    if lamps:
+        area=shape(lamps['in'])
+        for l in t['lamps']:
+            if area.contains(at(l)): l[3:]=[lamps['style']]
+    for c in things:
+        rows=t['things'].get(c['kind'],[]); area=shape(c['in'])
+        if 'to' in c: rows=[[*decimetres(c['to'],o),*r[2:]] if area.contains(at(r)) and r[3]<0 else r for r in rows]
+        else: rows=[r for r in rows if not area.contains(at(r))]
+        t['things'][c['kind']]=rows+[[*decimetres(p,o),*more] for p,*more in c.get('add',[])]
+    if park:
+        cars=t['park']; area=shape(park['clear'])
+        for kind in list(cars): cars[kind]=[r for r in cars[kind] if not area.contains(at(r))]
+        for kind,x,z,turn in park['add']: cars[kind].append([*decimetres((x,z),o),turn])
+
+STEPS={f.__name__:f for f in(tree_kinds,add_trees,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,floors,lanes,repaint,furnish)}
+
+def apply(W,fixes):
+    for step in fixes['steps']:
+        given=dict(step); STEPS[given.pop('do')](W,**given)
+
+def main(*args):
+    write='--write' in args; names=[a for a in args if a!='--write']
+    if not names: sys.exit(__doc__)
+    path=os.path.join(ROOT,'cities',os.environ.get('CITY') or 'barcelona','fixes')
+    for name in names:
+        W=World(folder())
+        with open(os.path.join(path,f'{name}.json'),encoding='utf-8') as f: apply(W,json.load(f))
+        if write: W.save()
+
+if __name__=='__main__': main(*sys.argv[1:])

@@ -1,6 +1,7 @@
 /* A city with nothing drawn by hand yet: every name the game asks of a city's scenery.js, and nothing behind it. A new city starts with
      export * from '../../src/landmarks/plainScenery.js';
-   in its scenery.js and writes its own over it, one after the other. cities/barcelona/scenery.js shows what each can be. */
+   in its scenery.js and writes its own over it, one after the other. cities/barcelona/scenery.js shows what each can be. Drawings that stand somewhere say where in a PIECE, and
+   assemble (pieces.js) makes most of these names from them. */
 /** Houses by their number on the map, and those in LANDMARKS' place that have a drawing among the SPOTS. */
 export const LANDMARKS = {}, SPARE = new Set(), covered = () => false;
 /** Monuments at a spot, and the one that is seen from everywhere. */

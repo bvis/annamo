@@ -158,3 +158,5 @@ export function east(stand) {
   stand(w => { triumph(w, 2938.5, 1403, 1.375, 11, 3.6, 9, false, street(2938.5, 1403)); triumph(w, 3576.5, 1141.9, .905, 18, 4, 13, false, street(3576.5, 1141.9)); obelisk(w, 3224, 2396, 32, 11, PINK); }, 900);
   stand(minerva, 700); stand(w => { for (const q of BASINS.east) fountain(w, ...q); }, 600);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: EAST, stands: east };

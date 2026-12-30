@@ -29,3 +29,5 @@ export function sepulvedaStreet(group, ground) {
   w.thin = true; w.done(group);
 }
 const inside = once(() => { const s = new Sheet(.5, .3, 64); s.r(0, 0, .5, .3, '#8d1a23'); return s; });
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { tiles: new Set(['-1_0']), street: (g, t, at) => sepulvedaStreet(g, at.height) };

@@ -12,6 +12,7 @@ from shapely.strtree import STRtree
 _lm=linemerge
 def linemerge(g): return g if getattr(g,'is_empty',False) or getattr(g,'geom_type','')=='LineString' else _lm(g if not hasattr(g,'geom_type') else MultiLineString([l for l in parts(g,'LineString') if l.length>0]))   # one line needs no joining
 import fetch_mtm as M, frame as G0, heights
+from repo import known
 CI,CJ=int(sys.argv[1]),int(sys.argv[2]); OV=CITY=f'{sys.argv[3]}/{CI}_{CJ}'; MTM,HTS,PLAN,OUT=sys.argv[4:8]
 SV=pickle.load(open(MTM,'rb')) if MTM.endswith('.pkl') else None; NAME=G0.CITY; CORE=400; R=CORE+130.; CX,CZ=CI*800+400,CJ*800+400   # the middle of the square; all is worked out round it, and handed over from the tiles' corners
 t0=time.time(); log=lambda *a:print(f'{time.time()-t0:5.0f}s',*a,flush=True)
@@ -200,8 +201,8 @@ seg=[r for r in L('segment') if r.get('subtype')=='road']; DR=('primary','second
 tun=lambda r:any('is_tunnel' in (f.get('values') or []) for f in r.get('road_flags') or [])
 SEG=[(r,llp(r)) for r in seg]; SEG=[(r,g) for r,g in SEG if g.geom_type=='LineString' and g.intersects(wide)]
 drive=[(r,g) for r,g in SEG if r.get('class') in DR and not tun(r)]; soft=[(r,g) for r,g in SEG if r.get('class') in('living_street','service','unknown') and not tun(r)]; cyc=[g for r,g in SEG if r.get('class')=='cycleway' and not tun(r)]
-# promenades the city's map leaves without a kerb, traced from its aerial photograph (lat, lon)
-WALKS=[[(41.4053862,2.1743677),(41.4053862,2.1744778),(41.4060116,2.1744707),(41.4060116,2.1743593)]]   # Avinguda de Gaudí, north end of the first stretch
+# promenades the city's map leaves without a kerb, traced from its aerial photograph (lat, lon), in the city's known.json
+WALKS=known('walks',[])
 WALKS=[] if SV else WALKS; WALKS=[Polygon([np.subtract(G0.ll(b,a),(CX,CZ)) for a,b in w]) for w in WALKS]; WALKS=[w for w in WALKS if w.intersects(area)]
 GREEN_=GREEN; GREEN=[] if SV else GREEN
 net=unary_union([shapely.set_precision(w.exterior,.01) for w in WALKS]+[shapely.set_precision(l,.01) for l in CURB]+[shapely.set_precision(l,.01) for g in GREEN for l in lines(g.boundary)]);   # a hedge's outline is often the only edge drawn for a median

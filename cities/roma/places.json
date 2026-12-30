@@ -1,0 +1,19 @@
+{
+  "points": [
+    [9, "^police_station$", "carabinieri|polizia|questura|commissariato|guardia di finanza", 0.6],
+    [10, "^fire_station$", "^(comando provinciale )?vigili del fuoco", 0.7],
+    [7, "theat(er|re)", "^(nuovo )?(teatro|cinema|multisala|auditorium)\\b|\\b(cinema|theat(er|re))$", 0.75],
+    [8, "museum", "\\b(museo|museum|musei|galleria nazionale|pinacoteca)\\b", 0.9],
+    [0, "^(school|elementary_school|middle_school|high_school|public_school)$", "^(scuola (primaria|elementare|media|secondaria|statale)|liceo|istituto (comprensivo|tecnico|magistrale|professionale|d.istruzione)|i\\.? ?c\\.? |i\\.?t\\.?i\\.?s|convitto)", 0.75],
+    [11, "town_hall|courthouse", "^(municipio|tribunale|corte)\\b", 0.75]
+  ],
+  "not": "\\b(srls?|s\\.r\\.l|associazione|sindacat\\w*|sindac|cisal|uil|cgil|compagnia|accademia|scuola di (teatro|cinema|recitazione)|production|produzion\\w*|festival|hotel|bistrot|b&b|shop|ex|marcello|marittimo|online|recupero|tour|virtual|milano|luvre|vatikan|condominiale|rai|uffici|consulta|barbiere|bar|ristorante|caff.)\\b",
+  "named": [
+    [3, "^(nuovo )?mercato\\b"],
+    [7, "^(teatro|cinema)\\b"],
+    [8, "^(museo|musei|galleria nazionale|macro\\b)"],
+    [9, "^(commissariato|carabinieri|stazione carabinieri|questura)\\b"],
+    [18, "^(ufficio postale|poste|posta centrale|palazzo delle poste)\\b|^roma belsito$"],
+    [6, "^biblioteca\\b"]
+  ]
+}

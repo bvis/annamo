@@ -84,3 +84,5 @@ export const SIDES = flights.flatMap(({ m, sides }) => sides.flatMap(l => l.slic
 export function monuments(scene) {
   for (const [name, m] of Object.entries(MONUMENTS)) { const o = new Monument(name, m.reach, m.x, m.y, m.z, m.gone); scene.add(o); o.updateMatrixWorld(true); }
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: HOUSES, steps, taken, gone: replaced, skyline: monuments, stands: settings };

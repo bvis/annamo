@@ -9,10 +9,10 @@ export function buildBasilica(scene, solid) {
   const G = new THREE.Group(); G.position.set(-4, 0, 1); G.rotation.y = -Math.PI / 4; scene.add(G);
   const std = o => new THREE.MeshStandardMaterial({ roughness: .86, ...o }), add = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
   const carved = (c, bumpScale) => { const t = tex(c); return std({ map: t, bumpMap: t, bumpScale }); }; // openings are dark in the drawing, and so lie deep
-  const aged = (m, amount, courses = 0) => weathered(m, { amount, courses });
-  // The Nativity's towers have stood for a century, the middle ones for a few years.
+  const aged = (m, amount) => weathered(m, { amount });
+  // The Nativity's towers have stood for a century, the middle ones for a few years. Its stone is carved, not laid, so it shows no courses.
   const old = aged(grain(carved(louvre('#a48a66', '#1f1810'), 3), 6), 1.2), warm = aged(grain(carved(louvre('#c9b18a', '#2a2118'), 3), 6), .9), pale = aged(grain(carved(louvre('#dccdb0', '#5b5548'), 3), 7), .5);
-  const stone = aged(grain(std({ vertexColors: true }), 5), 1, .8), glaze = std({ vertexColors: true, roughness: .28 }), wall = aged(grain(carved(traceries(), 3), 5), .9);
+  const stone = aged(grain(std({ vertexColors: true }), 5), 1.1), glaze = std({ vertexColors: true, roughness: .28 }), wall = aged(grain(carved(traceries(), 3), 5), .9);
   const S = [], M = []; // plain stone, glazed mosaic
   // towers are parabolas on end
   const spindle = (x, z, y0, y1, r, tip, mat, seg = 24, pow = 2.1) => { const p = []; for (let i = 0; i <= 26; i++) { const t = i / 26; p.push(new THREE.Vector2(lerp(r, tip, Math.pow(t, pow)), lerp(y0, y1, t))); } const g = new THREE.LatheGeometry(p, seg), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * (y1 - y0) / 34); g.translate(x, 0, z); add(g, mat); };

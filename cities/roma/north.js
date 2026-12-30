@@ -131,3 +131,5 @@ export const BARRIERS = [...around(OLIMPICO, 116, 150, 2.2), ...around(MARMI, 53
 export function north(stand) {
   stand(olimpico, 2600); stand(marmi, 700); stand(courts, 600); stand(flaminio, 900); stand(forum, 900); stand(coppede, 500); stand(bridges, 1200); stand(madonna, 1500); for (const m of MASTS) stand(w => mast(w, m), 2600);
 }
+/** Where it goes: see src/landmarks/pieces.js. */
+export const PIECE = { walls: BARRIERS, houses: NORTH, stands: north };

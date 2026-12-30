@@ -13,6 +13,8 @@ on:
       - 'src/landmarks/**'
       - 'cities/*/tools/**'
       - 'cities/*/rebuild.toml'
+      - 'cities/*/known.json'
+      - 'cities/*/places.json'
       - 'ruff.toml'
       - '.github/workflows/tools.yml'
   pull_request:

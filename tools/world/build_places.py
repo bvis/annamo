@@ -1,164 +1,112 @@
-"""Which houses are schools, hospitals, markets, churches..., from OpenStreetMap (ODbL).
+"""Which houses are schools, hospitals, markets, churches...: places.json beside the city's squares.
 
-python tools/world/build_places.py [dump.json | extract.osm.pbf]    writes public/world/places.json
-Without a file it asks Overpass. A .pbf extract of OpenStreetMap (needs osmium) is read with the same filter.
-Run it after build_world.py: a place is tied to a house by the house's number.
-Row numbers of KINDS are those of KINDS in src/buildings/places.js.
+CITY=<city> python tools/world/build_places.py DATA...
+
+Every city can take them from Overture (ODbL): DATA is a folder with building.json, land_use.json and place.json of tools/fetch/fetch_overture.py.
+What a place is called in the city's language is in cities/<city>/places.json: `named` reads it off a building's name, `points` off a place that the
+map marks only as a point ([kind, category, name, how sure the point must be]), and `not` names what only sounds like one. Run it after
+build_world.py: a place is tied to a house by the house's number. Row numbers of kinds are those of KINDS in src/buildings/places.js.
+A city that does it another way overrides it in cities/<city>/tools/places.py, with a function records(DATA), DATA being the list of arguments,
+that returns what places.json holds.
 """
-import collections,glob,json,math,re,sys,urllib.parse,urllib.request
-from pathlib import Path
-from shapely import make_valid
-from shapely.geometry import LineString,Point,Polygon
-from shapely.ops import polygonize,unary_union
-from shapely.strtree import STRtree
-import frame
+import collections as C,json,math,os,re,sys
+import shapely
+from shapely.geometry import LineString,Point
+import build_trades as trades,build_uses as uses
+from repo import ROOT,own,world
+import frame as G
+from fronts import survey,fronts
+GROUNDS={'school':0,'kindergarten':0,'college':4,'university':4,'hospital':1,'clinic':2}
 
-AREA='(41.315,2.04,41.475,2.235)'   # the whole city, up to its line
-QUERY=f'''[out:json][timeout:80];
-(nwr["amenity"~"^(university|college|school|hospital|clinic|marketplace|theatre|library|townhall|courthouse|place_of_worship|police|fire_station|arts_centre)$"]{AREA};
-nwr["tourism"~"^(museum|attraction|gallery)$"]{AREA};
-nwr["building"~"^(train_station|hospital|school|university|church|cathedral|chapel|market|stadium|palace|civic|government|public)$"]{AREA};
-nwr["historic"]["building"]{AREA};nwr["wikidata"]["building"]{AREA};);out geom;'''
-KINDS=['school','hospital','clinic','market','university','church','library','theatre','museum','police','fire','hall','station','temple']
-K={k:i for i,k in enumerate(KINDS)}
-SOLE=(K['market'],K['church'])   # one hall under one roof
+def words():
+    path=os.path.join(ROOT,'cities',G.CITY,'places.json'); found={}
+    if os.path.exists(path):
+        with open(path,encoding='utf-8') as f: found=json.load(f)
+    return found.get('points',[]),re.compile(found.get('not') or r'(?!)',re.I),found.get('named',[])
 
-def fetch():
-    r=urllib.request.Request('https://overpass-api.de/api/interpreter',urllib.parse.urlencode({'data':QUERY}).encode(),{'User-Agent':'city-builder/1.0'})
-    return json.load(urllib.request.urlopen(r,timeout=100))
+def from_overture(OV,units,walls,where,streets,use,busy,post):
+    """(what places.json holds, {house: kind}). `streets` is what fronts() gives, `use` the houses of build_uses.from_buildings,
+    `busy` and `post` the shops at each house and the post offices, of build_trades.from_places."""
+    front,FT,box=streets; points,no,named=words()
+    rows=lambda n:json.load(open(f'{OV}/{n}.json'))['rows']; name=lambda r:' '.join(((r.get('names') or {}).get('primary') or '').split())
+    size=C.Counter()
+    for b,_,g in units: size[b]+=g.area
+    tree=shapely.STRtree([g for *_,g in units])
+    # public buildings, by their kind and name on the map
+    KIND={'school':0,'kindergarten':0,'hospital':1,'clinic':2,'market':3,'university':4,'college':4,'church':5,'cathedral':5,'chapel':5,'basilica':5,'library':6,'theatre':7,'museum':8,'police':9,'fire_station':10,'government':11,'civic':11,'public':11,'courthouse':11,'train_station':12,'barracks':11,'palace':11,'castle':8,'post_office':18}
+    kind={}; signs={}
+    def sign(n,b,w,at,k,own,key=None): L=math.dist(w[:2],w[2:]); signs[key or n.lower()]=[round(at[0],1),round(at[1],1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),k,n,b,own]
+    for r in rows('building'):
+        c=r.get('class') or ''; 
+        if c not in KIND: continue
+        s=G.geom(r).buffer(0); hit=C.Counter()
+        if s.area<60 or not box(s.centroid): continue
+        for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
+        for b,a in hit.items():
+            if a>.5*size[b] and size[b]>40: kind[b]=KIND[c]
+        n=name(r); main=max((b for b in hit if walls.get(b) and hit[b]>.3*size[b]),key=lambda b:hit[b],default=None)
+        if n and len(n)<=52 and main is not None:
+            w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])-.25*LineString([w[:2],w[2:]]).distance(s.centroid)); L=math.dist(w[:2],w[2:])
+            if L>6: signs[n.lower()]=[round((w[0]+w[2])/2,1),round((w[1]+w[3])/2,1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),KIND[c],n,main,int(main in kind)]
+    # a house with a telling name is what the name says, unless its class says so already or something more special
+    for r in rows('building'):
+        n=name(r); k=next((k for k,e in named if re.search(e,n,re.I)),None)
+        if k is None or no.search(n): continue
+        s=G.geom(r).buffer(0)
+        if s.area<60 or not box(s.centroid): continue
+        hit=C.Counter()
+        for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
+        mine=[b for b,a in hit.items() if a>.5*size[b] and size[b]>40]
+        for b in mine:
+            if kind.get(b) in(None,11): kind[b]=k
+        main=max((b for b in hit if walls.get(b) and hit[b]>.3*size[b]),key=lambda b:hit[b],default=None)
+        if main is None or len(n)>52: continue
+        if n.lower() in signs: signs[n.lower()][4]=k; continue
+        w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])); sign(n,main,w,((w[0]+w[2])/2,(w[1]+w[3])/2),k,int(main in kind))
+    # schools and hospitals often have their grounds on the map, and the houses in them no kind
+    for r in rows('land_use'):
+        k=GROUNDS.get(r.get('class')); s=G.geom(r).buffer(0) if k is not None and 'olygon' in r['geometry']['type'] else None
+        if s is None or not box(s.centroid): continue
+        hit=C.Counter()
+        for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
+        mine=[b for b,a in hit.items() if a>.7*size[b] and size[b]>80 and b not in kind]
+        for b in mine: kind[b]=k
+        n=name(r); main=max((b for b in hit if walls.get(b) and kind.get(b)==k),key=lambda b:hit[b],default=None)
+        if n and len(n)<=52 and main is not None and n.lower() not in signs: w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])); sign(n,main,w,((w[0]+w[2])/2,(w[1]+w[3])/2),k,1)
+    # the rest is known by a point. The house goes with it if it is big enough and not full of shops; otherwise the place is a guest there.
+    told=[(s[0],s[1],s[4]) for s in signs.values()]
+    for r in sorted(rows('place'),key=lambda r:-(r.get('confidence') or 0)):
+        n=name(r); c=(r.get('taxonomy') or {}).get('primary') or r.get('basic_category') or ''; p=G.geom(r)
+        k=next((k for k,q,e,least in points if re.search(q,c) and re.search(e,n,re.I) and (r.get('confidence') or 0)>=least),None)
+        if k is None or no.search(n) or (k in(7,8) and ' ' not in n) or len(n)>52 or not box(p) or r.get('operating_status') in('permanently_closed','temporarily_closed') or n.lower() in signs: continue
+        if any(q==k and math.dist((x,z),(p.x,p.y))<45 for x,z,q in told): continue   # the same one again under another name
+        i=FT.query_nearest(p,max_distance=14)
+        if not len(i): continue
+        b,w=front[i[0]]; l=FT.geometries[i[0]]
+        if l.length<4: continue
+        own=kind.get(b)==k
+        if b not in kind and b not in use and size[b]>=(200 if k==9 else 350) and size[b]<9000 and busy[b]<3: kind[b]=k; own=True
+        at=l.interpolate(min(max(l.project(p),2),l.length-2)); told.append((p.x,p.y,k)); sign(n,b,w,(at.x,at.y),k,int(own))
+    # houses with a use of their own have no shop windows: a post office in one shows by its sign
+    for n,i,q in post:
+        b,w=front[i]
+        if (b in kind and kind[b]!=18 or use.get(b,17)!=17) and FT.geometries[i].length>4 and len(n)<=52: sign(n,b,w,(q.x,q.y),18,0,f'{n} {q}')
+    P=C.defaultdict(lambda:[[],[],[],[]])
+    for b,k in sorted(kind.items()): P[where[b]][0].append([b,k])
+    for s in signs.values(): P[where[s[6]]][1].append(s)
+    # a market stands under one roof: its middle, the way it faces, length, width, how much of that it fills, whether a street is there; as in tools/world/build_places.py
+    for b in sorted(b for b,k in kind.items() if k==3 and size[b]>150):
+        g=shapely.union_all([g for c,_,g in units if c==b]); m=g.minimum_rotated_rectangle; q=list(m.exterior.coords); e=sorted(((math.dist(q[i],q[i+1]),i) for i in(0,1))); wd,ln=e[0][0],e[1][0]; i=e[1][1]; d=((q[i+1][0]-q[i][0])/ln,(q[i+1][1]-q[i][1])/ln); o=m.centroid
+        room=lambda s:min((h.distance(Point(o.x+d[0]*s*(ln/2+3),o.y+d[1]*s*(ln/2+3))) for h in (units[j][2] for j in tree.query(m.buffer(20))) if h.distance(g)>.5),default=20); sg=1 if room(1)>=room(-1) else -1
+        P[where[b]][2].append([b,3,round(o.x,1),round(o.y,1),round(d[0]*sg,4),round(d[1]*sg,4),round(ln,1),round(wd,1),round(g.area/m.area,2),int(room(sg)>4)])
+    return P,kind
 
-def extract(path):
-    """The rows the query would give, read from a .pbf extract."""
-    import osmium
-    s0,w0,n0,e0=(float(v) for v in AREA.strip('()').split(','))
-    inside=lambda g:any(s0<=p['lat']<=n0 and w0<=p['lon']<=e0 for p in g)
-    wanted=[(f.split('~')[0].strip('"'),re.compile(f.split('~')[1].strip('"'))) for f in re.findall(r'nwr\[("\w+"~"[^"]+")\]',QUERY)]
-    def want(t): return any(k in t and r.search(t[k]) for k,r in wanted) or 'building' in t and ('historic' in t or 'wikidata' in t)
-    found=[]; relations=[]; needed=set(); ways={}
-    for o in osmium.FileProcessor(path,osmium.osm.RELATION):
-        t=dict(o.tags)
-        if want(t):
-            m=[(x.ref,x.role) for x in o.members if x.type=='w']; relations.append((t,m)); needed|={r for r,_ in m}
-    for o in osmium.FileProcessor(path,osmium.osm.NODE|osmium.osm.WAY).with_locations():
-        t=dict(o.tags)
-        if o.is_node():
-            if want(t) and inside([dict(lat=o.lat,lon=o.lon)]): found.append(dict(type='node',tags=t,lat=o.lat,lon=o.lon))
-            continue
-        if not(want(t) or o.id in needed): continue
-        g=[dict(lat=n.lat,lon=n.lon) for n in o.nodes if n.location.valid()]
-        if o.id in needed: ways[o.id]=g
-        if want(t) and inside(g): found.append(dict(type='way',tags=t,geometry=g))
-    for t,m in relations:
-        members=[dict(role=role,geometry=ways[r]) for r,role in m if ways.get(r)]
-        if any(inside(x['geometry']) for x in members): found.append(dict(type='relation',tags=t,members=members))
-    return dict(elements=found)
-
-def kind_of(t):
-    a,b,name=t.get('amenity'),t.get('building'),t.get('name','')
-    if re.match('Biblioteca ',name) and a not in('university','college'): return K['library']
-    if a=='marketplace' or b=='market': return K['market'] if re.search(r"mercat|market",name,re.I) and not re.search('setmanal|mercadillo|martes|Casa Italia',name,re.I) else None
-    if a=='hospital' or b=='hospital': return K['hospital']
-    if a=='clinic': return K['clinic']
-    if a in('university','college') or b=='university': return K['university']
-    if a=='place_of_worship' or b in('church','cathedral','chapel'): return K['church'] if t.get('religion','christian')=='christian' and t.get('denomination') not in('jehovahs_witness','evangelical','pentecostal') else K['temple']
-    if a=='library': return K['library']
-    if a=='theatre': return K['theatre']
-    if t.get('tourism')=='museum' or a=='arts_centre': return K['museum']
-    if a=='police': return K['police']
-    if a=='fire_station': return K['fire']
-    if re.match(r"(Escola|Col·legi|CEIP|Institut (Escola|Públic)) ",name) and a!='university': return K['school']
-    if a in('townhall','courthouse','community_centre') or b in('civic','government') or b=='public' and name and t.get('office')=='government': return K['hall']
-    if b=='train_station': return K['station']
-    if a=='school' or b=='school': return K['school']
-
-def title(t):
-    n=' '.join((t.get('name:ca') or t.get('name') or '').split()); n=re.split(r' [-–/(] ?|\. ',n)[0].strip(' -–')
-    return n if 3<=len(n)<=52 else ''
-
-def xy(g): return [tuple(map(float,q)) for q in frame.many([p['lon'] for p in g],[p['lat'] for p in g])]
-def outline(e):
-    if e['type']=='node': return Point(xy([e])[0])
-    if e['type']=='way': g=xy(e['geometry']); s=make_valid(Polygon(g)) if len(g)>3 else None
+def main(*data):
+    OUT=world(); found=own(G.CITY,'places')
+    if found: P,end=found.records(list(data)),'\n'
     else:
-        L=[LineString(xy(m['geometry'])) for m in e.get('members',[]) if m.get('geometry') and m.get('role') in('outer','outline','') and len(m['geometry'])>1]
-        s=unary_union(list(polygonize(unary_union(L)))) if L else None
-    return s if s is not None and s.area>15 else None
-
-T=frame.TILE; units=[]; spot=[]; houses=collections.defaultdict(list); walls=collections.defaultdict(list)
-for f in sorted(glob.glob('public/world/[-0-9]*_[-0-9]*.json')):
-    for key,t in json.loads(Path(f).read_text()).items():
-        ox,oz=(int(v)*T for v in key.split('_'))
-        for at,u in enumerate(t.get('units',[])):
-            x=z=0; ring=[]; r=u[6][0]
-            for a in range(0,len(r),2): x+=r[a]; z+=r[a+1]; ring.append((x/10+ox,z/10+oz))
-            if len(ring)<3: continue
-            g=make_valid(Polygon(ring)); units.append((u[2],u[0]/10,g)); spot.append((key,at)); houses[u[2]].append((u[0]/10,g))
-            c=u[7]; a=0; fresh=True
-            while a<len(c):
-                if fresh: x,z=c[a],c[a+1]; a+=2; fresh=False; continue
-                if c[a]==9999: a+=1; fresh=True; continue
-                dx,dz,lo,k=c[a:a+4]; a+=4
-                if k==0 and lo<1 and math.hypot(dx,dz)>8: walls[u[2]].append((x/10+ox,z/10+oz,(x+dx)/10+ox,(z+dz)/10+oz))
-                x+=dx; z+=dz
-size={b:sum(g.area for _,g in l) for b,l in houses.items()}
-tree=STRtree([g for *_,g in units]); fronts=[(b,w) for b,l in walls.items() for w in l]; ftree=STRtree([LineString([w[:2],w[2:]]) for _,w in fronts])
-
-def facing(w): L=math.dist(w[:2],w[2:]); return (w[3]-w[1])/L,-(w[2]-w[0])/L
-def best(b,p,reach,kind):
-    """The wall that carries the name: long, and near the middle of the place."""
-    W=[w for w in walls.get(b,()) if LineString([w[:2],w[2:]]).distance(p)<reach]
-    return max(W,key=lambda w:min(math.dist(w[:2],w[2:]),26)-.25*LineString([w[:2],w[2:]]).distance(p),default=None)
-
-SRC=sys.argv[1] if len(sys.argv)>1 else None
-E=(extract(SRC) if SRC.endswith('.pbf') else json.loads(Path(SRC).read_text()) if SRC else fetch())['elements']
-found=[]
-for e in E:
-    k=kind_of(e['tags']); s=outline(e) if k is not None else None
-    if s is not None: found.append((s.area,k,title(e['tags']),s,'building' in e['tags'],e['tags']))
-found.sort(key=lambda r:-r[0]); kind={}; signs={}; halls={}; part={}
-GROUND=K['school'],K['hospital'],K['university'],K['clinic']
-for area,k,name,s,built,tags in found:      # the smaller place is the more exact one and comes last
-    if area==0: continue
-    hit=collections.Counter()
-    for i in tree.query(s): hit[units[i][0]]+=units[i][2].intersection(s).area
-    own=[b for b,a in hit.items() if a>.55*size[b] and size[b]>40]
-    if not built and k not in GROUND and len(own)>3: own=[]
-    for b in own: kind[b]=k
-    for i in tree.query(s):     # one building of several on a plot: only its own volumes
-        if units[i][0] not in own and units[i][2].area>25 and units[i][2].intersection(s).area>.7*units[i][2].area and (built or k in GROUND): part[i]=k
-    c=s.representative_point(); main=max((b for b in own if walls.get(b)),key=lambda b:max(math.dist(w[:2],w[2:]) for w in walls[b])*min(1,size[b]/300),default=None)
-    if main is None: main=max((b for b,a in hit.items() if walls.get(b) and a>.3*area),key=lambda b:hit[b],default=None)
-    if main is not None:
-        w=best(main,c,200,k)
-        if w and name: signs[(k,name.lower())]=(k,name,main,w,main in own)
-    if k in SOLE and own:
-        b=max(own,key=lambda b:size[b]); h,g=max(houses[b],key=lambda q:q[1].area); m=g.minimum_rotated_rectangle
-        if g.geom_type=='Polygon' and m.geom_type=='Polygon' and g.area>90:
-            q=list(m.exterior.coords); a,l=q[0],math.dist(q[0],q[1]); d=((q[1][0]-a[0])/l,(q[1][1]-a[1])/l); w=math.dist(q[1],q[2])
-            if w>l: d=((q[2][0]-q[1][0])/w,(q[2][1]-q[1][1])/w); l,w=w,l
-            o=m.centroid; ends=[]
-            for sg in(1,-1):   # its front is the short end with more street before it
-                p=Point(o.x+sg*d[0]*l/2,o.y+sg*d[1]*l/2)
-                ends.append((sum(min(12,math.dist(v[:2],v[2:])) for v in walls.get(b,()) if facing(v)[0]*d[0]*sg+facing(v)[1]*d[1]*sg>.85 and LineString([v[:2],v[2:]]).distance(p)<w*.6),sg))
-            street,sg=max(ends); halls[b]=[k,round(o.x,1),round(o.y,1),round(d[0]*sg,4),round(d[1]*sg,4),round(l,1),round(w,1),round(g.area/m.area,2),int(street>4)]
-for area,k,name,s,built,tags in found:      # a point on the map says only where the door is
-    if area or not name or (k,name.lower()) in signs: continue
-    near=[fronts[i] for i in ftree.query(s.buffer(16)) if LineString([fronts[i][1][:2],fronts[i][1][2:]]).distance(s)<16]
-    if not near: continue
-    b,w=min(near,key=lambda q:LineString([q[1][:2],q[1][2:]]).distance(s)); L=LineString([w[:2],w[2:]]); at=L.project(s); at=min(max(at,min(4,L.length/2)),max(L.length-4,L.length/2)); p=L.interpolate(at); n=facing(w)
-    signs[(k,name.lower())]=(k,name,b,w,False,(p.x,p.y))
-out=collections.defaultdict(lambda:[[],[],[],[]]); tile=lambda x,z:f'{math.floor(x/T)}_{math.floor(z/T)}'
-where={}
-for f in glob.glob('public/world/[-0-9]*_[-0-9]*.json'):
-    for key,t in json.loads(Path(f).read_text()).items():
-        for u in t.get('units',[]): where[u[2]]=key
-for b,k in sorted(kind.items()): out[where[b]][0].append([b,k])
-for k,name,b,w,own,*p in signs.values():
-    x,z=p[0] if p else ((w[0]+w[2])/2,(w[1]+w[3])/2); n=facing(w)
-    out[where[b]][1].append([round(x,1),round(z,1),round(math.atan2(n[0],n[1]),3),round(math.dist(w[:2],w[2:]),1),k,name,b,int(own)])
-for i,k in sorted(part.items()):
-    if kind.get(units[i][0])!=k: out[spot[i][0]][3].append([spot[i][1],k])
-for b,h in halls.items():
-    if kind.get(b)==h[0]: out[where[b]][2].append([b]+h)
-Path('public/world/places.json').write_text(json.dumps(dict(sorted(out.items())),ensure_ascii=False,separators=(',',':'))+'\n')
-c=collections.Counter(KINDS[k] for k in kind.values()); print(len(kind),'houses',dict(c)); print(sum(len(v[3]) for v in out.values()),'volumes of shared plots'); print(len(signs),'names',dict(collections.Counter(KINDS[s[0]] for s in signs.values()))); print(sum(len(v[2]) for v in out.values()),'halls')
+        if not data: sys.exit(__doc__)
+        units,walls,where=survey(OUT); streets=fronts(walls,OUT); _,busy,post=trades.from_places(data[0],OUT)
+        P,end=from_overture(data[0],units,walls,where,streets,uses.from_buildings(data[0],units,streets[2]),busy,post)[0],''
+    with open(os.path.join(OUT,'places.json'),'w') as f: f.write(json.dumps(P,ensure_ascii=False,separators=(',',':'))+end)
+if __name__=='__main__': main(*sys.argv[1:])

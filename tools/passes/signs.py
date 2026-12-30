@@ -5,7 +5,7 @@ The inventory tells the kind, the wording and the spot, not the way a sign faces
 a sign looks at the traffic that comes towards it, a no entry sign out of the street it closes and towards the street that crosses it.
 Writes `signs` into the squares of public/world and the list of faces to tools/passes/signs/faces.json, which tools/assets/sign_sheet.mjs draws. May be run again.
 A post is [x, z (dm), what holds it (1 a post, 2 a lamp post, 3 a traffic light, 4 a wall, 5 a signpost for walkers, 6 an arm from a wall), top (cm), y (cm), yaw (1/100 rad), face, y, yaw, face, ...]; a face below zero is number -1-face of the square's `plates`."""
-from repo import ROOT
+from repo import ROOT,known
 import collections as C,glob,json,math,os,re,sys,urllib.request
 import numpy as np,shapely
 from scipy.spatial import cKDTree
@@ -178,7 +178,7 @@ posts=C.defaultdict(list)
 for r in SIGNS:
     if not r['Data_Baixa'] and r['X_ETRS89']: posts[r['ID_Suport']].append((r['Codi_Senyal'].strip(),re.sub(r'\s+',' ',(r['Desc_Llegenda'] or '').strip()),float(r['X_ETRS89']),float(r['Y_ETRS89'])))
 ids=list(posts); XY=G.loc([posts[i][0][2:] for i in ids]); stat=C.Counter(); count=C.Counter(); size={}; out=C.defaultdict(list); lost=C.Counter()
-SURE=(-48,55,19)      # this stretch of Sepúlveda has its signs from photographs (cities/barcelona/drawings/sepulvedaStreet.js)
+SURE=known('by_hand',(0,0,0))      # this stretch of Sepúlveda has its signs from photographs (cities/barcelona/drawings/sepulvedaStreet.js)
 done=[]
 for i,(x,z) in zip(ids,XY):
     k=f'{int(x//400)}_{int(z//400)}'
