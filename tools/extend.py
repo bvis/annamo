@@ -86,6 +86,8 @@ def join(a,b,i,j,old):
     if a.get('cut'):   # where the Rondas cut the ground, the streets are drawn from this list, not from the floor: the new ground goes on it
         new=whole(b,i,j).difference(whole(a,i,j).buffer(.05))
         street,past=a['cut']; got=unary_union([shape_of(p,ox,oz) for p in street]+[Polygon()])
+        # never over the openings for the roads that run below: the square less past, or less street where there is no past
+        new=new.difference(box(ox,oz,ox+T,oz+T).difference(unary_union([shape_of(p,ox,oz) for p in past or street]+[Polygon()])))
         add_=[code_of(q,ox,oz) for q in polygons(new.difference(got)) if q.area>1]
         if past: past=[code_of(q,ox,oz) for p in past for q in polygons(shape_of(p,ox,oz).difference(new)) if q.area>1]
         t['cut']=[street+add_,past if t.get('floor') else 0]

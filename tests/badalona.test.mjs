@@ -5,7 +5,8 @@ import { walls } from '../cities/barcelona/drawings/riverPlan.js';
 import { BOATS, LINES, ROCKS, jetty } from '../cities/barcelona/drawings/marinaPlan.js';
 import { LANDING, MONKEY, pier, PIER, PIER_WALLS } from '../cities/barcelona/drawings/petroliPlan.js';
 import { at, FROM, place, ROUND, STOPS, TO, trainAt } from '../cities/barcelona/drawings/coastRailPlan.js';
-import { world } from './support.mjs';
+import { Decks } from '../src/street/decks.js';
+import { origin, squares, world } from './support.mjs';
 
 const harbor = world('harbor.json'); land.load(world('heights.json')); for (const b of Object.values(harbor)) land.split(b);
 
@@ -50,4 +51,18 @@ test('the trains by the sea call at both stations, never faster than 90 km/h, on
   }
   for (let s = 1650; s < TO - 5; s += 25) { const p = place(s), over = at(s)[0] - H(p.x, p.z); assert.ok(over > .1 && over < 1.6, `${s} ${over}`); }
   assert.ok(FROM < STOPS[0]);
+});
+
+test('traffic stays on top of the road down from the Pont de la Cros, not under it', () => {
+  let n = 0;
+  for (const [key, t] of squares()) {
+    if (!t.road) continue; const [ox, oz] = origin(key), deck = new Decks(t.road);
+    for (const e of t.edges ?? []) { if (!e[8]) continue; let x = 0, z = 0; for (let i = 0; i < e[8].length; i++) {
+      x += e[5][2 * i]; z += e[5][2 * i + 1]; const X = ox + x / 10, Z = oz + z / 10, y = e[8][i] / 100;
+      if (X < 6498 || X > 6575 || Z < -5662 || Z > -5500) continue;
+      let top = H(X, Z); deck.each(X - ox, Z - oz, h => { if (Math.abs(h - y) < Math.abs(top - y)) top = h; }); n++;
+      assert.ok(Math.abs(top - y) < .6, `${[X, Z]}: road ${top.toFixed(1)}, car ${y}`);
+    } }
+  }
+  assert.ok(n > 30, `${n}`);
 });
