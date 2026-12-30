@@ -7,7 +7,7 @@ const texture = (n=600) => { const t=new THREE.DataTexture(new Uint8Array(n*n*4)
 function card() {
   const log=[]; let target='screen';
   return {log, initTexture:t=>log.push(t), getRenderTarget:()=>target, setRenderTarget:t=>{target=t;},
-    render:s=>log.push(s.children.map(o=>[o.geometry,o.instanceMatrix,o.count])), get target(){return target;}};
+    render:s=>log.push(s.children.map(o=>[o.geometry,o.geometry.attributes.places])), get target(){return target;}};
 }
 
 test('A street goes up in pieces, once, and leaves the picture target alone',()=>{
@@ -24,6 +24,7 @@ test('A street goes up in pieces, once, and leaves the picture target alone',()=
   assert.ok(weight(root.children[0])>1.5e6);
   assert.equal(draws.flat().filter(([g])=>g===big).length,1);
   assert.ok(draws.flat().some(([,m])=>m===many.instanceMatrix));
+  assert.ok(draws.flat().some(([g])=>g===many.geometry));
   assert.ok(draws.length>=4 && pieces.length>=6);
   assert.equal(gpu.target,'screen');
   assert.equal(many.parent,root);
@@ -57,13 +58,15 @@ test('What is rehearsed casts a shadow, cannot be seen, and goes again',()=>{
   assert.equal(scene.children.length,0);
 });
 
-test('Letting go of an instanced mesh lets go of its stand-in, which the card knows it by',()=>{
+test('Letting go of an instanced mesh lets go of what sent its places and colors up',()=>{
   const many=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial(),5), root=new THREE.Group();
+  many.setColorAt(0,new THREE.Color());
   root.add(many);
-  let stand; const gpu=card(), gone=[];
-  gpu.render=s=>{ stand=s.children[0]; stand.addEventListener('dispose',()=>gone.push(stand.instanceMatrix)); };
+  const gpu=card(), gone=[], kept=[];
+  gpu.render=s=>{ for(const {geometry:g} of s.children) g.addEventListener('dispose',()=>(g===many.geometry ? kept : gone).push(g.attributes.places,g.attributes.colors)); };
   [...warm(gpu,root,new WeakSet())];
   assert.equal(gone.length,0);
   many.dispose();
-  assert.deepEqual(gone,[many.instanceMatrix]);
+  assert.deepEqual(gone,[many.instanceMatrix,many.instanceColor]);
+  assert.equal(kept.length,0);
 });
