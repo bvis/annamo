@@ -1,7 +1,6 @@
 """Match Open Data BCN trees to their MTM trunk positions. Run from repo root."""
 import csv
 import json
-import re
 import sys
 import urllib.request
 from collections import Counter
@@ -9,6 +8,9 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 import frame
+from ckan import records
+from finished import each
+from tiles import origin
 
 # City CSV archived in October 2026. Street inventory has no CKAN datastore.
 street = 'https://raw.githubusercontent.com/ariannabalducci/barcelona-heat-relief-kg/13eb03b766d51b657cd6c7d68bbf5be5944eafa0/csv/arbrat-viari.csv'
@@ -22,15 +24,7 @@ def rows():
     for name,key in sources.items():
         path = cache/(name+'.json')
         if not path.exists():
-            result = []
-            while True:
-                url = f'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?resource_id={key}&limit=5000&offset={len(result)}&sort=_id&fields=x_etrs89,y_etrs89,cat_nom_cientific'
-                with urllib.request.urlopen(url,timeout=60) as f:
-                    data = json.load(f)['result']
-                result.extend(data['records'])
-                if len(result)>=data['total']: break
-                if not data['records']: raise ValueError('incomplete inventory')
-            path.write_text(json.dumps(result))
+            path.write_text(json.dumps(records(key,'x_etrs89,y_etrs89,cat_nom_cientific')))
         yield from json.loads(path.read_text())
 
 # One letter a shape; src/nature/nature.js says what each looks like.
@@ -60,13 +54,10 @@ for row in rows():
 index = cKDTree(frame.loc(points))
 world=Path('public/world')
 out={}
-for path in sorted(world.glob('*_*.json')):
-    if not re.fullmatch(r'-?\d+_-?\d+\.json',path.name): continue
-    for tile,body in json.loads(path.read_text()).items():
-        trees = body.get('trees',[])
-        if not trees: continue
-        origin = np.array(list(map(int,tile.split('_'))))*400
-        d,i = index.query(origin+np.asarray(trees)[:,:2]/10,distance_upper_bound=2.6)
-        out[tile] = ''.join(kind[j] if j<len(kind) else '-' for j in i)
+for tile,body in each(world):
+    trees = body.get('trees',[])
+    if not trees: continue
+    d,i = index.query(origin(tile)+np.asarray(trees)[:,:2]/10,distance_upper_bound=2.6)
+    out[tile] = ''.join(kind[j] if j<len(kind) else '-' for j in i)
 print(Counter(''.join(out.values())))
 (world/'botany.json').write_text(json.dumps(out,separators=(',',':'))+'\n')
