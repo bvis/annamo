@@ -39,7 +39,8 @@ import { makeSound } from './sound/sound.js';
 import { makeRadio } from './ui/radio.js';
 import { wireRadio } from './ui/radioPanel.js';
 import { Pace } from './render/pace.js';
-import { DETAIL, MOBILE } from './shared/detail.js';
+import { CHOSEN, DETAIL, FAULT, MOBILE } from './shared/detail.js';
+import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
 import { makeBench, steady, ROUTE } from './render/bench.js';
 import { failed, progress, step } from './ui/loading.js';
 import { makeCover } from './ui/cover.js';
@@ -109,7 +110,10 @@ function withoutWebGPU(reason, me, hour) {
     graphics card is no longer kept here (later.js), so the page loads anew. Listens ahead of three.js (`true`), which would
     otherwise draw with what is gone and stop the game on an error. */
 function watchPicture(canvas, ride) {
-  canvas.addEventListener('webglcontextlost', () => crash.report('graphics lost', 'the browser took the 3D picture away'));
+  canvas.addEventListener('webglcontextlost', () => {
+    pictureLost();
+    crash.report('graphics lost', 'the browser took the 3D picture away');
+  });
   canvas.addEventListener('webglcontextrestored', e => {
     e.stopImmediatePropagation();
     again(new URL(location.href), ...ride());
@@ -122,7 +126,15 @@ function firstWeather() {
   return BENCH ? 'clear' : store.get('weather', store.get('rain', false));
 }
 
+/** Whether the browser holds the page to 30 pictures a second, and why this ride is drawn lighter, if it is. */
+async function spareThePhone() {
+  const held = !!MOBILE && !BENCH && await watchPace(), why = FAULT ? 'fault' : held && !CHOSEN ? 'power' : null;
+  if (why) Object.assign(MOBILE, lighten(MOBILE));
+  return { held, why };
+}
+
 async function boot(saved = {}) {
+  const { held, why: lighter } = await spareThePhone(); // before anything reads what a phone draws
   const opt = {
     q: DETAIL,
     adapt: store.get('adapt', true),
@@ -152,7 +164,7 @@ async function boot(saved = {}) {
   const world = { scene, renderer, solid, metro, camera: cam }, tiles = new Tiles(world, city.tiles, hi);
   const ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
   const me = startAt(saved.me, tiles);
-  const radius=hi?330:200;
+  const radius=hi?330:Math.min(200,MOBILE?.near ?? 200);
   const release=aerial($('#atlas canvas'),tiles,me.x,me.z,radius,TILE);
   await step(.05,'Gathering stone, bark and asphalt');
   const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
@@ -286,7 +298,7 @@ async function boot(saved = {}) {
   };
   /** Where the rider is to be found again: not up in the air. */
   const standing = () => drone.home ?? (flight.elevated ? flight.exit : me);
-  const settings = wireSettings({ $, opt, store, native, post, sound, radio, weather, resize: viewSize.later, ride() {
+  const settings = wireSettings({ $, opt, store, native, post, sound, radio, weather, lighter, resize: viewSize.later, ride() {
     const { x, z, yaw, gy } = standing();
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
@@ -306,7 +318,7 @@ async function boot(saved = {}) {
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
-  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), benched: BENCH, opt, pace, viewSize, world, tiles, ground, far, forest, port,
+  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);
   const cover = makeCover({ $, trip, view, camera, sound, native, quality: opt.q, benched: BENCH, skipFlight: Q.has('nofly') });
   await openCity({ $, scene, cam, me, renderer, native, sky, post, traffic, people, camera, picture, loop, world, weather, atlas: release });
@@ -334,7 +346,8 @@ async function boot(saved = {}) {
     }
   };
   loop.start();
-  crash.ride(() => ({ quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
+  countGood(() => trip.mode === 'ride');
+  crash.ride(() => ({ quality: MOBILE ? lighter ? 'Mobile, lighter' : 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
   if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });

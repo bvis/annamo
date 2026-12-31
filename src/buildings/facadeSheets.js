@@ -1,11 +1,12 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
 import { THREE, canvas, hash, SPARE, IMG } from '../shared/util.js';
+import { FAULT } from '../shared/detail.js';
 import { halved, spent } from '../shared/spent.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, WINDOWS } from '#city/scenery';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
-const S = SPARE ? 256 : 512;
+const S = FAULT ? 128 : SPARE ? 256 : 512;
 export class Tile {
   constructor(base = '#f4f1ea', o = {}) { this.c = canvas(S).getContext('2d', { willReadFrequently: true }); this.m = canvas(S).getContext('2d', { willReadFrequently: true }); this.c.scale(S / 100, S / 100); this.m.scale(S / 100, S / 100); this.r(0, 0, 100, 100, base, { h: 128, g: 225, t: 255, ...o }); }
   // x, y, w, h in hundredths of the sheet, y from the top; h relief, g roughness, t takes the house colour
@@ -109,5 +110,5 @@ export function facadeSheets() {
   const mk = (d, srgb, s = S) => { const t = new THREE.DataArrayTexture(d, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const R = n => Array.from({ length: n }, () => new THREE.Vector4()), rec = R(n), dep = new Float32Array(n); tiles.forEach((t, k) => { if (t.deep) { const [x, y, w, h, d] = t.deep; rec[k].set(x / 100, 1 - (y + h) / 100, (x + w) / 100, 1 - y / 100); dep[k] = d; } });
   // The second sheet holds the relief and how rough and hollow it is. A phone gets it at half the size, which only shows with one's nose to a wall.
-  return { col: spent(mk(col, true)), mat: spent(SPARE ? mk(halved(mat, S), false, S / 2) : mk(mat)), rec, dep, n };
+  return { col: spent(mk(col, true)), mat: spent(SPARE && !FAULT ? mk(halved(mat, S), false, S / 2) : mk(mat)), rec, dep, n };
 }

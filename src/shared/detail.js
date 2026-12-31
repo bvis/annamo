@@ -1,8 +1,11 @@
 import { STORE } from '#city/facts';
+import { crash } from './crash.js';
+import { wary } from './lighter.js';
 // Pick once at startup. Rotation must not rebuild the city or change its population.
 const kept = () => { try { return JSON.parse(localStorage.getItem(STORE + 'q')); } catch { return null; } };
+const chosen = (...of) => of.find(q=>['high','low','mobile'].includes(q));
 export function pickDetail(asked,stored,touch=false){
-  return [asked,stored].find(q=>['high','low','mobile'].includes(q)) ?? (touch?'mobile':'high');
+  return chosen(asked,stored) ?? (touch?'mobile':'high');
 }
 export function budget(width,height,cores,memory){
   const small=Math.min(width,height)<=360 || cores<=4 || memory<=4;
@@ -11,8 +14,14 @@ export function budget(width,height,cores,memory){
     : {share:.70,cars:30,people:70,shadow:896,near:260,reach:.62};
 }
 const touch=globalThis.matchMedia?.('(pointer: coarse)').matches;
-export const DETAIL=pickDetail(new URLSearchParams(globalThis.location?.search).get('q'),kept(),touch);
+const address=new URLSearchParams(globalThis.location?.search), asked=address.get('q'), stored=kept();
+export const DETAIL=pickDetail(asked,stored,touch);
+/** Did somebody pick it, in the menu or the address? */
+export const CHOSEN=!!chosen(asked,stored);
+/** What a phone draws. main.js may still make it lighter (lighter.js) before the city is built. */
 export const MOBILE=DETAIL==='mobile' ? budget(innerWidth,innerHeight,navigator.hardwareConcurrency,navigator.deviceMemory) : null;
+/** Does a phone start with smaller pictures, because the last ride ended in a fault (lighter.js)? `?lighter` shows how that looks. */
+export const FAULT=!!MOBILE && (address.has('lighter') || wary(crash.cutOff) && !CHOSEN && !address.has('bench'));
 
 // On a computer the picture may soften only as far as one dot for each dot of
 // the page, so that nothing turns blurry. A screen that has no dots to spare

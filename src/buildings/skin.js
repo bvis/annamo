@@ -12,6 +12,7 @@ import { homeGLSL } from './homeRooms.js';
 import { interiorGLSL, paneMask } from './interiors.js';
 import { SHROUD, shroud } from '../render/shroud.js';
 import { THREE, PHONE, SPARE, clamp, hash } from '../shared/util.js';
+import { FAULT } from '../shared/detail.js';
 import { night } from '../render/night.js';
 import { listAt } from '../shared/lists.js';
 /* House fronts taken from street photographs (tools/assets/skin/README.md). skins.json holds, tile by tile:
@@ -146,7 +147,7 @@ export function skinStep(x, z) {
     if(s.busy){ busy++; continue; }
     if(s.next>performance.now()) continue;
     const near=d<(s.size>=SIZE/(SPARE?2:1)?170:110);
-    const want=SPARE && i<2 && rank<45 ? SIZE : near ? SIZE/(SPARE?2:1) : SIZE/(SPARE?4:2);
+    const want=SPARE && !FAULT && i<2 && rank<45 ? SIZE : near ? SIZE/(SPARE?2:1) : SIZE/(SPARE?4:2);
     const priority=d+(s.size?200:0);
     if(want!==s.size && priority<bd){bd=priority; best=[s,want];}
   }
