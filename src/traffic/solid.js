@@ -37,8 +37,9 @@ export function meets(from, to, other, air = .15) {
   return !overlap(from, other, air) || Math.hypot(to.x - other.x, to.z - other.z) < Math.hypot(from.x - other.x, from.z - other.z) - .01;
 }
 
-/** Metres that are free along a way: `at(d)` is the box d metres on, or null where the way ends. Infinity if all of it is. */
-export function clearway(now, at, others, reach, step = .7) {
+/** Metres that are free along a way: `at(d)` is the box d metres on, or null where the way ends. Infinity if all of it is.
+    `hit.by` is told whose box ends it. */
+export function clearway(now, at, others, reach, hit, step = .7) {
   // Only those that the box could touch at all.
   let n = 0;
   for (const o of others) if (Math.hypot(o.x - now.x, o.z - now.z) < reach + now.half + o.half + 1.5) others[n++] = o;
@@ -48,7 +49,7 @@ export function clearway(now, at, others, reach, step = .7) {
     d = Math.min(d, reach);
     const to = at(d);
     if (!to) return Infinity;
-    for (const o of others) if (meets(now, to, o)) return Math.max(0, d - step);
+    for (const o of others) if (meets(now, to, o)) { if (hit) hit.by = o.owner ?? o; return Math.max(0, d - step); }
     if (d >= reach) return Infinity;
   }
 }

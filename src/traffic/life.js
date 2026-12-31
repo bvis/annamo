@@ -7,6 +7,7 @@ import { buses } from '../transit/buses.js';
 import { trams } from '../transit/tram.js';
 import { Drivers } from './drivers.js';
 import { Fleet, oneOfEach } from './fleet.js';
+import { unlock } from './gridlock.js';
 import { along } from './lane.js';
 import { Parked } from './parked.js';
 import { advance, wheelGrade } from './rolling.js';
@@ -124,6 +125,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
       const folk = this.folk = [...(this.walkers ?? []), ...(this.cyclists ?? []).map(c => ({ x: c.x, z: c.z, vx: c.dx * c.v, vz: c.dz * c.v, bike: true, wide: .35 }))];
       drivers.drive(dt, me, player, folk);
       this.cars = drivers.cars.concat(drivers.coaches);
+      unlock(this.cars.filter(c => c.e || c.board), dt);
       shade.begin(); fleet.begin(at.x, at.z);
       for (const c of this.cars) if (c.e || c.board) show(c, at, dt);
       fleet.end(); shadeRider(me, player);
