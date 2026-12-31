@@ -17,10 +17,24 @@ const shared = new Map(), once = (k, make) => { if (!shared.has(k)) shared.set(k
 export const photo = n => once(n, () => tex(RETRO ? patches(IMG[n]) : IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'] ?? late(n + '_n', oneColor(128, 128, 255)), { srgb: false })); // smooth until it is here
 /** The plaster's relief with its grain in the blue channel, as linear light. The house fronts have no texture unit to spare:
     a Mac or a phone gives a shader sixteen, and one more turns every house black. */
-export const plasterBoth = () => once('plaster_both', () => { const s = IMG.plaster_n.width, c = canvas(s), g = c.getContext('2d', { willReadFrequently: true }), read = i => { g.drawImage(i, 0, 0, s, s); return g.getImageData(0, 0, s, s); }, a = read(IMG.plaster), n = read(IMG.plaster_n);
+export const plasterBoth = () => once('plaster_both', () => { const s = Math.max(IMG.plaster_n.width, IMG.brick.width), c = canvas(s), g = c.getContext('2d', { willReadFrequently: true }), read = i => { g.drawImage(i, 0, 0, s, s); return g.getImageData(0, 0, s, s); }, a = read(IMG.plaster), n = read(IMG.plaster_n);
   const linear = Uint8Array.from({ length: 256 }, (_, v) => Math.round(255 * (v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4)));
   for (let i = 0; i < s * s * 4; i += 4) n.data[i + 2] = linear[a.data[i + 1]];
-  g.putImageData(n, 0, 0); return spent(tex(c, { srgb: false })); });
+  // Share one sampler with brick so the room geometry fits the 16-unit limit.
+  // DataArrayTexture needs bottom-up rows and both layers in linear light.
+  const brick = read(IMG.brick).data, layer = s * s * 4;
+  const pixels = new Uint8Array(layer * 2);
+  for (let y = 0; y < s; y++) {
+    const src = y * s * 4, dst = (s - 1 - y) * s * 4;
+    pixels.set(n.data.subarray(src, src + s * 4), dst);
+    for (let j = 0; j < s * 4; j++) pixels[layer + dst + j] = linear[brick[src + j]];
+  }
+  const walls = new THREE.DataArrayTexture(pixels, s, s, 2);
+  walls.generateMipmaps = true;
+  walls.minFilter = THREE.LinearMipmapLinearFilter;
+  walls.magFilter = THREE.LinearFilter;
+  return spent(tex(walls, { srgb: false }));
+});
 /** Gives any smooth surface the grain of real plaster or stone, laid on from three sides. */
 export function grain(m, size = 2.4, amt = 1, bump = .7) { const c = photo('plaster'), n = relief('plaster'), was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was?.call(m, q, r); q.uniforms.gC = { value: c }; q.uniforms.gN = { value: n }; q.vertexShader = 'varying vec3 gP; varying vec3 gQ;\n' + q.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngP=position; gQ=normal;'); q.fragmentShader = `uniform sampler2D gC,gN; varying vec3 gP; varying vec3 gQ;\n` + q.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 gw=pow(abs(normalize(gQ)),vec3(4.)); gw/=gw.x+gw.y+gw.z; vec3 gp=gP/${size.toFixed(2)}; float gg=dot(vec3(texture2D(gC,gp.zy).g,texture2D(gC,gp.xz).g,texture2D(gC,gp.xy).g),gw); diffuseColor.rgb*=mix(1.,gg*1.62,${amt.toFixed(2)});\n#include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec2 gn=(texture2D(gN,gp.zy).xy*gw.x+texture2D(gN,gp.xz).xy*gw.y+texture2D(gN,gp.xy).xy*gw.z)*2.-1.; vec3 gt=normalize(cross(vec3(.31,.95,.05),normal)); normal=normalize(normal+(gt*gn.x+cross(normal,gt)*gn.y)*${bump.toFixed(2)}); }`); }; m.customProgramCacheKey = () => 'grain' + size + amt + bump + (was || ''); return m; }
 /** The mean colour of a scan, so that it can be laid over a house in the house's own colour. */
