@@ -16,7 +16,7 @@ import { makeLizard } from './player/lizard.js';
 import { playerModels } from './player/player.js';
 import { Autopilot } from './player/autopilot.js';
 import { Weather, wet } from './sky/weather.js';
-import { THREE, clamp, loadImages, NIMG } from './shared/util.js';
+import { THREE, REACH, clamp, loadImages, NIMG } from './shared/util.js';
 import { listed } from './buildings/places.js';
 import { CITY, CLOCK, START as CITY_START } from '#city/facts';
 import { PLACE } from './shared/place.js';
@@ -40,6 +40,7 @@ import { makeSound } from './sound/sound.js';
 import { makeRadio } from './ui/radio.js';
 import { wireRadio } from './ui/radioPanel.js';
 import { Pace } from './render/pace.js';
+import { fillStreet } from './render/fullness.js';
 import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW } from './shared/detail.js';
 import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
 import { makeBench, steady, ROUTE } from './render/bench.js';
@@ -183,6 +184,8 @@ async function boot(saved = {}) {
   });
   await step(.34);
   const people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe);
+  // Who picked a detail gets just that, and a phone that ran out of memory stays as light as it starts.
+  const full = opt.adapt && !CHOSEN && !FAULT && !BENCH && !still && !RETRO ? fillStreet({ traffic, people, see(k) { REACH.k = k; }, store, budget: MOBILE }) : null;
   const post = finish(), sound = makeSound();
   function finish() {
     if (native) return renderer.finish(renderer, scene, cam, hi);
@@ -325,7 +328,7 @@ async function boot(saved = {}) {
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
-  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, viewSize, world, tiles, ground, far, forest, port,
+  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);
   const cover = makeCover({ $, trip, view, camera, sound, native, quality: opt.q, benched: BENCH, skipFlight: Q.has('nofly') });
   await openCity({ $, scene, cam, me, renderer, native, sky, post, traffic, people, camera, picture, loop, world, weather, atlas: release });
@@ -338,6 +341,7 @@ async function boot(saved = {}) {
     get restart() { return standing(); },
     get courier() { return game.courier; },
     photo,
+    get fullness() { return full?.level; },
     get mode() { return trip.mode; },
     set mode(m) {
       trip.mode = m;
