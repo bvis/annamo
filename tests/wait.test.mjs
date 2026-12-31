@@ -20,7 +20,7 @@ test('A long wait shows the bar, which stays until the last of those sharing it 
   const first = waiting($, { after: 5, least: 0 }), second = waiting($, { after: 0, least: 0 });
   await sleep(20);
   first.set(.5);
-  assert.deepEqual([box.hidden, $.parts['#jumpBar i'].style.width], [false, '50%']);
+  assert.deepEqual([box.hidden, $.parts['#jumpBar i'].style.transform], [false, 'translateX(-50%)']);
   await first.done();
   assert.equal(box.hidden, false);
   await second.done();

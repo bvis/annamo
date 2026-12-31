@@ -12,7 +12,7 @@ const LIGHT = 'vec3(1.,.74,.45)';
 /** Under a roof daylight fades with every metre from the mouth, and the lamps along the ceiling take over. aS: 1 in the open, 0 deep inside. */
 const cave = (m, body = '', head = '') => {
   m.onBeforeCompile = q => {
-    Object.assign(q.uniforms, wet); if (m.userData.extra) Object.assign(q.uniforms, m.userData.extra);
+    Object.assign(q.uniforms, wet); if (m.extra) Object.assign(q.uniforms, m.extra);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aS; varying vec3 vS; varying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS; vR=vec3(position.x+modelMatrix[3].x,position.y,position.z+modelMatrix[3].z);');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vS,vR; float gone; ${noiseGLSL}${head}`)
       .replace('#include <map_fragment>', `gone=1.-clamp(vS.x,0.,1.); ${body}`)
@@ -23,12 +23,12 @@ const cave = (m, body = '', head = '') => {
 let kit = null;
 function materials() {
   const std = o => new THREE.MeshStandardMaterial(o), RA = { value: photo('road_b') }, RS = { value: photo('road_a') }, CO = { value: photo('concrete') };
-  const road = std({ color: '#fff', roughness: .9 }); road.userData.extra = { uA: RA, uS: RS };
+  const road = std({ color: '#fff', roughness: .9 }); road.extra = { uA: RA, uS: RS }; // not in userData: a copy of the material would write the photographs out as text
   // vS.z: 0 asphalt, 1 the paved strip between carriageways, up to .4 where the asphalt turns into that of the street it meets (groundMaterials.js)
   cave(road, `{ vec3 a=mix(texture2D(uA,vR.xz/2.6).rgb,texture2D(uA,vR.zx/7.3+.4).rgb,.4); float w=n2(vR.xz*.05)*.6+n2(vR.xz*.21+4.)*.4; vec3 c=mix(vec3(dot(a,vec3(.33))),a,.25)*(.68+.26*w)*vec3(.98,1.,1.03); { float k=smoothstep(.02,.36,vS.z)*step(vS.z,.5); if(k>0.){ float big=n2(vR.xz*.043)*.6+n2(vR.zx*.131+7.)*.4; vec3 o=mix(texture2D(uS,vR.xz/1.7).rgb,texture2D(uS,vR.zx/3.9+.3).rgb,.42)*.88, d=texture2D(uA,vR.xz/2.3).rgb*vec3(1.16,1.143,1.206); c=mix(c,mix(o,d,smoothstep(.42,.6,big+(n2(vR.xz*.9)-.5)*.16))*(1.02+.5*n2(vR.xz*.31+3.)*(.7+.6*big))*.7*vec3(1.,.956,.89),k); } } c=mix(c,vec3(.42,.40,.36)*(.7+.7*n2(vR.xz*1.3))*(.85+.3*w),step(.5,vS.z)); c*=1.-.45*uWet*vS.x; snowLess=1.-vS.x; diffuseColor.rgb*=c; }`, 'uniform sampler2D uA,uS; uniform float uWet;');
   const R = road.onBeforeCompile; road.onBeforeCompile = q => { R(q); q.fragmentShader = q.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.88-.1*n2(vR.xz*.4),.3,uWet*vS.x*.85);'); };
   // concrete cast against boards, in panels of 2.5 m; uv runs in metres along the wall and up from the road. vS.z: 0 ribbed wall, 1 smooth, 2 smooth and white
-  const wall = std({ color: '#fff', roughness: .93, side: THREE.DoubleSide }); wall.userData.extra = { uC: CO };
+  const wall = std({ color: '#fff', roughness: .93, side: THREE.DoubleSide }); wall.extra = { uC: CO };
   cave(wall, `{ vec2 u=vUv; vec3 c=texture2D(uC,u/3.1).rgb; float g=dot(c,vec3(.33)); c=mix(vec3(g),c,.6)*vec3(1.12,1.07,.97); float px=max(fwidth(u.x),1e-4), rib=max(0.,1.-vS.z); float r=abs(fract(u.x/.36)-.5); c*=1.-rib*.34*(1.-smoothstep(.05,.05+px*2.8,.5-r))*(1.-smoothstep(.12,.5,px)); float p=abs(fract(u.x/2.52)-.5)*2.52; c*=1.-.4*(1.-smoothstep(0.,.02+px,1.26-p))*(1.-smoothstep(.2,1.,px)); float s=n2(vec2(u.x*1.7,u.y*.13))*.6+n2(vec2(u.x*6.,u.y*.3))*.4; c*=1.-.42*smoothstep(.5,.85,s)*(.4+.6*rib); c*=.8+.2*smoothstep(0.,1.1,u.y); c=mix(c,vec3(.8,.79,.76)*(.72+.6*dot(c,vec3(.33))),step(1.5,vS.z)*.9); if(gone>.02) c*=1.+.16*gone*step(u.y,3.1); diffuseColor.rgb*=c*(1.-.3*uWet*vS.x); }`, 'uniform sampler2D uC; uniform float uWet;');
   wall.defines = { USE_UV: '' };
   const paint = cave(std({ color: '#e9e8e1', roughness: .6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, side: THREE.DoubleSide }), 'diffuseColor.rgb*=.82+.18*n2(vR.xz*3.);');

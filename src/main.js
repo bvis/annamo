@@ -157,6 +157,8 @@ async function boot(saved = {}) {
   const { city, metro, rails, tours, busNames } = await loadCity();
   setUploader(renderer);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
+  // The scene never moves. Left to update itself, it had three.js work out the place of everything in it anew for every picture.
+  scene.matrixAutoUpdate = false;
   if (!native) {
     watchShaders(renderer, scene, hi ? 2 : 1);
     if (Q.has('gpu')) gpuReport(renderer, __VERSION__);
@@ -173,10 +175,12 @@ async function boot(saved = {}) {
   begin(native ? null : renderer);
   await step(.32, 'Raising the hills');
   const far = world.far = buildFar(scene, city, hi, me);
+  await step(.33, 'Raising the hills'); // between the big pieces the page gets to draw and listen
   const traffic = world.traffic = buildTraffic(scene, ground, solid, hi, stops => {
     world.tramStops = stops;
     for (const { x, z, lines, name } of stops) if (tiles.open(x, z)) city.metro.push([x, z, name, [...lines].sort(), 'tram']);
   });
+  await step(.34);
   const people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe);
   const post = finish(), sound = makeSound();
   function finish() {
@@ -187,6 +191,7 @@ async function boot(saved = {}) {
   const forest = world.forest = buildForest(scene, city, tiles, hi), port = world.port = buildPort(scene, city);
   await step(.36, 'Building towers');
   const temple = raiseTemple(scene, solid);
+  await step(.37);
   const aranya = makeAranya({ tiles, limit: far.limit, solid, traffic, sound, stands: () => temple ? [temple.group, ...far.stands] : far.stands, say });
   const lizard = makeLizard({ tiles, solid, traffic, sound, folk: () => people.P });
   const drone = makeDrone({ me, tiles, blocks: aranya.blocks, solid, limit: far.limit, sound, say });
