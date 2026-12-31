@@ -1,6 +1,6 @@
 """Shops and bars of a town beyond the Barcelona census, from Overture's places: added to public/world/trades.json, nothing that is there is changed.
     python cities/barcelona/tools/trades_overture.py OVERTURE "Sant Adrià de Besòs" BASE
-OVERTURE holds division_area.json and place.json (theme places) as fetch_overture.py writes them; BASE is public/world from before.
+Several towns are named "A;B". OVERTURE holds division_area.json and place.json (theme places) as fetch_overture.py writes them; BASE is public/world from before.
 Only doors that a passer-by would see: no offices, no trades run from a home, no telephone numbers. Categories as in Overture; the kinds are the rows of KINDS in src/buildings/trades.js."""
 import collections,json,re,sys
 import numpy as np,shapely
@@ -16,7 +16,7 @@ SAYS=[(5,r'farm[aà]cia'),(20,r'estanc|tabac'),(1,r'forn\b|fleca|panader|pastiss
  (8,r'perruqu|peluqu|barber'),(14,r'[oò]ptica|joier|joyer|herbol'),(7,r'calçat|calzado|zapat|sabat'),(18,r'florist|flors\b|flores\b'),(16,r'tintorer|bugader|lavander'),(22,r'mobles|muebles'),(15,r'basar|bazar|ferreter'),(12,r'dental|veterin|podol|fisio'),(19,r'taller|garatge|autom[oò]|motor|pneum|neum'),(21,r'escola|escuela|acad[eè]mia|gimn')]
 ST=lambda n:next((k for k,p in SAYS if re.search(p,n.lower())),None)
 rows=json.load(open(D+'/place.json'))['rows']
-land=area(json.load(open(D+'/division_area.json'))['rows'],TOWN)
+divisions=json.load(open(D+'/division_area.json'))['rows']; land=shapely.union_all([area(divisions,t) for t in TOWN.split(';')])
 base=json.load(open(BASE+'/trades.json')); near=shapely.STRtree([shapely.Point(a[0]/10,a[1]/10) for a in base]); out=[]; seen={}
 for r in sorted(rows,key=lambda r:-r['confidence']):
     n=re.sub(r',?\s+(s\.?l\.?u?|s\.?a|s\.?c\.?p)\.?$','',' '.join(((r.get('names') or {}).get('primary') or '').split()),flags=re.I); c=r.get('basic_category')

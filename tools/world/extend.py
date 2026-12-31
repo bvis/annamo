@@ -187,6 +187,9 @@ def heights(mtm,relief,planned,out,base=WORLD,*coast):
     ways=[shapely.LineString(np.array(points(e[5],*[int(v)*T for v in k.split('_')]))) for d in squares(base).values() for k,t in d.items() for e in t.get('edges',[]) if len(e)>8 and e[8] and len(e[5])>3]
     w[(old<=SEA)&(far>0)&(part>SEA)]=0   # past its edge the old grid said sea (-5) where it had no data: there the new land stands as measured
     if ways: w=np.maximum(w,np.clip(1-(shapely.distance(shapely.points(X.ravel(),Z.ravel()),unary_union(ways)).reshape(X.shape)-30)/60,0,1)*(old>SEA))
+    # land that is far from every square of the plan is none of its business: it keeps what it had
+    squares_=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in p['tiles']]); shapely.prepare(squares_)
+    w=np.maximum(w,np.clip(shapely.distance(shapely.points(X.ravel(),Z.ravel()),squares_).reshape(X.shape)/BLEND,0,1))
     part[:]=np.round(old*w+part*(1-w),2)
     np.savez_compressed(out,h=h,x0=x0,z0=z0); print('grid',h.shape,'kept',int((w==1).sum()),'blended',int(((w>0)&(w<1)).sum()))
 def shore(coast,base=WORLD):
