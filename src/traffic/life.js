@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
 import { contacts } from '../render/contact.js';
@@ -6,6 +7,7 @@ import { buses } from '../transit/buses.js';
 import { trams } from '../transit/tram.js';
 import { Drivers } from './drivers.js';
 import { Fleet, oneOfEach } from './fleet.js';
+import { unlock } from './gridlock.js';
 import { along } from './lane.js';
 import { Parked } from './parked.js';
 import { advance, wheelGrade } from './rolling.js';
@@ -45,7 +47,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
   const { K, lights } = kinds(hi), parked = new Parked(scene, K, hi ? [30, 75, 140, 330] : [10, 30, 80, 230]);
   const shade = contacts(scene, 256), fleet = new Fleet(scene, hi ? [30, 75, 140, 520] : [10, 30, 80, 400]);
   const phase = [2, 0], solids = new Bodies(), streets = new StreetNet(), drivers = new Drivers(streets, K, solids, updateTrams, phase, hi);
-  fetch('./world/traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes
+  fetch(WORLD + 'traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes
 
   /** The van of the mode "The last van" (player/lastVan.js), alone in an empty city. */
   const loose = { m: 'van', k: 'van', c: ORANGE, x: 0, z: 0, y: 0, v: 0, yaw: 0, tilt: 0 };
@@ -100,6 +102,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     add(t) { parked.add(t, streets.add(t)); },
     drop(t) { streets.drop(t); parked.drop(t); drivers.drop(t); },
     again() { transit.reset(); drivers.again(); },
+    allow(n) { drivers.allow(n); },
     update(dt, me, cam) {
       const player = travel[me.travel] ?? travel.scooter, at = cam?.position ?? me;
       this.clock = drivers.time += dt; beat(this.clock); lightsAt(this.clock % 34, phase);
@@ -123,6 +126,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
       const folk = this.folk = [...(this.walkers ?? []), ...(this.cyclists ?? []).map(c => ({ x: c.x, z: c.z, vx: c.dx * c.v, vz: c.dz * c.v, bike: true, wide: .35 }))];
       drivers.drive(dt, me, player, folk);
       this.cars = drivers.cars.concat(drivers.coaches);
+      unlock(this.cars.filter(c => c.e || c.board), dt);
       shade.begin(); fleet.begin(at.x, at.z);
       for (const c of this.cars) if (c.e || c.board) show(c, at, dt);
       fleet.end(); shadeRider(me, player);

@@ -44,7 +44,7 @@ See `tools/README.md`.
 ### 3. Add tests before touching code (done)
 
 - `tools/tests/test_shared.py` tests the frame of both cities and the helpers that pack and read the rings of a square. Our UTM series is up to 2 cm from pyproj's in Rome.
-- `tools/tests/test_passes.py` runs nine passes on a 200 m square of Barcelona put out of order, and expects the same bytes and messages as before: `twins`, `restand`, `clear_lanes`, `road_audit`, `open_roads`, `bike_lanes`, `build_lamps`, `mapped_signs` and `playgrounds`.
+- `tools/tests/test_passes.py` runs eleven passes on a 200 m square of Barcelona put out of order, and expects the same bytes and messages as before: `twins`, `restand`, `clear_lanes`, `road_audit`, `open_roads`, `bike_lanes`, `build_lamps`, `mapped_signs`, `playgrounds`, `terraces` and `squares`.
 - `tools/tests/compare_passes.py` runs the same passes on the whole of both cities, with the tools of `main` and with those on disk. Run it before merging a change to a pass.
 - The other passes are not covered yet: those that need downloads which the fixtures do not stand in for, and the fixes for single places. A test comes with the first change to each.
 - The tests run the scripts as they are, so no script had to be edited. Most still do their work as soon as they are imported; each gets its `main()` and `__main__` guard when its code is next worked on.
@@ -69,7 +69,7 @@ Scripts that only know one place (`glories.py` and others) move to `cities/barce
 
 Moving files touches the README, the tests, `ci.yml`, `package.json` and comments in `src/`. It is one pull request with nothing else in it, at a quiet moment.
 
-What went into `lib/` is what was the same everywhere: the frame, the UTM series, `poly` and `pack`, and the path of the repository. Reading and writing whole squares still differs from script to script (some sort the files, some do not), so it stayed where it is. The scripts still import each other by plain name: `uv run` puts each folder on the path.
+What went into `lib/` is what was the same everywhere: the frame, the UTM series, `poly` and `pack`, and the path of the repository. Reading and writing whole squares stayed in each script at first; it is now in `finished.py`, with the other parts that several scripts had a copy of (see the table in `tools/README.md`). The scripts still import each other by plain name: `uv run` puts each folder on the path.
 
 ### 5. One command to rebuild a city (done)
 
@@ -94,7 +94,7 @@ The steps of every city are in one list, `tools/rebuild.toml`. `cities/<city>/re
 
 ### 7. Split the large files
 
-`build_world.py` first, then the passes over 250 lines, one at a time and only under the tests from step 3.
+`build_world.py` first (done: its thirteen parts are in `tools/world/square/`), then the passes over 250 lines, one at a time and only under the tests from step 3. `clear_lanes.py`, `open_roads.py`, `bike_lanes.py`, `terraces.py` and `signs.py` have their longest functions in parts; what they do at the top of the file is still to be put into functions, as are the scripts of the Rondas (`tools/world/rondas/`), which have no tests yet.
 
 ## Not proposed
 

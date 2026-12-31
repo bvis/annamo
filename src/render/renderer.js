@@ -1,5 +1,5 @@
 import { installSnow } from '../shared/snowCover.js';
-import { MOBILE } from '../shared/detail.js';
+import { FAULT, MOBILE } from '../shared/detail.js';
 import { REACH, THREE } from '../shared/util.js';
 import { guardDevice } from './graphics.js';
 import { RETRO, facets } from './retro.js';
@@ -20,6 +20,8 @@ function webgl(canvas) {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     renderer.setOpaqueSort(nearFirst);
+    // three.js shrinks whatever is larger than this on its way to the card.
+    if (FAULT) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, 2048);
     return renderer;
   } catch {
     return null;

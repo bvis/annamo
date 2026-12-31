@@ -50,10 +50,12 @@ async function start(browser,url,label,strict,units=UNITS) {
   if(flag('fallback')) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
   if(strict) await page.addInitScript(strictPage);
   if(units<UNITS) await page.addInitScript(fewUnits,units);
-  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60e3});
+  // The page may wait long for its turn while the others draw, so it gets as long to arrive as to start.
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:PATIENCE});
+  console.log(`  ${label}: page there after ${((Date.now()-began)/1000).toFixed(0)} s`);
   await page.waitForFunction(()=>window.__game && !document.querySelector('#go').disabled || /failed|can’t draw/.test(document.querySelector('#what').textContent),null,{timeout:PATIENCE,polling:500}).catch(()=>{});
-  const state=await page.evaluate(()=>({go:!!window.__game && !document.querySelector('#go').disabled,what:document.querySelector('#what').textContent,bar:document.querySelector('#bar i').style.width}));
-  if(!state.go) throw Error(`${label}: the game does not start. It stopped at ${state.bar||'0%'}: "${state.what}"\n${wrong.join('\n')}`);
+  const state=await page.evaluate(()=>({go:!!window.__game && !document.querySelector('#go').disabled,what:document.querySelector('#what').textContent,bar:document.querySelector('#bar i').style.transform}));
+  if(!state.go) throw Error(`${label}: the game does not start. It stopped with the bar at ${state.bar||'its start'}: "${state.what}"\n${wrong.join('\n')}`);
   console.log(`  ${label}: ready after ${((Date.now()-began)/1000).toFixed(0)} s`);
   if(flag('mobile')){
     const settings=await page.evaluate(()=>({

@@ -1,3 +1,4 @@
+import { paneDetailGLSL } from './roomGeometry.js';
 import * as FACTS from '#city/facts';
 import { brings } from '../render/warm.js';
 import PANES from './photoPanes.js';
@@ -11,6 +12,7 @@ import { homeGLSL } from './homeRooms.js';
 import { interiorGLSL, paneMask } from './interiors.js';
 import { SHROUD, shroud } from '../render/shroud.js';
 import { THREE, PHONE, SPARE, clamp, hash } from '../shared/util.js';
+import { FAULT } from '../shared/detail.js';
 import { night } from '../render/night.js';
 import { listAt } from '../shared/lists.js';
 /* House fronts taken from street photographs (tools/assets/skin/README.md). skins.json holds, tile by tile:
@@ -76,7 +78,7 @@ function material(mask) {
           bool shop=pane.a>.8;
           float kind=shop ? 6. : 8.+step(.5,seed);
           vec2 pos=mix(vec2(.28,.18),vec2(.72,.82),pane.rg);
-          float detail=1.-smoothstep(55.,120.,length(ray));
+          ${paneDetailGLSL('ray')}
           glazed=confidence;
           float tile=floor(mod(seed*255.,12.))*4.+floor(mod(seed*97.,4.));
           float opening=shop?picturedOpening(tile):1.;
@@ -145,7 +147,7 @@ export function skinStep(x, z) {
     if(s.busy){ busy++; continue; }
     if(s.next>performance.now()) continue;
     const near=d<(s.size>=SIZE/(SPARE?2:1)?170:110);
-    const want=SPARE && i<2 && rank<45 ? SIZE : near ? SIZE/(SPARE?2:1) : SIZE/(SPARE?4:2);
+    const want=SPARE && !FAULT && i<2 && rank<45 ? SIZE : near ? SIZE/(SPARE?2:1) : SIZE/(SPARE?4:2);
     const priority=d+(s.size?200:0);
     if(want!==s.size && priority<bd){bd=priority; best=[s,want];}
   }

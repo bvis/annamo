@@ -20,6 +20,11 @@ export const FOREST = './world/forest.json';
 /** The port's stacks, cranes, ships and tanks (cities/barcelona/tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/world/industry.py),
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', PORT_DETAIL = './world/portdetail.json', INDUSTRY = './world/industry.json';
+/** The boats under way off the port (src/street/portShips.js): the points of their fairway, and the boats. */
+export const FAIRWAY = {
+  way: [[1050, 2450], [960, 3000], [800, 3700], [500, 4300], [300, 5500], [90, 6800], [-150, 7900]],
+  boats: [[30, 11, 4, 4.2, .12, 45], [22, 7, 4, 6.5, .66, -40], [150, 24, 2, 5, .42, 15]],
+};
 /** Degrees north, for the sun and the moon. */
 export const PINE_SIZE = 1;
 export const LATITUDE = 41.4;
@@ -36,6 +41,8 @@ export const WORDS = {
 };
 /** Where a ride begins: the middle of Plaça de Catalunya, looking at El Corte Inglés. */
 export const START = { x: 735, z: -551, yaw: 1.57 };
+/** Towns too far off to be part of the city's map, each with a world of its own in public/towns/ (src/shared/place.js). */
+export const TOWNS = { vic: { name: 'Vic', houses: [2616818], start: { x: 7756, z: -60946, yaw: -1.57 } } };
 /** The speed test: a minute straight ahead. */
 export const BENCH = { x: -205.1, z: -17.4, yaw: -.785, speed: 9, seconds: 60, street: 'Comte d’Urgell' };
 /** The middle of the Sagrada Família. */
@@ -45,6 +52,8 @@ export const PROMENADE = SAGRADA;
 /** Where the photographed shopfronts of src/buildings/parts.json count from. */
 export const SHOPFRONTS = SAGRADA;
 export const BELLS = [[-281, -196], SAGRADA];
+/** Recordings made here for kinds of street, playgrounds, fountains and pitches, in public/sfx/: see docs/sounds.md. */
+export const PLACE_SOUNDS = true;
 /** What stands tallest gets hit by lightning: the mast and the church on the ridge, the Sagrada Família, the tower at Glòries.
     x, z, metres over the ground there, or `top`: over the sea. */
 export const SPIRES = [{ x: -3898, z: -3916, h: 288 }, { x: -3514.5, z: -4457, h: 70 }, { x: SAGRADA[0], z: SAGRADA[1], h: 172 }, { x: 2385.5, z: -2386, h: 144 }];
@@ -107,8 +116,9 @@ const BADALONA = [['fisher', 'worker', 'worker'], ['fisher', 'ornate', 'ornate']
 const GORG = BADALONA.with(4, ['selfmade', 'render60', 'estate']);
 /* names, looks by height, looks by period and height, and how far east for a name that Barcelona has too. */
 export const QUARTERS = [
-  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval'], ['village', 'mid', 'mid'], BADALONA, 6000],
-  [['Progrés', 'Gorg', 'la Mora', 'Can Claris'], ['low', 'mid', 'mid'], GORG, 5600],
+  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval', 'Canyadó', 'Manresà'], ['village', 'mid', 'mid'], BADALONA, 6000],
+  [['Progrés', 'Gorg', 'la Mora', 'Can Claris', 'el Remei'], ['low', 'mid', 'mid'], GORG, 5600],
+  [['Llefià', 'Lloreda', 'Sant Roc', 'Can Cabanyes', 'la Salut', 'Sistrells', 'Puigfred', 'Artigues', 'la Pau', 'Congrés', 'Bufalà', 'Morera', 'Pomar', 'Montigalà', 'Bonavista', 'Guixeres', 'Canyet', 'Mas Ram'], ['low', 'mid', 'mid'], BADALONA, 4400],
   [['Barceloneta'], ['beach', 'beach', 'mid']],
   [['Gràcia'], ['village', 'old', 'mid']],
   [['Diagonal Mar', 'Vila Olímpica', 'Parc i la Llacuna', 'Provençals', 'Prat Vermell'], ['shed', 'now', 'now']],
@@ -130,8 +140,7 @@ export const VOICES = [['ca', 40], ['es', 16], ['en', 4], ['bcn', 18, 'warn']];
 export const REMARKS = { drizzle: 4, downpour: 5, shelter: 5, thunder: 3, gust: 3, after: 4, heat: 4, calima: 6, snow: 6, sagrada: 3, batllo: 3, window: 3, lizard: 3 };
 /** Which of those are about one of the SIGHTS. */
 export const SIGHT_REMARKS = { 'Sagrada Família': 'sagrada', 'Casa Batlló': 'batllo' };
-/** What the pavements are laid with (src/buildings/textures.js). WATER would be the color of a river's water (src/nature/water.js). */
-export const PAVING = 'flowers';
+/** WATER would be the color of a river's water (src/nature/water.js). */
 /** The colors of the metro's lines. */
 export const LINES = {L1:'#cf1026',L2:'#93258d',L3:'#187c36',L4:'#e8ab00',L5:'#0268b2',
   L6:'#797fb1',L7:'#ad5889',L8:'#d94689',L9N:'#e37d00',L9S:'#e37d00',
@@ -280,3 +289,6 @@ export const GRIT = { base: .42, places: [
   [-2170, 730, 650, .65], // Sants
   [90, 390, 330, .7], // Sant Antoni
 ] };
+
+export { BAR_INTERIOR } from './barInterior.js';
+export { ROOM_INTERIORS } from './roomInteriors.js';

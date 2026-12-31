@@ -1,11 +1,13 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
 import { THREE, canvas, hash, SPARE, IMG } from '../shared/util.js';
-import { spent } from '../shared/spent.js';
+import { FAULT } from '../shared/detail.js';
+import { halved, spent } from '../shared/spent.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, WINDOWS } from '#city/scenery';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
-const S = SPARE ? 256 : 512;
+const WIDE = 3600; // how wide parts.webp is where parts.json measures; a phone has it smaller
+const S = FAULT ? 128 : SPARE ? 256 : 512;
 export class Tile {
   constructor(base = '#f4f1ea', o = {}) { this.c = canvas(S).getContext('2d', { willReadFrequently: true }); this.m = canvas(S).getContext('2d', { willReadFrequently: true }); this.c.scale(S / 100, S / 100); this.m.scale(S / 100, S / 100); this.r(0, 0, 100, 100, base, { h: 128, g: 225, t: 255, ...o }); }
   // x, y, w, h in hundredths of the sheet, y from the top; h relief, g roughness, t takes the house colour
@@ -17,7 +19,7 @@ export class Tile {
     const q = PARTS[n], w = Math.min(97, q.w / mw * 100 * fit), h = Math.min(foot - 1, q.h / mh * 100), x = 50 - w / 2, y = foot - h, a = q.arch ? h * q.arch : 0;
     const shape = c => { c.beginPath(); if (a) { c.moveTo(x, foot); c.lineTo(x, y + a); c.bezierCurveTo(x, y + a * .4, x + w * .24, y, x + w / 2, y); c.bezierCurveTo(x + w * .76, y, x + w, y + a * .4, x + w, y + a); c.lineTo(x + w, foot); } else if (q.gable) { const L = (u, v) => c.lineTo(x + w * u, y + h * v); L(.09, 1); L(.09, .3); L(.0, .25); L(.0, .1); L(.18, .1); L(.52, 0); L(.86, .12); L(1, .13); L(1, .22); L(.9, .27); L(.9, 1); } else c.rect(x, y, w, h); c.closePath(); };
     if (!q.gable && !q.sign) { this.c.save(); this.c.shadowColor = 'rgba(0,0,0,.4)'; this.c.shadowBlur = S * .012; shape(this.c); this.c.fillStyle = '#8a8478'; this.c.fill(); this.c.restore(); }
-    this.c.save(); shape(this.c); this.c.clip(); this.c.imageSmoothingQuality = 'high'; this.c.drawImage(IMG.parts, ...q.at, x, y, w, h); this.c.restore(); shape(this.m); this.m.fillStyle = 'rgb(118,185,0)'; this.m.fill();
+    this.c.save(); shape(this.c); this.c.clip(); this.c.imageSmoothingQuality = 'high'; this.c.drawImage(IMG.parts, ...q.at.map(v => v * IMG.parts.width / WIDE), x, y, w, h); this.c.restore(); shape(this.m); this.m.fillStyle = 'rgb(118,185,0)'; this.m.fill();
     if (q.glass) { const [l, t, r, b] = q.glass; this.m.fillStyle = 'rgb(118,24,0)'; this.m.fillRect(x + w * l, y + h * t, w * (r - l), h * (b - t)); }
     if (q.depth) this.deep = [x, y, w, h, q.depth]; return this;
   }
@@ -106,7 +108,8 @@ export function facadeSheets() {
       mat[j] = Math.max(0, Math.min(255, 128 + (H(x - 1, y) - H(x + 1, y)) * .75)); mat[j + 1] = Math.max(0, Math.min(255, 128 + (H(x, y + 1) - H(x, y - 1)) * .75)); mat[j + 2] = rough; mat[j + 3] = b[i + 2];
     }
   });
-  const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const mk = (d, srgb, s = S) => { const t = new THREE.DataArrayTexture(d, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const R = n => Array.from({ length: n }, () => new THREE.Vector4()), rec = R(n), dep = new Float32Array(n); tiles.forEach((t, k) => { if (t.deep) { const [x, y, w, h, d] = t.deep; rec[k].set(x / 100, 1 - (y + h) / 100, (x + w) / 100, 1 - y / 100); dep[k] = d; } });
-  return { col: spent(mk(col, true)), mat: spent(mk(mat)), rec, dep, n };
+  // The second sheet holds the relief and how rough and hollow it is. A phone gets it at half the size, which only shows with one's nose to a wall.
+  return { col: spent(mk(col, true)), mat: spent(SPARE && !FAULT ? mk(halved(mat, S), false, S / 2) : mk(mat)), rec, dep, n };
 }

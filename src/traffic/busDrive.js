@@ -73,8 +73,15 @@ export function steer(c, points, step, streets, raised, fresh = false) {
   return true;
 }
 
-/** Room to the stop line of a red light, and to what stands ahead in the way. */
-export function room(c, streets, phase, others, folk = []) {
+/** Whether something stands close behind, waiting to get by: then a bus does not sit out its timetable at the stop. */
+export function waitedFor(c, others) {
+  if (c.yaw == null) return false;
+  const dx = -Math.sin(c.yaw), dz = -Math.cos(c.yaw);
+  return others.some(o => { if (o === c || o === c.trailer || o.yaw == null || !((o.v ?? 9) < 1)) return false; const x = o.x - c.x, z = o.z - c.z, f = x * dx + z * dz; return f < -4 && f > -22 && Math.abs(x * dz - z * dx) < 2.2 && Math.cos(o.yaw - c.yaw) > .7; });
+}
+
+/** Room to the stop line of a red light, and to what stands ahead in the way. `ahead.by` is told who that is. */
+export function room(c, streets, phase, others, folk = [], ahead) {
   const dx = -Math.sin(c.yaw), dz = -Math.cos(c.yaw); let gap = 99, best = 5.5, edge = null, rest = 0;
   for (const e of streets) {
     if (e.L <= 34 || Math.abs(c.x - e.cx) > e.r || Math.abs(c.z - e.cz) > e.r) continue;
@@ -84,7 +91,7 @@ export function room(c, streets, phase, others, folk = []) {
     }
   }
   if (edge && phase && phase[edge.ax] !== 2 && rest > edge.halt - 1 && rest < edge.halt + 42) gap = rest - edge.halt - 6;
-  for (const o of others) { if (o === c || o.yaw == null) continue; const x = o.x - c.x, z = o.z - c.z; if (x * x + z * z > 1600) continue; const f = x * dx + z * dz, half = o.half ?? 2.2; if (f <= 0 || Math.abs(x * dz - z * dx) > 1.25 + (o.w ?? 1.8) / 2 || Math.cos(o.yaw - c.yaw) < .7) continue; gap = Math.min(gap, f - 6 - half - 1.4); }
+  for (const o of others) { if (o === c || o.yaw == null) continue; const x = o.x - c.x, z = o.z - c.z; if (x * x + z * z > 1600) continue; const f = x * dx + z * dz, half = o.half ?? 2.2; if (f <= 0 || Math.abs(x * dz - z * dx) > 1.25 + (o.w ?? 1.8) / 2 || Math.cos(o.yaw - c.yaw) < .7) continue; if (f - 6 - half - 1.4 < gap) { gap = f - 6 - half - 1.4; if (ahead) ahead.by = o.owner ?? o; } }
   // people on a crossing and cyclists, straight ahead of the nose
   const close = folk.filter(f => Math.abs(f.x - c.x) < 34 && Math.abs(f.z - c.z) < 34);
   if (close.length) { const way = []; for (let at = 6; at < 32; at += 1.5) way.push({ x: c.x + dx * at, z: c.z + dz * at, dx, dz, at }); gap = Math.min(gap, heed(way, 6, 1.25, c.v ?? 0, close)); }

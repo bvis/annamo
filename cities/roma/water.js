@@ -3,30 +3,12 @@
 import { hash } from '../../src/shared/hash.js';
 import { TILE } from '../../src/shared/land.js';
 import { place, street } from './centro.js';
+import { basin, brim } from '../../src/landmarks/fountain.js';
 import { MONUMENTS, spot } from './monuments.js';
 import { PAOLA } from './south.js';
 import { SQUARE } from './facts.js';
 import BASINS from './basins.json';
 
-const G = 9.81, round = (n, f) => { for (let i = 0; i < n; i++) f(Math.cos(i / n * 6.2832), Math.sin(i / n * 6.2832), i); };
-/** Water that runs over the lip of a bowl of radius `r` and falls `drop` metres. */
-function brim({ rows, stream, thin }, x, y, z, r, drop, n) {
-  round(n, (c, s, i) => stream(rows, x + c * r, y, z + s * r, [c * .35, 0, s * .35], Math.sqrt(2 * drop / G), Math.round(26 * thin), .022, 0, hash(i, 4), i + Math.round(x)));
-}
-/** Jets from the rim of a basin towards its middle. */
-function inward({ rows, throwJet, thin }, x, y, z, r, n, h) {
-  round(n, (c, s, i) => throwJet(rows, x + c * r * .8, y, z + s * r * .8, h, -c * r * .3, -s * r * .3, 0, thin, i + Math.round(x)));
-}
-/** One of the basins that fountain() in centro.js draws, whose measures these are. */
-function basin(x, z, r, kind = 'bowl') {
-  const k = Math.min(1.6, r / 4);
-  return { x, z, play(tools, X, Z) {
-    const y = street(x, z) + .7;
-    if (kind === 'bowl') { tools.throwJet(tools.rows, X, y + 2.8 * k, Z, .5 + .35 * k, 0, 0, 0, tools.thin, Math.round(x)); brim(tools, X, y + 1.8 * k, Z, 1.9 * k, 1.8 * k, 10); }
-    else inward(tools, X, y, Z, r, Math.min(16, Math.round(r * 1.6)), Math.min(2.4, .4 + .13 * r));
-    if (r > 14) tools.throwJet(tools.rows, X, y + 6, Z, 7, 0, 0, 0, tools.thin, 3); // the Naiads: Glaucus holds a fish that spouts high
-  } };
-}
 /** Maderno's and Bernini's twins in St Peter's Square: a thick jet, and water over two bowls. */
 const twin = s => ({ x: SQUARE[0], z: SQUARE[1] + s * 59.8, play(tools, X, Z) {
   const y = street(this.x, this.z); for (let i = 0; i < 3; i++) tools.throwJet(tools.rows, X, y + 6.7, Z, 3.2 - i * .7, 0, 0, 0, tools.thin, i + s);

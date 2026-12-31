@@ -1,6 +1,6 @@
 /* The monuments that are not drawn by hand but come from Offlined Landmarks 3D by Álvaro C. Chulvi (CC BY 4.0), made light by tools/monuments.mjs, which also says
    which part of each is used, and seven scans of statues and fountains, by other people (see credits.html). Places follow from the coordinates given there, moved onto the outlines of the regional map. */
-import { Monument } from '../../src/landmarks/models.js';
+import { placeModels } from '../../src/landmarks/models.js';
 import { Sheet, box, drum } from '../../src/landmarks/kit.js';
 import { PALE, TRAVERTINE, once, street } from './centro.js';
 import { modern } from './east.js';
@@ -81,8 +81,6 @@ export function steps(x, z) { for (const { m, reach, top } of flights) if (Math.
 export const taken = (x, z) => steps(x, z) > -Infinity || small.some(m => { if (Math.abs(x - m.x) + Math.abs(z - m.z) > 12) return false; if (m.was && Math.hypot(x - m.was[0], z - m.was[1]) < 1) return true; const [u, v] = from(m, x, z); return Math.abs(u) < m.stop[0] + 1 && v > m.stop[1] - 1 && v < m.stop[2] + 1.5; });
 /** The sides of the flights, which count however high one stands on them. */
 export const SIDES = flights.flatMap(({ m, sides }) => sides.flatMap(l => l.slice(1).map((q, i) => Object.assign([...spot(m, l[i]), ...spot(m, q)], { lo: m.y - 4, hi: m.y + 12 }))));
-export function monuments(scene) {
-  for (const [name, m] of Object.entries(MONUMENTS)) { const o = new Monument(name, m.reach, m.x, m.y, m.z, m.gone); scene.add(o); o.updateMatrixWorld(true); }
-}
+export const monuments = scene => placeModels(scene, MONUMENTS);
 /** Where it goes: see src/landmarks/pieces.js. */
 export const PIECE = { walls: BARRIERS, houses: HOUSES, steps, taken, gone: replaced, skyline: monuments, stands: settings };

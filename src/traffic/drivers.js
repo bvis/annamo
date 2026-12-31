@@ -13,6 +13,11 @@ import { shade } from './vehicles.js';
 /* Those who drive: where they set out, what holds them up, and how they move. What they look like is in vehicles.js.
    In each step a car gathers in `go` what it wants: no faster than `want`, no farther than `gap` metres, and `aside` metres beside its lane. */
 
+/** After standing this long, a car that nobody sees gives up, so that a queue cannot grow for ever behind it. */
+const STOOD = 45;
+/** Metres before the end of a street from which drivers sort out who goes first where lanes run together. */
+const MERGE = 30;
+
 function paint(m, i) {
   const color = m === 'ambulance' ? [.86, .87, .02] : m === 'guardia' ? [1, 1, 1] : shade(m, hash(i, 9));
   color[0] += (i * 37 % 997) / 57000; // too little to see: its plate and who sits in it
@@ -44,7 +49,13 @@ export class Drivers {
   constructor(streets, kinds, solids, trams, phase, hi) {
     Object.assign(this, { streets, kinds, solids, trams, phase });
     this.far = MOBILE?.near ?? (hi ? 460 : 330);
-    this.cars = Array.from({ length: MOBILE?.cars ?? (hi ? 180 : 92) }, (_, i) => car(i));
+    this.most = MOBILE?.cars ?? (hi ? 180 : 92);
+    this.cars = Array.from({ length: this.most }, (_, i) => car(i));
+  }
+  /** From now on there are up to `n` cars. Those too many stay until they are far off. */
+  allow(n) {
+    this.most = n;
+    while (this.cars.length < n) this.cars.push({ ...car(this.cars.length), x: 1e6 });
   }
   again() { this.coaches = []; this.#fresh = true; for (const c of this.cars) c.e = null; }
   recount() { this.#recount = 0; }
@@ -58,7 +69,7 @@ export class Drivers {
     if (this.streets.all.length) {
       let out = 0;
       for (const c of this.cars) { if (c.e && Math.hypot(c.x - me.x, c.z - me.z) > this.far) c.e = null; if (c.e) out++; }
-      for (const c of this.cars) if (!c.e) { if (out < this.#room && this.start(c, me)) out++; else c.x = 1e6; }
+      for (const c of this.cars) if (!c.e) { if (out < Math.min(this.#room, this.most) && this.start(c, me)) out++; else c.x = 1e6; }
       this.#fresh = false;
     }
     for (const c of this.cars) { c.half = this.kinds[c.m].l / 2; c.w = this.kinds[c.m].w; }
@@ -72,7 +83,7 @@ export class Drivers {
       const s = 8 + Math.random() * (e.L - 16), [x, z] = on(e, s, off(e, c.lane));
       if (!this.#vacant(c, x, z, me)) continue;
       dress(c, x, z);
-      Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x, z, shift: 0, call: null, filter: 0, from: -1, mind: null, honk: '' });
+      Object.assign(c, { e, s, n: null, prev: null, yaw: null, v: 5, x, z, shift: 0, stood: 0, unlock: 0, by: null, call: null, filter: 0, from: -1, mind: null, honk: '' });
       return true;
     }
     return false;
@@ -107,18 +118,20 @@ export class Drivers {
     if (stop) { go.want = Math.min(go.want, stop.limit); go.gap = Math.min(go.gap, stop.gap); }
     c.filter = filterLane(c, here, rem);
     if (c.filter) go.want = Math.min(3.2, go.want);
-    this.#follow(c, rem, go);
-    this.#followBuses(c, go);
+    const released = c.unlock > 0; // let out of a ring of drivers who all wait for each other (gridlock.js)
+    if (!released) { this.#follow(c, rem, go); this.#followBuses(c, go); }
     if (go.gap > .5 && folk.length) go.gap = Math.min(go.gap, this.#yields(c, folk, dt)); // whoever stands at a red light need not look
     this.#leaveBusLane(c);
     this.#heedPlayer(c, dt, me, player, rem, !stop && !c.filter, go);
     if (rem < 14 && c.n) { const [x, z] = outward(c.n); if (x * c.e.dx + z * c.e.dz < .7) go.want = 4.2; }
-    const clear = this.#free(c), through = insist(c, clear < .4 && c.v < .3 && go.gap > 1, dt, me); // held by that alone, not by a light or a queue
+    const hit = {}, clear = this.#free(c, hit), through = insist(c, clear < .4 && c.v < .3 && go.gap > 1, dt, me) || released; // held by that alone, not by a light or a queue
     if (this.#givesUp(c, through, dt, me)) return;
+    c.touching = !through && clear < .4 && clear < go.gap; // held by another's body more than by anything ahead
     if (!through) go.gap = Math.min(go.gap, clear);
     const was = c.v;
     c.v += clamp(Math.min(go.want, approach(go.gap)) - c.v, -8 * dt, 2.6 * dt);
     if (!through && clear <= Math.max(0, c.v) * dt + .02) c.v = 0; // never into another
+    c.by = c.v < .3 && !through ? c.touching ? hit.by : go.gap < 1 ? go.by : null : null;
     signals(c, was, dt, stop?.turn ?? (c.from >= 0 ? -Math.sign(c.shift) : bearing(c, rem)));
     stopSignals(c, stop);
     c.s += Math.max(0, c.v) * dt;
@@ -136,6 +149,8 @@ export class Drivers {
     const line = rem - c.e.halt - this.kinds[c.m].l / 2;
     if (this.phase[c.e.ax] === 0 || c.v * c.v < 9 * Math.max(.3, line)) go.gap = Math.min(go.gap, line); // at amber, whoever cannot stop calmly drives on
   }
+  /** Holds a car to `gap` metres, and notes who it is for. */
+  #behind(go, gap, who) { if (gap < go.gap) { go.gap = gap; go.by = who; } }
   /** Those ahead in the same lane, on this street and the next. */
   #follow(c, rem, go) {
     const L = this.kinds[c.m].l;
@@ -144,15 +159,27 @@ export class Drivers {
       if (o === c || o.e !== edge || nth(edge, o.lane) !== lane && o.from !== lane) continue;
       if (edge === c.e && (o.call?.time && !o.call.leaving || c.filter || o.filter) && Math.abs(o.shift - c.shift) > (c.w + o.w) / 2 + .13) continue; // there is room to pass
       const distance = edge === c.e ? o.s - c.s : rem + o.s;
-      if (distance > 0) go.gap = Math.min(go.gap, distance - (L + this.kinds[o.m].l) / 2 - 1.6);
+      if (distance > 0) this.#behind(go, distance - (L + this.kinds[o.m].l) / 2 - 1.6, o);
+    }
+    this.#merge(c, rem, go);
+  }
+  /** Where lanes run together at the end of a street, the one ahead goes first. Side by side into one lane, each would
+      stand in the other's way. */
+  #merge(c, rem, go) {
+    if (!c.n || rem > MERGE) return;
+    const lane = nth(c.e, c.lane), into = nth(c.n, c.lane);
+    for (const o of this.#queue(c.e)) {
+      if (o === c || o.e !== c.e || o.n !== c.n || nth(c.e, o.lane) === lane || nth(c.n, o.lane) !== into) continue;
+      if (o.s < c.s || o.s === c.s && o.serial > c.serial) continue;
+      this.#behind(go, o.s - c.s - (this.kinds[c.m].l + this.kinds[o.m].l) / 2 - 1.6, o);
     }
   }
   #followBuses(c, go) {
     const { l, w } = this.kinds[c.m];
     for (const bus of this.coaches) {
       if (Math.abs((bus.y ?? c.y ?? 0) - (c.y ?? bus.y ?? 0)) > 3) continue; // on another level
-      go.gap = Math.min(go.gap, busGap(c, bus, l, w));
-      if (bus.trailer) go.gap = Math.min(go.gap, busGap(c, bus.trailer, l, w));
+      this.#behind(go, busGap(c, bus, l, w), bus);
+      if (bus.trailer) this.#behind(go, busGap(c, bus.trailer, l, w), bus);
     }
   }
   /** The gap a car keeps to people on a crossing and to cyclists, wherever its lane leads next. */
@@ -167,16 +194,17 @@ export class Drivers {
     return gap;
   }
   /** Metres a car may go on its way before its box would meet another vehicle. */
-  #free(c) {
+  #free(c, hit) {
     const { l, w } = this.kinds[c.m], half = l / 2, reach = 1.2 + c.v * c.v / 7, others = this.solids.near(c.x, c.z, c.y ?? 0, reach + 14, c, this.#close);
     if (!others.length || c.yaw === null) return Infinity;
-    return clearway({ x: c.x, z: c.z, yaw: c.yaw, half, w }, d => { const p = later(c, d); return p && { x: p.x, z: p.z, yaw: Math.atan2(-p.dx, -p.dz), half, w }; }, others, reach);
+    return clearway({ x: c.x, z: c.z, yaw: c.yaw, half, w }, d => { const p = later(c, d); return p && { x: p.x, z: p.z, yaw: Math.atan2(-p.dx, -p.dz), half, w }; }, others, reach, hit);
   }
-  /** Out of sight, a car that is stuck for good, or in the way of a tram, simply leaves. Nobody drives through anybody there. */
+  /** Out of sight, a car that is stuck for good, or long in a jam, or in the way of a tram, simply leaves. Nobody drives through anybody there. */
   #givesUp(c, through, dt, me) {
     c.blocksTram = c.tramWaits && c.v < 1 ? (c.blocksTram ?? 0) + dt : 0; c.tramWaits = false;
-    if (!(through || c.blocksTram > 3) || !unseen(c, me)) return false;
-    c.through = c.blocksTram = 0;
+    c.stood = c.v < .5 && !c.call ? (c.stood ?? 0) + dt : 0;
+    if (!(through || c.blocksTram > 3 || c.stood > STOOD) || !unseen(c, me)) return false;
+    c.through = c.blocksTram = c.stood = 0;
     const q = this.occupied.get(c.e); q?.splice(q.indexOf(c), 1);
     c.e = null; c.x = 1e6;
     return true;

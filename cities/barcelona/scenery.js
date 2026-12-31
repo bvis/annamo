@@ -17,6 +17,7 @@ import { PIECE as mercadillo } from './drawings/mercadillo.js';
 import { PIECE as sepulveda } from './drawings/sepulvedaStreet.js';
 import { PIECE as collserola } from './drawings/collserola.js';
 import { PIECE as models } from './drawings/placed.js';
+import { PIECE as vic } from './drawings/vic.js';
 import { buildBasilica } from './drawings/sagrada.js';
 import { cascade } from './drawings/cascadaWater.js';
 import { marketCover } from './drawings/marketCover.js';
@@ -24,7 +25,7 @@ import { streetPavilion } from './drawings/streetPavilion.js';
 import { SAGRADA } from './facts.js';
 
 /** What is drawn, in the order it is drawn. Each drawing says where it goes: a new one is one more line here. */
-const drawn = assemble([santAntoni, monumental, icons, tibidabo, torreBaro, stairs, ridge, towers, petroli, teleferic, gorgStreet, coastRail, sand, mercadillo, sepulveda, collserola, models]);
+const drawn = assemble([santAntoni, monumental, icons, tibidabo, torreBaro, stairs, ridge, towers, petroli, teleferic, gorgStreet, coastRail, sand, mercadillo, sepulveda, collserola, models, vic]);
 /** Houses drawn by hand: the map's own outline stays solid, the drawing takes its place. */
 export const SPOTS = drawn.SPOTS;
 /** Street furniture of single tiles, what can be made out from all over town, the cabins over the harbor and the trains by the sea, and the steps. */
@@ -46,6 +47,8 @@ export const falls = cascade;
 /** Street furniture in shapes other than the shared ones. */
 export const PROPS = {};
 export { BUS_BADGES } from './drawings/busBadges.js';
+/** The pavements of the streets, and the small pavers of the park at Glòries. */
+export { panot as PAVING, pavers as PAVERS } from './drawings/paving.js';
 /** Windows and front doors are the photographed ones. */
 export const WINDOWS = {}, DOORS = {};
 /** Aranya as in src/player/swinger.js. */

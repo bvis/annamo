@@ -5,20 +5,20 @@ A file years.json beside the plan (a house's number and the year it was built, f
 usage: python tools/world/enlarge.py base plan.json heights.npz [world]      base: the world from before the merge. May be run again:
 do so after restand.py, twins.py and clear_lanes.py --write, then build_lamps.py, beaches.py, water.py and seafront.py, and last of all
        python tools/world/enlarge.py keep base plan.json [world]      which puts back what those changed outside the plan"""
-import sys,os,json,glob,math,collections as C,numpy as np
-from shapely.geometry import Polygon,Point
+import sys,os,json,math,collections as C,numpy as np
+from shapely.geometry import Polygon
+from finished import each,square_files
 import pieces, build_far as B
 from paper_buildings import paint_spills
 T,PX=B.T,B.PX; STEPS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'   # as in build_uses.py: three years a letter
 load=lambda f:json.load(open(f))
 def dump(d,f): json.dump(d,open(f,'w'),separators=(',',':'),ensure_ascii=False)
-squares=lambda W:{k:t for f in glob.glob(W+'/*_*.json') if os.path.basename(f)[:-5].replace('-','').replace('_','').isdigit() for k,t in load(f).items()}
+squares=lambda W:dict(each(W))
 def keep(base,planned,world='public/world'):
     """restand.py, twins.py, clear_lanes.py, beaches.py and water.py go over the whole city: what they changed outside the plan is put back."""
     mine={f'{i}_{j}' for i,j in load(planned)['tiles']}
-    for f in glob.glob(base+'/*_*.json'):
+    for f in square_files(base):
         n=os.path.basename(f)
-        if n.startswith('far') or not n[:-5].replace('-','').replace('_','').isdigit(): continue
         a,b=load(f),load(f'{world}/{n}'); o={k:t if k in mine or k not in a else a[k] for k,t in b.items()}
         if o!=b: open(f'{world}/{n}','w').write(open(f).read()) if o==a else dump(o,f'{world}/{n}')
     a,b=load(base+'/water.json'),load(world+'/water.json'); own=mine|{'shore'}; o={k:v for k,v in b.items() if k in own}|{k:v for k,v in a.items() if k not in own}   # shore.png is made anew for the grown map
@@ -26,6 +26,14 @@ def keep(base,planned,world='public/world'):
     a,b=load(base+'/ages.json'),load(world+'/ages.json'); o=b|{k:v for k,v in a.items() if k not in mine and k!='seen'}   # twins.py takes the years of a house with it
     if o!=b: open(world+'/ages.json','w').write(json.dumps(o,separators=(',',':'))+'\n')
     return mine
+def regrid(base,world,L,x0,z0,nx):
+    """The files that name points of the height grid by their number (src/shared/land.js) are numbered anew: the grid may have grown to the west or north."""
+    at=lambda l:[[(n//L['nx']+L['z0']-z0)*nx+n%L['nx']+L['x0']-x0,v] for n,v in l]
+    for name in('river','harbor','seafront'):
+        if not os.path.exists(f'{base}/{name}.json'): continue
+        d=load(f'{base}/{name}.json')
+        for q in(d.values() if name=='harbor' else [d]): q['up'],q['low']=at(q['up']),at(q['low'])
+        dump(d,f'{world}/{name}.json')
 def main(base,planned,hts,world='public/world'):
     mine=keep(base,planned,world)
     city=load(base+'/city.json'); plan=load(planned); R=B.RECT=city['rect']; old,now=squares(base),squares(world); new=sorted(k for k in now if now[k]!=old.get(k)); M=B.BASE=pieces.read_map(base)
@@ -68,5 +76,6 @@ def main(base,planned,hts,world='public/world'):
         dump(dict(sorted(b.items())),f'{world}/{n}.json')
     g=np.load(hts); h=np.round(g['h']*10).astype(int); d=np.diff(h,axis=1,prepend=np.r_[0,h[:-1,0]][:,None]); L=load(base+'/heights.json')
     dump({**L,'nx':h.shape[1],'nz':h.shape[0],'x0':int(g['x0']),'z0':int(g['z0']),'d':[int(v) for v in d.ravel()]},world+'/heights.json')
+    regrid(base,world,L,int(g['x0']),int(g['z0']),h.shape[1])
     print('tiles new',len(set(now)-set(old)),'changed',len(new),'streets',len(names)-len(was),'labels',len(st)-sum(was.values()),'quarters',[q[0] for q in hoods],'docks',len(u),'map pieces',pieces.save_map(world,M))
 if __name__=='__main__': keep(*sys.argv[2:]) if sys.argv[1]=='keep' else main(*sys.argv[1:])

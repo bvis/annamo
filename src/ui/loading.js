@@ -2,7 +2,7 @@ const $ = s => document.querySelector(s);
 
 /** How far the city is, from 0 to 1, and what is being done. */
 export function progress(p, label) {
-  $('#bar i').style.width = p * 100 + '%';
+  $('#bar i').style.transform = `translateX(${(p - 1) * 100}%)`;
   if (label) $('#what').textContent = label;
 }
 /** The next stage. The browser gets to show it before the work begins. */

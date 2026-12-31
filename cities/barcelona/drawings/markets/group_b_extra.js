@@ -1,4 +1,4 @@
-import { Sheet, GLASS, THREE, flat, box, rod, tint, hash } from './kit.js';
+import { Sheet, GLASS, THREE, flat, box, rod, tint, hash } from '../../../../src/landmarks/market.js';
 import { drum, spire } from '../../../../src/landmarks/kit.js';
 /* The markets of group b. Each is built in its own axes: `a` along the hall as surveyed, `b` across it, y over the pavement. */
 const once = make => { let s; return () => s ??= make(); };

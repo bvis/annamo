@@ -1,5 +1,5 @@
 import { H as ground } from '../../../../src/shared/land.js';
-import { Sheet, GLASS, THREE, box, tint, flat, hash, sides, walls, naves, nameboard, entrance } from './kit.js';
+import { Sheet, GLASS, THREE, box, tint, flat, hash, sides, walls, naves, nameboard, entrance } from '../../../../src/landmarks/market.js';
 /* Markets, group d. By the number of the house on the map. */
 const once = make => { let s; return () => s ??= make(); };
 const foot = once(() => new Sheet(4, 4, 24).r(0, 0, 4, 4, '#77716a'));

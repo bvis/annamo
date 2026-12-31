@@ -1,0 +1,18 @@
+{
+  "points": [
+    [9, "^police_station$", "mossos|policia|guàrdia (urbana|civil)", 0.6],
+    [10, "^fire_station$", "bombers", 0.7],
+    [7, "theat(er|re)", "\\b(teatre|cinemes?|auditori)\\b", 0.75],
+    [8, "museum", "\\b(museu)\\b", 0.8],
+    [0, "^(school|elementary_school|middle_school|high_school|public_school|preschool)$", "^(escola|institut|col·?legi|ies |llar d.infants)", 0.75],
+    [11, "town_hall|courthouse", "^(ajuntament|jutjats)\\b", 0.75]
+  ],
+  "not": "\\b(s\\.?l\\.?|associaci\\w*|sindicat|autoescola|acad\\w*mia|hotel|bar|restaurant|botiga)\\b",
+  "named": [
+    [3, "^mercat\\b"],
+    [5, "^(catedral|esgl[eé]sia|convent|capella|bas[ií]lica|temple|parr[oò]quia)\\b"],
+    [7, "^(teatre|cinema)\\b"],
+    [8, "^museu\\b"],
+    [6, "^biblioteca\\b"]
+  ]
+}

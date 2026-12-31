@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { noSnow } from '../shared/snowCover.js';
 import * as THREE from 'three';
 import { hash } from '../shared/hash.js';
@@ -37,10 +38,10 @@ const still = new THREE.DataTexture(new Uint8Array([254, 0, 255, 255]), 1, 1); s
 /** The shoreline and the list of basins. Without them the sea stays flat and nothing jumps. */
 export async function loadWater() {
   U.uRip.value = ripples(); U.uShore.value = still;
-  const list = fetch('./world/water.json').then(r => r.ok ? r.json() : {}).then(d => { basins = d; if (d.shore) U.uShoreR.value.set(...shoreVec(RECT = d.shore)); }).catch(() => {});
+  const list = fetch(WORLD + 'water.json').then(r => r.ok ? r.json() : {}).then(d => { basins = d; if (d.shore) U.uShoreR.value.set(...shoreVec(RECT = d.shore)); }).catch(() => {});
   if (!COAST) return list; // no beach and no surf, so nobody measured how far the shore is
   await list;
-  const i = new Image(); i.src = './world/shore.png';
+  const i = new Image(); i.src = WORLD + 'shore.png';
   try {
     await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data; shore = { w: c.width, h: c.height, d };

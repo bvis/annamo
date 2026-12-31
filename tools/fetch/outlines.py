@@ -20,7 +20,7 @@ def tall(W,S,E,N,out):
     with ThreadPoolExecutor(4) as ex:
         for e,n,a in ex.map(picture,boxes):
             w,h=min(SIDE,E-e),min(SIDE,N-n); H[N-n-h:N-n,e-W:e-W+w]=a[SIDE-h:,:w]
-    parts=[p for p in json.load(open(out+'/parts.json')) if p['floors']>0]; o={}
+    parts=json.load(open(out+'/parts.json')); o={}   # also those the register gives no floors: churches and towers
     for p in parts:
         for r in p['rings']:
             x,y=np.array(r[0]).T; x0,y0,x1,y1=x.min(),y.min(),x.max(),y.max()

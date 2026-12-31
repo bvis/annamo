@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { THREE, REACH, canvas, merge, tint, box, rod, hash, clamp, ball } from '../shared/util.js';
 import { later, oneColor } from '../shared/later.js';
 import { MOBILE } from '../shared/detail.js';
@@ -20,7 +21,7 @@ export const photoPieces = city => city.ortho ?? { x0: city.rect[0], z0: city.re
 export const pieceAt = (o, x, z) => clamp(Math.floor((z - o.z0) / o.cell), 0, o.nz - 1) * o.nx + clamp(Math.floor((x - o.x0) / o.cell), 0, o.nx - 1);
 /** A thumbnail of every piece on one sheet, in the same order (`thumbs` in tools/world/pieces.py): the far town wears these until the pieces are here. */
 let thumbs = null;
-export const loadFar = () => new Promise(ok => { const i = new Image(); i.onload = () => { thumbs = i; ok(); }; i.onerror = () => ok(); i.src = './world/ortho-small.webp'; });
+export const loadFar = () => new Promise(ok => { const i = new Image(); i.onload = () => { thumbs = i; ok(); }; i.onerror = () => ok(); i.src = WORLD + 'ortho-small.webp'; });
 function thumb(o, n) {
   if (!thumbs) return oneColor(106, 104, 92);
   const w = thumbs.width / o.nx, h = thumbs.height / o.nz, c = canvas(w, h);
@@ -45,7 +46,7 @@ function inSquare(r, x0, z0, x1, z1) {
 }
 export function buildFar(scene, city, hi, me) {
   const pics = photoPieces(city), A = new THREE.Vector4(...city.rect);
-  const photos = pics.rects.map((r, n) => { const off = Math.hypot(...[0, 1].map(k => { const p = k ? me.z : me.x; return Math.max(r[k] - p, 0, p - r[k + 2]); })); /* the nearest first, and the one under the rider before all else */ const O = later(city.ortho ? `./world/ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : './world/ortho.webp', thumb(pics, n), off ? 3 + off / 1e6 : 0, !!city.ortho); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; return { O, R: new THREE.Vector4(...r) }; });
+  const photos = pics.rects.map((r, n) => { const off = Math.hypot(...[0, 1].map(k => { const p = k ? me.z : me.x; return Math.max(r[k] - p, 0, p - r[k + 2]); })); /* the nearest first, and the one under the rider before all else */ const O = later(city.ortho ? `${WORLD}ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : WORLD + 'ortho.webp', thumb(pics, n), off ? 3 + off / 1e6 : 0, !!city.ortho); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; return { O, R: new THREE.Vector4(...r) }; });
   /* Past the city's photograph lies a coarse one of the whole far country, where there is one; until it is here, and without it, a flat green. */
   const B = city.beyond, green = new THREE.DataTexture(new Uint8Array([78, 87, 60, 255]), 1, 1); green.colorSpace = THREE.SRGBColorSpace; green.needsUpdate = true;
   const country = { uF: { value: green }, uB: { value: new THREE.Vector4(B.x0, B.z0, B.x0 + (B.n - 1) * B.s, B.z0 + (B.m - 1) * B.s) } }, edges = [...city.rect];
@@ -65,7 +66,7 @@ export function buildFar(scene, city, hi, me) {
   const stands = marks(scene);
   const limit = makeLimit(scene, farGround(city, H), d => {
     if (!d.photo) return;
-    new THREE.TextureLoader().load('./world/beyond.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; country.uF.value = t; edges.splice(0, 4, ...country.uB.value); });
+    new THREE.TextureLoader().load(WORLD + 'beyond.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; country.uF.value = t; edges.splice(0, 4, ...country.uB.value); });
   }, !!MOBILE);
   /* The port's ground takes the finer photograph once one comes within sight of it, and keeps it. */
   let dull = [...G.values()].filter(q => portTile(q.i, q.j)), look = 0;
@@ -85,7 +86,7 @@ export function buildFar(scene, city, hi, me) {
   return { stands, limit, edges /* how far there is something to see */, hide(i, j, off) { const q = G.get(i + ',' + j); if (!q) return; q.off = off; q.ground.visible = !off; if (q.houses) q.houses.visible = !off; },
     /** One block of houses at most a frame. `up`: metres above the ground, for whoever flies. */
     step(x, z, up = 0) { sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
-      while (todo.length) { const [, q] = todo[0], k = (q.i >> 2) + '_' + (q.j >> 2); let f = files.get(k); if (!f) { files.set(k, f = {}); fetch(`./world/far-${k}.json`).then(r => r.ok ? r.json() : {}).then(d => f.d = d).catch(() => files.delete(k)); } if (!f.d) { const o = todo.findIndex(([, p]) => files.get((p.i >> 2) + '_' + (p.j >> 2))?.d); if (o < 0) { const [, p] = todo.find(([, p]) => !files.has((p.i >> 2) + '_' + (p.j >> 2))) ?? todo[0]; const e = (p.i >> 2) + '_' + (p.j >> 2); if (!files.has(e)) { const v = {}; files.set(e, v); fetch(`./world/far-${e}.json`).then(r => r.ok ? r.json() : {}).then(d => v.d = d).catch(() => files.delete(e)); } return true; } todo.unshift(todo.splice(o, 1)[0]); continue; } todo.shift(); if (!q.houses) { const l = f.d[q.i + '_' + q.j]; if (l?.length) { houses(q, l); return true; } } } return false; }, get left() { return todo.length; }, G,
+      while (todo.length) { const [, q] = todo[0], k = (q.i >> 2) + '_' + (q.j >> 2); let f = files.get(k); if (!f) { files.set(k, f = {}); fetch(`${WORLD}far-${k}.json`).then(r => r.ok ? r.json() : {}).then(d => f.d = d).catch(() => files.delete(k)); } if (!f.d) { const o = todo.findIndex(([, p]) => files.get((p.i >> 2) + '_' + (p.j >> 2))?.d); if (o < 0) { const [, p] = todo.find(([, p]) => !files.has((p.i >> 2) + '_' + (p.j >> 2))) ?? todo[0]; const e = (p.i >> 2) + '_' + (p.j >> 2); if (!files.has(e)) { const v = {}; files.set(e, v); fetch(`${WORLD}far-${e}.json`).then(r => r.ok ? r.json() : {}).then(d => v.d = d).catch(() => files.delete(e)); } return true; } todo.unshift(todo.splice(o, 1)[0]); continue; } todo.shift(); if (!q.houses) { const l = f.d[q.i + '_' + q.j]; if (l?.length) { houses(q, l); return true; } } } return false; }, get left() { return todo.length; }, G,
     /** The houses within `r` metres of a line, for whoever flies along it. */
     roofs(points, r) {
       const out = [];

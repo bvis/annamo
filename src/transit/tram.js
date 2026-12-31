@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { RETRO } from '../render/retro.js';
 import { retroTram } from '../traffic/retroVehicles.js';
 import { TRAM } from '#city/facts';
@@ -126,7 +127,7 @@ export function trams(scene,ground,registerStops,solid) {
     train.wheels.dispose(); train.folds.dispose();
   }
   const track=new THREE.MeshStandardMaterial({color:'#706e65',metalness:.65,roughness:.38,side:THREE.DoubleSide});
-  fetch('./world/tram.json').then(r=>r.json()).then(data=>{
+  fetch(WORLD + 'tram.json').then(r=>r.json()).then(data=>{
     network=tramNetwork(data);
     registerStops?.(network.stops); setRails(network.timetable.paths);
   }).catch(e=>console.warn('TRAM unavailable',e));

@@ -1,9 +1,10 @@
+import { WORLD } from '../shared/place.js';
 import {busColor} from './operators.js';
 import {boarding} from '../street/kerb.js';
 import { transitNow } from './transitClock.js';
 import {isLongBus, followHitch} from '../traffic/articulation.js';
 import { side, signals } from '../traffic/signals.js';
-import { cornering, room, steer } from '../traffic/busDrive.js';
+import { cornering, room, steer, waitedFor } from '../traffic/busDrive.js';
 import { THREE, canvas, merge } from '../shared/util.js';
 import { Transit, point } from './transit.js';
 import { Bodies, clearway, insist } from '../traffic/solid.js';
@@ -74,21 +75,22 @@ export function buses(scene) {
   const vehicles=new Map(),plates=new Map(),status=document.querySelector('#transit');
   let network, checked=-Infinity, last=0;
   const solid=new Bodies(), close=[];
-  fetch('./world/buses.json').then(r=>r.json()).then(data=>{
+  fetch(WORLD + 'buses.json').then(r=>r.json()).then(data=>{
     network=new Transit(data);
     status.textContent='Buses and trams follow a timetable snapshot';
-  }).catch(()=>{status.textContent='Bus data unavailable';});
+    status.classList?.remove('busy');
+  }).catch(()=>{status.textContent='Bus data unavailable'; status.classList?.remove('busy');});
 
   /** cars: what else is on the road, each with its half length and width. */
   /** Metres the bus may go before its box would meet another: its route ahead, kept at the offset it drives at. */
-  function free(c,y) {
+  function free(c,y,hit) {
     const {points}=c.run, reach=1.5+(c.v??0)*(c.v??0)/6;
     const others=solid.near(c.x,c.z,y,reach+16,c,close);
     if(!others.length) return Infinity;
     const way=s=>{ const [a,b]=point(points,s-3), [u,v]=point(points,s+3); return Math.atan2(a-u,b-v); };
     const [x,z]=point(points,c.s), h=way(c.s), now={x:c.x,z:c.z,yaw:c.yaw,half:c.trailer?3.6:c.half,w:c.w};
     if(c.trailer) { now.x-=Math.sin(c.yaw)*2.4; now.z-=Math.cos(c.yaw)*2.4; }
-    return clearway(now,d=>{ const [u,v]=point(points,c.s+d); return {x:now.x+u-x,z:now.z+v-z,yaw:now.yaw+way(c.s+d)-h,half:now.half,w:now.w}; },others,reach);
+    return clearway(now,d=>{ const [u,v]=point(points,c.s+d); return {x:now.x+u-x,z:now.z+v-z,yaw:now.yaw+way(c.s+d)-h,half:now.half,w:now.w}; },others,reach,hit);
   }
   function update(me,range,streets,ground,phase,cars=[],folk=[],trams=[]) {
     if(!network) return [];
@@ -151,14 +153,15 @@ export function buses(scene) {
       }
       // Ease toward the timetable without backing a bus up the street. Bends, red lights and whoever is in front come first.
       
-      let clear=c.yaw===undefined ? 99 : room(c,c.near,phase,others(c),folk);
+      const released=c.unlock>0, hit={}, ahead={}; // released: see traffic/gridlock.js
+      let clear=c.yaw===undefined ? 99 : room(c,c.near,phase,released ? [] : others(c),folk,ahead);
       // A rider must not sit in a jam for ever: after half a minute the driver noses through.
       if(c.ridden) { c.stuck=c.v<.3 && !c.door ? (c.stuck??0)+step : Math.max(0,(c.stuck??0)-step/3); if(c.stuck>30) clear=99; }
       // It drives as buses drive. The timetable's average is far slower, so a bus that is ahead waits at its next stop, doors open,
       // and stays true to the arrivals shown there. One with a rider aboard does not wait.
-      c.linger=c.ridden || c.nextStop==null ? 0 : Math.max(0,Math.min(90,c.run.time[c.nextStop]+5-now));
+      c.linger=c.ridden || c.nextStop==null || waitedFor(c,road) ? 0 : Math.max(0,Math.min(90,c.run.time[c.nextStop]+5-now));
       const limit=boarding(c,step);
-      const gap=c.yaw===undefined || fresh ? Infinity : free(c,c.y??0), through=insist(c,gap<.6 && clear>3 && limit>.5 && (c.v??0)<.3,step,me);
+      const gap=c.yaw===undefined || fresh ? Infinity : free(c,c.y??0,hit), through=insist(c,gap<.6 && clear>3 && limit>.5 && (c.v??0)<.3,step,me) || released;
       if(!through) clear=Math.min(clear,gap+.3);
       const desired=Math.max(0,Math.min(limit,CRUISE,cornering(points,c.s),clear*.55));
       c.v ??= Math.min(speed,12);
@@ -167,6 +170,8 @@ export function buses(scene) {
       const [p,q]=[c.s-3,c.s+3].map(s=>point(points,s)), [u,v]=[c.s+15,c.s+23].map(s=>point(points,s));
       const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1, L=Math.hypot(u[0]-v[0],u[1]-v[1])||1;
       if(!through && gap<=c.v*step+.05) c.v=0; // never into another
+      c.touching=!through && gap<.6 && gap+.3<=clear;
+      c.by=c.v<.3 && limit>.5 && !through ? c.touching ? hit.by : clear<1 ? ahead.by : null : null;
       signals(c,was,step,side((q[0]-p[0])/l,(q[1]-p[1])/l,(v[0]-u[0])/L,(v[1]-u[1])/L,.45));
       c.s+=step*c.v;
       c.rollStep=step;

@@ -1,5 +1,5 @@
 import { daylight } from '../render/sun.js';
-import { THREE, clamp, IMG } from '../shared/util.js';
+import { THREE, SPARE, clamp, IMG } from '../shared/util.js';
 import { Probe } from '../render/post.js';
 import { night } from '../render/night.js';
 import { wet } from './weather.js';
@@ -19,6 +19,9 @@ export function buildSky(scene, renderer, hi) {
     disc: { value: 1 }, cloud: { value: 0 }, dust: { value: 0 }, flash: wet.uFlash, storm: wet.uStorm, bolt: wet.uBolt,
   };
   for (const [k, n] of [['tDay', 'sky_day'], ['tEve', 'sky_eve']]) { const t = U[k].value = new THREE.Texture(IMG[n]); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; }
+  // High in the day only one of the two skies shows, and at night neither. A phone then takes the other off its graphics card.
+  const skies = { tDay: U.tDay.value, tEve: U.tEve.value }, none = SPARE && !renderer.isWebGPURenderer ? new THREE.DataTexture(new Uint8Array(4), 1, 1) : null; if (none) none.needsUpdate = true;
+  const hold = (k, on) => { const v = on ? skies[k] : none; if (U[k].value === v) return; U[k].value = v; if (!on) skies[k].dispose(); };
   const sm = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }', fragmentShader: `varying vec3 d; uniform vec3 sun,moon,haze,bolt; uniform float day,gold,t,eve,lod,disc,cloud,flash,storm,dust; uniform vec4 wrap; uniform sampler2D tDay,tEve;
     float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);}
     float sn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -77,7 +80,7 @@ export function buildSky(scene, renderer, hi) {
     const H = (h - 13.9) * Math.PI / 12, sa = Math.sin(LAT) * Math.sin(DEC) + Math.cos(LAT) * Math.cos(DEC) * Math.cos(H), e = -Math.cos(DEC) * Math.sin(H), n = Math.cos(LAT) * Math.sin(DEC) - Math.sin(LAT) * Math.cos(DEC) * Math.cos(H); dir.set(e, sa, -n).normalize(); U.sun.value.copy(dir);
     U.moon.value.set(...moonDirection(h));
     const d = clamp((sa + .05) / .3), g = clamp(1 - Math.abs(sa - .06) / .22); U.day.value = d; U.gold.value = g; U.haze.value.copy(ngt).lerp(day, d).lerp(eve, g * .55); this.cloud = U.cloud.value = cloud; if (cloud) { GREY.copy(CITY).lerp(LEAD, d); if (storm) { SKY.copy(SOOT).lerp(SLATE, d); GREY.lerp(SKY, .85 * storm); } const w = clamp(g * .3 * d) * (1 - .6 * storm); GREY.lerp(eve, w); U.haze.value.lerp(GREY, cloud); } this.dust = U.dust.value = dust; if (dust) { OCHRE.copy(LAMPLIT).lerp(SAND, d).lerp(EMBER, g * d * .7); U.haze.value.lerp(OCHRE, .94 * dust); } scene.fog.color.copy(U.haze.value); night.value = clamp((.1 - sa) / .16);
-    { const el = Math.max(.6, Math.asin(clamp(sa, -1, 1)) * 57.296) / 90, k = Math.log(el); U.wrap.value.set(Math.atan2(e, n), clamp(Math.log(59.46 / 90) / k, .3, 1.5), clamp(E9 / k, .75, 2.2), .25 + d * .75); U.eve.value = 1 - THREE.MathUtils.smoothstep(sa, .1, .42); }
+    { const el = Math.max(.6, Math.asin(clamp(sa, -1, 1)) * 57.296) / 90, k = Math.log(el); U.wrap.value.set(Math.atan2(e, n), clamp(Math.log(59.46 / 90) / k, .3, 1.5), clamp(E9 / k, .75, 2.2), .25 + d * .75); U.eve.value = 1 - THREE.MathUtils.smoothstep(sa, .1, .42); if (none) { hold('tDay', d > 0 && U.eve.value < 1); hold('tEve', d > 0 && U.eve.value > 0); } }
     const up = sa > -.03;
     if (!up) dir.copy(U.moon.value).setY(Math.max(.42, U.moon.value.y)).normalize();
     sun.color.set('#fff1dc').lerp(DUSK, up ? g * .75 : 0);

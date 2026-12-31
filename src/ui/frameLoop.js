@@ -5,6 +5,7 @@ import { skinStep } from '../buildings/skin.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
+import { mobileBuildBudget } from '../street/stream.js';
 import { MobileClock } from '../render/pace.js';
 import { MOBILE } from '../shared/detail.js';
 import { clamp } from '../shared/numbers.js';
@@ -16,13 +17,13 @@ import { makeFrameCount } from './frameCount.js';
 
 const SLOWER = 8; // pictures between two looks at what need not follow at once
 
-/** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `recover()` is there
+/** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `held`: the browser gives 30 pictures a second at most; `recover()` is there
     with WebGPU, for when a picture fails. */
-export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, benched, opt, pace, viewSize, world, tiles, ground, far, forest, port,
+export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, viewSize, world, tiles, ground, far, forest, port,
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
-  const clock = MOBILE && !benched && !still ? new MobileClock() : null;
+  const clock = MOBILE && !benched && !still ? new MobileClock(held) : null;
   const frame = native ? guardFrame(tick, recover) : tick;
   let last = performance.now(), before = null, slower = 9, turns = 0;
   const rides = () => trip.mode === 'ride';
@@ -71,13 +72,16 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   /** Builds a little of the city, further ahead the faster one goes. */
   function build(raw, interval, at) {
     const speed = at === me ? Math.abs(me.v) : 0, ahead = (clamp(speed / 6) * 160 + Math.max(0, speed - 13) * 9) * Math.sign(me.v);
-    const working = tiles.step(at.x, at.z, raw > .025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
+    const budget = clock && rides() ? mobileBuildBudget(interval, performance.now() - last, clock.rate)
+      : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
+    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
     }
-    // by turns; time stands still in a frozen photograph, so pictures are counted there
-    if ((at === me ? trip.time * 60 : ++turns) % 2 | 0) forest.step(at.x, at.z);
+    // At 30 Hz the simulation advances by two 60 Hz ticks per frame.
+    // Alternate on rendered frames so neither background job gets starved.
+    if ((MOBILE || at !== me ? ++turns : trip.time * 60) % 2 | 0) forest.step(at.x, at.z);
     else far.step(at.x, at.z, picture.above);
   }
 
@@ -145,7 +149,11 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     hear(alive);
     if (rides() && !game.bench) {
       hud.ride(dt);
-      if (opt.adapt && !fixed && clock?.rate !== 30 && pace.step(raw)) viewSize.later();
+      if (clock?.held && pace.scale < 1) {
+        pace.sharpen();
+        viewSize.later();
+      } else if (opt.adapt && !fixed && clock?.rate !== 30 && pace.step(raw)) viewSize.later();
+      if (full && opt.adapt && !fixed && !clock?.held) full.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || clock?.rate === 30);
     }
     if (trip.mode !== 'map' && trip.mode !== 'wait') {
       viewSize.settle(); // right before drawing, since it clears the picture

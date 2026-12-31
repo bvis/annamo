@@ -10,8 +10,8 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 import frame as G, extend as E
-T=G.TILE; name=lambda r:(r.get('names') or {}).get('primary') or ''; polys=E.polygons
-rows=lambda d,n:json.load(open(f'{d}/{n}.json'))['rows']
+from overture import name,rows,tags
+T=G.TILE; polys=E.polygons
 def area(R,what):
     """The land of a town, or of some of its quarters: "Badalona: Gorg, Progrés"."""
     town,_,quarters=what.partition(':'); land=[G.geom(r).buffer(0) for r in R if name(r)==town and r.get('subtype')=='locality' and r.get('class')=='land']; assert len(land)==1,town+' is missing from division_area'
@@ -79,14 +79,20 @@ def survey(ov,reg,out):
     P=json.load(open(out+'/plan.json')); land=Polygon(P['land']); tiles=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in P['tiles']]); wide=tiles.buffer(420,join_style=2); shapely.prepare(wide); load=lambda n:json.load(open(f'{reg}/{n}.json')); tall=load('tall')
     # ---- houses: every part with its floors, and the height the laser found; where a tree or a newer house misleads it, the floors decide
     parts=C.defaultdict(list); told=0
+    # ground where the register's volumes give way to something drawn by hand (CLEARED: a file of [x0,z0,x1,z1] in the city's frame), cut out
+    # before the walls are worked out, so that the houses beside it keep their own
+    cleared=unary_union([box(*r) for r in json.load(open(os.environ['CLEARED']))] if os.environ.get('CLEARED') else [])
     for p in load('parts'):
-        n=p['floors']
-        if n<1: continue
-        v=[x for x in tall.get(p['ref'],[]) if x>1.5]; h=float(np.percentile(v,60)) if v else 0; guess=1.2+3.05*n
+        n=p['floors']; v=[x for x in tall.get(p['ref'],[]) if x>1.5]; h=float(np.percentile(v,60)) if v else 0
+        # The register gives churches, towers and halls no floors: where the laser found something high on a fair outline, it stands.
+        if n<1:
+            if h<5 or max(SHAPE(r).area for r in p['rings'])<60: continue
+            n=max(1,round((h-1.2)/3.05))
+        guess=1.2+3.05*n
         if .72*guess-1<h<1.45*guess+3: told+=1
         else: h=guess
         for r in p['rings']:
-            for g in polys(SHAPE(r)):
+            for g in polys(SHAPE(r).difference(cleared)):
                 if g.area>1.5 and g.intersects(wide): parts[p['ref'].split('_')[0]].append([g,round(h,1)])
     plots=[(p['ref'],g) for p in load('plots') for r in p['rings'] for g in polys(SHAPE(r)) if g.intersects(wide)]
     houses=[]; taken=set(); BU=[]; reg_={p['ref']:p for p in load('houses')}; built={r:p['year'] for r,p in reg_.items()}; years={}; uses={}
@@ -140,7 +146,7 @@ def survey(ov,reg,out):
         if r.get('class')!='tree': continue
         g=G.geom(r)
         if g.geom_type!='Point' or not wide.contains(g): continue
-        t=dict(tuple(x) for x in r.get('source_tags') or []); s=t.get('genus') or t.get('species') or ''; k=2 if s.startswith(PALM) or t.get('leaf_type')=='palm' else 3 if s.startswith(PINE) or t.get('leaf_type')=='needleleaved' else 1 if s and not s.startswith('Platanus') else 0
+        t=tags(r); s=t.get('genus') or t.get('species') or ''; k=2 if s.startswith(PALM) or t.get('leaf_type')=='palm' else 3 if s.startswith(PINE) or t.get('leaf_type')=='needleleaved' else 1 if s and not s.startswith('Platanus') else 0
         trees.append((g.x,g.y))
         if s or k: kinds.append((g.x,g.y,k))
     inf=rows(ov,'infrastructure'); pt=lambda c:[(q.x,q.y) for r in inf if r.get('class')==c for q in[G.geom(r)] if q.geom_type=='Point' and wide.contains(q)]

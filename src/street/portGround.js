@@ -1,3 +1,4 @@
+import { WORLD } from '../shared/place.js';
 import { THREE, IMG } from '../shared/util.js';
 import { later, oneColor } from '../shared/later.js';
 import { tex } from '../buildings/textures.js';
@@ -9,7 +10,7 @@ export function setPortGround(d) { data = d; has = new Set(d.tiles.map(t => t.jo
 
 function material(a, b) {
   const x0 = a * data.side, z0 = b * data.side;
-  const photo = later(`./world/port-${a}_${b}.webp`, oneColor(160, 154, 142), 2);
+  const photo = later(`${WORLD}port-${a}_${b}.webp`, oneColor(160, 154, 142), 2);
   photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map: tex(IMG.concrete), roughness: .95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   m.onBeforeCompile = q => {

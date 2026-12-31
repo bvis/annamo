@@ -32,7 +32,7 @@ def inside(x,z):
 SPELLED = {s[0].casefold(): s[0] for l in json.loads((world/'subway.json').read_text()) for w in l['ways'] for s in w['stops']}
 
 # Where a feed and the metro lines call one station by different names.
-ALIAS = {'Bellvitge':'Bellvitge Rambla Marina','Av. Carrilet':'Avinguda Carrilet',"L'Hospitalet Av. Carrilet":'Avinguda Carrilet','Can Tries | Gornal':'Can Tries - Gornal'}
+ALIAS = {'Cornellà Riera':'Cornellà-Riera','Bellvitge':'Bellvitge Rambla Marina','Av. Carrilet':'Avinguda Carrilet',"L'Hospitalet Av. Carrilet":'Avinguda Carrilet','Can Tries | Gornal':'Can Tries - Gornal'}
 
 def add(old_metro,old,metro,data):
     """What is new beyond what the game has: the stations it lacked and the buses of paths it lacked. The rest stays as it is, and so do stop names and recordings."""
@@ -45,7 +45,7 @@ def add(old_metro,old,metro,data):
     for days,start,pattern,timing in data['trips']:
         op,number,path,*rest = data['patterns'][pattern]
         key = tuple(data['paths'][path])
-        if key in known: continue
+        if key in known or rest[0][-1]<=rest[0][0]: continue   # a shape that ends before its stops begin puts them all on one spot
         if pattern not in patterns:
             if key not in paths:
                 paths[key] = len(old['paths'])
@@ -155,6 +155,10 @@ def generate(cache,keep=False):
                 for _,s,_ in st:
                     p = Point(pos[s])
                     d = line.project(p)
+                    # The first stop of a round trip lies at both ends: it belongs to the way out.
+                    if not dist and d>line.length/2:
+                        half = substring(line,0,line.length/2)
+                        if half.distance(p)<line.distance(p)+30: d = half.project(p)
                     # A stop near both ends of a loop belongs to its later pass.
                     if dist and d<dist[-1]+1:
                         start = min(line.length,dist[-1]+1)

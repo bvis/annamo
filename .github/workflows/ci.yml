@@ -66,15 +66,37 @@ jobs:
           base="$RUNNER_TEMP/base"
           git worktree add --detach "$base" HEAD^1
           ln -s "$PWD/node_modules" "$base/node_modules"
-          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities > changes.diff
+          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities tools > changes.diff
           measure() {
             node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include='cities/**' \
-              --test-reporter=lcov --test-reporter-destination=lcov.info \
-              --test-reporter=dot --test-reporter-destination=stdout tests/*.test.mjs
+              --test-coverage-include='tools/**' --test-reporter=lcov --test-reporter-destination=lcov.info \
+              --test-reporter=dot --test-reporter-destination=stdout tests/*.test.mjs &&
+              awk 'BEGIN { RS = ORS = "end_of_record\n" } NF { print > (/SF:(cities\/[^\/\n]+\/)?tools\// ? "node-tools.info" : "game.info") }' lcov.info
           }
-          (cd "$base" && measure > base.log 2>&1 && cp lcov.info "$GITHUB_WORKSPACE/base.info") &
+          (cd "$base" && measure > base.log 2>&1 && cp game.info "$GITHUB_WORKSPACE/base.info") &
           measure
           wait $! || echo "::warning::No coverage of main to compare with."
+      # The Python tests, measured the same way, when a tool changed: other pull requests cannot move these figures. Together with
+      # the Node tools that the tests above load. Whether these tests pass is for the workflow Tools to say.
+      - name: Coverage of the tools
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          UV_PYTHON: '3.13' # as in tools.yml
+          COVERAGE_RCFILE: ${{ github.workspace }}/tools/pyproject.toml
+          COVERAGE_PROCESS_START: ${{ github.workspace }}/tools/pyproject.toml
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- tools 'cities/*/tools'; then exit; fi
+          pipx install uv==0.11.32
+          measure() {
+            coverage() { uv run --project tools --locked --group lidar --with coverage==7.18.1 coverage "$@"; }
+            export COVERAGE_FILE="$PWD/.coverage"
+            coverage run -m pytest -q -c tools/pyproject.toml tools && coverage combine -q &&
+              coverage lcov -q -o python-tools.info && cat python-tools.info node-tools.info > "$GITHUB_WORKSPACE/$1"
+          }
+          (cd "$RUNNER_TEMP/base" && measure base-tools.info > base-tools.log 2>&1) &
+          (measure tools.info)
+          wait $! || echo "::warning::No coverage of the tools on main to compare with."
       - name: Complexity
         id: scans
         if: github.event_name == 'pull_request'
@@ -83,9 +105,12 @@ jobs:
         with:
           base: ${{ runner.temp }}/base
           components: >-
-            [{"name": "Game", "source": "src", "coverage": "lcov.info", "diff": "changes.diff"
+            [{"name": "Game", "source": "src", "coverage": "game.info", "diff": "changes.diff"
             ${{ hashFiles('base.info') != '' && ', "base-coverage": "base.info"' || '' }}},
-            {"name": "Cities", "source": "cities"}]
+            {"name": "Cities", "source": "cities"},
+            {"name": "Tools", "source": "tools"
+            ${{ hashFiles('tools.info') != '' && ', "coverage": "tools.info", "diff": "changes.diff"' || '' }}
+            ${{ hashFiles('tools.info') != '' && hashFiles('base-tools.info') != '' && ', "base-coverage": "base-tools.info"' || '' }}}]
       - name: Imports
         id: imports
         if: github.event_name == 'pull_request' && steps.scans.outputs.components != ''
