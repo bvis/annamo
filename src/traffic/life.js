@@ -102,6 +102,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     add(t) { parked.add(t, streets.add(t)); },
     drop(t) { streets.drop(t); parked.drop(t); drivers.drop(t); },
     again() { transit.reset(); drivers.again(); },
+    allow(n) { drivers.allow(n); },
     update(dt, me, cam) {
       const player = travel[me.travel] ?? travel.scooter, at = cam?.position ?? me;
       this.clock = drivers.time += dt; beat(this.clock); lightsAt(this.clock % 34, phase);

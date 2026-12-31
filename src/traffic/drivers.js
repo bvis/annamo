@@ -49,7 +49,13 @@ export class Drivers {
   constructor(streets, kinds, solids, trams, phase, hi) {
     Object.assign(this, { streets, kinds, solids, trams, phase });
     this.far = MOBILE?.near ?? (hi ? 460 : 330);
-    this.cars = Array.from({ length: MOBILE?.cars ?? (hi ? 180 : 92) }, (_, i) => car(i));
+    this.most = MOBILE?.cars ?? (hi ? 180 : 92);
+    this.cars = Array.from({ length: this.most }, (_, i) => car(i));
+  }
+  /** From now on there are up to `n` cars. Those too many stay until they are far off. */
+  allow(n) {
+    this.most = n;
+    while (this.cars.length < n) this.cars.push({ ...car(this.cars.length), x: 1e6 });
   }
   again() { this.coaches = []; this.#fresh = true; for (const c of this.cars) c.e = null; }
   recount() { this.#recount = 0; }
@@ -63,7 +69,7 @@ export class Drivers {
     if (this.streets.all.length) {
       let out = 0;
       for (const c of this.cars) { if (c.e && Math.hypot(c.x - me.x, c.z - me.z) > this.far) c.e = null; if (c.e) out++; }
-      for (const c of this.cars) if (!c.e) { if (out < this.#room && this.start(c, me)) out++; else c.x = 1e6; }
+      for (const c of this.cars) if (!c.e) { if (out < Math.min(this.#room, this.most) && this.start(c, me)) out++; else c.x = 1e6; }
       this.#fresh = false;
     }
     for (const c of this.cars) { c.half = this.kinds[c.m].l / 2; c.w = this.kinds[c.m].w; }
