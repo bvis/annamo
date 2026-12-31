@@ -7,7 +7,8 @@ What the city of Rome and others publish that could make Rome's buildings better
 | [Atlante di Roma Capitale](https://geoportale.comune.roma.it/atlante/), 3D mesh and BIM | A viewer. No download, API or catalogue entry for the mesh is documented | None stated; the city's [legal notes](https://www.comune.roma.it/web/it/note-legali.page) keep the rights to its contents | Ask for permission. Until then, not used |
 | [Atlante delle Scuole 3D](https://geoportale.comune.roma.it/atlantedellescuole3d/) | A viewer: schools as points on a 3D map. No models of single schools are documented | As above | Not used |
 | City map server (WFS), `DIPSCU:*`: nurseries and schools of 2026-27 with coordinates and building codes | GeoJSON, 390 nurseries, 333 preschools, 916 state schools | None stated | Not used in the game; it served to check the row below |
-| City map server, `DIPPC:100_Edifici_Volumi_2020`: 386,769 building volumes with heights | GeoJSON | None stated | Not needed: in spite of its name, the records looked at are the regional map of 2003, which the game already has under CC BY 4.0 |
+| City map server, `DIPPC:100_Edifici_Volumi_2020`: 386,769 building volumes with heights | GeoJSON | None stated | Not needed: it has the fields of the regional map below, which comes with a license |
+| Regione Lazio, topographic map of 2020 (`2020_DBGT_5K_SHP/Roma.zip`, 1.2 GB, in the [file browser](https://geoportale.regione.lazio.it/cartografia/)) | Shapefiles with the classes of the 2014 map the game is built from, for the whole municipality instead of one sheet | The region's pages name CC BY 4.0 for the data it publishes; the file itself names none | **Best source for better buildings**, see below. For the next rebuild |
 | [Open data](https://dati.comune.roma.it/), d158 and d156: nurseries and preschools of 2022-23 | CSV, with addresses and no coordinates | CC BY | **Used**, see below |
 | Overture Maps, layer `address`: 406,810 street numbers on Rome's map | GeoParquet | CC BY 4.0 | **Used** to place the row above. It can also place the city's list of shops (issue 72) |
 | Open data, d881: covered markets | CSV, with addresses | CC BY-SA | Not used: its share-alike terms do not mix with the ODbL of the map's files |
@@ -21,6 +22,16 @@ What the city of Rome and others publish that could make Rome's buildings better
 - 132 had their name already or share a house with one that has.
 - 267 are not placed: 121 have no such address in the list, 79 stand by a school already on the map or in a house with another use, 34 have no house near the number, 33 are off the map.
 
+## The regional map of 2020
+
+Compared with the 2014 map (`UN_VOL`, building volumes) inside the game's 1,935 squares:
+
+- 748 volumes (42 hectares) stand where the 2014 map had nothing. 723 of them are dated 2023.
+- 2,178 volumes of the 2014 map (54 hectares) are no longer there.
+- The rest covers about the same ground: 198,483 volumes on 4,957 hectares, against 199,947 on 4,967. Most are still dated 2003, so roofs do not get finer.
+
+It takes a full rebuild with this map in place of `DBT_Lazio_RM374`. The other classes, and what the tools make of them, have not been tried.
+
 ## If the city says yes
 
-Ask for one small sample first and look at: its frame and heights against the ground of the game, triangles and pictures per building, and what is left after `tools/world` has cut it into squares. The mesh is one surface with trees and cars in it, so roofs and heights measured from it are likelier to be of use than the mesh itself.
+Ask for one small sample first and look at: its frame and heights against the ground of the game, triangles and pictures per building, and what is left after `tools/world` has cut it into squares. A mesh from aerial photographs is usually one surface with trees and cars in it, so roofs and heights measured from it are likelier to be of use than the mesh itself.
