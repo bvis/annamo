@@ -46,7 +46,7 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 
 Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and leveled; the `-loop` files were crossfaded end to start. `spray-loop` and `scrub-loop` also had their swells evened out. The game fetches a loop only when it is first to be heard.
 
-`murmur-loop`, the talk at café tables, is no Freesound recording: it is the city's own spoken lines (see [ASSETS.md](../ASSETS.md)) laid over each other, without the exclamations, so that it holds only talk. Rome's is in `cities/roma/public/sfx/`.
+`murmur-loop`, the talk at café tables, is no Freesound recording: it is the city's own spoken lines (see [ASSETS.md](../ASSETS.md)) laid over each other, without the exclamations, so that it holds only talk. Rome's is in `cities/roma/public/sfx/`. It is switched off for now (`CHATTER` in `src/sound/sound.js`).
 
 | File | Recording | Author | License |
 | --- | --- | --- | --- |

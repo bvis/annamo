@@ -9,6 +9,8 @@ import { snowSteps } from './snowSteps.js';
 import * as calls from './soundCalls.js';
 /* Everything one hears. All of it is recorded: samples.js plays it, soundCalls.js what sounds once, motorClips.js what drives. */
 
+/** How loud the talk at café tables is. Off for now; it was .12. A silent loop is never fetched. */
+const CHATTER = 0;
 /** Loops that run all the time: the recording, how loud it is, and whether it belongs to the street or to the rider. */
 const BEDS = {
   falling: ['rain', 2, 'out'], patter: ['patter', 2.6, 'out'], spray: ['spray', 2, 'out'],
@@ -70,7 +72,7 @@ class Surroundings {
   town(hour, tables, quiet) {
     const busy = .35 + .65 * clamp((hour - 6) / 2) * clamp((25 - hour) / 3);
     this.city.set((quiet ? .035 : .16) * busy, .5);
-    this.murmur.set(tables * .12 * (1 - this.shower * .8) * busy, .3);
+    this.murmur.set(tables * CHATTER * (1 - this.shower * .8) * busy, .3);
   }
   /** Leaves, the sea and crickets. */
   nature(trees, sea, park, night) {
