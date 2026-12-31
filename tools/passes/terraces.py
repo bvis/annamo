@@ -1,22 +1,27 @@
-"""Sets the café terraces where the city has allowed them, and the street kiosks. Usage: python tools/passes/terraces.py WORK [--write]
-Terraces  Open Data BCN, terrasses-comercos-vigents (CC BY 4.0): address, place and number of tables of every permit. The permit stands at the door
-          of the café; its tables take the nearest free pavement, in rows along the house, clear of doors, lanes, bike lanes, crossings, trees and what
+"""Sets the café terraces where a city says where they are allowed, the street kiosks, and the walks down the ramblas.
+Usage: CITY=<city> python tools/passes/terraces.py WORK [--write]
+Terraces  A city that publishes its permits reads them in cities/<city>/tools/terraces.py: permits(WORK) gives rows of (x, z, tables), one for each door.
+          The tables take the nearest free pavement, in rows along the house, clear of doors, lanes, bike lanes, crossings, trees and what
           else stands there. In a narrow street without a kerb they keep to the side, so that the middle stays open, and no terrace lies across a
           roadway from its door, except on a rambla or
-          another strip of pavement wide enough for one. No table stands on a narrow strip with a roadway on both sides. A row of `things.table` is [x, z, turn, which terrace, parasol]. Towns outside Barcelona keep the tables they had.
-Kiosks    data/kiosks.json: press kiosks that go by a name in Overture Maps, and those of the Rambla, where the municipal map draws them.
-Walks     The long islands of pavement between two roadways, the ramblas: `walks` holds loops down their middle, [half the width, ring], for those
-          who stroll there. Tables and kiosks keep to the sides.
+          another strip of pavement wide enough for one. No table stands on a narrow strip with a roadway on both sides. A row of `things.table` is [x, z, turn, which terrace, parasol].
+          Tables farther than 400 m from any permit stay as they are, and so do all of them where a city has no permits; there only those go that stand in a walk.
+Kiosks    cities/<city>/kiosks.json, rows of [x, z, kind, how far it may be moved]. Without it they come from Overture Maps: WORK holds place.json and
+          building.json of tools/fetch/fetch_overture.py, and `kiosks` in the city's known.json has the words that tell a press kiosk and a flower stall by its name.
           A row of `things.kiosk` is [x, z, turn, kind], turned like a bench; kind 0 press, 1 flowers.
-May be run again: it lays everything anew. Afterwards run tools/passes/clear_lanes.py --write and tools/passes/build_lamps.py. WORK keeps the download."""
-from repo import ROOT
-import collections as C,glob,json,math,os,subprocess,sys,urllib.request
+Walks     The long islands of pavement between two roadways, the ramblas: `walks` holds loops down their middle, [half the width, ring], for those
+          who stroll there. Tables and kiosks keep to the sides. An island counts if a street runs along both its sides and it is hardly lawn; with
+          `every_island` in the city's known.json any long island does, for a map that draws its ramblas as parks.
+May be run again: it lays everything anew. Afterwards run tools/passes/clear_lanes.py --write and tools/passes/build_lamps.py."""
+from repo import ROOT,known,own,world
+from tiles import poly
+import collections as C,glob,json,math,os,re,subprocess,sys
 from concurrent.futures import ProcessPoolExecutor
 import cv2,numpy as np,shapely
 from PIL import Image,ImageDraw
 from scipy.spatial import cKDTree
 import frame
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'public','world',''); API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),''); city=own(frame.CITY,'terraces')
 T=400; M=40; R=4; N=(T+2*M)*R          # a tile, what is looked at round it, points a metre
 STEP=(2.15,2.05); MOST=36; REACH=26    # from table to table, tables of one terrace at most, how far from the door
 WALL,KERB,THING,LANE,BIKE=3.35,1.15,1.0,2.1,1.9
@@ -26,19 +31,30 @@ org=lambda k:np.array([int(v)*T for v in k.split('_')],float); run=lambda r:np.a
 
 AROUND=np.array([np.outer(f(np.arange(16)*math.pi/8),np.arange(1,7.5,.25)) for f in(np.cos,np.sin)])   # rays of 7 m, 16 ways
 
-def permits():
-    f=os.path.join(WORK,'terraces.json')
-    if not os.path.exists(f):
-        get=lambda u:json.load(urllib.request.urlopen(API+u,timeout=90))['result']; i=[r for r in get('package_show?id=terrasses-comercos-vigents')['resources'] if r.get('datastore_active')][0]['id']   # newest first
-        os.makedirs(WORK,exist_ok=True); json.dump(get(f'datastore_search?resource_id={i}&limit=32000&sort=_id')['records'],open(f,'w'))
-    P=C.defaultdict(int)
-    for r in json.load(open(f)):
-        n=int(float(r['TAULES'] or 0)) or round(int(float(r['CADIRES'] or 0))/4)
-        if n: P[(float(r['LONGITUD']),float(r['LATITUD']))]+=n
-    q=frame.many(np.array([p[0] for p in P]),np.array([p[1] for p in P])); return [(float(x),float(z),n) for (x,z),n in zip(q,P.values())]
+def kiosks():
+    """[(x, z, kind, how far it may be moved)]"""
+    listed=os.path.join(ROOT,'cities',frame.CITY,'kiosks.json')
+    if os.path.exists(listed): return json.load(open(listed))['kiosks']
+    words=[re.compile(w,re.I) for w in known('kiosks')]; out=[]
+    if not words: return out
+    read=lambda n:json.load(open(os.path.join(WORK,n+'.json')))['rows']; name=lambda r:(r.get('names') or {}).get('primary') or ''
+    kind=lambda n:next((k for k,w in enumerate(words) if w.search(n)),None)
+    boxes=[(name(r),frame.geom(r).centroid) for r in read('building') if r.get('class')=='kiosk']; near=shapely.STRtree([p for _,p in boxes])
+    found=[(p.x,p.y,kind(n),6) for n,p in boxes if kind(n) is not None]            # drawn on the map with its name
+    for r in sorted(read('place'),key=lambda r:-(r.get('confidence') or 0)):
+        k=kind(name(r)); what=(r.get('taxonomy') or {}).get('primary') or r.get('basic_category') or ''
+        if k is None or what not in SOLD[k] or (r.get('confidence') or 0)<.5 or r.get('operating_status') in('permanently_closed','temporarily_closed'): continue
+        p=frame.geom(r); i=near.query_nearest(p,max_distance=15)
+        if len(i): q=boxes[i[0]][1]; found.append((q.x,q.y,k,6))
+        elif k==0: found.append((p.x,p.y,k,25))                                    # flowers are sold in shops as well: only where a kiosk is drawn
+    for x,z,k,most in found:
+        if not any(math.hypot(x-a,z-b)<20 for a,b,*_ in out): out.append((round(x,1),round(z,1),k,most))
+    return out
+SOLD=[('newspaper_and_magazines_store','kiosk'),('florist','flowers_and_gifts_store','floral_designer','kiosk')]   # Overture's categories, by kind
 def rails():
-    js="import {readFileSync} from 'node:fs';import {tramNetwork} from './src/transit/tramNetwork.js';const {timetable}=tramNetwork(JSON.parse(readFileSync('public/world/tram.json')));console.log(JSON.stringify(timetable.paths.map(p=>p.flatMap(q=>[q[0],q[1]]))))"
-    return [np.array(p).reshape(-1,2) for p in json.loads(subprocess.check_output(['node','--input-type=module','-e',js],cwd=ROOT))]
+    if not os.path.exists(WORLD+'tram.json'): return []
+    js="import {readFileSync} from 'node:fs';import {tramNetwork} from './src/transit/tramNetwork.js';const {timetable}=tramNetwork(JSON.parse(readFileSync(process.argv[1])));console.log(JSON.stringify(timetable.paths.map(p=>p.flatMap(q=>[q[0],q[1]]))))"
+    return [np.array(p).reshape(-1,2) for p in json.loads(subprocess.check_output(['node','--input-type=module','-e',js,WORLD+'tram.json'],cwd=ROOT))]
 METRO=json.load(open(WORLD+'metro.json')); PLATFORMS=json.load(open(WORLD+'platforms.json'))
 RAILS=rails(); SIZE=dict(bench=.9,rack=1.8,bus=2.6,flag=1.6,fount=.7,basket=.3,signal=.3,bins=.9)
 
@@ -66,6 +82,25 @@ def isles():
                 for q in shapely.get_parts(m.intersection(cut)):
                     q=q.simplify(.4) if q.geom_type=='Polygon' else q
                     if q.geom_type=='Polygon' and q.length>70 and len(q.exterior.coords)<40: out.append((q,2*q.area/q.length))
+    return out
+
+def ramblas(isles):
+    """Those with a street along both sides, and little lawn."""
+    lawn=[]; ways=[]
+    for k,t in W.items():
+        o=org(k); lawn+=[g for n,p in t.get('green',[]) if not n.startswith('setts') and not(g:=poly(p,o)).is_empty]
+        ways+=[shapely.LineString(run(e[5])+o) for e in t.get('edges',[]) if e[6] and len(e[5])>3 and not(len(e)>8 and e[8])]
+    LT,ET=shapely.STRtree(lawn),shapely.STRtree(ways); out=[]
+    for q,half in isles:
+        if sum(lawn[i].intersection(q).area for i in LT.query(q,predicate='intersects'))>.3*q.area: continue
+        c=np.array(q.minimum_rotated_rectangle.exterior.coords); a,b=c[1]-c[0],c[2]-c[1]; along,across=(a,b) if np.hypot(*a)>np.hypot(*b) else (b,a)
+        n=max(4,round(np.hypot(*along)/8)); wide=np.hypot(*across); u=across/wide; mid=c[:4].mean(0); seen=[0,0,0]
+        for f in (np.arange(n)+.5)/n-.5:
+            m=mid+along*f; cut=shapely.LineString([m-u*wide,m+u*wide]).intersection(q)
+            if cut.is_empty: continue
+            x,z=cut.centroid.coords[0]; seen[2]+=1
+            for side in(0,1): ray=shapely.LineString([(x,z),np.array([x,z])+u*(1-2*side)*(cut.length/2+SIDE+9)]); seen[side]+=len(ET.query(ray,predicate='intersects'))>0
+        if seen[2] and min(seen[:2])>=.7*seen[2]: out.append((q,half))
     return out
 
 def fields(k):
@@ -170,16 +205,17 @@ def lay(a):
     return k,tables,[[round((x-o[0])*10),round((z-o[1])*10),round(a,2),kind] for x,z,a,kind in stands],stat
 
 if __name__=='__main__':
-    ISLES[:]=isles(); P=permits(); near=cKDTree([p[:2] for p in P]); K=json.load(open(os.path.join(ROOT,'data','kiosks.json'))); jobs=C.defaultdict(lambda:([],[])); key=lambda x,z:f'{math.floor(x/T)}_{math.floor(z/T)}'
+    ISLES[:]=isles() if known('every_island',False) else ramblas(isles()); P=city.permits(WORK) if city else []; near=cKDTree([p[:2] for p in P]) if P else None; jobs=C.defaultdict(lambda:([],[])); key=lambda x,z:f'{math.floor(x/T)}_{math.floor(z/T)}'
+    if not P: SIZE['table']=1.9     # the tables stay, so kiosks keep clear of them
     for n,(x,z,m) in enumerate(sorted(P,key=lambda p:(p[2],p[0],p[1]))):
         if key(x,z) in W: jobs[key(x,z)][0].append((x,z,m,n+1))
-    for x,z,kind,most in K['kiosks']:
+    for x,z,kind,most in kiosks():
         if key(x,z) in W: jobs[key(x,z)][1].append((x,z,kind,most))
     stat=C.Counter(); dirty=set()
     # what stood there by chance goes, wherever the city's list reaches
     for k,t in W.items():
         th=t.get('things',{}); l=th.get('table',[]); o=org(k); stat['tables before']+=len(l)
-        if l: keep=[r for r,d in zip(l,near.query(np.array([r[:2] for r in l])/10+o)[0]) if d>400]; th['table']=keep; stat['tables of other towns']+=len(keep); len(keep)<len(l) and dirty.add(k)
+        if l and P: keep=[r for r,d in zip(l,near.query(np.array([r[:2] for r in l])/10+o)[0]) if d>400]; th['table']=keep; stat['tables of other towns']+=len(keep); len(keep)<len(l) and dirty.add(k)
         if [v for v in (th.pop('kiosk',None),t.pop('walks',None)) if v]: dirty.add(k)
     with ProcessPoolExecutor(os.cpu_count()) as ex:
         for k,tables,stands,s in ex.map(lay,[(k,*v) for k,v in sorted(jobs.items())],chunksize=2):
@@ -187,6 +223,8 @@ if __name__=='__main__':
             if stands: th['kiosk']=stands
     for q,half in ISLES:
         c=q.representative_point(); k=key(c.x,c.y)
+        if k in W and not P and (l:=W[k].get('things',{}).get('table')):    # nobody strolls through invented tables
+            shapely.prepare(q); keep=[r for r,hit in zip(l,shapely.contains_xy(q,np.array([r[:2] for r in l])/10+org(k))) if not hit]; stat['tables taken off a walk']+=len(l)-len(keep); W[k]['things']['table']=keep
         if k in W: v=np.round((np.array(q.exterior.coords)[:-1]-org(k))*10).astype(int); W[k].setdefault('walks',[]).append([round(half*10),*np.diff(v,axis=0,prepend=[[0,0]]).ravel().tolist()]); dirty.add(k); stat['walks along ramblas']+=1
     for k in dirty:
         if (th:=W[k].get('things')) and not th.get('table'): th.pop('table',None)
