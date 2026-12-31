@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { brings, brought, rehearse, texturesOf, unmade, warm, weight } from '../src/render/warm.js';
-import { PHONE, spent } from '../src/shared/spent.js';
+import { PHONE, halved, spent } from '../src/shared/spent.js';
 
 const texture = (n=600) => { const t=new THREE.DataTexture(new Uint8Array(n*n*4),n,n); return t; };
 function card() {
@@ -81,4 +81,13 @@ test('A picture the game made is let go once it is on the card, on a phone only'
   made.onUpdate(); bytes.onUpdate();
   assert.deepEqual([made.image.width,made.image.height],[1,1]);
   assert.deepEqual([bytes.image.data,bytes.image.depth],[null,2]);
+});
+
+test('A stack of sheets is halved sheet by sheet, channel by channel',()=>{
+  const s=4, d=new Uint8Array(s*s*4*2);
+  for(let i=0;i<s*s*2;i++) d.set([i%s<2 ? 10 : 30, i<s*s ? 0 : 200, i%2 ? 8 : 4, 255],i*4);
+  const o=halved(d,s);
+  assert.equal(o.length,2*2*4*2);
+  assert.deepEqual([...o.slice(0,8)],[10,0,6,255,30,0,6,255]);
+  assert.deepEqual([...o.slice(16,20)],[10,200,6,255]);
 });
