@@ -94,6 +94,18 @@ Shops come from `tools/world/build_trades.py`, which takes Overture's places in 
 
 OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
 
+### Kiosks, walks, clear lanes and pigeons
+
+These three work on the finished squares of any city. A city that lists `strolls`, `clear` and `pigeons` under `data` in its `rebuild.toml` gets them with every rebuild, in this order:
+
+| Tool | Does | A city may give |
+| --- | --- | --- |
+| `tools/passes/terraces.py WORK --write` | Newspaper and flower kiosks, and people strolling down the middle of the ramblas | `kiosks` in `known.json`: words for the two kinds of kiosk, looked up in Overture's places. Or a list of its own, `kiosks.json`. `tools/terraces.py`: the terraces it has allowed |
+| `tools/passes/clear_lanes.py --write` | Moves what stands in a lane to the pavement, and leaves out what finds no room | nothing |
+| `tools/passes/squares.py WORK --write` | A flock of pigeons on the open ground of each plaza | `plazas` in `known.json`: how the names of its plazas begin. `tools/squares.py`: plazas that it knows from elsewhere |
+
+`tools/world/audit.py --fix` only deletes what stands wrong, while the squares are being built. `clear_lanes.py` comes later, when buses and trams have their routes too.
+
 ### A city's metro trains
 
 All cities share the shape of one train (`src/subway/train.js`); `METRO.cars` says how many cars it has and `METRO.trains(line)` gives the coat of a line's trains. Two lines that look alike should get the same object, so that nothing is made twice.
