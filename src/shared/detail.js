@@ -1,6 +1,7 @@
 import { STORE } from '#city/facts';
 import { crash } from './crash.js';
 import { wary } from './lighter.js';
+import { slowLine } from './network.js';
 // Pick once at startup. Rotation must not rebuild the city or change its population.
 const kept = () => { try { return JSON.parse(localStorage.getItem(STORE + 'q')); } catch { return null; } };
 const chosen = (...of) => of.find(q=>['high','low','mobile'].includes(q));
@@ -22,6 +23,10 @@ export const CHOSEN=!!chosen(asked,stored);
 export const MOBILE=DETAIL==='mobile' ? budget(innerWidth,innerHeight,navigator.hardwareConcurrency,navigator.deviceMemory) : null;
 /** Does a phone start with smaller pictures, because the last ride ended in a fault (lighter.js)? `?lighter` shows how that looks. */
 export const FAULT=!!MOBILE && (address.has('lighter') || wary(crash.cutOff) && !CHOSEN && !address.has('bench'));
+/** Does the start fetch only what it needs, because the line is slow? `?slow` shows how that looks, and the speed test never does. */
+export const SLOW=address.has('slow') || !address.has('bench') && slowLine(globalThis.performance?.getEntriesByType?.('resource') ?? [],globalThis.navigator?.connection);
+/** Does a phone take the pictures of half the size (tools/assets/small.py)? */
+export const LEAN=!!MOBILE && (SLOW || FAULT);
 
 // On a computer the picture may soften only as far as one dot for each dot of
 // the page, so that nothing turns blurry. A screen that has no dots to spare

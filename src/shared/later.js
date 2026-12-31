@@ -4,7 +4,7 @@ import * as THREE from 'three';
    takes its place in the same texture as soon as it is here. The largest are also there as KTX2 (ktx2.js), which takes a fraction of the
    memory on the graphics card; the .webp comes only where that fails. */
 const WAITING = 2, RIDING = 6, TRIES = 3; // how many come at a time, before one can ride and after
-let queue = [], busy = 0, begun = false, riding = false, gpu = null, idlers = [], line = Promise.resolve(), packs = null;
+let queue = [], busy = 0, begun = false, riding = false, gpu = null, idlers = [], line = Promise.resolve(), packs = null, slow = false;
 
 /** A picture of one color. */
 export function oneColor(r, g, b, a = 1) {
@@ -19,8 +19,9 @@ export function later(url, stand, order = 1, packed = false, size = 0) {
   queue.push({ t, url, order, packed, size }); next();
   return t;
 }
-/** What the start waits for has been loaded: the line is free for the rest. Without a `renderer` nothing comes as KTX2. */
-export function begin(renderer = null) { begun = true; packs = renderer; next(); }
+/** What the start waits for has been loaded: the line is free for the rest. Without a `renderer` nothing comes as KTX2. On a slow line
+    (`narrow`) the rest waits until one can ride, and then comes one by one, to leave room for the streets ahead. */
+export function begin(renderer = null, narrow = false) { begun = true; packs = renderer; slow = narrow; next(); }
 /** One can ride. From here on each picture goes to the graphics card in a frame of its own. */
 export function ride(renderer) { riding = true; gpu = renderer; next(); }
 /** Resolves once nothing is on its way any more. */
@@ -29,7 +30,7 @@ export const settled = () => busy || queue.length ? new Promise(ok => idlers.pus
 function next() {
   if (!begun) return;
   queue.sort((a, b) => a.order - b.order);
-  while (queue.length && busy < (riding ? RIDING : WAITING)) { busy++; bring(queue.shift()).finally(() => { busy--; next(); }); }
+  while (queue.length && busy < (slow ? +riding : riding ? RIDING : WAITING)) { busy++; bring(queue.shift()).finally(() => { busy--; next(); }); }
   if (!busy && !queue.length) { if (opener) opener.then(m => busy || m.done(), () => {}); for (const ok of idlers) ok(); idlers = []; }
 }
 const frame = () => line = line.then(() => new Promise(ok => document.hidden ? setTimeout(ok, 30) : requestAnimationFrame(() => ok())));

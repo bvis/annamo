@@ -10,6 +10,7 @@ import { reachTable } from './reach.js';
 import { gloves } from '../player/cockpit.js';
 import { readClips } from '../player/gait.js';
 import { THREE, SPARE, REACH, aside, clamp } from '../shared/util.js';
+import { SLOW } from '../shared/detail.js';
 import { dress, join } from '../traffic/fleet.js';
 import { sharing } from '../render/warm.js';
 import { helmet } from '../player/helmet.js';
@@ -18,10 +19,10 @@ import { bytes, fetchModel } from '../shared/packed.js';
    follows up to four bones, and where the bones are at every moment of a stride is read from a table on the graphics card. */
 export const CROWD = { list: [], rider: null, clips: null, map: null, bones: null, frames: 32, sheet: null };
 export async function loadPeople() {
-  const get = async f => { const r = await fetch('./models/' + f); if (!r.ok) throw Error('missing ' + f); return r; }, [d, b, moves, extras] = await Promise.all([fetchModel('./models/people.mesh'), get('people.webp').then(r => r.blob()), get('playerClips.json').then(r => r.json()), neighbours(get).catch(err => {
+  const get = async f => { const r = await fetch('./models/' + f); if (!r.ok) throw Error('missing ' + f); return r; }, [d, b, moves, extras] = await Promise.all([fetchModel('./models/people.mesh'), get(SPARE ? 'people_small.webp' : 'people.webp').then(r => r.blob()), get('playerClips.json').then(r => r.json()), (SLOW ? Promise.resolve([]) : neighbours(get)).catch(err => {
     console.warn('Using the original walkers', err);
     return [];
-  })]), original = await createImageBitmap(b, { premultiplyAlpha: 'none', ...(SPARE ? { resizeWidth: 1920, resizeHeight: 1024, resizeQuality: 'high' } : {}) });
+  })]), original = await createImageBitmap(b, { premultiplyAlpha: 'none' });
   const {im, walk: strides} = extendCast(d, bytes(d.table, Float32Array), original, extras);
   const t = CROWD.map = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; CROWD.sheet = im; CROWD.frames = d.frames; CROWD.clips = readClips(moves); const { people, walk } = shuffled(d.people, strides, d.frames); d.people = people; const poses = streetPoses(reachTable(walk,d.people,d.frames),d.people,d.frames), held = raised(walk,d.people.slice(0,-1),d.frames), jump = streetPoses(new Float32Array(),d.people,d.frames,true);
   const q = new Float32Array(poses.length + held.length + jump.length);
