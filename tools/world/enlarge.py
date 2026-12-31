@@ -26,6 +26,14 @@ def keep(base,planned,world='public/world'):
     a,b=load(base+'/ages.json'),load(world+'/ages.json'); o=b|{k:v for k,v in a.items() if k not in mine and k!='seen'}   # twins.py takes the years of a house with it
     if o!=b: open(world+'/ages.json','w').write(json.dumps(o,separators=(',',':'))+'\n')
     return mine
+def regrid(base,world,L,x0,z0,nx):
+    """The files that name points of the height grid by their number (src/shared/land.js) are numbered anew: the grid may have grown to the west or north."""
+    at=lambda l:[[(n//L['nx']+L['z0']-z0)*nx+n%L['nx']+L['x0']-x0,v] for n,v in l]
+    for name in('river','harbor','seafront'):
+        if not os.path.exists(f'{base}/{name}.json'): continue
+        d=load(f'{base}/{name}.json')
+        for q in(d.values() if name=='harbor' else [d]): q['up'],q['low']=at(q['up']),at(q['low'])
+        dump(d,f'{world}/{name}.json')
 def main(base,planned,hts,world='public/world'):
     mine=keep(base,planned,world)
     city=load(base+'/city.json'); plan=load(planned); R=B.RECT=city['rect']; old,now=squares(base),squares(world); new=sorted(k for k in now if now[k]!=old.get(k)); M=B.BASE=pieces.read_map(base)
@@ -68,5 +76,6 @@ def main(base,planned,hts,world='public/world'):
         dump(dict(sorted(b.items())),f'{world}/{n}.json')
     g=np.load(hts); h=np.round(g['h']*10).astype(int); d=np.diff(h,axis=1,prepend=np.r_[0,h[:-1,0]][:,None]); L=load(base+'/heights.json')
     dump({**L,'nx':h.shape[1],'nz':h.shape[0],'x0':int(g['x0']),'z0':int(g['z0']),'d':[int(v) for v in d.ravel()]},world+'/heights.json')
+    regrid(base,world,L,int(g['x0']),int(g['z0']),h.shape[1])
     print('tiles new',len(set(now)-set(old)),'changed',len(new),'streets',len(names)-len(was),'labels',len(st)-sum(was.values()),'quarters',[q[0] for q in hoods],'docks',len(u),'map pieces',pieces.save_map(world,M))
 if __name__=='__main__': keep(*sys.argv[2:]) if sys.argv[1]=='keep' else main(*sys.argv[1:])
