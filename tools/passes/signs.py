@@ -5,6 +5,7 @@ The inventory tells the kind, the wording and the spot, not the way a sign faces
 a sign looks at the traffic that comes towards it, a no entry sign out of the street it closes and towards the street that crosses it.
 Writes `signs` into the squares of public/world and the list of faces to tools/passes/signs/faces.json, which tools/assets/sign_sheet.mjs draws. May be run again.
 A post is [x, z (dm), what holds it (1 a post, 2 a lamp post, 3 a traffic light, 4 a wall, 5 a signpost for walkers, 6 an arm from a wall), top (cm), y (cm), yaw (1/100 rad), face, y, yaw, face, ...]; a face below zero is number -1-face of the square's `plates`."""
+from tiles import run
 from repo import ROOT,known
 import collections as C,glob,json,math,os,re,sys,urllib.request
 import numpy as np,shapely
@@ -109,7 +110,7 @@ def face(c,t):
     return None
 
 # ---- the city as the game has it
-FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
+FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
 E=[]; WALLS=[]; PAVE=[]; LEFT={}; lamps=[]; lights=[]; trees=[]
 def poly(p,o):
     try: a=Polygon(run(p[0],o),[run(h,o) for h in p[1:] if len(h)>5]); return a if a.is_valid else a.buffer(0)

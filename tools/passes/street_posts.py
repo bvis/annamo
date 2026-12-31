@@ -9,6 +9,7 @@ Writes three lists into the squares of public/world and may be run again. src/st
 What would stand in a lane that cars drive in, or inside a house, is left out.
 Another city (CITY=<city>) has no such inventories: WORK then holds infrastructure.json and land_use.json from tools/fetch/fetch_overture.py, and bollards
 and dog areas are those that OpenStreetMap has. Separators are not mapped there."""
+from tiles import run
 from repo import own as override,world
 import collections as C,glob,json,math,os,re,sys,urllib.request
 import numpy as np,shapely
@@ -34,7 +35,6 @@ def mapped():
     return [p for i,p in enumerate(P) if i not in drop],[G.geom(r) for r in read('land_use') if r.get('class')=='dog_park']
 stat=C.Counter()
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
-run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 lanes=[]; house=[]; walls=set()
 for k,t in W.items():
     o=np.array([int(v)*400 for v in k.split('_')])

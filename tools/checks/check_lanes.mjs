@@ -1,10 +1,11 @@
-// Run from the repo root. Sample actual vehicle paths against the same
+// Run from the repo root, with CITY for another city than Barcelona. Sample actual vehicle paths against the same
 // pavement mask as the game, including both directions and tile crossings.
 import {readFileSync,readdirSync} from 'node:fs';
 import {fill,F,SIDE} from '../../src/street/pavement.js';
 import {TILE} from '../../src/shared/land.js';
-const root='public/world/',files=readdirSync(root).filter(f=>/^-?\d+_-?\d+\.json$/.test(f));
-const read=f=>Object.entries(JSON.parse(readFileSync(root+f)));
+import {chosen,worldOf} from '../city.mjs';
+const root=worldOf(chosen()),files=readdirSync(root).filter(f=>/^-?\d+_-?\d+\.json$/.test(f));
+const read=f=>Object.entries(JSON.parse(readFileSync(new URL(f,root))));
 const batches=new Map(),lanes=[];
 for(const file of files) for(const [key,t] of read(file)){
   const [ox,oz]=key.split('_').map(Number);

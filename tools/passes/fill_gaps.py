@@ -7,6 +7,7 @@ of quadkeys 120222232 and 120222233) says from the air that the building stands,
 rough to build from: rail yards, pitches and bare ground are among them. A building is added when three quarters of it are free in the
 game, and either the air pictures show it or the map gives its floors or height. Roadways are kept clear. House numbers start at FIRST.
 """
+from tiles import origin
 import collections,glob,gzip,json,math,sys
 from pathlib import Path
 import numpy as np,osmium,shapely,shapely.wkb
@@ -23,13 +24,12 @@ at={k:t for d in files.values() for k,t in d.items()}
 at={k:t for k,t in at.items() if t.get('hoods')}   # the empty squares past the edge stay empty
 for t in at.values(): t['units']=[u for u in t.get('units',[]) if u[2]<FIRST]
 pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
 U=[]; top=[]
 for k,t in at.items():
     for u in t['units']:
-        a=pts(u[6][0],org(k)); U.append(shapely.make_valid(Polygon(a)) if len(a)>2 else Polygon()); top.append((u[0]+u[4])/10)
+        a=pts(u[6][0],origin(k)); U.append(shapely.make_valid(Polygon(a)) if len(a)>2 else Polygon()); top.append((u[0]+u[4])/10)
 tree=STRtree(U)
-roads=[LineString(pts(e[5],org(k))).buffer(e[3]/20+.4,cap_style=2) for k,t in at.items() for e in t.get('edges',[]) if len(e[5])>3]; RT=STRtree(roads)
+roads=[LineString(pts(e[5],origin(k))).buffer(e[3]/20+.4,cap_style=2) for k,t in at.items() for e in t.get('edges',[]) if len(e[5])>3]; RT=STRtree(roads)
 wkb=osmium.geom.WKBFactory(); found=[]
 class Read(osmium.SimpleHandler):
     def area(s,a):
@@ -78,7 +78,7 @@ B=json.loads((W/'botany.json').read_text()); lamps=json.loads((W/'lights.json').
 for n,(id,p,h,fl,tag) in enumerate(new):
     c=p.centroid; key=f'{int(c.x//T)}_{int(c.y//T)}'; t=at.get(key)
     if t is None: stat['no tile']+=1; continue
-    o=org(key); touched.add(key); rings=[]; chain=[]
+    o=origin(key); touched.add(key); rings=[]; chain=[]
     for k,r in enumerate([p.exterior,*p.interiors]):
         if r.is_ccw!=(k==0): r=r.reverse() # a wall is drawn from one side only: the house has to lie on its inner side
         q=np.round((np.array(r.coords[:-1])-o)*10).astype(int); q=q[(q!=np.roll(q,1,0)).any(1)]; rings.append([int(v) for v in np.diff(q,axis=0,prepend=0).ravel()])

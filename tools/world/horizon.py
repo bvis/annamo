@@ -9,6 +9,7 @@ usage: python tools/world/horizon.py edge                  after every change of
        python tools/world/horizon.py photo                 Barcelona only: the aerial photograph of the far country (Ajuntament / ICGC,
   CC BY 4.0), about 20 metres a pixel: public/world/beyond.webp
 CITY=<city> picks another city."""
+from tiles import points
 from repo import ROOT,world
 import sys,os,json,glob,re,math,hashlib,urllib.request,urllib.parse
 import numpy as np,shapely
@@ -19,10 +20,6 @@ T=G.TILE; SQUARE=re.compile(r'^-?\d+_-?\d+\.json$')
 WORLD=world()
 HOUSES=os.path.join(ROOT,'data',f'beyond-{G.CITY}.json')
 CELL=90
-def run(r,ox,oz):
-    o=[];x=z=0
-    for i in range(0,len(r)-1,2): x+=r[i]; z+=r[i+1]; o.append((x/10+ox,z/10+oz))
-    return o
 def dump(d,f): open(f,'w').write(json.dumps(d,separators=(',',':')))
 def squares():
     for f in sorted(glob.glob(WORLD+'/*_*.json')):
@@ -33,7 +30,7 @@ def ground():
     for key,t in squares():
         i,j=map(int,key.split('_')); floor=t.get('floor'); marks.append((key,json.dumps(floor,separators=(',',':'))))
         if floor is None: full.append(box(i*T,j*T,i*T+T,j*T+T))
-        else: part+=[Polygon(run(p[0],i*T,j*T),[run(h,i*T,j*T) for h in p[1:] if len(h)>5]).buffer(0) for p in floor if len(p[0])>5]
+        else: part+=[Polygon(points(p[0],i*T,j*T),[points(h,i*T,j*T) for h in p[1:] if len(h)>5]).buffer(0) for p in floor if len(p[0])>5]
     mark=hashlib.sha1(''.join(k+f for k,f in sorted(marks)).encode()).hexdigest()[:16]
     return unary_union(full+part).buffer(2).buffer(-2),mark
 def grid(d,n,m):

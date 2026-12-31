@@ -7,7 +7,7 @@ in the list. A thing moves up to 3 m, or becomes a smaller one, to stay clear of
 The squares then hold `play`: [x, z in decimetres, turn in hundredths, kind, tone]; kinds are the order of KINDS, as in src/street/playPlaces.js. May be run again:
 it replaces what it set. Another city (CITY=<city>) has no such list and WORK is not read: its play areas are those of its map, and each gets what a play
 area of like size has in Barcelona's finished squares. That is an estimate. Run it after anything that changes pavements, lawns or furniture, such as tools/passes/clear_lanes.py."""
-from tiles import poly
+from tiles import origin, poly, run
 from repo import own,world
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
@@ -25,12 +25,11 @@ NAMES=list(KINDS); SMALLER=dict(bridge='tower',tower='toddler',highslide='slide'
 
 city=own(CITY,'playgrounds')
 FILES={f:json.load(open(f)) for f in sorted(glob.glob(WORLD+'[-0-9]*_*.json'))}; W={k:t for d in FILES.values() for k,t in d.items()}
-org=lambda k:np.array([int(v)*400. for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 # ---- the ground
 SOFT=[]; PLAY=[]; PAVE=[]; HOUSE=[]; WET=[]; BAR=[]
 FURN=dict(bench=1.1,bus=2.4,flag=.5,rack=2,fount=.9,basket=.6,table=1.5,kiosk=2.3,signal=.6,bins=1.2,dock=1.2); CAR=2.2
 for k,t in W.items():
-    o=org(k); t.pop('play',None)
+    o=origin(k); t.pop('play',None)
     for c,p in t.get('green',[]):
         g=poly(p,o)
         if not g.is_empty: (PLAY if c=='playground' else SOFT).append(g)
@@ -64,7 +63,7 @@ def lay(g):
     for i in range(int(a//400),int(c//400)+1):
         for j in range(int(b//400),int(d//400)+1):
             if (t:=W.get(f'{i}_{j}')) is None: continue
-            for p in parts(g.intersection(box(i*400,j*400,i*400+400,j*400+400))): t.setdefault('green',[]).append(['playground',[delta(p.exterior,org(f'{i}_{j}')),*(delta(h,org(f'{i}_{j}')) for h in p.interiors)]])
+            for p in parts(g.intersection(box(i*400,j*400,i*400+400,j*400+400))): t.setdefault('green',[]).append(['playground',[delta(p.exterior,origin(f'{i}_{j}')),*(delta(h,origin(f'{i}_{j}')) for h in p.interiors)]])
 for n,g in sorted(ring.items()):
     c=g.centroid
     if park.intersects(g): stat['areas in the Parc de les Glòries, drawn by hand']+=1; continue

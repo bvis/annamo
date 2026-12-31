@@ -15,6 +15,7 @@ usage: python tools/world/extend.py plan division_area.json plan.json [I_J ...]
   A tile the base lacks is taken whole. A tile it has keeps all it holds and only gets what lies past the ground that stood there.
   new_dir may be a later public/world itself, after tools that rewrite every square: running the merge again with the same base
   undoes whatever they changed in the old city."""
+from tiles import points
 from repo import ROOT
 import sys,os,json,glob,re,subprocess,tempfile
 import numpy as np,shapely,shapely.prepared
@@ -22,10 +23,6 @@ from shapely.geometry import Polygon,box
 from shapely.ops import unary_union
 import fetch_mtm as M, frame as G
 T=G.TILE; BLEND=200; SEA=-4.99; SHELF=130; WORLD=os.path.join(ROOT,'public','world'); SQUARE=re.compile(r'-?\d+_-?\d+\.json$')
-def run(r,ox,oz):
-    o=[];x=z=0
-    for i in range(0,len(r)-1,2): x+=r[i]; z+=r[i+1]; o.append((x/10+ox,z/10+oz))
-    return o
 def built(world=WORLD):
     """The ground that already stands, and its tiles."""
     ground=[]; tiles=set()
@@ -34,7 +31,7 @@ def built(world=WORLD):
         for key,t in json.load(open(f)).items():
             i,j=map(int,key.split('_')); tiles.add((i,j))
             if t.get('floor') is None: ground.append(box(i*T,j*T,i*T+T,j*T+T))
-            else: ground+=[Polygon(run(p[0],i*T,j*T)).buffer(0) for p in t['floor'] if len(p[0])>5]
+            else: ground+=[Polygon(points(p[0],i*T,j*T)).buffer(0) for p in t['floor'] if len(p[0])>5]
     return unary_union(ground).buffer(2).buffer(-2),tiles
 def plan(areas,out,also=()):
     rows=json.load(open(areas))['rows']; name=lambda r:(r.get('names') or {}).get('primary') or ''
@@ -66,7 +63,7 @@ def code(ring,ox,oz):
         o+=[i-x,j-z]; x,z=i,j
     return o
 def polygons(g): return [g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polygons(q)]
-def shape_of(q,ox,oz): return Polygon(run(q[0],ox,oz),[run(h,ox,oz) for h in q[1:] if len(h)>5]).buffer(0)
+def shape_of(q,ox,oz): return Polygon(points(q[0],ox,oz),[points(h,ox,oz) for h in q[1:] if len(h)>5]).buffer(0)
 def code_of(p,ox,oz): return [code(list(r.coords)[:-1],ox,oz) for r in (p.exterior,*p.interiors) if len(r.coords)>3]
 def whole(t,i,j):
     """All of a tile's ground."""
@@ -77,7 +74,7 @@ def join(a,b,i,j,old):
     ox,oz=i*T,j*T; t=dict(a); inside=shapely.prepared.prep(old)
     out=lambda x,z:not inside.contains(shapely.Point(x,z))
     at=lambda v:out(v[0]/10+ox,v[1]/10+oz)            # a thing that starts with its own x, z
-    along=lambda r:len(r)>1 and (lambda l:out(*l[len(l)//2]))(run(r,ox,oz))
+    along=lambda r:len(r)>1 and (lambda l:out(*l[len(l)//2]))(points(r,ox,oz))
     cut=lambda p,done:[q for q in polygons(p.difference(done)) if q.area>.5]
     if a.get('floor') is not None:
         g=unary_union([whole(a,i,j),whole(b,i,j).difference(whole(a,i,j).buffer(.05))]).buffer(.05).buffer(-.05)
@@ -187,7 +184,7 @@ def heights(mtm,relief,planned,out,base=WORLD,*coast):
     a,b=ox-x0,oz-z0; assert a>=0 and b>=0 and a+old.shape[1]<=h.shape[1] and b+old.shape[0]<=h.shape[0],'the new grid must cover the old one'
     part=h[b:b+old.shape[0],a:a+old.shape[1]]
     # the ground under and beside a built Ronda stays as well, even where it runs through land that is not built yet
-    ways=[shapely.LineString(np.array(run(e[5],*[int(v)*T for v in k.split('_')]))) for d in squares(base).values() for k,t in d.items() for e in t.get('edges',[]) if len(e)>8 and e[8] and len(e[5])>3]
+    ways=[shapely.LineString(np.array(points(e[5],*[int(v)*T for v in k.split('_')]))) for d in squares(base).values() for k,t in d.items() for e in t.get('edges',[]) if len(e)>8 and e[8] and len(e[5])>3]
     w[(old<=SEA)&(far>0)&(part>SEA)]=0   # past its edge the old grid said sea (-5) where it had no data: there the new land stands as measured
     if ways: w=np.maximum(w,np.clip(1-(shapely.distance(shapely.points(X.ravel(),Z.ravel()),unary_union(ways)).reshape(X.shape)-30)/60,0,1)*(old>SEA))
     part[:]=np.round(old*w+part*(1-w),2)

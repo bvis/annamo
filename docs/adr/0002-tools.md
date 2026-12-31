@@ -94,7 +94,7 @@ The steps of every city are in one list, `tools/rebuild.toml`. `cities/<city>/re
 
 ### 7. Split the large files
 
-`build_world.py` first, then the passes over 250 lines, one at a time and only under the tests from step 3.
+`build_world.py` first (done: its thirteen parts are in `tools/world/square/`), then the passes over 250 lines, one at a time and only under the tests from step 3.
 
 ## Not proposed
 

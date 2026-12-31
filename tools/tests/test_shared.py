@@ -4,7 +4,7 @@ import numpy as np,pytest
 from pyproj import Transformer
 from shapely.geometry import Polygon
 import runpasses as P
-from tiles import pack,poly
+from tiles import origin, pack, points, poly, run
 
 @pytest.fixture(params=['barcelona','roma'])
 def frame(request,monkeypatch):
@@ -40,6 +40,12 @@ def test_road_audit_reads_and_writes_the_same_steps():
     steps=[[100,100,400,0,0,400,-400,0]]
     assert list(R.encode(R.polygon(steps,o),o))==steps
 
+def test_a_ring_is_read_as_a_list_of_points_or_as_an_array():
+    steps=[100,100,400,0,0,400,-400]                        # half a step at the end is nothing
+    assert origin('1_-1').tolist()==list(ORIGIN)
+    assert points(steps,*ORIGIN)==[(410,-390),(450,-390),(450,-350)]
+    assert points(steps[:6],*ORIGIN)==[tuple(p) for p in run(steps[:6],origin('1_-1')).tolist()]
+
 def test_a_ring_too_small_to_pack_is_left_out():
     assert pack(Polygon([(400,-400),(400.01,-400),(400.01,-399.99)]),ORIGIN) is None
 
@@ -48,5 +54,5 @@ def test_road_audit_reads_edges_with_more_to_say(tmp_path,monkeypatch,capsys):
     (tmp_path/'public/world').mkdir(parents=True)
     street=[1,1,1,100,'Street',[100,100,900,0],[0]]; tunnel=street+[0,1]
     (tmp_path/'public/world/0_0.json').write_text(json.dumps({'0_0':{'edges':[street,tunnel]}}))
-    monkeypatch.chdir(tmp_path); R.main(False)
+    monkeypatch.setattr(R,'world',lambda:tmp_path/'public/world'); R.main(False)
     assert capsys.readouterr().out.startswith('1 lane paths checked')
