@@ -31,16 +31,55 @@ export class Pace {
     this.from ??= { mean, scale: this.scale, steps: 0 }; this.from.steps++;
     this.set(this.scale - STEP);
   }
+  /** Sharp again at once: it was not the dots that held it up. */
+  sharpen() { this.from = null; this.rose = false; this.sum = this.n = 0; this.set(1); }
   set(v) { this.scale = Math.min(1, Math.max(this.min, v)); this.skip = true; this.still = 0; }
 }
 
 // Use deadlines rather than counting refreshes on 60/90/120 Hz displays.
 // Try 60 again periodically so a busy junction can't cap the whole ride.
+// `held`: the browser itself gives only 30 a second, as in low power mode. Then
+// every one of them is drawn, and nothing is gained by trying 60 or fewer dots.
 export class MobileClock {
   next=0;
-  rate=60;
-  reset(){ this.next=this.count=this.start=0; this.rate=60; }
+  patience=1;
+  constructor(held=false){ this.held=held; this.reset(); }
+  get rate(){ return this.held ? 30 : this.pace; }
+  reset(){ this.next=this.count=this.start=this.seen=this.offers=this.short=this.slow=this.pause=0; this.pace=60; }
+  // At 30 only every other picture of a 60 Hz screen is drawn, so some come
+  // quickly one after another. If none do for three seconds, either the browser
+  // holds them back or this phone is slow. Three pictures left out tell which:
+  // with nothing to draw, a slow phone gets them at the usual pace.
+  // Says whether to leave this one out.
+  watch(now){
+    const gap=now-this.seen;
+    this.seen=now;
+    if(this.rate!==30 || gap>250){ this.offers=this.short=this.slow=this.pause=0; return false; }
+    if(this.pause){
+      if(this.pause<3 && gap<25) this.short++; // the first gap still has a picture in it
+      if(--this.pause) return true;
+      if(this.short) this.patience*=2; // do not ask again too soon
+      else this.held=true;
+      this.offers=this.short=this.slow=0;
+      return false;
+    }
+    this.offers++;
+    if(gap<25) this.short++;
+    if(this.offers<90) return false;
+    const quick=this.short*10>=this.offers;
+    this.offers=this.short=0;
+    if(this.held){
+      if(quick){ this.held=false; this.reset(); }
+      return false;
+    }
+    this.slow=quick ? 0 : this.slow+1;
+    if(this.slow<this.patience) return false;
+    this.pause=3;
+    return true;
+  }
   due(now){
+    if(this.watch(now)) return false;
+    if(this.held) return true;
     if(now<this.next-1) return false;
     if(!this.next || now-this.next>250){
       this.reset();
@@ -48,11 +87,11 @@ export class MobileClock {
     } else {
       this.count++;
       const elapsed=now-this.start;
-      if(elapsed>=(this.rate===60?4000:15000)){
-        const before=this.rate;
-        if(this.rate===30) this.rate=60;
-        else if(this.count*1000/elapsed<38) this.rate=30;
-        if(before!==this.rate) this.next=now;
+      if(elapsed>=(this.pace===60?4000:15000)){
+        const before=this.pace;
+        if(this.pace===30) this.pace=60;
+        else if(this.count*1000/elapsed<38) this.pace=30;
+        if(before!==this.pace) this.next=now;
         this.start=now;
         this.count=0;
       }

@@ -44,6 +44,8 @@ On a gamepad, press **R3** for the lift and **A / Cross** to launch, then bank a
 
 The photograph and the paper map of the whole city come in pieces of at most 2048 pixels, which every phone can hold (`tools/world/pieces.py`); `city.json` says where each lies.
 
+A square left behind goes from view at once, but what it held on the graphics card is freed a little each frame (`src/shared/bin.js`): freeing one whole square could stop the game for half a second. The scene itself does not update its matrix (`scene.matrixAutoUpdate` is off), so that three.js does not work out the place of every still thing for every picture: a new mesh with `matrixAutoUpdate` off needs `updateMatrixWorld()` or `matrixWorldNeedsUpdate = true` once it is in place.
+
 The ride does not wait for every picture (`src/shared/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
 
 The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails; WebGPU also uses those. After a change to one of these pictures run `tools/assets/ktx2.py`; a test fails until then.

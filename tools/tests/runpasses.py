@@ -21,6 +21,8 @@ PASSES={
     'build_lamps':  ('barcelona','passes/build_lamps.py',[]),
     'mapped_signs': ('roma','passes/mapped_signs.py',['WORK','--write']),
     'playgrounds':  ('roma','passes/playgrounds.py',['WORK','--write']),
+    'terraces':     ('roma','passes/terraces.py',['WORK','--write']),
+    'squares':      ('roma','passes/squares.py',['WORK','--write']),
 }
 
 def tree(at,tools,world):
@@ -114,6 +116,9 @@ def downloads(work,at,city):
     dump(work/'segment.json',{'rows':rows})
     stops=[{'class':'stop' if n%2 else 'give_way','geometry':{'type':'Point','coordinates':ll(*pts[len(pts)//2])},'source_tags':[['direction','forward']]} for n,(_,_,pts) in enumerate(found)]
     dump(work/'infrastructure.json',{'rows':stops})
+    # a newspaper kiosk by every street, for terraces.py
+    dump(work/'place.json',{'rows':[{'names':{'primary':'Edicola'},'taxonomy':{'primary':'kiosk'},'confidence':.9,'geometry':{'type':'Point','coordinates':ll(*pts[len(pts)//2])}} for _,_,pts in found]})
+    dump(work/'building.json',{'rows':[]})
     seps=[]
     for _,_,pts in found:
         (ax,az),(bx,bz)=pts[0],pts[1]; l=math.dist(pts[0],pts[1])
@@ -126,6 +131,8 @@ def run(name,at,work):
     """Runs one pass in the tree at `at`. Returns what it said, without clock times, and the files it wrote."""
     city,script,args=PASSES[name]
     read=lambda: {str(f.relative_to(at)):f.read_bytes() for c in WORLDS for f in sorted((at/WORLDS[c]).glob('*.json'))}
+    if name=='squares':                                             # the fixture has no plaza: a street becomes one
+        for f in (at/WORLDS[city]).glob('*.json'): f.write_text(f.read_text().replace('Carrer de Rocafort','Piazza Rocafort'))
     before=read()
     tools=at/'tools'; path=os.pathsep.join(str(tools/f) for f in FOLDERS)   # the copy's modules before the repository's
     if not (tools/script).exists(): script=Path(script).name                  # tools from before they were sorted into folders

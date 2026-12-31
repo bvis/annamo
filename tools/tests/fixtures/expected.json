@@ -110,6 +110,28 @@
    "public/world/-1_0.json": "94e45ade88e9ae8c6cfe73eced219f09a917e49a5a449d3208579efb2f8a97e3"
   }
  },
+ "squares": {
+  "said": [
+   "1 plazas by street name, 1 with those the city lists",
+   "{'flocks': 8, 'birds': 360, 'plazas with pigeons': 1}",
+   "without: ",
+   "most in a square 8 ; added 0.152 kB"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "b30e1aadaa69425f3c250b8a339538a4c438cdbb07260dcf11925d5ccea89eed"
+  }
+ },
+ "terraces": {
+  "said": [
+   "    52 tables before",
+   "     1 kiosks without room",
+   "     2 kiosks",
+   "now run tools/passes/clear_lanes.py --write and tools/passes/build_lamps.py"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "b07d03f4e9ca438364ba96e4c1d480d23a92d0844c56bf18e02f75bab51c19dc"
+  }
+ },
  "twins": {
   "said": [
    "23 of 229 volumes stood twice, 3408 m2; 23 whole houses",

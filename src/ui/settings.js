@@ -3,9 +3,10 @@ import { wirePictureSettings } from './pictureSettings.js';
 
 const THUMBS = [['Hold', 'Throttle'], ['Slide left, right', 'Steer'], ['Slide up', 'Run, sprint or boost'], ['Slide down', 'Brake'], ['2nd thumb flick', 'Hop'], ['2nd thumb tap', 'Horn']];
 
-/** The settings in the menu. `opt` holds what was chosen, `resize()` is for a picture of another size, and `ride()` gives
+/** The settings in the menu. `opt` holds what was chosen, `resize()` is for a picture of another size, `lighter` says why a
+    phone draws less than usual, and `ride()` gives
     what to go on with when the city has to be built again. */
-export function wireSettings({ $, opt, store, native, post, sound, radio, weather, resize, ride }, game) {
+export function wireSettings({ $, opt, store, native, post, sound, radio, weather, resize, lighter, ride }, game) {
   const sky = $('#weather'), adapt = $('#adapt'), edges = $('#edges'), mute = $('#mute');
   function chooseWeather(kind) {
     weather.set(kind);
@@ -15,7 +16,7 @@ export function wireSettings({ $, opt, store, native, post, sound, radio, weathe
   sky.value = weather.kind;
   sky.onchange = e => chooseWeather(e.target.value);
 
-  wirePictureSettings({ $, store, native, ride });
+  wirePictureSettings({ $, store, native, lighter, ride });
   adapt.checked = opt.adapt;
   adapt.addEventListener('change', () => {
     opt.adapt = adapt.checked;

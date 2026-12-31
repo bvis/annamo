@@ -18,7 +18,7 @@ export function foreign(error, file = '') {
 /** `url` is where reports go, `page` the window. */
 export function makeReporter(url, page, version) {
   const told = new Set(), began = Date.now();
-  let context = () => ({}), riding = false;
+  let context = () => ({}), riding = false, cutOff = false;
   const details = () => {
     try {
       const { quality, mode, x = 0, z = 0 } = context();
@@ -48,6 +48,7 @@ export function makeReporter(url, page, version) {
   if (url) {
     try {
       const left = JSON.parse(page.localStorage.getItem(OPEN));
+      cutOff = !!left;
       if (left) send({ ...left, kind: 'ride cut off', message: 'the last ride ended without the page being closed' });
     } catch { /* nothing to read */ }
     forget();
@@ -65,6 +66,8 @@ export function makeReporter(url, page, version) {
   }
   return {
     report,
+    /** Whether the last ride ended that way. */
+    get cutOff() { return cutOff; },
     /** The city is up. From here on `say()` tells where the ride is and how it is drawn. */
     ride(say) {
       context = say;

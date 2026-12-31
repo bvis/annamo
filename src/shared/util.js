@@ -41,7 +41,7 @@ export function scatter(scene, geo, mat, rows, { cell = 200, far = 300, shadow =
       });
       m.computeBoundingSphere();
       if (REACH.fullWebGL && l.length > 1) cullInstances(m, mat.sway ? 3 : 1, true);
-      m.castShadow = shadow; if (mat.shade) m.customDepthMaterial = mat.shade; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; if (slight) aside(m); scene.add(m); return m;
+      m.castShadow = shadow; if (mat.shade) m.customDepthMaterial = mat.shade; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; if (slight) aside(m); scene.add(m); m.matrixWorldNeedsUpdate = true; return m;
     };
     const near = make(geo), c = near.boundingSphere;
     out.push({ near, low: lod ? make(lod.geo) : null, y: c.center.y, x: c.center.x, z: c.center.z, r: c.radius });

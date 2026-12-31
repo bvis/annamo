@@ -17,13 +17,13 @@ import { makeFrameCount } from './frameCount.js';
 
 const SLOWER = 8; // pictures between two looks at what need not follow at once
 
-/** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `recover()` is there
+/** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `held`: the browser gives 30 pictures a second at most; `recover()` is there
     with WebGPU, for when a picture fails. */
-export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, benched, opt, pace, viewSize, world, tiles, ground, far, forest, port,
+export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, viewSize, world, tiles, ground, far, forest, port,
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
-  const clock = MOBILE && !benched && !still ? new MobileClock() : null;
+  const clock = MOBILE && !benched && !still ? new MobileClock(held) : null;
   const frame = native ? guardFrame(tick, recover) : tick;
   let last = performance.now(), before = null, slower = 9, turns = 0;
   const rides = () => trip.mode === 'ride';
@@ -149,7 +149,10 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     hear(alive);
     if (rides() && !game.bench) {
       hud.ride(dt);
-      if (opt.adapt && !fixed && clock?.rate !== 30 && pace.step(raw)) viewSize.later();
+      if (clock?.held && pace.scale < 1) {
+        pace.sharpen();
+        viewSize.later();
+      } else if (opt.adapt && !fixed && clock?.rate !== 30 && pace.step(raw)) viewSize.later();
     }
     if (trip.mode !== 'map' && trip.mode !== 'wait') {
       viewSize.settle(); // right before drawing, since it clears the picture

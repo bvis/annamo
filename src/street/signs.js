@@ -1,4 +1,4 @@
-import { THREE, REACH, canvas, late, merge, rod } from '../shared/util.js';
+import { THREE, REACH, SPARE, canvas, late, merge, rod } from '../shared/util.js';
 import { later, oneColor } from '../shared/later.js';
 import { night } from '../render/night.js';
 import FACES from './signFaces.json';
@@ -58,7 +58,7 @@ export function hang(t, mat, rows, far, shadow) {
   const list = [...bySquare(rows, 100).values()].map(l => {
     const g = new THREE.BufferGeometry(); g.setIndex(plain.index); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, plain.attributes[a]);
     const cell = new Float32Array(l.length * 4), m = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([x, y, z, yaw, w, h, ...c], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, yaw), new THREE.Vector3(w, h, 1))); cell.set(c, i * 4); });
-    g.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 4)); m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; t.group.add(m); const s = m.boundingSphere; return [m, s.center.x, s.center.z, s.radius];
+    g.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 4)); m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; t.group.add(m); m.matrixWorldNeedsUpdate = true; const s = m.boundingSphere; return [m, s.center.x, s.center.z, s.radius];
   });
   t.ups.push((x, z) => { for (const [m, a, b, r] of list) m.visible = Math.hypot(x - a, z - b) - r < far * REACH.k; }); return list.map(([m]) => m.geometry);
 }
@@ -66,7 +66,7 @@ export function* hangRoadSigns(t, hi) {
   const { signs, plates: texts } = t.W; if (!signs?.length && !t.adFaces?.length) return; t.W.signs = t.W.plates = null;
   if (!common) {
     const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 });
-    common = { pole: [rod([0, 0, 0], [0, 1, 0], .03, '#9da2a3', .03, 8), metal, { far: 170, cell: 100 }], arm: [merge([-.1, .1].map(y => rod([-.42, y, 0], [.42, y, 0], .012, '#868b8c'))), metal, { far: 80, cell: 100, shadow: false }], mat: plates(later('./signs.webp', oneColor(0, 0, 0, 0))) };
+    common = { pole: [rod([0, 0, 0], [0, 1, 0], .03, '#9da2a3', .03, 8), metal, { far: 170, cell: 100 }], arm: [merge([-.1, .1].map(y => rod([-.42, y, 0], [.42, y, 0], .012, '#868b8c'))), metal, { far: 80, cell: 100, shadow: false }], mat: plates(later('./signs.webp', oneColor(0, 0, 0, 0), 1, false, SPARE ? SHEET / 2 : 0)) };
   }
   const mine = own(texts ?? []); mine?.cells.forEach((c, i) => { c.way = { l: -1, r: 1 }[texts[i].split('#')[3]] ?? 0; }); yield;
   const { usual, named, poles, arms } = placeSigns(signs ?? [], (x, z) => t.height(x, z), FACES, mine?.cells); t.many(common.pole, poles); t.many(common.arm, arms); yield;
