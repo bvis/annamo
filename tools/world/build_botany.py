@@ -58,9 +58,8 @@ def fill(land,base):
         t = dict(r.get('source_tags') or []); name = (t.get('species') or t.get('genus') or '').replace('×','x').split()
         if name and code(name)!='a': P.append(r['geometry']['coordinates'][:2]); K.append(code(name))
     named = cKDTree(frame.many(*np.array(P,float).T)); world = Path('public/world')
-    squares = lambda w: {k:t for p in w.glob('*_*.json') if re.fullmatch(r'-?\d+_-?\d+\.json',p.name) for k,t in json.loads(p.read_text()).items()}
-    out = json.loads((world/'botany.json').read_text()); old = squares(base) if base else {}; was = json.loads((base/'botany.json').read_text()) if base else {}; n = Counter()
-    for k,t in squares(world).items():
+    out = json.loads((world/'botany.json').read_text()); old = dict(each(base)) if base else {}; was = json.loads((base/'botany.json').read_text()) if base else {}; n = Counter()
+    for k,t in each(world):
         T = np.asarray(t.get('trees',[]),float)
         if not len(T): out.pop(k,None); continue
         have = out.get(k,'')
