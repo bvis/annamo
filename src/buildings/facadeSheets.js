@@ -1,11 +1,12 @@
 import {paintShutter,fittings} from './patina.js';
 import { storefront, storeCount } from './shops.js';
 import { THREE, canvas, hash, SPARE, IMG } from '../shared/util.js';
+import { FAULT } from '../shared/detail.js';
 import { spent } from '../shared/spent.js';
 import PARTS from './parts.json';
 import { DOORS as OWN_DOORS, WINDOWS } from '#city/scenery';
 /* The facades are drawn here, one bay by one floor to a sheet: colour, and beside it relief, gloss and where the house's own colour goes. */
-const S = SPARE ? 256 : 512;
+const S = FAULT ? 128 : SPARE ? 256 : 512;
 export class Tile {
   constructor(base = '#f4f1ea', o = {}) { this.c = canvas(S).getContext('2d', { willReadFrequently: true }); this.m = canvas(S).getContext('2d', { willReadFrequently: true }); this.c.scale(S / 100, S / 100); this.m.scale(S / 100, S / 100); this.r(0, 0, 100, 100, base, { h: 128, g: 225, t: 255, ...o }); }
   // x, y, w, h in hundredths of the sheet, y from the top; h relief, g roughness, t takes the house colour
