@@ -1,4 +1,4 @@
-/* Rome in numbers and words: Prati and Borgo, and the old city across the river as far as the University and San Giovanni, then Ostiense, Garbatella and the Appia to the end of Via Appia Pignatelli, in the north Monte Mario, the Foro Italico, Flaminio, Parioli, Villa Ada and Trieste, in the east Tiburtina, Casal Bertone, Pigneto, Torpignattara, the Tuscolano, Villa Gordiani and Centocelle, and in the south the EUR, the Magliana, Montagnola, Tre Fontane and Grotta Perfetta. Metres count from Piazza Cola di Rienzo, x east, z south.
+/* Rome in numbers and words: Prati and Borgo, and the old city across the river as far as the University and San Giovanni, then Ostiense, Garbatella and the Appia to the end of Via Appia Pignatelli, in the north Monte Mario, the Foro Italico, Flaminio, Parioli, Villa Ada and Trieste, in the east Tiburtina, Casal Bertone, Pigneto, Torpignattara, the Tuscolano, Villa Gordiani and Centocelle, in the south the EUR, the Magliana, Montagnola, Tre Fontane and Grotta Perfetta, and around them the outskirts from Trionfale over Tor di Quinto, Val Melaina, Monte Sacro, Pietralata, Collatino and Torrenova to Casal Morena, with Tor di Valle. Metres count from Piazza Cola di Rienzo, x east, z south.
    What each name is for is written in the other city's facts.js; "More than one city" in the README says how the files work together. */
 import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
@@ -38,7 +38,7 @@ export const SIGHTS = [['St Peter’s Basilica', -880, 687, 30, 60], ['St Peter�
 export const QUARTERS = [
   [['Prati', 'Esquilino', 'Testaccio', 'Castro Pretorio', 'Tiburtino', 'Ludovisi', 'Sallustiano'], ['low', 'umbertino', 'umbertino']],
   [['Della Vittoria', 'Flaminio', 'Pinciano', 'Salario', 'Nomentano', 'Tuscolano', 'Trieste'], ['low', 'barocchetto', 'barocchetto']],
-  [['Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina', 'Pietralata', 'Collatino', 'Prenestino-Centocelle', 'Don Bosco', 'Alessandrino', 'EUR', 'Giuliano-Dalmata', 'Fonte Ostiense', 'Torrino', 'Torre Spaccata', 'Torre Maura', 'Capannelle'], ['low', 'barocchetto', 'palazzina']],
+  [['Trionfale', 'Aurelio', 'Gianicolense', 'Portuense', 'Ostiense', 'Ardeatino', 'Appio-Latino', 'Appio-Pignatelli', 'Appio Claudio', 'Torricola', 'Prenestino-Labicano', 'Parioli', 'Tor di Quinto', 'Primavalle', 'Monte Sacro', 'Val Melaina', 'Pietralata', 'Collatino', 'Prenestino-Centocelle', 'Don Bosco', 'Alessandrino', 'EUR', 'Giuliano-Dalmata', 'Fonte Ostiense', 'Torrino', 'Torre Spaccata', 'Torre Maura', 'Capannelle', 'Torrenova', 'Casal Morena', 'Tor di Valle'], ['low', 'barocchetto', 'palazzina']],
   [['Vaticano'], ['papal', 'papal', 'papal']],
   [[''], ['rione', 'rione', 'papal']],
 ];
@@ -116,6 +116,9 @@ export const FINDS = [
   ['Villa of the Sette Bassi', 12.5760, 41.8375, 90], ['Capannelle', 12.5687, 41.8307, 60], ['Parco Palatucci', 12.5850, 41.8844, 100],
   ['Villa Doria Pamphilj', 12.4424, 41.8852, 250], ['Casino del Bel Respiro', 12.4505, 41.8878, 80], ['Villa Carpegna', 12.4277, 41.8957, 100], ['Piazza Irnerio', 12.4300, 41.8982, 60],
   ['Forte Boccea', 12.4175, 41.9021, 90], ['Battistini', 12.4152, 41.9061, 60], ['Valle Aurelia station', 12.4425, 41.9027, 60], ['San Gregorio VII', 12.4501, 41.8981, 50], ['Piazza San Giovanni di Dio', 12.4471, 41.8748, 60], ['Valle dei Casali', 12.4338, 41.8594, 200],
+  ['Ponte Nomentano', 12.5325, 41.9336, 50], ['Piazza Sempione', 12.5356, 41.9356, 50], ['Piazza Conca d’Oro', 12.5279, 41.9393, 60], ['Piazzale Jonio', 12.5263, 41.9456, 60], ['Salesian University', 12.5210, 41.9609, 120], ['Piazza dei Giuochi Delfici', 12.4625, 41.9484, 60],
+  ['Santa Maria della Pietà', 12.4165, 41.9392, 150], ['Piazza Alfonso Capecelatro', 12.4162, 41.9213, 50], ['Parco Aqua Virgo', 12.5312, 41.9249, 80], ['Pertini Hospital', 12.5416, 41.9214, 110], ['Ponte Mammolo station', 12.5650, 41.9208, 70], ['Parco della Serenissima', 12.5536, 41.9017, 200],
+  ['Piazza del Quarticciolo', 12.5763, 41.8922, 50], ['Tenuta della Mistica', 12.5993, 41.8882, 120], ['Torrenova station', 12.6171, 41.8633, 60], ['Tor Vergata University', 12.6210, 41.8522, 130], ['Torre dei Santi Quattro', 12.6166, 41.8344, 50], ['Sant’Andrea Apostolo at Morena', 12.6304, 41.8125, 60], ['Tor di Valle racecourse', 12.4321, 41.8241, 150],
 ];
 /** Signs over shops without a name of their own, in the order of KINDS in src/buildings/trades.js, and over places to eat. */
 export const TRADES = [

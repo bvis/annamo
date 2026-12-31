@@ -84,6 +84,10 @@ for k,e,line in E:
         q=piece.offset_curve(mid) if abs(mid)>.05 else piece
         cuts.append(q.buffer(half,cap_style=2,join_style=1)); stat['stretches opened']+=1; stat['metres opened']+=int(b-a)
 print(dict(stat))
+def minus(a,b):
+    """`a` without `b`. Outlines that all but touch can defeat the exact way; then to the millimetre."""
+    try: return a.difference(b)
+    except shapely.errors.GEOSException: return shapely.difference(shapely.make_valid(a),shapely.make_valid(b),grid_size=.001)
 def open_up(cuts,keep_off=.6):   # takes the cut out of the paving, keeping clear of houses, grass and water
     CT=STRtree(cuts); area=0; changed=[]
     for k,t in W.items():
@@ -99,12 +103,12 @@ def open_up(cuts,keep_off=.6):   # takes the cut out of the paving, keeping clea
             p=poly(r,o)
             if p.is_empty or p.intersection(cut).area<.5: out.append(r); continue
             area+=p.intersection(cut).area; n+=1; changed.append(p.intersection(cut))
-            left=polys(p.difference(cut))
+            left=polys(minus(p,cut))
             for q in left:
                 # a strip that the cut has parted from the rest is no island: it goes too
                 if len(left)>1 and q.buffer(-1).is_empty and q.distance(cut)<.1 and not len(HT.query(q,predicate='dwithin',distance=2)): continue
                 # no splinters left along the cut
-                for q2 in polys(q.difference(cut.buffer(.6).difference(q.buffer(-.3).buffer(.35)))):
+                for q2 in polys(minus(q,minus(cut.buffer(.6),q.buffer(-.3).buffer(.35)))):
                     if q2.area>2 and (v:=pack(q2,o)): out.append(v)
         if n: t['raised']=out; dirty.add(HOME[k])
     print(f'{area:.0f} m2 of paving opened'); return changed
