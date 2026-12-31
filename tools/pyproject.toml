@@ -42,3 +42,15 @@ bypass-selection = true
 
 [tool.pytest.ini_options]
 testpaths = ["."]
+
+# For the quality report on pull requests (.github/workflows/ci.yml). Every script counts, also one that no test runs. The tests run
+# the passes as programs of their own, in a copy of the repository: COVERAGE_PROCESS_START has those measured too.
+[tool.coverage.run]
+branch = true
+parallel = true
+relative_files = true
+source = ["tools", "cities/barcelona/tools", "cities/roma/tools"]
+omit = ["*/tests/*", "*/.venv/*"]
+
+[tool.coverage.report]
+include_namespace_packages = true          # the folders are not packages
