@@ -186,6 +186,29 @@ run = "python tools/world/build_water.py {ov}"
 outputs = ["{world}/water.json"]
 
 [[step]]
+name = "strolls"
+about = "walks down the ramblas, kiosks, and the terraces a city has allowed"
+data = true
+run = "python tools/passes/terraces.py {ov} --write"
+
+[[step]]
+name = "clear"
+about = "what stands in a lane moves to the pavement, and the buses halt at the shelters as they stand now"
+data = true
+run = """
+python tools/passes/clear_lanes.py --write
+python tools/passes/bus_stops.py {ov}/infrastructure.json --write
+node tools/transit/snap_stops.mjs --write
+python tools/passes/build_lamps.py
+"""
+
+[[step]]
+name = "pigeons"
+about = "a flock on the open ground of every plaza"
+data = true
+run = "python tools/passes/squares.py {ov} --write"
+
+[[step]]
 name = "life"
 
 [[step]]

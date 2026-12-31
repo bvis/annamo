@@ -1,4 +1,4 @@
-"""Keeps the roadway free of what does not belong there. Usage: python tools/passes/clear_lanes.py [--write | --check]
+"""Keeps the roadway free of what does not belong there. Usage: CITY=<city> python tools/passes/clear_lanes.py [--write | --check]
 Traffic follows the lanes of `edges` and, from one street into the next, the curves of src/traffic/lane.js. Lanes were measured again after the furniture had been set
 (tools/passes/carriageways.py), and pavements were cut, so that some of it ended up in the way. Here every object is held against the lanes as they are driven now:
   signals, lamps, signs, shelters, benches and the like    stand on the pavement and beside every lane, else they take the nearest free spot that does
@@ -7,15 +7,16 @@ Traffic follows the lanes of `edges` and, from one street into the next, the cur
   containers                                               keep to the edge of the street besides: on the roadway only along the kerb and outside all the
                                                            lanes, on the pavement only by a kerb or a wall; a bank of them moves as one, or goes
 What finds no spot is left out. Signs move with the lamp or signal that holds them. Works on the finished squares, may be run again; run it last, after
-tools/passes/street_posts.py. --check changes nothing and fails if anything is in a lane."""
+tools/passes/street_posts.py. --check changes nothing and fails if anything is in a lane.
+tools/world/audit.py looks at squares as they are built and only takes things away; this one finds them a new place."""
 from tiles import poly
-from repo import ROOT,known
+from repo import known,world
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
 from shapely import STRtree
 from shapely.geometry import LineString,MultiPolygon,Point,Polygon,box
 from shapely.ops import unary_union
-WRITE='--write' in sys.argv; CHECK='--check' in sys.argv; WORLD=os.path.join(ROOT,'public','world','')
+WRITE='--write' in sys.argv; CHECK='--check' in sys.argv; WORLD=os.path.join(world(),'')
 CAR=1.05      # half of what a car takes up, with a little air
 SURE=known('by_hand',(0,0,0))   # parked cars set by hand after photographs (cities/barcelona/fixes/sepulveda.json)
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}

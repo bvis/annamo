@@ -31,6 +31,21 @@ test('says each fault once, at most five a visit, with the place only roughly', 
   assert.equal(page.sent.length, 5);
 });
 
+test('what the browser and its extensions put into the page is not reported, the game\'s own errors are', () => {
+  const page = fakePage(); makeReporter('/report', page, 'v1');
+  const broke = (message, stack) => Object.assign(new Error(message), { stack });
+  page.heard.unhandledrejection({ reason: broke('Safari extension', '@webkit-masked-url://hidden/:12:34\nasync*init@webkit-masked-url://hidden/:5:6') });
+  page.heard.unhandledrejection({ reason: broke('Chrome extension', 'Error: x\n    at f (chrome-extension://abc/content.js:1:2)') });
+  page.heard.error({ error: broke('Brave', 'global code@https://game.example/:1:20') });
+  assert.equal(page.sent.length, 0);
+  page.heard.error({ error: broke('Safari', 'f@https://game.example/assets/game-1.js:2:3\nglobal code@https://game.example/:1:1') });
+  page.heard.error({ error: broke('Chrome', 'Error: x\n    at f (https://game.example/assets/game-1.js:2:3)') });
+  page.heard.unhandledrejection({ reason: broke('wrapped', 'fetch@webkit-masked-url://hidden/:1:1\nload@https://game.example/assets/game-1.js:2:3') });
+  page.heard.unhandledrejection({ reason: broke('no place', '') });
+  page.heard.unhandledrejection({ reason: 'only words' });
+  assert.deepEqual(page.sent.map(r => r.message), ['Safari', 'Chrome', 'wrapped', 'no place', 'only words']);
+});
+
 test('a ride that was cut off is told of at the next visit, one that was left or hidden is not', () => {
   const kept = new Map(), first = fakePage(kept);
   makeReporter('/report', first, 'v1').ride(() => ({ mode: 'ride' }));
