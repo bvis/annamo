@@ -116,8 +116,9 @@ const BADALONA = [['fisher', 'worker', 'worker'], ['fisher', 'ornate', 'ornate']
 const GORG = BADALONA.with(4, ['selfmade', 'render60', 'estate']);
 /* names, looks by height, looks by period and height, and how far east for a name that Barcelona has too. */
 export const QUARTERS = [
-  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval'], ['village', 'mid', 'mid'], BADALONA, 6000],
-  [['Progrés', 'Gorg', 'la Mora', 'Can Claris'], ['low', 'mid', 'mid'], GORG, 5600],
+  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval', 'Canyadó', 'Manresà'], ['village', 'mid', 'mid'], BADALONA, 6000],
+  [['Progrés', 'Gorg', 'la Mora', 'Can Claris', 'el Remei'], ['low', 'mid', 'mid'], GORG, 5600],
+  [['Llefià', 'Lloreda', 'Sant Roc', 'Can Cabanyes', 'la Salut', 'Sistrells', 'Puigfred', 'Artigues', 'la Pau', 'Congrés', 'Bufalà', 'Morera', 'Pomar', 'Montigalà', 'Bonavista', 'Guixeres', 'Canyet', 'Mas Ram'], ['low', 'mid', 'mid'], BADALONA, 4400],
   [['Barceloneta'], ['beach', 'beach', 'mid']],
   [['Gràcia'], ['village', 'old', 'mid']],
   [['Diagonal Mar', 'Vila Olímpica', 'Parc i la Llacuna', 'Provençals', 'Prat Vermell'], ['shed', 'now', 'now']],
