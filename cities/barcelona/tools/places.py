@@ -13,7 +13,7 @@ import frame
 from finished import each
 from tiles import origin,run,walls as along
 
-AREA='(41.315,2.04,41.475,2.235)'   # the whole city, up to its line
+AREA='(41.315,2.04,41.497,2.262)'   # the city and the towns built beside it
 QUERY=f'''[out:json][timeout:80];
 (nwr["amenity"~"^(university|college|school|hospital|clinic|marketplace|theatre|library|townhall|courthouse|place_of_worship|police|fire_station|arts_centre)$"]{AREA};
 nwr["tourism"~"^(museum|attraction|gallery)$"]{AREA};
