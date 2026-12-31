@@ -43,13 +43,27 @@ export function roomGeometryData(layouts) {
   return { data, width, height: rooms.length };
 }
 
+// Distance from the camera to the glass in metres, shared by every furnished room.
+const fullDetail = 80, photoOnly = fullDetail + 8;
+export const roomFadeGLSL = `1. - smoothstep(${fullDetail}., ${photoOnly}., dist)`;
+
+// The outer fade to plain glass must not dim the geometry while it is in range.
+// Keep the original fade for photo mode and shaders without furnished rooms.
+export const paneDetailGLSL = ray => `
+  #ifdef ANNAMO_ROOM_GEOMETRY
+    float detail=1.-smoothstep(mix(55.,${photoOnly}.,uRoomGeometry),120.,length(${ray}));
+  #else
+    float detail=1.-smoothstep(55.,120.,length(${ray}));
+  #endif
+`;
+
 export const roomGeometryGLSL = `
 #ifndef ANNAMO_ROOM_GEOMETRY
 #define ANNAMO_ROOM_GEOMETRY
 uniform highp sampler2D uRoomBounds;
 uniform float uRoomGeometry;
 float builtRoomWeight(float dist) {
-  return uRoomGeometry * (1. - smoothstep(9., 13., dist));
+  return uRoomGeometry * (${roomFadeGLSL});
 }
 vec4 roomPart(int column, int row) {
   return texelFetch(uRoomBounds, ivec2(column,row), 0);
