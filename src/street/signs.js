@@ -58,7 +58,7 @@ export function hang(t, mat, rows, far, shadow) {
   const list = [...bySquare(rows, 100).values()].map(l => {
     const g = new THREE.BufferGeometry(); g.setIndex(plain.index); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, plain.attributes[a]);
     const cell = new Float32Array(l.length * 4), m = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([x, y, z, yaw, w, h, ...c], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, yaw), new THREE.Vector3(w, h, 1))); cell.set(c, i * 4); });
-    g.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 4)); m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; t.group.add(m); const s = m.boundingSphere; return [m, s.center.x, s.center.z, s.radius];
+    g.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 4)); m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; t.group.add(m); m.matrixWorldNeedsUpdate = true; const s = m.boundingSphere; return [m, s.center.x, s.center.z, s.radius];
   });
   t.ups.push((x, z) => { for (const [m, a, b, r] of list) m.visible = Math.hypot(x - a, z - b) - r < far * REACH.k; }); return list.map(([m]) => m.geometry);
 }

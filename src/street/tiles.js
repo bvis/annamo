@@ -6,6 +6,7 @@ import {pieces} from '../traffic/cycling.js';
 import { borders } from './lamps.js';
 import { planTiles } from './stream.js';
 import { warm } from '../render/warm.js';
+import { makeBin } from '../shared/bin.js';
 import { behind, hideAll } from '../render/behind.js';
 import { metroEntrances } from '../transit/metro.js';
 import { THREE, REACH, scatter, canvas, hash } from '../shared/util.js';
@@ -107,18 +108,25 @@ class Tile {
   end(world) {
     behind.drop(this);
     this.pics?.drop(); this.dropSigns?.(); this.dropStops?.(); this.dropPlaques?.(); world.traffic.drop(this); world.solid.drop(this); world.scene.remove(this.group); world.far.hide(this.i, this.j, false);
-    const shared = new Set(), spotGeos = new Set();
-    for (const g of this.spots) g.traverse(o => { if (o.geometry) spotGeos.add(o.geometry); });
-    this.group.traverse(o => { if (o.isInstancedMesh) { if (!spotGeos.has(o.geometry)) shared.add(o.geometry); o.dispose(); }
-      else if (o.userData.landmark) { o.geometry.dispose(); if (!o.userData.keep) o.material.map?.dispose(); if (o.userData.once) o.material.dispose(); } });
-    for (const o of this.mine) if (!o.isInstancedMesh && !shared.has(o.geometry)) o.geometry.dispose();
-    for (const g of spotGeos) g.dispose();
+    world.bin.add(this.leftovers());
     this.spots.length = 0; this.ready = false; world.changed++;
+  }
+  /** What the square leaves behind on the graphics card, one thing at a time. Freeing a batch of copies takes three.js a few
+      milliseconds, and a whole square's in one frame stopped the game for half a second. The plain shapes go first: the fewer
+      there are, the faster three.js finds what belongs to a batch. */
+  leftovers() {
+    const shared = new Set(), spotGeos = new Set(), first = [], then = [];
+    for (const g of this.spots) g.traverse(o => { if (o.geometry) spotGeos.add(o.geometry); });
+    this.group.traverse(o => { if (o.isInstancedMesh) { if (!spotGeos.has(o.geometry)) shared.add(o.geometry); then.push(() => o.dispose()); }
+      else if (o.userData.landmark) first.push(() => { o.geometry.dispose(); if (!o.userData.keep) o.material.map?.dispose(); if (o.userData.once) o.material.dispose(); }); });
+    for (const o of this.mine) if (!o.isInstancedMesh && !shared.has(o.geometry)) first.push(() => o.geometry.dispose());
+    for (const g of spotGeos) first.push(() => g.dispose());
+    return [...first, ...then];
   }
 }
 export class Tiles {
   at = new Map(); files = new Map(); changed = 0; job = null; workerFails = 0;
-  constructor(world, list, hi) { this.world = Object.assign(world, { changed: 0, hi }); this.has = new Set(list.map(t => t.join())); this.near = MOBILE?.near ?? (hi ? 480 : 300); this.keep = this.near + (MOBILE ? 175 : 245); }
+  constructor(world, list, hi) { this.world = Object.assign(world, { changed: 0, hi, bin: makeBin() }); this.has = new Set(list.map(t => t.join())); this.near = MOBILE?.near ?? (hi ? 480 : 300); this.keep = this.near + (MOBILE ? 175 : 245); }
   key(x, z) { return Math.floor(x / TILE) + ',' + Math.floor(z / TILE); }
   tile(x, z) { const t = this.at.get(this.key(x, z)); return t?.mask ? t : null; }
   height(x, z, y) { const t = this.tile(x, z), h = t ? t.height(x - t.ox, z - t.oz, y) : H(x, z), k = rise(x, z); return Math.max(k ? Math.max(h, H(x, z) + k) : h, steps(x, z, y)); }
@@ -171,6 +179,7 @@ export class Tiles {
   step(x, z, ms, lead = [0, 0]) {
     const start = performance.now();
     this.world.hurry = ms>=40;
+    this.world.bin.empty(this.world.hurry ? 6 : 1.5 + Math.min(3, this.world.bin.left / 1500)); // more when much has piled up
     planTiles(this,x,z,lead,ms>=40);
     if (!this.job) {
       for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep &&

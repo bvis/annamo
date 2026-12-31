@@ -8,7 +8,7 @@ const frame = () => new Promise(ok => typeof requestAnimationFrame === 'function
 export function waiting($, { after = SEEN, least = 400, at = .3 } = {}) {
   const box = $('#jumping');
   let p = at, since = 0, timer = 0;
-  const fill = () => { $('#jumpBar i').style.width = p * 100 + '%'; };
+  const fill = () => { $('#jumpBar i').style.transform = `translateX(${(p - 1) * 100}%)`; };
   const show = () => {
     since = performance.now();
     UP.set(box, (UP.get(box) ?? 0) + 1);

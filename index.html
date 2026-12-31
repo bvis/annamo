@@ -37,7 +37,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 .ready #load{display:none}
 #jumping{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#081421a6;font-weight:700;font-size:18px;text-shadow:0 1px 5px #081421}#jumping[hidden]{display:none}#jumpBar{width:min(330px,80vw)}
 #bar,#jumpBar{height:5px;border-radius:4px;background:#ffffff47;overflow:hidden}
-#bar i,#jumpBar i{display:block;position:relative;overflow:hidden;height:100%;width:0;background:#ffb384;transition:width .32s ease-out;border-radius:inherit}
+/* The fill slides in rather than growing: a move goes on smoothly while the page is busy building, a change of width would not. */
+#bar i,#jumpBar i{display:block;position:relative;overflow:hidden;height:100%;width:100%;transform:translateX(-100%);background:#ffb384;transition:transform .6s ease-out;border-radius:inherit}
 #bar i::after,#jumpBar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);animation:glint 1.65s ease-in-out infinite}
 /* A wait of unknown length: a light that runs along the bar. It comes only if the wait lasts. */
 .wait,.busy::after{content:'';display:block;width:100%;height:4px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb384,transparent) no-repeat #ffffff47;background-size:40% 100%;animation:run 1.2s linear infinite,appear 0s .2s backwards}
