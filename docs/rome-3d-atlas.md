@@ -1,0 +1,26 @@
+# Rome's 3D atlas and other city sources
+
+What the city of Rome and others publish that could make Rome's buildings better, checked on 31 December 2026 for issues 111, 112, 75 and 70. A source goes into the game only with an open license or written permission.
+
+| Source | What can be had | Terms | Decision |
+| --- | --- | --- | --- |
+| [Atlante di Roma Capitale](https://geoportale.comune.roma.it/atlante/), 3D mesh and BIM | A viewer. No download, API or catalogue entry for the mesh is documented | None stated; the city's [legal notes](https://www.comune.roma.it/web/it/note-legali.page) keep the rights to its contents | Ask for permission. Until then, not used |
+| [Atlante delle Scuole 3D](https://geoportale.comune.roma.it/atlantedellescuole3d/) | A viewer: schools as points on a 3D map. No models of single schools are documented | As above | Not used |
+| City map server (WFS), `DIPSCU:*`: nurseries and schools of 2026-27 with coordinates and building codes | GeoJSON, 390 nurseries, 333 preschools, 916 state schools | None stated | Not used in the game; it served to check the row below |
+| City map server, `DIPPC:100_Edifici_Volumi_2020`: 386,769 building volumes with heights | GeoJSON | None stated | Not needed: in spite of its name, the records looked at are the regional map of 2003, which the game already has under CC BY 4.0 |
+| [Open data](https://dati.comune.roma.it/), d158 and d156: nurseries and preschools of 2022-23 | CSV, with addresses and no coordinates | CC BY | **Used**, see below |
+| Overture Maps, layer `address`: 406,810 street numbers on Rome's map | GeoParquet | CC BY 4.0 | **Used** to place the row above. It can also place the city's list of shops (issue 72) |
+| Open data, d881: covered markets | CSV, with addresses | CC BY-SA | Not used: its share-alike terms do not mix with the ODbL of the map's files |
+| Open data on the city's libraries | Loans and members by library, no addresses | CC BY | Nothing to use |
+
+## Nurseries and preschools
+
+`cities/roma/tools/town.py nurseries` puts the 541 that the city runs itself on the house at their street number. Private ones are left out, because they come and go and the list is from 2022-23. Compared with the city's own points of 2026-27, 531 of the 541 still exist, and the street numbers lie a median of 32 m from those points (413 compared, 10 of them more than 150 m off).
+
+- 69 houses become schools, and 73 schools get their name.
+- 132 had their name already or share a house with one that has.
+- 267 are not placed: 121 have no such address in the list, 79 stand by a school already on the map or in a house with another use, 34 have no house near the number, 33 are off the map.
+
+## If the city says yes
+
+Ask for one small sample first and look at: its frame and heights against the ground of the game, triangles and pictures per building, and what is left after `tools/world` has cut it into squares. The mesh is one surface with trees and cars in it, so roofs and heights measured from it are likelier to be of use than the mesh itself.
