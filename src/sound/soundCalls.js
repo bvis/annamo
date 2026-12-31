@@ -13,8 +13,6 @@ export function thunder(s, v = .6) {
 export function gun(s, v) { if (!s.silent()) s.shot('cannon', { v: .9 * v, to: s.place(rnd(-.3, .3), s.out) }); }
 
 /* ---- now and then in the street ---- */
-/** Glasses at the café tables. */
-export function clink(s) { if (!s.silent()) s.shot('clink', { v: .05, to: s.place(rnd(-.6, .6)), rate: rnd(.85, 1.2) }); }
 /** One far off. */
 export function siren(s) { if (!s.silent()) s.shot('siren-far', { v: .03, to: s.place(rnd(-.7, .7)) }); }
 export function churchBells(s, v) { if (!s.silent()) s.shot('church-bells', { v: .22 * v, to: s.place(0) }); }
