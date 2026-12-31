@@ -39,7 +39,7 @@ import { makeSound } from './sound/sound.js';
 import { makeRadio } from './ui/radio.js';
 import { wireRadio } from './ui/radioPanel.js';
 import { Pace } from './render/pace.js';
-import { CHOSEN, DETAIL, FAULT, MOBILE } from './shared/detail.js';
+import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW } from './shared/detail.js';
 import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
 import { makeBench, steady, ROUTE } from './render/bench.js';
 import { failed, progress, step } from './ui/loading.js';
@@ -170,7 +170,7 @@ async function boot(saved = {}) {
   const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
   try { await gathered; } finally { clearInterval(count); }
   bringDisplays(native);
-  begin(native ? null : renderer);
+  begin(native ? null : renderer, SLOW);
   await step(.32, 'Raising the hills');
   const far = world.far = buildFar(scene, city, hi, me);
   const traffic = world.traffic = buildTraffic(scene, ground, solid, hi, stops => {

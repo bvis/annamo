@@ -8,7 +8,7 @@ import { hash, pick } from './hash.js';
 export { hash, pick } from './hash.js';
 export { clamp, lerp } from './numbers.js';
 export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-import { DETAIL, MOBILE } from './detail.js';
+import { DETAIL, LEAN, MOBILE } from './detail.js';
 import { bySquare } from './lists.js';
 export const PHONE = matchMedia('(pointer: coarse)').matches;
 /** A phone whose player chose less detail: smaller pictures on walls, signs, clothes and in rooms. */
@@ -55,7 +55,10 @@ export const IMG = {};
 const nameOf = k => k.slice(k.lastIndexOf('/') + 1, -5), shared = k => /^(\.|\/src)\/tex\//.test(k); // the city's folder makes Vite write every path from the root
 const all = Object.entries(import.meta.glob(['../tex/*.webp', '#city/tex/*.webp'], { eager: true, query: '?url', import: 'default' }));
 // A picture in the city's own tex/ takes the place of the shared one with its name.
-const urls = all.filter(([k]) => !shared(k) || !all.some(([o]) => !shared(o) && nameOf(o) === nameOf(k)));
+const small = Object.fromEntries(Object.entries(import.meta.glob('../tex/small/*.webp', { eager: true, query: '?url', import: 'default' })).map(([k, u]) => [nameOf(k), u]));
+/** Half the size: on every phone what it would shrink anyway, the pieces of the house fronts, and the rest where the start has to be lean. */
+const fit = (k, u) => shared(k) && (LEAN || SPARE && nameOf(k) === 'parts') ? small[nameOf(k)] ?? u : u;
+const urls = all.filter(([k]) => !shared(k) || !all.some(([o]) => !shared(o) && nameOf(o) === nameOf(k))).map(([k, u]) => [k, fit(k, u)]);
 /** Relief and the like is not waited for: `late` brings it once something asks for it (later.js). The plaster's is: the house fronts have
     it in one picture with the grain (plasterBoth in textures.js). */
 const LATE = /(?<!plaster)(_n\d?|road_h|shelterAds\d?)$/, prompt = urls.filter(([k]) => !LATE.test(nameOf(k))), links = new Map(urls.map(([k, u]) => [nameOf(k), u]));
