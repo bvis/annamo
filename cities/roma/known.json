@@ -1,3 +1,5 @@
 {
-  "drawn_water": [[-716, 744.3], [-716, 624.7], [1443, 827.5], [-133.8, 2172]]
+  "drawn_water": [[-716, 744.3], [-716, 624.7], [1443, 827.5], [-133.8, 2172]],
+  "plazas": ["Piazza", "Piazzale", "Piazzetta", "Largo", "Slargo"],
+  "kiosks": ["edicola", "\\bfior|\\bpiante\\b"]
 }
