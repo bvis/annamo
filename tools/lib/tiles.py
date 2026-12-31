@@ -2,6 +2,14 @@
 import numpy as np
 from shapely.geometry import Polygon
 
+def origin(key):
+    """The corner of the tile `3_-2`, in metres."""
+    return np.array([int(v)*400. for v in key.split('_')])
+
+def points(steps,x=0,z=0):
+    """A ring of a square as a list of points in metres, from the corner (x, z)."""
+    return [(a/10+x,b/10+z) for a,b in np.array(steps[:len(steps)//2*2]).reshape(-1,2).cumsum(0).tolist()]
+
 def run(steps,origin):
     """A ring of a square as points of the city in metres."""
     return np.array(steps,float).reshape(-1,2).cumsum(0)/10+origin

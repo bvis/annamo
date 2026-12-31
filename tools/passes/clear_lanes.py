@@ -9,7 +9,7 @@ Traffic follows the lanes of `edges` and, from one street into the next, the cur
 What finds no spot is left out. Signs move with the lamp or signal that holds them. Works on the finished squares, may be run again; run it last, after
 tools/passes/street_posts.py. --check changes nothing and fails if anything is in a lane.
 tools/world/audit.py looks at squares as they are built and only takes things away; this one finds them a new place."""
-from tiles import poly
+from tiles import origin, poly, run
 from repo import known,world
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
@@ -20,13 +20,12 @@ WRITE='--write' in sys.argv; CHECK='--check' in sys.argv; WORLD=os.path.join(wor
 CAR=1.05      # half of what a car takes up, with a little air
 SURE=known('by_hand',(0,0,0))   # parked cars set by hand after photographs (cities/barcelona/fixes/sepulveda.json)
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}
-org=lambda k:np.array([int(v)*400. for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 def rect(x,z,a,l0,l1,w0,w1): c,s=math.cos(a),math.sin(a); return Polygon([(x+c*l-s*w,z+s*l+c*w) for l,w in((l0,w0),(l1,w0),(l1,w1),(l0,w1))])
 
 # ---- the ground, and the lines that wheels follow
 PAVE=[]; SOFT=[]; HOUSE=[]; PAINT=[]; lanes=[]; outs=C.defaultdict(list); ins=[]
 for k,t in W.items():
-    o=org(k); PAVE+=[p for r in t.get('raised',[]) if not(p:=poly(r,o)).is_empty]; SOFT+=[p for g in t.get('green',[]) if not(p:=poly(g[1],o)).is_empty]; HOUSE+=[p for u in t.get('units',[]) if not(p:=poly(u[6],o)).is_empty]
+    o=origin(k); PAVE+=[p for r in t.get('raised',[]) if not(p:=poly(r,o)).is_empty]; SOFT+=[p for g in t.get('green',[]) if not(p:=poly(g[1],o)).is_empty]; HOUSE+=[p for u in t.get('units',[]) if not(p:=poly(u[6],o)).is_empty]
     PAINT+=[LineString(run(m[1:],o)) for m in t.get('marks',[]) if len(m)>4]+[LineString(run(b,o)) for b in t.get('bars',[]) if len(b)>3]
     for n,e in enumerate(t.get('edges',[])):
         if len(e)>8 and e[8]: continue                                     # the Rondas and tunnels run on another level
@@ -59,7 +58,7 @@ def shape(kind,r,x,z):
 # ---- shelters and posts stand square to the street they serve: not along the cut corner of a crossing, nor mirrored by a cross street
 EDGE=[]; ways=json.load(open(WORLD+'buses.json'))['paths']
 for k,t in W.items():
-    o=org(k)
+    o=origin(k)
     for e in t.get('edges',[]):
         if not(len(e)>8 and e[8]): EDGE+=[(a,b) for q in[run(e[5],o)] for a,b in zip(q,q[1:]) if math.dist(a,b)>.5]
 ROUTE=[(a,b) for p in ways for q in[np.array(p,float).reshape(-1,2).cumsum(0)/10] for a,b in zip(q,q[1:]) if math.dist(a,b)>.5]
@@ -79,7 +78,7 @@ SKEW=math.radians(8); turned={}
 for k,t in W.items():
     for kind in('bus','flag'):
         for r in t.get('things',{}).get(kind,[]):
-            v=street(org(k)+np.array(r[:2])/10)
+            v=street(origin(k)+np.array(r[:2])/10)
             if not v: continue
             a,(tx,tz)=v
             if kind=='bus':   # its long side along the street, its back away from it
@@ -95,7 +94,7 @@ for k,t in W.items():
     for kind,l in t.get('park',{}).items(): OB+=[(kind,k,r,l) for r in l]
     OB+=[('tree',k,r,t['trees']) for r in t.get('trees',[])]+[('lamp',k,r,t['lamps']) for r in t.get('lamps',[]) if not r[3]]+[('sign',k,r,t['signs']) for r in t.get('signs',[]) if r[2] in(1,5)]
 OB+=[('stairs',f'{math.floor(r[0]/400)}_{math.floor(r[1]/400)}',r,METRO) for r in METRO if len(r)>5]
-def spot(kind,k,r): o=org(k); return (r[5]+o[0],r[6]+o[1]) if kind=='stairs' else (r[0]/10+o[0],r[1]/10+o[1])
+def spot(kind,k,r): o=origin(k); return (r[5]+o[0],r[6]+o[1]) if kind=='stairs' else (r[0]/10+o[0],r[1]/10+o[1])
 G=np.array([shape(kind,r,*spot(kind,k,r)) for kind,k,r,_ in OB]); KIND=np.array([q[0] for q in OB]); AREA=shapely.area(G); BT=STRtree(G); road=~np.isin(KIND,list(ROADSIDE)); flat=np.isin(KIND,['dock'])
 def cover(P,tree,base,who): a,b=tree.query(P[who],predicate='intersects'); v=np.zeros(len(P)); np.add.at(v,who[a],shapely.area(shapely.intersection(P[who][a],base[b]))); return v
 every=np.arange(len(G)); up=cover(G,PT,PAVE,every)/AREA; soft=np.minimum(1,up+cover(G,GT,SOFT,np.flatnonzero(up<.9))/AREA)
@@ -117,7 +116,7 @@ def room(p,r,me,air):
     late=[LATE[j] for c in cells(z) for j in CELL[c]]; block=unary_union([*(shapely.buffer(G[i],air,quad_segs=2) if len(i) else []),*(g.buffer(air,quad_segs=2) for g in late),*(h.buffer(.25) for h in around(p,HT,HOUSE,r*1.5))])
     return pave,block,shapely.union_all(around(p,LT,lanes,r*1.5+2)),shapely.union_all(around(p,UT,turns,r*1.5+2))
 RINGS=[(0,0)]+[(s*math.cos(a),s*math.sin(a)) for s in(*np.arange(.2,3,.2),*np.arange(3,9,.4)) for a in np.arange(0,2*math.pi,min(.52,.45/s))]; RINGS=np.array(RINGS)
-def inside(k,x,z): o=org(k); return (x>=o[0])&(x<o[0]+400)&(z>=o[1])&(z<o[1]+400)
+def inside(k,x,z): o=origin(k); return (x>=o[0])&(x<o[0]+400)&(z>=o[1])&(z<o[1]+400)
 def nearest(kind,k,g,p,most,me,pavement=True):
     pave,block,lane,turn=room(p,most+4,me,.12 if kind in LONG or kind in('table','bins','rack') else .25); O=RINGS[np.hypot(*RINGS.T)<=most]; ok=inside(k,p.x+O[:,0],p.y+O[:,1]); O=np.round(O[ok],1)
     if not len(O): return None
@@ -221,7 +220,7 @@ for i in sorted(todo,key=lambda i:ORDER.get(OB[i][0],5)):
     kind,k,r,l=OB[i]; x,z=spot(kind,k,r); p=Point(x,z); lane=inlane[i] or inturn[i]; gone[i]=True
     if kind=='dock':
         q=rank(p,i,r,k); was=(round(x),round(z),r[3])
-        if q: new=[round((q[1]-org(k)[0])*10),round((q[2]-org(k)[1])*10),q[3],r[3],q[4]]; stat['shorter: dock']+=q[4]<r[4]; docks[was]=(round(q[1]),round(q[2]),r[3])
+        if q: new=[round((q[1]-origin(k)[0])*10),round((q[2]-origin(k)[1])*10),q[3],r[3],q[4]]; stat['shorter: dock']+=q[4]<r[4]; docks[was]=(round(q[1]),round(q[2]),r[3])
         else: docks[was]=None
         q=q and (q[1]-x,q[2]-z)
     else:
@@ -244,7 +243,7 @@ for bank in([] if CHECK else banks):
     for n,i in enumerate(ids):
         kind,k,r,l=OB[i]; dirty.add(k)
         if n<len(new):
-            q,a,g=new[n]; moved[id(r)]=(r,[round((q[0]-org(k)[0])*10),round((q[1]-org(k)[1])*10),a,*r[3:]]); stat['moved: bins']+=1; far['bins'].append(math.dist(q,spot(kind,k,r)))
+            q,a,g=new[n]; moved[id(r)]=(r,[round((q[0]-origin(k)[0])*10),round((q[1]-origin(k)[1])*10),a,*r[3:]]); stat['moved: bins']+=1; far['bins'].append(math.dist(q,spot(kind,k,r)))
             [CELL[c].append(len(LATE)) for c in cells(g)]; LATE.append(g)
         else: moved[id(r)]=(r,None); stat['left out: bins']+=1
 if CHECK: stat['found: banks of containers off the edge of the street']+=len(banks)
@@ -261,7 +260,7 @@ for r,new in moved.values():
     if new is not None: r[:]=new
 # bollards and separators: tools/passes/street_posts.py kept them out of the lanes as they are written, not as they are driven
 for k,t in W.items():
-    o=org(k)
+    o=origin(k)
     for name,n,most in(('posts',2,.12),('seps',3,.1)):
         rows=[]
         for row in t.get(name,[]):

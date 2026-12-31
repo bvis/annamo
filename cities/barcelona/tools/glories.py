@@ -8,6 +8,7 @@ path is paved with, the great lawn, the beds, playgrounds, dog runs and ponds st
 cities/barcelona/drawings/gloriesPlan.js with the outlines that cities/barcelona/drawings/gloriesPark.js plants and fences. What grows in a bed, and the
 winding bands on the Rambla dels Encants, are estimates. Safe to run again. Ponds are left out.
 Afterwards run tools/world/build_water.py and tools/passes/clear_lanes.py."""
+from tiles import origin
 import glob,json,math,sys
 from pathlib import Path
 import numpy as np,shapely
@@ -25,10 +26,9 @@ PARK=next(g for c,n,_,g in use if n=='Parc de les Glòries' and g.area>5e4)
 ring=lambda v,o:np.cumsum(np.array(v,float).reshape(-1,2),0)/10+o
 files={f:json.loads(Path(f).read_text()) for f in glob.glob('public/world/[-0-9]*_*.json')}
 near={k:t for d in files.values() for k,t in d.items() if box(*(int(v)*T for v in k.split('_')),*((int(v)+1)*T for v in k.split('_'))).intersects(PARK)}
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
 def poly(p,o): return shapely.make_valid(Polygon(ring(p[0],o),[ring(h,o) for h in p[1:] if len(h)>5])) if len(p[0])>5 else Polygon()
-PAVED=unary_union([poly(p,org(k)) for k,t in near.items() for p in t['raised']]); PAVED=PAVED.buffer(.06).buffer(-.06)
-AREA=unary_union([PARK]+[g for c,n,t,g in use if c=='pedestrian' and (PARK.buffer(6).contains(g.centroid) or n=='Rambla dels Encants')]).intersection(PAVED).difference(unary_union([poly(p[0],org(k)) for k,t in near.items() for p in t.get('pond',[])]))
+PAVED=unary_union([poly(p,origin(k)) for k,t in near.items() for p in t['raised']]); PAVED=PAVED.buffer(.06).buffer(-.06)
+AREA=unary_union([PARK]+[g for c,n,t,g in use if c=='pedestrian' and (PARK.buffer(6).contains(g.centroid) or n=='Rambla dels Encants')]).intersection(PAVED).difference(unary_union([poly(p[0],origin(k)) for k,t in near.items() for p in t.get('pond',[])]))
 
 # ---- what lies on the ground, the smallest pieces on top
 NODE='Node de Biodiversitat'; AGORA='Àgora Berta Càceres'
@@ -63,7 +63,7 @@ for off,amp,wave,w,ph in((-3.2,1.7,31,.55,0),(2.6,2.2,43,.8,1.4),(6.4,1.3,26,.4,
 
 n=0
 for k,t in near.items():
-    o=org(k); sq=box(*o,*(o+T)); keep=[]
+    o=origin(k); sq=box(*o,*(o+T)); keep=[]
     if not AREA.intersects(sq): continue
     def put(kind,g):
         global n

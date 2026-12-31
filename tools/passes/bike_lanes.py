@@ -6,7 +6,7 @@ bike lane, the lanes of that street are laid again over what is left of the road
 only its separators tell of is added to `cycle`, so that it is painted and ridden on. Works on the finished squares and may be run again. Then run
 tools/passes/street_posts.py WORK --write, tools/passes/clear_lanes.py --write and tools/passes/build_lamps.py."""
 from repo import ROOT
-from tiles import poly
+from tiles import origin, poly, run
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
 from shapely import STRtree
@@ -19,13 +19,12 @@ BIKE=2.0      # from the middle of a car to the middle of a drawn bike lane, who
 NARROW,LANE=2.5,2.75
 SURE=(-48,55,90)   # Carrer de Sepúlveda, set by hand after photographs
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
-org=lambda k:np.array([int(v)*400. for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 flat=lambda P,o:np.diff(np.round((np.asarray(P)-o)*10).astype(int),axis=0,prepend=[[0,0]]).ravel().tolist()
 RAW=[q for q in json.load(open(os.path.join(WORK,'infraestructures-inventari-separa-carrils-bici.json'))) if (q.get('data_baixa') or '9999')[:4]=='9999' and q['x_etrs89']]
 SEP=np.unique(np.round(G.loc([(float(q['x_etrs89']),float(q['y_etrs89'])) for q in RAW]),1),axis=0); SP=shapely.points(SEP); ST=STRtree(SP)
 PAVE=[]; CYC=[]; TAKEN=[]
 for k,t in W.items():
-    o=org(k); PAVE+=[p for r in t.get('raised',[]) if not(p:=poly(r,o)).is_empty]; CYC+=[LineString(run(c,o)) for c in t.get('cycle',[]) if len(c)>3]
+    o=origin(k); PAVE+=[p for r in t.get('raised',[]) if not(p:=poly(r,o)).is_empty]; CYC+=[LineString(run(c,o)) for c in t.get('cycle',[]) if len(c)>3]
     TAKEN+=[Point(np.array(r[:2])/10+o) for l in (*t.get('park',{}).values(),*(t.get('things',{}).get(n,[]) for n in('bins','rack','dock'))) for r in l]
 PT,CT,KT=STRtree(PAVE),STRtree(CYC),STRtree(TAKEN)
 def local(g,xy):
@@ -76,12 +75,12 @@ def lay(gaps,most):
         w=(h-l)/n; out+=[l+w*(i+.5) for i in range(n)]; lines+=[l+w*i for i in range(1,n)]
     return sorted(out),sorted(lines)
 stat=C.Counter(); km=C.Counter(); MARK=[]
-for k,t in W.items(): MARK+=[(k,m,LineString(run(m[1:],org(k)))) for m in t.get('marks',[]) if len(m)>4]
+for k,t in W.items(): MARK+=[(k,m,LineString(run(m[1:],origin(k)))) for m in t.get('marks',[]) if len(m)>4]
 MT=STRtree([m[2] for m in MARK]); drop=set(); fresh=C.defaultdict(list); paint=[]; dirty=set(); tight=[]
 for k,t in W.items():
     for n,e in enumerate(t.get('edges',[])):
         if len(e)>8 and e[8]: continue
-        P=run(e[5],org(k)); P=P[np.r_[True,np.any(np.diff(P,axis=0),axis=1)]]
+        P=run(e[5],origin(k)); P=P[np.r_[True,np.any(np.diff(P,axis=0),axis=1)]]
         if len(P)<2: continue
         g=LineString(P); w=e[3]/10
         if g.length<20 or g.distance(Point(SURE[:2]))<SURE[2] and 'Sep' in e[4]: continue
@@ -123,10 +122,10 @@ for k,t in W.items():
             for a,b in one:
                 for v in lines:
                     l=substring(g,a,b).offset_curve(v+shift)
-                    if l.geom_type=='LineString' and l.length>4: fresh[sq].append([1 if not e[2] and v==0 else 0]+flat(l.simplify(.05).coords,org(sq)))
+                    if l.geom_type=='LineString' and l.length>4: fresh[sq].append([1 if not e[2] and v==0 else 0]+flat(l.simplify(.05).coords,origin(sq)))
         if shift:
             q=g.offset_curve(shift,join_style=2)
-            if q.geom_type=='LineString' and q.length>.7*g.length: e[5]=flat(q.simplify(.05).coords,org(k)); stat['middle line moved']+=1
+            if q.geom_type=='LineString' and q.length>.7*g.length: e[5]=flat(q.simplify(.05).coords,origin(k)); stat['middle line moved']+=1
             else: stat['middle line could not move']+=1; continue
         if len(e)>7 and e[7] is not None and e[7]>=0: stat['with a bus lane']+=1; e[7]=len(lan)-1 if e[7]==len(off)-1 else min(e[7],len(lan)-1)
         e[6]=[round(v*10) for v in lan]; dirty.add(k)
@@ -145,7 +144,7 @@ for g,(a,b,m,s0,s1,*_) in paint:
                 sq=f'{i}_{j}'
                 if sq not in W: continue
                 for v in shapely.get_parts(q.intersection(box(i*400,j*400,i*400+400,j*400+400))):
-                    if v.length>4: W[sq].setdefault('cycle',[]).append(flat(v.simplify(.08).coords,org(sq))); dirty.add(sq); km['bike lane added']+=v.length; CYC.append(v)
+                    if v.length>4: W[sq].setdefault('cycle',[]).append(flat(v.simplify(.08).coords,origin(sq))); dirty.add(sq); km['bike lane added']+=v.length; CYC.append(v)
 for i in drop: MARK[i][1].append(None)
 for sq in dirty: t=W[sq]; t['marks']=[m for m in t.get('marks',[]) if m[-1] is not None]+fresh[sq]
 for q in stat.items(): print(f'{q[1]:6} {q[0]}')

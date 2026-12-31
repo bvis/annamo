@@ -4,6 +4,7 @@ Run from the repo root, with --write to apply. Coordinates in decimetres.
 import json,sys
 from pathlib import Path
 import numpy as np
+from repo import world
 from shapely import LineString,Polygon,STRtree,union_all,box,set_precision,get_parts
 
 def ring(r,offset):
@@ -21,7 +22,7 @@ def origin(name):
     return np.array([int(n)*4000 for n in name.split('_')])
 
 def main(write):
-    files=list(Path('public/world').glob('*_*.json'))
+    files=list(Path(world()).glob('*_*.json'))
     files=[f for f in files if f.stem.replace('-','').replace('_','').isdigit()]
     lanes=[]
     for f in files:

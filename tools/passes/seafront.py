@@ -11,6 +11,7 @@ may be rerun at any time, and has to be after a change of heights.json or of the
 The wall, its stairs, the ramps and the footbridge follow OpenStreetMap (fences, retaining walls, steps), through Overture Maps (ODbL).
 The upper heights are those of the street behind (municipal map); the lower ones are read off the beach beyond, where the smoothing of
 the grid no longer reaches, and are good to some 30 cm."""
+from tiles import origin
 import json,sys
 from pathlib import Path
 import numpy as np,shapely
@@ -51,7 +52,6 @@ for j in range(int(b[1]//G),int(b[3]//G)+2):
         if round(new,1)!=round(was,1): lo.append([n,round(new*10)])
 print(len(up),'heights above,',len(lo),'below the wall;',round(L.length),'m of it')
 r=lambda c:[round(float(v),2) for q in c for v in q]
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
 # grey slabs instead of the flower tiles of the inner city
 walks=[frame.geom(q).buffer(0) for q in json.load(open(sys.argv[1]))['rows'] if q.get('class') in('pedestrian','plaza') and dict(q.get('source_tags') or []).get('surface')=='paving_stones']
 near=LineString([(2360,960),(2425,830),(2470,690),*[p[:2] for p in LINE]]).buffer(60)
@@ -61,19 +61,19 @@ import re; REEFS=set(json.loads(re.search(r'REEFS = (\[.*?\])',Path('cities/barc
 for f in sorted(W.glob('[-0-9]*_*.json')):
     for k,t in json.loads(f.read_text()).items():
         for u in t.get('units',[]):
-            if u[2] in REEFS and u[0]<50: reefs.append(shapely.make_valid(Polygon(np.cumsum(np.array(u[6][0],float).reshape(-1,2),0)/10+org(k))))
+            if u[2] in REEFS and u[0]<50: reefs.append(shapely.make_valid(Polygon(np.cumsum(np.array(u[6][0],float).reshape(-1,2),0)/10+origin(k))))
 rocks=unary_union(reefs); reefs=[]
 for f in sorted(W.glob('far-*.json')):   # the same ones on the skyline
     for k,l in json.loads(f.read_text()).items():
         for q in l:
             if q[0]<13 and len(q[1])>5:
-                a=np.cumsum(np.array(q[1],float).reshape(-1,2),0)/2+org(k); g=shapely.make_valid(Polygon(a))
+                a=np.cumsum(np.array(q[1],float).reshape(-1,2),0)/2+origin(k); g=shapely.make_valid(Polygon(a))
                 if g.intersects(rocks) and g.intersection(rocks).area>.5*g.area: reefs+=[round(float(v)) for v in a.mean(0)]
 for f in sorted(W.glob('[-0-9]*_*.json')):
     a,c=map(int,f.stem.split('_'))
     if not box(a*800,c*800,a*800+800,c*800+800).intersects(zone): continue
     for k,t in json.loads(f.read_text()).items():
-        o=org(k); g=zone.intersection(box(*o,*(o+T)))
+        o=origin(k); g=zone.intersection(box(*o,*(o+T)))
         if g.is_empty: continue
         P=[]
         for q in t.get('raised',[]):

@@ -3,6 +3,7 @@ WORK/land_use.json is Overture's land use (OpenStreetMap, ODbL) and is fetched i
 [x, z, angle, length, width, fence]: the middle in metres, the turn of the long side in radians, and the size of the rectangle that fits the outline.
 `fence` has a character for each stretch of fence round it (order as in src/street/pitchPlan.js): 1 where it stands, 0 where a house or a street is in
 the way. The fence and the sizes of the markings are estimates; the outlines are the map's. Pitches on roofs are left out."""
+from tiles import points
 from repo import ROOT,world
 import glob,json,math,os,subprocess,sys
 import frame as F
@@ -11,15 +12,11 @@ from shapely.geometry import LineString,Polygon
 CITY=F.CITY
 WORLD=world(CITY)
 W={k:t for f in glob.glob(os.path.join(WORLD,'[-0-9]*_*.json')) for k,t in json.load(open(f)).items()}
-def run(r,o):
-    x=z=0; out=[]
-    for i in range(0,len(r)-1,2): x+=r[i]; z+=r[i+1]; out.append((x/10+o[0],z/10+o[1]))
-    return out
 HOUSES=[]; STREETS=[]
 for k,t in W.items():
     o=[int(v)*400 for v in k.split('_')]
-    HOUSES+=[Polygon(run(u[6][0],o)).buffer(0) for u in t.get('units',[]) if len(u[6][0])>5]
-    STREETS+=[LineString(p).buffer(max(e[3]/20,1.5)) for e in t.get('edges',[]) if len(p:=run(e[5],o))>1 and not(len(e)>8 and e[8])]
+    HOUSES+=[Polygon(points(u[6][0],*o)).buffer(0) for u in t.get('units',[]) if len(u[6][0])>5]
+    STREETS+=[LineString(p).buffer(max(e[3]/20,1.5)) for e in t.get('edges',[]) if len(p:=points(e[5],*o))>1 and not(len(e)>8 and e[8])]
 HT=STRtree(HOUSES); ST=STRtree(STREETS)
 path=os.path.join(sys.argv[1],'land_use.json')
 if not os.path.exists(path):

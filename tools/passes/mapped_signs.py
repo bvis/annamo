@@ -9,7 +9,7 @@ run again; last of all, after tools/passes/street_posts.py and tools/passes/play
   fount   fountains of the map with none within 9 m of them in the square, each at the nearest free spot up to 5 m away. Taps, those indoors and
           those for customers are left out"""
 from repo import ROOT,world
-from tiles import poly
+from tiles import origin, poly, run
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
 from scipy.spatial import cKDTree
@@ -21,15 +21,14 @@ WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),'')
 read=lambda n:json.load(open(os.path.join(WORK,n+'.json')))['rows']; tags=lambda r:dict(r.get('source_tags') or [])
 FACE={n:i for i,(n,*_) in enumerate(json.load(open(HERE+'/signs/faces.json')))}; RULE={'stop':FACE['stop'],'give_way':FACE['yield']}
 FILES={f:json.load(open(f)) for f in sorted(glob.glob(WORLD+'[-0-9]*_*.json'))}; W={k:t for d in FILES.values() for k,t in d.items()}; stat=C.Counter()
-TILE=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'; org=lambda k:np.array([int(v)*400. for v in k.split('_')])
-run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
+TILE=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'
 
 # ---- what is there: pavement to stand on, and what a post or a fountain must stay clear of
 RADIUS=dict(bench=.9,bus=2,flag=.3,rack=1.7,fount=.5,basket=.4,table=1,kiosk=2,signal=.4,bins=.9,dock=1,metro=2.6)
 pave,soft,house,lane,land,spot,size=[],[],[],[],[],[],[]
 def full(p,r): spot.append(p); size.append(r)
 for k,t in W.items():
-    o=org(k); pave+=[poly(p,o) for p in t.get('raised',[])]; soft+=[poly(p,o) for c,p in t.get('green',[]) if not c.startswith('setts')]; land+=[poly(p,o) for p in t['floor']] if t.get('floor') else [shapely.box(*o,*(o+400))]; house+=[poly(u[6],o) for u in t.get('units',[])]+[poly(p[0],o) for p in t.get('pond',[])]
+    o=origin(k); pave+=[poly(p,o) for p in t.get('raised',[])]; soft+=[poly(p,o) for c,p in t.get('green',[]) if not c.startswith('setts')]; land+=[poly(p,o) for p in t['floor']] if t.get('floor') else [shapely.box(*o,*(o+400))]; house+=[poly(u[6],o) for u in t.get('units',[])]+[poly(p[0],o) for p in t.get('pond',[])]
     for e in t.get('edges',[]):
         if len(e)>8 and e[8] or len(e[5])<4: continue
         p=LineString(run(e[5],o)); own=[v/10 for v in e[6]]
@@ -79,10 +78,10 @@ for r in INF:
     if not at: stat['  no room for it']+=1; continue
     k=TILE(*at)
     if k not in W: continue
-    o=org(k); new.append((*at,.12)); signs[k].append([round((at[0]-o[0])*10),round((at[1]-o[1])*10),hold,277,246,round(math.atan2(-h[0],-h[1])*100),RULE[c]]); stat['  on a post' if hold==1 else '  on a house']+=1
+    o=origin(k); new.append((*at,.12)); signs[k].append([round((at[0]-o[0])*10),round((at[1]-o[1])*10),hold,277,246,round(math.atan2(-h[0],-h[1])*100),RULE[c]]); stat['  on a post' if hold==1 else '  on a house']+=1
 
 # ---- fountains
-have=[np.array(q[:2],float)/10+org(k) for k,t in W.items() for q in t.get('things',{}).get('fount',[])]; HT=cKDTree(have); fount=C.defaultdict(list)
+have=[np.array(q[:2],float)/10+origin(k) for k,t in W.items() for q in t.get('things',{}).get('fount',[])]; HT=cKDTree(have); fount=C.defaultdict(list)
 for r in INF:
     if r.get('class')!='drinking_water' or r['geometry']['type']!='Point': continue
     p=G.geom(r); t=tags(r)
@@ -93,7 +92,7 @@ for r in INF:
     at=next(((x,z) for d in(0,.6,1.2,1.8,2.5,3.2,4,5) for a in np.arange(0,math.tau,math.tau/max(1,int(d*7))) for x,z in[(p.x+d*math.cos(a),p.y+d*math.sin(a))] if ground(x,z) and free(x,z,.35,1.7)),None)
     if not at or (k:=TILE(*at)) not in W: stat['  no room']+=1; continue
     # its back to the nearest kerb or wall, as tools/world/build_world.py turns them
-    L=[e for e in(lane.t.nearest(Point(at)),) if e is not None]; q=np.array(lane.l[L[0]].interpolate(lane.l[L[0]].project(Point(at))).coords[0])-at if L else np.array([0,1.]); o=org(k)
+    L=[e for e in(lane.t.nearest(Point(at)),) if e is not None]; q=np.array(lane.l[L[0]].interpolate(lane.l[L[0]].project(Point(at))).coords[0])-at if L else np.array([0,1.]); o=origin(k)
     new.append((*at,.35)); fount[k].append([round((at[0]-o[0])*10),round((at[1]-o[1])*10),round(math.atan2(-q[0],q[1]),2),1]); stat['  set, that were missing']+=1
 for n,v in stat.items(): print(f'{v:6} {n}')
 if WRITE:

@@ -4,6 +4,7 @@ others, those without a bench are posts, and the room decides on the rest: no sh
 Takes the shelters that do not exist out of things.bus in the city's squares and writes things.flag, which src/transit/busPosts.js draws:
   [x, z, yaw, "code#name#lines"]   dm and radians; the post's -z looks at the road
 A stop that has a shelter in reality but found no room for one gets a post too. May be run again."""
+from tiles import origin, run
 from repo import known,world
 import collections as C,glob,json,math,os,sys
 import numpy as np,shapely
@@ -13,7 +14,7 @@ from shapely.geometry import LineString,Point,Polygon
 import frame as G
 WORLD=os.path.join(world(),''); NEAR=14; KERB=.55
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
-org=lambda k:np.array([int(v)*400 for v in k.split('_')]); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o; key=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'
+key=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'
 def ring(p,o): return Polygon(run(p[0],o),[run(h,o) for h in p[1:] if len(h)>5]).buffer(0)
 S=[]
 for r in json.load(open(sys.argv[1]))['rows']:
@@ -22,11 +23,11 @@ for r in json.load(open(sys.argv[1]))['rows']:
     if key(p.x,p.y) in W: S.append((p.x,p.y,t,(r.get('names') or {}).get('primary') or ''))
 XY=np.array([s[:2] for s in S]); by=C.defaultdict(set)   # only the squares round a stop are read in full
 for k in W:
-    o=org(k)
+    o=origin(k)
     if np.any(np.all((XY>o-60)&(XY<o+460),1)): by['use'].add(k)
 house=[]; raised=[]; streets=[]; width=[]; lanes=[]; things=[]
 for k in by['use']:
-    t=W[k]; o=org(k); house+=[ring(u[6],o) for u in t.get('units',[]) if len(u[6][0])>5]; raised+=[ring(p,o) for p in t.get('raised',[]) if len(p[0])>5]
+    t=W[k]; o=origin(k); house+=[ring(u[6],o) for u in t.get('units',[]) if len(u[6][0])>5]; raised+=[ring(p,o) for p in t.get('raised',[]) if len(p[0])>5]
     for e in t.get('edges',[]):
         if len(e)>8 and e[8]: continue   # a tunnel or a Ronda
         p=run(e[5],o)
@@ -54,7 +55,7 @@ for x,z,t,n in S: k,why=kind(x,z,t); K.append(k); stat[('shelter ' if k else 'po
 T=cKDTree(XY); keep=C.defaultdict(list); left=[]
 for k,t in W.items():
     for a in t.get('things',{}).get('bus',[]):
-        p=org(k)+np.array(a[:2])/10; near=T.query_ball_point(p,NEAR)
+        p=origin(k)+np.array(a[:2])/10; near=T.query_ball_point(p,NEAR)
         if near and not any(K[i] for i in near): stat['shelters taken away']+=1; continue
         keep[k].append(a); left.append(p)
 stat['shelters that stay']=len(left); LEFT=cKDTree(np.array(left)); done=[]; flags=C.defaultdict(list)
@@ -78,7 +79,7 @@ for n,(x,z,t,name) in enumerate(S):
     if K[n] and near<NEAR or not K[n] and near<(3.5 if t.get('shelter')=='no' else NEAR): continue
     at=spot(x,z)
     if not at: stat['stops without a post']+=1; continue
-    a,b,yaw=at; done.append((a,b)); k=key(a,b); o=org(k); lines=' '.join((t.get('route_ref') or '').replace(';',' ').replace(',',' ').split()[:9])
+    a,b,yaw=at; done.append((a,b)); k=key(a,b); o=origin(k); lines=' '.join((t.get('route_ref') or '').replace(';',' ').replace(',',' ').split()[:9])
     flags[k].append([round((a-o[0])*10),round((b-o[1])*10),round(yaw,2),'#'.join((v or '').replace('#',' ') for v in(t.get('ref'),name,lines))]); stat['posts']+=1
     if K[n]: stat['posts where a shelter found no room']+=1
     if OLD.contains(Point(x,z)): stat['posts in the old town']+=1

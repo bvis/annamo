@@ -14,7 +14,7 @@ Walks     The long islands of pavement between two roadways, the ramblas: `walks
           `every_island` in the city's known.json any long island does, for a map that draws its ramblas as parks.
 May be run again: it lays everything anew. Afterwards run tools/passes/clear_lanes.py --write and tools/passes/build_lamps.py."""
 from repo import ROOT,known,own,world
-from tiles import poly
+from tiles import origin, poly
 import collections as C,glob,json,math,os,re,subprocess,sys
 from concurrent.futures import ProcessPoolExecutor
 import cv2,numpy as np,shapely
@@ -27,7 +27,7 @@ STEP=(2.15,2.05); MOST=36; REACH=26    # from table to table, tables of one terr
 WALL,KERB,THING,LANE,BIKE=3.35,1.15,1.0,2.1,1.9
 NARROW,SIDE_OF,SIDEWAY,BROAD=7,(1.0,2.4),3.0,4   # half the width of a narrow street, how far off the wall its tables stand, no kerb this near
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float); run=lambda r:np.array(r,float).reshape(-1,2).cumsum(0)/10
+run=lambda r:np.array(r,float).reshape(-1,2).cumsum(0)/10
 
 AROUND=np.array([np.outer(f(np.arange(16)*math.pi/8),np.arange(1,7.5,.25)) for f in(np.cos,np.sin)])   # rays of 7 m, 16 ways
 
@@ -62,7 +62,7 @@ ISLES=[]; SIDE=4.3     # the middles of the ramblas, and how much of either side
 def isles():
     pave=[]; house=[]
     for k,t in W.items():
-        o=org(k)
+        o=origin(k)
         pave+=[shapely.make_valid(shapely.Polygon(run(r[0])+o,[run(h)+o for h in r[1:] if len(h)>5])) for r in t.get('raised',[]) if len(r[0])>5]
         house+=[shapely.make_valid(shapely.Polygon(run(u[6][0])+o)) for u in t.get('units',[]) if u[6] and len(u[6][0])>5]
     H=shapely.STRtree(house); out=[]
@@ -88,7 +88,7 @@ def ramblas(isles):
     """Those with a street along both sides, and little lawn."""
     lawn=[]; ways=[]
     for k,t in W.items():
-        o=org(k); lawn+=[g for n,p in t.get('green',[]) if not n.startswith('setts') and not(g:=poly(p,o)).is_empty]
+        o=origin(k); lawn+=[g for n,p in t.get('green',[]) if not n.startswith('setts') and not(g:=poly(p,o)).is_empty]
         ways+=[shapely.LineString(run(e[5])+o) for e in t.get('edges',[]) if e[6] and len(e[5])>3 and not(len(e)>8 and e[8])]
     LT,ET=shapely.STRtree(lawn),shapely.STRtree(ways); out=[]
     for q,half in isles:
@@ -105,7 +105,7 @@ def ramblas(isles):
 
 def fields(k):
     """How far it is from each point to a wall, to where the pavement ends, to the nearest thing, lane and bike lane."""
-    o=org(k); img={n:Image.new('1',(N,N)) for n in('house','pave','soft','thing','lane','bike','isle','way')}; D={n:ImageDraw.Draw(i) for n,i in img.items()}
+    o=origin(k); img={n:Image.new('1',(N,N)) for n in('house','pave','soft','thing','lane','bike','isle','way')}; D={n:ImageDraw.Draw(i) for n,i in img.items()}
     px=lambda q,s:[tuple(v) for v in (np.asarray(q)+s+M)*R]
     def area(n,rings,s):
         q=[run(r) for r in rings if len(r)>5]
@@ -164,7 +164,7 @@ def fields(k):
     return A['house'],far(A['house']),far(~(A['pave']|A['house'])|A['soft']),far(A['thing']),far(A['lane']),far(A['bike']),far(A['isle']),narrow,A['way'],cv2.morphologyEx((A['pave']&~A['house']).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*BROAD*R+1,)*2)).astype(bool)
 
 def lay(a):
-    k,cafes,kiosks=a; house,wall,edge,thing,lane,bike,isle,narrow,way,broad=fields(k); o=org(k); G=lambda x,z:(np.clip(((np.asarray(z)-o[1]+M)*R).astype(int),0,N-1),np.clip(((np.asarray(x)-o[0]+M)*R).astype(int),0,N-1))
+    k,cafes,kiosks=a; house,wall,edge,thing,lane,bike,isle,narrow,way,broad=fields(k); o=origin(k); G=lambda x,z:(np.clip(((np.asarray(z)-o[1]+M)*R).astype(int),0,N-1),np.clip(((np.asarray(x)-o[0]+M)*R).astype(int),0,N-1))
     stands=[]; taken=[]; tables=[]; stat=C.Counter()
     inside=lambda x,z:(x>=o[0]+1)&(x<o[0]+T-1)&(z>=o[1]+1)&(z<o[1]+T-1)
     # kiosks first: near the kerb, with their back to it
@@ -214,7 +214,7 @@ if __name__=='__main__':
     stat=C.Counter(); dirty=set()
     # what stood there by chance goes, wherever the city's list reaches
     for k,t in W.items():
-        th=t.get('things',{}); l=th.get('table',[]); o=org(k); stat['tables before']+=len(l)
+        th=t.get('things',{}); l=th.get('table',[]); o=origin(k); stat['tables before']+=len(l)
         if l and P: keep=[r for r,d in zip(l,near.query(np.array([r[:2] for r in l])/10+o)[0]) if d>400]; th['table']=keep; stat['tables of other towns']+=len(keep); len(keep)<len(l) and dirty.add(k)
         if [v for v in (th.pop('kiosk',None),t.pop('walks',None)) if v]: dirty.add(k)
     with ProcessPoolExecutor(os.cpu_count()) as ex:
@@ -224,8 +224,8 @@ if __name__=='__main__':
     for q,half in ISLES:
         c=q.representative_point(); k=key(c.x,c.y)
         if k in W and not P and (l:=W[k].get('things',{}).get('table')):    # nobody strolls through invented tables
-            shapely.prepare(q); keep=[r for r,hit in zip(l,shapely.contains_xy(q,np.array([r[:2] for r in l])/10+org(k))) if not hit]; stat['tables taken off a walk']+=len(l)-len(keep); W[k]['things']['table']=keep
-        if k in W: v=np.round((np.array(q.exterior.coords)[:-1]-org(k))*10).astype(int); W[k].setdefault('walks',[]).append([round(half*10),*np.diff(v,axis=0,prepend=[[0,0]]).ravel().tolist()]); dirty.add(k); stat['walks along ramblas']+=1
+            shapely.prepare(q); keep=[r for r,hit in zip(l,shapely.contains_xy(q,np.array([r[:2] for r in l])/10+origin(k))) if not hit]; stat['tables taken off a walk']+=len(l)-len(keep); W[k]['things']['table']=keep
+        if k in W: v=np.round((np.array(q.exterior.coords)[:-1]-origin(k))*10).astype(int); W[k].setdefault('walks',[]).append([round(half*10),*np.diff(v,axis=0,prepend=[[0,0]]).ravel().tolist()]); dirty.add(k); stat['walks along ramblas']+=1
     for k in dirty:
         if (th:=W[k].get('things')) and not th.get('table'): th.pop('table',None)
     for a,n in stat.items(): print(f'{n:6} {a}')

@@ -7,6 +7,7 @@ The municipal map draws the beaches as pavement that ends in a quay. OpenStreetM
 and its sea side is the municipal one. They become `beach` among the greens of each tile. The ground along the water is lowered to a beach's
 slope, so that the last metres lie under the sea and the quay with them. The slope is an estimate: the survey the heights come from is too
 coarse for it. Piers and breakwaters keep their height. Running it again changes nothing. A new build of the city needs it once more, last."""
+from tiles import origin
 import glob,json,sys
 from pathlib import Path
 import cv2,numpy as np,shapely
@@ -16,7 +17,6 @@ import frame,pieces
 T=frame.TILE; W=Path('public/world'); G=16
 SLOPE=.075; UNDER=7.; SEA=.3; LIFT=.17   # metres of fall per metre; how far out the sand goes on under water; level of the sea; of the sand over the ground
 pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
 def poly(p,o):
     q=[pts(r,o) for r in p if len(r)>5]; return shapely.make_valid(Polygon(q[0],q[1:])) if q else Polygon()
 def rings(p,o):
@@ -31,7 +31,7 @@ TILES={k:t for d in FILES.values() for k,t in d.items()}
 rows=[(r,shapely.make_valid(frame.geom(r))) for r in json.load(open(sys.argv[1]))['rows'] if r.get('class') in('beach','sand')]
 paved=lambda r:dict(r.get('source_tags') or []).get('surface') in('asphalt','concrete','paving_stones')
 near=lambda g:[k for i in range(int(g.bounds[0]//T),int(g.bounds[2]//T)+1) for j in range(int(g.bounds[1]//T),int(g.bounds[3]//T)+1) if (k:=f'{i}_{j}') in TILES]
-floor=lambda k:unary_union([poly(p,org(k)) for p in TILES[k]['floor']]) if 'floor' in TILES[k] else box(*org(k),*(org(k)+T))
+floor=lambda k:unary_union([poly(p,origin(k)) for p in TILES[k]['floor']]) if 'floor' in TILES[k] else box(*origin(k),*(origin(k)+T))
 land=lambda g:unary_union([floor(k).buffer(.06) for k in near(g)])   # the tiles are cut apart; a hair joins them again
 beach=[]; names=[]
 for r,g in rows:
@@ -47,7 +47,7 @@ for k,t in TILES.items():
     if 'green' in t: t['green']=[g for g in t['green'] if g[0]!='beach']
 n=0
 for k in near(S):
-    o=org(k); part=S.intersection(box(*o,*(o+T)))
+    o=origin(k); part=S.intersection(box(*o,*(o+T)))
     if 'floor' in TILES[k]: part=part.intersection(floor(k))
     new=[['beach',rings(p,o)] for p in polys(part.simplify(.05))]
     if new: TILES[k].setdefault('green',[]).extend(new); n+=len(new)
@@ -71,7 +71,7 @@ print(f'the sand ends under water along {np.mean(np.array(edge)+LIFT<SEA):.0%} o
 # what now stands in the water
 wet=[]
 for k in near(S):
-    t=TILES[k]; o=org(k)
+    t=TILES[k]; o=origin(k)
     for name,l in [('trees',t.get('trees',[])),('lamps',t.get('lamps',[])),*(t.get('things') or {}).items(),*(t.get('park') or {}).items()]:
         for a in l:
             x,z=np.array(a[:2])/10+o

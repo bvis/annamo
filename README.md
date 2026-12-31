@@ -94,6 +94,18 @@ Shops come from `tools/world/build_trades.py`, which takes Overture's places in 
 
 OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
 
+### Repairs to finished squares
+
+Maps have gaps, and squares meet. These steps mend what comes of it, in any city that names them under `data` in its `rebuild.toml`:
+
+| Step | Tool | Does |
+| --- | --- | --- |
+| `ground` | `tools/passes/restand.py` | Sets each separate building on its own ground, and closes gaps in its walls |
+| `twins` | `tools/passes/twins.py --write` | Takes out houses and walls that stand twice in the same place |
+| `roads` | `tools/passes/open_roads.py WORK --write` | Opens streets that the pavement had swallowed, and cuts back paving that reaches into a lane |
+
+`CITY=<city> node tools/checks/check_lanes.mjs` lists the lanes that still have paving across them. `road_audit.py` and `bridge_lanes.py` in `tools/passes/` can cut more, but they know less of the street than `open_roads.py`: look at what they propose before you add `--write`.
+
 ### Kiosks, walks, clear lanes and pigeons
 
 These three work on the finished squares of any city. A city that lists `strolls`, `clear` and `pigeons` under `data` in its `rebuild.toml` gets them with every rebuild, in this order:
@@ -163,7 +175,7 @@ Run the unit tests and browser checks locally before merging:
 
 `tools/checks/start_check.mjs` opens the built game in Chromium, presses Start, rides by every means through night and a storm, opens the menu and map, and checks a sample of city squares. Use `npm run check:start -- --all` for every square. It brings its own Chromium for Linux. Elsewhere, point `CHROMIUM` to Chrome or Chromium.
 
-In a public repository GitHub runs the tests and browser checks for every pull request and every push to `main`. Each pull request from a branch of the repository also gets a quality report: how much of the code the tests run, and how complex it is, compared with `main`, and which imports go the wrong way. A second comment compares the speed of the game before and after (`npm run check:speed`, see [Speed check](docs/engine.md#speed-check)). Neither ever blocks a merge. The checks do fail when an import goes the wrong way between the folders of `src/`, or in a circle, or when a city's drawing uses a part of the game that is not a drawing tool; `npm run check:imports` lists such imports, and the rules are in `.dependency-cruiser.js`. While the repository is private they are off, to save minutes: open **Actions → CI → Run workflow** and select the branch to run them once. GitHub then still publishes the release on `main`, and Cloudflare still runs the Barcelona browser check before publishing production. If no browser runs on Cloudflare, the build prints a warning and publishes anyway.
+In a public repository GitHub runs the tests and browser checks for every pull request and every push to `main`. Each pull request from a branch of the repository also gets a quality report: how much of the code the tests run, and how complex it is, compared with `main`, and which imports go the wrong way. It covers the game, the cities and the tools in Node and Python; how much of the tools the tests run is there when a tool changed. A second comment compares the speed of the game before and after (`npm run check:speed`, see [Speed check](docs/engine.md#speed-check)). Neither ever blocks a merge. The checks do fail when an import goes the wrong way between the folders of `src/`, or in a circle, or when a city's drawing uses a part of the game that is not a drawing tool; `npm run check:imports` lists such imports, and the rules are in `.dependency-cruiser.js`. While the repository is private they are off, to save minutes: open **Actions → CI → Run workflow** and select the branch to run them once. GitHub then still publishes the release on `main`, and Cloudflare still runs the Barcelona browser check before publishing production. If no browser runs on Cloudflare, the build prints a warning and publishes anyway.
 
 Run `npm run check:start -- --gamepad` for the controller and desktop mouse regression checks. It feeds the browser a simulated standard-mapped controller.
 

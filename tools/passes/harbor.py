@@ -8,6 +8,7 @@ public/world/harbor.json: for each basin the wall round it (`line`, `ring`) and 
 seafront.json (src/shared/land.js). A house that the wall would cut goes to the side where most of it stands. Where the ground runs down
 gently the two sides meet and there is no wall. The survey sees no water: under a quay's edge the ground goes on at the quay's height.
 Run it after a change of heights.json, and tools/passes/restand.py after it."""
+from tiles import origin
 import glob,json,re,sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -36,11 +37,11 @@ if not work.exists():
             if n%2000==0: print(n,'of',len(P),flush=True)
     np.savez(work,h=h)
 h=np.load(work)['h']; seen=~np.isnan(h)
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float); houses=[]; water=[]
+houses=[]; water=[]
 for f in W.glob('*_*.json'):
     if not re.fullmatch(r'-?\d+_-?\d+',f.stem): continue
     for k,t in json.loads(f.read_text()).items():
-        o=org(k)
+        o=origin(k)
         if not box(*o,*(o+T)).intersects(box(*BOX)): continue
         g=lambda r:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
         houses+=[shapely.make_valid(Polygon(g(u[6][0]))) for u in t.get('units',[]) if len(u[6][0])>5 and u[2] not in SHAM]

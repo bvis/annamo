@@ -3,5 +3,6 @@
   "walks": [[[41.4053862, 2.1743677], [41.4053862, 2.1744778], [41.4060116, 2.1744707], [41.4060116, 2.1743593]]],
   "by_hand": [-48, 55, 19],
   "plazas": ["Plaça", "Placeta", "Pla"],
+  "keep_paved": ["Pont ", "Plaça ", "Ronda Litoral", "Passatge "],
   "every_island": true
 }
