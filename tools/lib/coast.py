@@ -1,6 +1,7 @@
 """The sea on a city's map: which ponds are the harbor, the lawns that lie across a pond, and shore.png, which the game reads to draw the coast.
 For tools/world/build_water.py. `rows` are those of Overture's water.json, `tiles` the squares by their key, `ponds` rows of (key, index, polygon, height).
 """
+from tiles import origin
 import json,math,re
 import cv2,numpy as np,shapely
 from shapely.geometry import Polygon,box
@@ -9,7 +10,6 @@ import frame
 
 T=frame.TILE; SEA=.3; LIFT=.17
 pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
 poly=lambda p,o:shapely.make_valid(Polygon(pts(p[0],o),[pts(r,o) for r in p[1:] if len(r)>5])) if p and len(p[0])>5 else Polygon()
 def sea_of(rows): return [frame.geom(r) for r in rows if r.get('subtype') in('ocean','physical') and 'Polygon' in r['geometry']['type']]
 
@@ -36,7 +36,7 @@ def cut_lawns(folder,tiles,ponds,kind):
         if not re.fullmatch(r'-?\d+_-?\d+',f.stem): continue
         d=json.loads(f.read_text()); was=n
         for k,t in d.items():
-            wet=unary_union([g for q,i,g,y in ponds if q==k and kind[k,i]!=3]); o=org(k); new=[]
+            wet=unary_union([g for q,i,g,y in ponds if q==k and kind[k,i]!=3]); o=origin(k); new=[]
             for c,p in t.get('green',[]):
                 g=poly(p,o)
                 if wet.is_empty or g.intersection(wet).area<1.5: new.append([c,p]); continue
@@ -48,7 +48,7 @@ def cut_lawns(folder,tiles,ponds,kind):
 def shore(folder,tiles,rows,ponds,kind):
     """Writes shore.png and returns its rectangle. 8 m a dot: red the way to the shore, green where waves break on sand, blue how open the sea is."""
     # from the north end of the coast to all the sea that reaches the built tiles, in steps of 16 m; the game reads the rectangle from water.json
-    keys=np.array([org(k) for k in tiles]); ground=box(*keys.min(0),*(keys.max(0)+T))
+    keys=np.array([origin(k) for k in tiles]); ground=box(*keys.min(0),*(keys.max(0)+T))
     wet=unary_union([g.buffer(0).intersection(ground) for g in sea_of(rows)])
     x0,z0,x1,z1=(0,-5600,7168,4640) if wet.is_empty else (min(0,wet.bounds[0]-200),-5600,max(7168,wet.bounds[2]+200),max(4640,wet.bounds[3]+200))
     X0,Z0,X1,Z1,S=math.floor(x0/16)*16,z0,math.ceil(x1/16)*16,math.ceil((z1+5600)/16)*16-5600,4
@@ -59,7 +59,7 @@ def shore(folder,tiles,rows,ponds,kind):
     for g in sea_of(rows): fill(land,g,0)
     sand=np.zeros_like(land)
     for k,t in tiles.items():
-        o=org(k); i,j=(o-(X0,Z0))/S; n=T//S; i,j=int(i),int(j)
+        o=origin(k); i,j=(o-(X0,Z0))/S; n=T//S; i,j=int(i),int(j)
         if i<0 or j<0 or i+n>w or j+n>h: continue
         if t.get('floor') is not None:
             m=np.zeros_like(land)
@@ -72,7 +72,7 @@ def shore(folder,tiles,rows,ponds,kind):
     xs=((np.arange(w)+.5)*S+X0)/16-D['x0']; zs=((np.arange(h)+.5)*S+Z0)/16-D['z0']; mx,mz=np.meshgrid(xs,zs); H=cv2.remap(G.astype(np.float32),mx.astype(np.float32),mz.astype(np.float32),cv2.INTER_LINEAR)
     for k,t in tiles.items():
         for c,p in t.get('green',[]):
-            if c=='beach': fill(sand,poly(p,org(k)).buffer(3),1)
+            if c=='beach': fill(sand,poly(p,origin(k)).buffer(3),1)
     land[(sand>0)&(H+LIFT<SEA)]=0   # sand that lies under the sea
     for d in D.get('dry',[]): fill(land,Polygon(np.array(d,float).reshape(-1,2)),1)
     sea=cv2.distanceTransform(1-land,cv2.DIST_L2,5)*S-S/2; inland=cv2.distanceTransform(land,cv2.DIST_L2,5)*S-S/2; way=np.where(land>0,-inland,sea)

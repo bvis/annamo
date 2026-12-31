@@ -5,6 +5,7 @@ Writes one list into the squares and may be run again. src/people/flocks.js read
   flocks  [x, z, spread, birds, x, z, spread, birds, ...] in dm, from the corner of the square; not counted from one another
 A city that knows its plazas from elsewhere too says so in cities/<city>/tools/squares.py: records(WORK) gives rows of (name, x, z), places that lie in
 a plaza, and key(name) what two ways of writing one plaza have in common. Run it after anything that moves pavement, houses or trees."""
+from tiles import origin, run
 from repo import known,own,world
 import collections as C,glob,json,math,os,re,sys
 import numpy as np,shapely
@@ -17,13 +18,12 @@ WORDS=known('plazas'); city=own(G.CITY,'squares')
 if not WORDS: sys.exit(f'cities/{G.CITY}/known.json has no `plazas`: how the names of its plazas begin')
 PLAZA=re.compile(f"({'|'.join(map(re.escape,WORDS))}) ")
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
-org=lambda k:np.array([int(v)*400 for v in k.split('_')],float); run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 def poly(rings,o):
     r=[run(q,o) for q in rings if len(q)>=6]; return Polygon(r[0],r[1:]).buffer(0) if r else Polygon()
 key=city.key if city else str.lower
 ground=[]; house=[]; wet=[]; spots=C.defaultdict(list); title={}; trees=[]
 for k,t in W.items():
-    o=org(k); ground+=[poly(r,o) for r in t.get('raised',[])]; house+=[poly(u[6],o) for u in t.get('units',[])]; wet+=[poly(p,o) for p,_ in t.get('pond',[])]
+    o=origin(k); ground+=[poly(r,o) for r in t.get('raised',[])]; house+=[poly(u[6],o) for u in t.get('units',[])]; wet+=[poly(p,o) for p,_ in t.get('pond',[])]
     trees+=[(x/10+o[0],z/10+o[1]) for x,z,*_ in t.get('trees',[])]
     for n,lines in t.get('names',[]):
         if PLAZA.match(n) and key(n):
@@ -57,7 +57,7 @@ for k,at in sorted(spots.items(),key=lambda q:-len(q[1])):
         if any(math.hypot(x-a,z-b)<17 for a,b in taken): n+=1; continue
         t=f'{math.floor(x/400)}_{math.floor(z/400)}'
         if t not in W: continue
-        o=org(t); s=min(9,max(2.6,r*.72)); birds=round(min(80,14+s*s*.95)*(1 if not n else .5)); taken.append((x,z)); rows[t]+=[round((x-o[0])*10),round((z-o[1])*10),round(s*10),birds]; stat['flocks']+=1; stat['birds']+=birds; n+=1
+        o=origin(t); s=min(9,max(2.6,r*.72)); birds=round(min(80,14+s*s*.95)*(1 if not n else .5)); taken.append((x,z)); rows[t]+=[round((x-o[0])*10),round((z-o[1])*10),round(s*10),birds]; stat['flocks']+=1; stat['birds']+=birds; n+=1
     stat['plazas with pigeons' if n else 'plazas without']+=1
     if not n: none.append(title[k])
 print(mapped,'plazas by street name,',len(spots),'with those the city lists'); print(dict(stat)); print('without:',', '.join(none)); print('most in a square',max((len(v)//4 for v in rows.values()),default=0),'; added',sum(len(json.dumps(v)) for v in rows.values())/1e3,'kB')

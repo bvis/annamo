@@ -94,6 +94,18 @@ Shops come from `tools/world/build_trades.py`, which takes Overture's places in 
 
 OpenStreetMap has the point of the street where a sign holds, so where its post stands on the pavement is an estimate too. Other traffic signs are not mapped.
 
+### Repairs to finished squares
+
+Maps have gaps, and squares meet. These steps mend what comes of it, in any city that names them under `data` in its `rebuild.toml`:
+
+| Step | Tool | Does |
+| --- | --- | --- |
+| `ground` | `tools/passes/restand.py` | Sets each separate building on its own ground, and closes gaps in its walls |
+| `twins` | `tools/passes/twins.py --write` | Takes out houses and walls that stand twice in the same place |
+| `roads` | `tools/passes/open_roads.py WORK --write` | Opens streets that the pavement had swallowed, and cuts back paving that reaches into a lane |
+
+`CITY=<city> node tools/checks/check_lanes.mjs` lists the lanes that still have paving across them. `road_audit.py` and `bridge_lanes.py` in `tools/passes/` can cut more, but they know less of the street than `open_roads.py`: look at what they propose before you add `--write`.
+
 ### Kiosks, walks, clear lanes and pigeons
 
 These three work on the finished squares of any city. A city that lists `strolls`, `clear` and `pigeons` under `data` in its `rebuild.toml` gets them with every rebuild, in this order:

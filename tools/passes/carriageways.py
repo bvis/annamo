@@ -4,7 +4,7 @@ KERBS_DIR keeps the kerb lines of the map (Mapa Topogràfic Municipal, CC BY 4.0
 Along a street the roadway reaches to the kerbs on either side, or as far as its mapped lanes if there is none; at a crossing it is what one can reach from the lanes without stepping over a kerb.
 Trees, lamps, islands and houses keep their ground. Works on the finished squares, may be run again; run tools/passes/signs.py afterwards."""
 from repo import ROOT
-from tiles import pack, poly
+from tiles import origin, pack, poly, run
 import collections as C,concurrent.futures as F,glob,json,multiprocessing,os,re,sys,time
 import numpy as np,osmium,shapely
 from shapely import STRtree
@@ -15,15 +15,14 @@ T0=time.time(); say=lambda *a:print(f'{time.time()-T0:4.0f} s',*a,flush=True)
 def share(f,l):   # the work over all processor cores, in order
     with multiprocessing.get_context('fork').Pool() as p: return p.map(f,l,chunksize=max(1,len(l)//200))
 KERBS,PBF=sys.argv[1:3]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'public','world','')
-FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; org=lambda k:np.array(k.split('_'),float)*400
-run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
+FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
 snap=lambda g:shapely.set_precision(shapely.make_valid(g),.01)   # a common grid, so that near-touching edges cannot break the cutting
 polys=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and not p.is_empty]
 # kerb lines
 os.makedirs(KERBS,exist_ok=True); need=set()
 for k in W:
     for u in(0,200,400):
-        for v in(0,200,400): a=G.utm(*(org(k)+(u,v))); need.add((int(a[0]//400),int(a[1]//400)))
+        for v in(0,200,400): a=G.utm(*(origin(k)+(u,v))); need.add((int(a[0]//400),int(a[1]//400)))
 need={t for t in need if not os.path.exists(f'{KERBS}/{t[0]}_{t[1]}.json')}
 if need:
     import fetch_mtm as M
@@ -36,7 +35,7 @@ seg=np.array([(*a,*b) for l in KERB for a,b in zip(l.coords,l.coords[1:]) if a!=
 # the game's own ground
 RA=[]; HOUSE=[]; GREEN=[]; STAND=[]; E=[]
 for k,t in W.items():
-    o=org(k); RA+=[p for r in t['raised'] if not (p:=poly(r,o)).is_empty]; HOUSE+=[p for u in t.get('units',[]) if not (p:=poly(u[6],o)).is_empty]; GREEN+=[p for g in t.get('green',[]) if not (p:=poly(g[1],o)).is_empty]
+    o=origin(k); RA+=[p for r in t['raised'] if not (p:=poly(r,o)).is_empty]; HOUSE+=[p for u in t.get('units',[]) if not (p:=poly(u[6],o)).is_empty]; GREEN+=[p for g in t.get('green',[]) if not (p:=poly(g[1],o)).is_empty]
     STAND+=[np.array(a[:2])/10+o for l in(t.get('trees',[]),t.get('lamps',[]),*(t.get('things',{}).get(n,[]) for n in('signal','metro','bus','fount'))) for a in l]
     E+=[(LineString(run(e[5],o)),e[3]/10,e[4],k,e[2],n) for n,e in enumerate(t.get('edges',[])) if not(len(e)>8 and e[8])]
 RT,HT,GT,TT,ET=(STRtree(x) for x in(RA,HOUSE,GREEN,[Point(p) for p in STAND],[e[0] for e in E]))
@@ -159,7 +158,7 @@ LT=STRtree([GREEN[i] for i in sorted(lawn)]); LA=[GREEN[i] for i in sorted(lawn)
 lane=[l.offset_curve(c/10) for (g,*_),r in zip(todo,r1) if r[2] for l in[g] for c in r[2][1]]; NT=STRtree(lane)   # what stands in the middle of a lane was put there by mistake
 odd=[not len(NT.query(Point(p).buffer(1.15),predicate='intersects')) for p in STAND]
 def join(k):   # square by square, with a margin so that the seams match
-    sq=box(*org(k),*(org(k)+400)); p=snap(unary_union([PARTS[i].intersection(sq.buffer(14)) for i in PQ.query(sq.buffer(14))]))
+    sq=box(*origin(k),*(origin(k)+400)); p=snap(unary_union([PARTS[i].intersection(sq.buffer(14)) for i in PQ.query(sq.buffer(14))]))
     if p.is_empty: return []
     around=snap(p.buffer(12)); pav=snap(unary_union([snap(RA[i].intersection(around)) for i in RT.query(around)]+[snap(LA[i].intersection(around)) for i in LT.query(around)])); road=snap(around.difference(pav)); q=snap(unary_union([snap(unary_union([road,p]).buffer(1.6).buffer(-1.6)),p])); q=snap(q.buffer(-1).buffer(1)).intersection(around)
     zone=box(*q.bounds).buffer(3) if not q.is_empty else q; stay=[HOUSE[i].buffer(1.5,quad_segs=2) for i in HT.query(q,predicate='dwithin',distance=1.5)]+[GREEN[i].intersection(zone).buffer(.25,quad_segs=2) for i in GT.query(q,predicate='intersects') if i not in lawn]+[Point(STAND[i]).buffer(.75) for i in TT.query(q) if odd[i]]
@@ -176,9 +175,9 @@ def join(k):   # square by square, with a margin so that the seams match
 PARTS=[*carve,*rooms]; PQ=STRtree(PARTS); out=[a for l in share(join,list(W)) for a in l]; say('joined')
 print('opened',round(sum(p.area for p in out)),'m2;',far,'metres of side without a kerb')
 for k,v in stat.most_common(): print(f'{v:6} {k}'+(f' ({long[k]/1000:.1f} km)' if k in long else ''))
-XT=STRtree(out); jobs=[(f,k) for f,d in FILES.items() for k in d if len(XT.query(box(*org(k),*(org(k)+400))))]; FREE=lambda c,a,o:not c.contains(Point(np.array(a[:2])/10+o))
+XT=STRtree(out); jobs=[(f,k) for f,d in FILES.items() for k in d if len(XT.query(box(*origin(k),*(origin(k)+400))))]; FREE=lambda c,a,o:not c.contains(Point(np.array(a[:2])/10+o))
 def square(job):   # the pavement, grass and furniture of one square after the cut
-    f,k=job; t=W[k]; o=org(k); c=unary_union([out[j] for j in XT.query(box(*o,*(o+400)))]).simplify(.08); new={'raised':[],'green':[],'things':{}}; n=0; shapely.prepare(c)
+    f,k=job; t=W[k]; o=origin(k); c=unary_union([out[j] for j in XT.query(box(*o,*(o+400)))]).simplify(.08); new={'raised':[],'green':[],'things':{}}; n=0; shapely.prepare(c)
     def trim(r):
         p=poly(r,o)
         if p.is_empty or not p.intersects(c): return [r]
@@ -200,9 +199,9 @@ say('squares cut')
 # lanes, lane lines and zebra crossings of the reopened streets
 where=lambda x,z:f'{int(x//400)}_{int(z//400)}'; home={k:f for f,d in FILES.items() for k in d}; add=C.Counter()
 flat=lambda P,o:(lambda a:np.diff(a,axis=0,prepend=[[0,0]]).flatten().tolist())(np.round((np.asarray(P)-o)*10).astype(int))
-GROUND=STRtree(LEFT:=[p for k,t in W.items() for r in t['raised'] if not (p:=poly(r,org(k))).is_empty]); onpave=lambda g:len(GROUND.query(g,predicate='intersects'))>0
-old=[l.interpolate(.5,normalized=True) for k,t in W.items() for b in t.get('bars',[]) if (l:=LineString(run(b,org(k)))).length>0]; OB=STRtree(old); ROOMS=unary_union(rooms) if rooms else Polygon(); shapely.prepare(ROOMS)
-OM=STRtree(oldmark:=[LineString(run(m[1:],org(k))) for k,t in W.items() for m in t.get('marks',[]) if len(m)>4]); ZEB=[]; fresh=[]
+GROUND=STRtree(LEFT:=[p for k,t in W.items() for r in t['raised'] if not (p:=poly(r,origin(k))).is_empty]); onpave=lambda g:len(GROUND.query(g,predicate='intersects'))>0
+old=[l.interpolate(.5,normalized=True) for k,t in W.items() for b in t.get('bars',[]) if (l:=LineString(run(b,origin(k)))).length>0]; OB=STRtree(old); ROOMS=unary_union(rooms) if rooms else Polygon(); shapely.prepare(ROOMS)
+OM=STRtree(oldmark:=[LineString(run(m[1:],origin(k))) for k,t in W.items() for m in t.get('marks',[]) if len(m)>4]); ZEB=[]; fresh=[]
 for r in r1:
     for x,z,gap,d,e,lo,hi in r[4]:
         c=np.array([x,z]); e=e if e@np.array([-d[1],d[0]])>0 else -e; row=[]
@@ -213,7 +212,7 @@ for r in r1:
         if len(row)<3: continue
         a,b=row[0][0],row[-1][0]; k=where(*c)
         if k not in W: continue
-        o=org(k); t=W[k]; dirty.add(home[k]); fresh+=[tuple(q) for q,_ in row]; ZEB.append(LineString([a,b]).buffer(gap/2+1.2) if len(row)>1 else Point(a).buffer(gap)); add['zebra crossings']+=1
+        o=origin(k); t=W[k]; dirty.add(home[k]); fresh+=[tuple(q) for q,_ in row]; ZEB.append(LineString([a,b]).buffer(gap/2+1.2) if len(row)>1 else Point(a).buffer(gap)); add['zebra crossings']+=1
         t.setdefault('bars',[]).extend(flat(l.coords,o) for _,l in row); t.setdefault('zebra',[]).append([*(int(v) for v in np.round((a-o)*10)),*(int(v) for v in np.round((b-o)*10)),round(gap*10)])
 no=unary_union([ROOMS,*ZEB])
 for job,r in zip(todo,r1):
@@ -224,7 +223,7 @@ for job,r in zip(todo,r1):
             if l.length<6 or onpave(l.buffer(.3)): continue
             if sum(oldmark[i].intersection(l.buffer(1.3)).length for i in OM.query(l.buffer(1.3)))>.3*l.length: continue
             m=l.interpolate(.5,normalized=True); k2=where(m.x,m.y)
-            if k2 in W: W[k2].setdefault('marks',[]).append([solid]+flat(l.coords,org(k2))); dirty.add(home[k2]); add['lane lines']+=1
+            if k2 in W: W[k2].setdefault('marks',[]).append([solid]+flat(l.coords,origin(k2))); dirty.add(home[k2]); add['lane lines']+=1
 if WRITE:
     for f in dirty:   # all of them aside first, so that a stop halfway spoils nothing
         with open(f+'.part','w') as h: json.dump(FILES[f],h,ensure_ascii=False,separators=(',',':'))

@@ -143,6 +143,12 @@ data = true
 run = "python tools/passes/restand.py"
 
 [[step]]
+name = "twins"
+about = "houses and walls that stand twice in the same place"
+data = true
+run = "python tools/passes/twins.py --write"
+
+[[step]]
 name = "places"
 about = "names and kinds of public buildings"
 data = true
@@ -171,6 +177,12 @@ run = "python tools/passes/bus_stops.py {ov}/infrastructure.json --write"
 [[step]]
 name = "transit"
 about = "metro, trams, buses and the names of their stops"
+
+[[step]]
+name = "roads"
+about = "streets that the pavement had swallowed are opened again"
+data = true
+run = "python tools/passes/open_roads.py {ov} --write"
 
 [[step]]
 name = "traffic"

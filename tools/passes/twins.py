@@ -1,6 +1,6 @@
 """Takes out buildings and walls that stand twice, in the shipped tiles.
 
-python tools/passes/twins.py [--write]     then tools/passes/restand.py, this again, and tools/world/skyline.py with a file of the tiles it names
+CITY=<city> python tools/passes/twins.py [--write]     then tools/passes/restand.py, this again, and tools/world/skyline.py with a file of the tiles it names
 
 A complex that reaches over the edge of a tile can end up in both tiles, each time as a house of its own with its own windows.
 The two copies stand in exactly the same place, so the graphics card shows now one, now the other: walls and windows flicker.
@@ -14,10 +14,11 @@ restand.py measures walls anew and may bring some of these back, so this comes l
 import collections,glob,json,math,os,re,sys
 from pathlib import Path
 import numpy as np,shapely
+from repo import world
 from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
-W=Path('public/world'); T=400; COVERED,GROUND=.9,3
+W=Path(world()); T=400; COVERED,GROUND=.9,3
 files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(W/'[-0-9]*_*.json')))}
 at={k:t for d in files.values() for k,t in d.items()}
 def poly(R,k):

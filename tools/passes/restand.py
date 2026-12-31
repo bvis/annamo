@@ -1,6 +1,6 @@
 """Sets each separate building on its own ground, in the shipped tiles.
 
-python tools/passes/restand.py            rewrites public/world/*_*.json (run it after build_world.py)
+CITY=<city> python tools/passes/restand.py            rewrites the city's squares (run it after build_world.py)
 python tools/passes/restand.py --since old_heights.json    after the ground changed: every group goes up or down by as much as the
                                     ground along its walls did, and only what moved and its neighbours are measured again
 
@@ -12,18 +12,19 @@ and so are the walls of a volume that has a gap or shows its back to the street.
 import collections,glob,json,math,sys
 from pathlib import Path
 import numpy as np,shapely
+from repo import world
 from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
-T=400; SLACK=1.2   # metres a group may be off before it is moved
+WORLD=Path(world()); T=400; SLACK=1.2   # metres a group may be off before it is moved
 SHIFT=.8    # with --since: metres the ground has to have gone up or down before a group follows
-L=json.loads(Path('public/world/heights.json').read_text()); nx,nz=L['nx'],L['nz']
+L=json.loads((WORLD/'heights.json').read_text()); nx,nz=L['nx'],L['nz']
 def grid(L):
     D=np.array(L['d'][:nx*nz]).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); return np.cumsum(D,1)/10
 G=grid(L)
 SINCE=grid(json.loads(Path(sys.argv[sys.argv.index('--since')+1]).read_text())) if '--since' in sys.argv else None
 # quays under the streets round them, tools/passes/harbor.py: a ground of their own inside each ring
-quays=Path('public/world/harbor.json'); quays=json.loads(quays.read_text()).values() if quays.exists() else []; low=G.copy()
+quays=WORLD/'harbor.json'; quays=json.loads(quays.read_text()).values() if quays.exists() else []; low=G.copy()
 for b in quays:
     for n,v in b['low']: low[n//nx,n%nx]=v/10
     for n,v in b['up']: G[n//nx,n%nx]=v/10
@@ -34,7 +35,7 @@ def lie(G,x,z):
     """As H() in src/shared/land.js: a 16 m grid of flat triangles."""
     u=x/16-L['x0']; v=z/16-L['z0']; i=np.clip(u.astype(int),0,nx-2); j=np.clip(v.astype(int),0,nz-2); a=np.clip(u-i,0,1); b=np.clip(v-j,0,1); p,q,r,t=G[j,i],G[j,i+1],G[j+1,i],G[j+1,i+1]
     return np.where(a>=b,p+a*(q-p)+b*(t-q),p+b*(r-p)+a*(t-r))
-files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob('public/world/[-0-9]*_*.json'))}
+files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(WORLD/'[-0-9]*_*.json')))}
 U=[]
 for f,d in files.items():
     for key,t in d.items():

@@ -1,4 +1,4 @@
-"""Takes raised paving out of roads that traffic drives, and lanes out of tram platforms. Usage: python tools/passes/open_roads.py WORK [--write]
+"""Takes raised paving out of roads that traffic drives, and lanes out of tram platforms. Usage: CITY=<city> python tools/passes/open_roads.py WORK [--write]
 Where the map's kerb lines leave a gap, a stretch of carriageway can come out as pavement: a kerb across the whole street. This finds every
 stretch where all the lanes of a proper street lie under paving, and cuts it open along the lanes. Islands and medians stay, since lanes pass
 beside them. Where only some lanes are covered, a lane covered for most of its street is moved onto the roadway or dropped, and a short
@@ -6,24 +6,22 @@ bulge of paving is cut back along the lane. Streets paved in stone, walkers' str
 Overture: WORK/segment.json (tools/fetch/fetch_overture.py WORK 2.055 41.31 2.265 41.478 segment). A lane that runs into a tram platform moves aside,
 or goes, and a street closed to cars that only runs through a stop leaves the traffic. May be run again. Afterwards run tools/passes/clear_lanes.py --write, tools/passes/build_lamps.py and tools/passes/squares.py WORK --write.
 tests/openRoads.test.mjs guards it."""
-from repo import ROOT
-from tiles import pack, poly
+from repo import world
+from tiles import origin, pack, poly, run
 import collections as C,glob,json,os,sys
 import numpy as np,shapely
 from shapely import STRtree
 from shapely.geometry import LineString,Polygon,box
 from shapely.ops import substring,unary_union
 import frame as G
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'public','world','')
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),'')
 ROADS=('motorway','trunk','primary','secondary','tertiary','unclassified','residential'); STONE=('paving_stones','sett','cobblestone','unhewn_cobblestone')
 CAR=.95       # half of what a car takes up
 FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}
-org=lambda k:np.array(k.split('_'),float)*400
-run=lambda r,o:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
 polys=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and not p.is_empty]
 RAISED=[]; HOUSE=[]; KEEP=[]; E=[]
 for k,t in W.items():
-    o=org(k)
+    o=origin(k)
     RAISED+=[p for r in t.get('raised',[]) if not(p:=poly(r,o)).is_empty]
     HOUSE+=[p for u in t.get('units',[]) if not(p:=poly(u[6],o)).is_empty]
     KEEP+=[p for g in t.get('green',[]) if not(p:=poly(g[1],o)).is_empty]+[p for q,_ in t.get('pond',[]) if not(p:=poly(q,o)).is_empty]
@@ -89,7 +87,7 @@ print(dict(stat))
 def open_up(cuts,keep_off=.6):   # takes the cut out of the paving, keeping clear of houses, grass and water
     CT=STRtree(cuts); area=0; changed=[]
     for k,t in W.items():
-        o=org(k); sq=box(*o,*(o+400)); hit=CT.query(sq,predicate='intersects') if cuts else []
+        o=origin(k); sq=box(*o,*(o+400)); hit=CT.query(sq,predicate='intersects') if cuts else []
         if not len(hit) or not t.get('raised'): continue
         cut=unary_union([cuts[i] for i in hit]).intersection(sq)
         stay=[HOUSE[i].buffer(keep_off,quad_segs=2) for i in HT.query(cut,predicate='dwithin',distance=keep_off)]+[KEEP[i].buffer(.3,quad_segs=2) for i in KT.query(cut,predicate='dwithin',distance=.3)]
@@ -113,7 +111,7 @@ def open_up(cuts,keep_off=.6):   # takes the cut out of the paving, keeping clea
 dirty=set(); changed=open_up(cuts)
 # ---- only some lanes covered
 def paving():
-    l=[p for t_k,t in W.items() for r in t.get('raised',[]) if not(p:=poly(r,org(t_k))).is_empty]; return l,STRtree(l)
+    l=[p for t_k,t in W.items() for r in t.get('raised',[]) if not(p:=poly(r,origin(t_k))).is_empty]; return l,STRtree(l)
 now,RT=paving()
 def covered(pts):
     m=np.zeros(len(pts),bool); a,_=RT.query(shapely.points(pts),predicate='intersects'); m[a]=True; return m

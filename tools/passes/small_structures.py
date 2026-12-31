@@ -18,6 +18,7 @@ shows as a building of its own becomes a shed: 5. Both get a height of their own
 Named places, landmarks and houses with a drawing of their own stay. Lamps on a wall that goes get a post, and lawns close over the gap.
 Run it after fill_gaps.py and restand.py. Running it twice changes nothing.
 """
+from tiles import origin
 import base64,collections,glob,json,math,re,sys
 from pathlib import Path
 import numpy as np,shapely
@@ -30,11 +31,10 @@ W=Path('public/world'); T=400; TINY,SMALL,LOW,SHED=20,45,200,60
 HOUSES={'building','house','residential','apartments','detached','semidetached_house','terrace','public','school','chapel','church'}
 files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(W/'[-0-9]*_*.json')))}
 at={k:t for d in files.values() for k,t in d.items()}
-org=lambda k:np.array([int(v)*T for v in k.split('_')],float)
 pts=lambda r:np.cumsum(np.array(r,float).reshape(-1,2),0)/10
 def poly(R,o):
     R=[pts(r)+o for r in R if len(r)>5]; return shapely.make_valid(Polygon(R[0],R[1:])) if R else Polygon()
-U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=[poly(u[6],org(k)) for k,_,u in U]
+U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=[poly(u[6],origin(k)) for k,_,u in U]
 places=json.loads((W/'places.json').read_text()); uses=json.loads((W/'uses.json').read_text()); ages=json.loads((W/'ages.json').read_text()); lights=json.loads((W/'lights.json').read_text())
 # houses that are drawn by hand or go by a name
 CITY=Path('cities')/frame.CITY   # houses that its drawings and halls name stay
@@ -111,7 +111,7 @@ def posts(rows,o,s):
             q=shapely.Point(r[0]*s+o[0],r[1]*s+o[1])
             if len(hole.query(q,predicate='dwithin',distance=.7)) and not len(rest.query(q,predicate='dwithin',distance=.7)): r[3]=0; stat['lamps given a post']+=1
 for k,t in at.items():
-    o=org(k); posts(t.get('lamps',[]),o,.1); posts(lights.get(k,[]),o,1)
+    o=origin(k); posts(t.get('lamps',[]),o,.1); posts(lights.get(k,[]),o,1)
     out=drop.get(k)
     if not out: continue
     units=t['units']; order=list(dict.fromkeys(u[2] for u in units)); left=[n for n in range(len(units)) if n not in out]; new={n:m for m,n in enumerate(left)}

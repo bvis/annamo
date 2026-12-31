@@ -4,6 +4,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from shapely import LineString, Point, box, union_all, get_parts, set_precision
+from repo import known,world
 from road_audit import polygon, origin, encode
 
 gaps = defaultdict(list)
@@ -26,7 +27,7 @@ def repair(key,t):
     obstacles = [Point(offset+r[:2]) for r in objects]
     cuts=[]
     for gap in gaps[key]:
-        if gap['name'].startswith(('Pont ', 'Plaça ', 'Ronda Litoral', 'Passatge ')): continue
+        if gap['name'].startswith(tuple(known('keep_paved'))): continue
         pts=gap['points']
         line=LineString(pts[4:-4]).simplify(1)
         cut=line.buffer(15,quad_segs=3)
@@ -56,7 +57,7 @@ def repair(key,t):
     t['raised']=out
     return True
 
-for f in sorted(Path('public/world').glob('*_*.json')):
+for f in sorted(Path(world()).glob('*_*.json')):
     if not f.stem.replace('-','').replace('_','').isdigit(): continue
     tiles=json.loads(f.read_text())
     changed=False
